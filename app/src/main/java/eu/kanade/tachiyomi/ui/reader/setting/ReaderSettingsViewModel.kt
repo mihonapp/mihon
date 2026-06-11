@@ -160,12 +160,14 @@ class ReaderSettingsViewModel(
         preferences.dualPageInvertPaged,
         preferences.dualPageRotateToFit,
         preferences.dualPageRotateToFitInvert,
+        preferences.pref_enable_double_tap_zoom_pager,
     ) {
         SimplePagedSettings(
             dualPageSplit = dualPageSplitPaged.get(),
             dualPageInvert = dualPageInvertPaged.get(),
             dualPageRotateToFit = dualPageRotateToFit.get(),
             dualPageRotateToFitInvert = dualPageRotateToFitInvert.get(),
+            doubleTapZoom = pref_enable_double_tap_zoom_pager.get(),
         )
     }
 

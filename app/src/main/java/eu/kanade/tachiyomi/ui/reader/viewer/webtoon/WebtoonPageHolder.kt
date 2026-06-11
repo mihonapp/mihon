@@ -196,6 +196,8 @@ class WebtoonPageHolder(
                     isAnimated,
                     ReaderPageImageView.Config(
                         zoomDuration = viewer.general.doubleTapAnimDuration,
+                        doubleTapZoom = true, // WebtoonViewer uses a separate doubletap suppression mechanism,
+                                              // but maybe it could be refactored to use this too.
                         minimumScaleType = SubsamplingScaleImageView.SCALE_TYPE_FIT_WIDTH,
                         cropBorders = viewer.longStrip.cropBorders,
                     ),
