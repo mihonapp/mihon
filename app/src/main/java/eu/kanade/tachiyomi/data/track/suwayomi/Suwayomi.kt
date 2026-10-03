@@ -113,6 +113,4 @@ class Suwayomi(
         val preferences = api.sourcePreferences()
         return preferences.getBoolean(TRACKER_DELETE_KEY, TRACKER_DELETE_DEFAULT)
     }
-
-    override suspend fun updateUserConfig() = Unit
 }

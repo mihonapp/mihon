@@ -114,8 +114,6 @@ class Komga(
             null
         }
 
-    override suspend fun updateUserConfig() = Unit
-
     private suspend fun getSource(track: Track): HttpSource = getSource(getManga.value.await(track.manga_id)!!.source)
 
     // Requests go through the source so they carry the extension's authentication

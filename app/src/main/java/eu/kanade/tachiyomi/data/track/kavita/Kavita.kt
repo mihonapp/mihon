@@ -148,6 +148,4 @@ class Kavita(
         }
         authentications = oauth
     }
-
-    override suspend fun updateUserConfig() = Unit
 }
