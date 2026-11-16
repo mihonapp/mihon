@@ -1,0 +1,13 @@
+-- Genres were joined with ", ", which a genre can contain
+UPDATE manga
+SET remote_genre = (
+    WITH RECURSIVE split(genre, rest) AS (
+        SELECT NULL, manga.remote_genre || ', '
+        UNION ALL
+        SELECT substr(rest, 1, instr(rest, ', ') - 1), substr(rest, instr(rest, ', ') + 2)
+        FROM split
+        WHERE rest != ''
+    )
+    SELECT json_group_array(genre) FROM split WHERE genre != ''
+)
+WHERE remote_genre IS NOT NULL;

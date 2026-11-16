@@ -2,26 +2,26 @@ package tachiyomi.data
 
 import app.cash.sqldelight.ColumnAdapter
 import eu.kanade.tachiyomi.source.model.UpdateStrategy
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import mihon.core.common.extensions.toByteArray
 import mihon.core.common.extensions.toJsonObject
 import kotlin.time.Instant
+
+private val json = Json { ignoreUnknownKeys = true }
 
 object InstantColumnAdapter : ColumnAdapter<Instant, Long> {
     override fun decode(databaseValue: Long): Instant = Instant.fromEpochMilliseconds(databaseValue)
     override fun encode(value: Instant): Long = value.toEpochMilliseconds()
 }
 
-private const val LIST_OF_STRINGS_SEPARATOR = ", "
 object StringListColumnAdapter : ColumnAdapter<List<String>, String> {
-    override fun decode(databaseValue: String) = if (databaseValue.isEmpty()) {
+    override fun decode(databaseValue: String): List<String> = if (databaseValue.isEmpty()) {
         emptyList()
     } else {
-        databaseValue.split(LIST_OF_STRINGS_SEPARATOR)
+        json.decodeFromString(databaseValue)
     }
-    override fun encode(value: List<String>) = value.joinToString(
-        separator = LIST_OF_STRINGS_SEPARATOR,
-    )
+    override fun encode(value: List<String>): String = json.encodeToString(value)
 }
 
 object UpdateStrategyColumnAdapter : ColumnAdapter<UpdateStrategy, Long> {
