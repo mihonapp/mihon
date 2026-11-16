@@ -8,6 +8,7 @@ import mihon.core.common.extensions.toEpochMillisOrZero
 import mihon.core.common.extensions.toInstantOrNull
 import mihon.core.common.extensions.toJsonObject
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.service.ChapterRecognition
 import kotlin.time.Instant
 
 @Serializable
@@ -29,12 +30,16 @@ class BackupChapter(
     // @ProtoNumber(11) var lastModifiedAt: Long, artifact of the abandoned sync attempt
     // @ProtoNumber(12) var version: Long, artifact of the abandoned sync attempt
     @ProtoNumber(13) var memo: ByteArray = JsonObjectEmptyBytes,
+    @ProtoNumber(14) var volume: String? = null,
+    @ProtoNumber(15) var number: String? = null,
 ) {
     fun toChapterImpl(): Chapter {
         return Chapter.create().copy(
             url = this@BackupChapter.url,
             name = this@BackupChapter.name,
-            chapterNumber = this@BackupChapter.chapterNumber.toDouble(),
+            volume = this@BackupChapter.volume?.takeIf(Chapter.numberPattern::matches),
+            number = this@BackupChapter.number?.takeIf(Chapter.numberPattern::matches)
+                ?: ChapterRecognition.fromDouble(this@BackupChapter.chapterNumber.toDouble()),
             scanlator = this@BackupChapter.scanlator,
             read = this@BackupChapter.read,
             bookmark = this@BackupChapter.bookmark,
@@ -53,6 +58,8 @@ fun Chapter.toBackupChapter() = BackupChapter(
     name = name,
     chapterNumber = chapterNumber.toFloat(),
     scanlator = scanlator,
+    volume = volume,
+    number = number,
     read = read,
     bookmark = bookmark,
     lastPageRead = lastPageRead.toLong(),

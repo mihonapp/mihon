@@ -11,7 +11,56 @@ interface SChapter : Serializable {
 
     var name: String
 
+    /**
+     * Volume number in string format.
+     *
+     * Typically validated using the pattern:
+     * ```
+     * ^(?:-?\d+(?:\.\d+)?[a-z]?|nan)$
+     * ```
+     *
+     * This format supports:
+     * * Whole numbers → `"1"`
+     * * Decimal numbers → `"1.5"`
+     * * Optional trailing lowercase letters → `"1a"`, `"1.5b"`
+     * * Negative values → `"-1"`
+     * * `null` for unnumbered volumes
+     * * Literal `"nan"` for unknown or ambiguous values
+     *
+     * When encountering `"nan"`, the app may attempt to infer a volume number manually.
+     * If parsing still fails, it is recommended to treat the value as `null`.
+     *
+     * @see number
+     * @since tachiyomix 1.7
+     */
+    var volume: String?
+
+    @Deprecated("Provide SChapter.number instead")
     var chapter_number: Float
+
+    /**
+     * Chapter number in string format.
+     *
+     * Typically validated using the pattern:
+     * ```
+     * ^(?:-?\d+(?:\.\d+)?[a-z]?|nan)$
+     * ```
+     *
+     * This format supports:
+     * * Whole numbers → `"1"`
+     * * Decimal numbers → `"1.5"`
+     * * Optional trailing lowercase letters → `"1a"`, `"1.5b"`
+     * * Negative values → `"-1"`
+     * * `null` for unnumbered chapters
+     * * Literal `"nan"` for unknown or ambiguous values
+     *
+     * When encountering `"nan"`, the app may attempt to infer a chapter number manually.
+     * If parsing still fails, it is recommended to treat the value as `null`.
+     *
+     * @see volume
+     * @since tachiyomix 1.7
+     */
+    var number: String?
 
     var scanlator: String?
 
@@ -34,7 +83,9 @@ interface SChapter : Serializable {
         name = other.name
         url = other.url
         date_upload = other.date_upload
+        volume = other.volume
         chapter_number = other.chapter_number
+        number = other.number
         scanlator = other.scanlator
         memo = other.memo
     }

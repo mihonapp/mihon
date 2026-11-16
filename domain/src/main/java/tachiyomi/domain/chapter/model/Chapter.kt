@@ -2,6 +2,7 @@ package tachiyomi.domain.chapter.model
 
 import kotlinx.serialization.json.JsonObject
 import mihon.core.common.extensions.EMPTY
+import tachiyomi.domain.chapter.service.ChapterRecognition
 import kotlin.time.Instant
 
 data class Chapter(
@@ -15,10 +16,14 @@ data class Chapter(
     val url: String,
     val name: String,
     val dateUpload: Instant?,
-    val chapterNumber: Double,
+    val volume: String?,
+    val number: String?,
     val scanlator: String?,
     val memo: JsonObject,
 ) {
+    /** [number] as a double, -1 when unknown, for code that doesn't handle [number] yet. */
+    val chapterNumber: Double = number.toChapterNumber()
+
     val isRecognizedNumber: Boolean
         get() = chapterNumber >= 0f
 
@@ -27,12 +32,17 @@ data class Chapter(
             name = other.name,
             url = other.url,
             dateUpload = other.dateUpload,
-            chapterNumber = other.chapterNumber,
+            volume = other.volume,
+            number = other.number,
             scanlator = other.scanlator?.trim().orEmpty(),
         )
     }
 
     companion object {
+        const val NAN = "nan"
+
+        val numberPattern = Regex("""-?\d+(?:\.\d+)?[a-z]?""")
+
         fun create() = Chapter(
             id = -1,
             mangaId = -1,
@@ -44,9 +54,14 @@ data class Chapter(
             url = "",
             name = "",
             dateUpload = null,
-            chapterNumber = -1.0,
+            volume = NAN,
+            number = NAN,
             scanlator = "",
             memo = JsonObject.EMPTY,
         )
     }
+}
+
+fun String?.toChapterNumber(): Double {
+    return this?.takeIf(Chapter.numberPattern::matches)?.let(ChapterRecognition::toDouble) ?: -1.0
 }

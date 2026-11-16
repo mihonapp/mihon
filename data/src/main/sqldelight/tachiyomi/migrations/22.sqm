@@ -12,8 +12,8 @@ SET remote_genre = (
 )
 WHERE remote_genre IS NOT NULL;
 
--- tachiyomix 1.7 details. SQLite can't add a NOT NULL column without a default, so the table is rebuilt as in
--- migration 19, and every view reads it, so the views are dropped and recreated below
+-- tachiyomix 1.7 details. SQLite can't add a NOT NULL column without a default, so the tables are rebuilt as in
+-- migration 19, and every view reads them, so the views are dropped and recreated below
 
 DROP VIEW historyView;
 DROP VIEW libraryView;
@@ -69,6 +69,54 @@ DROP TABLE manga_temp;
 
 CREATE INDEX manga_user_favorite_at_index ON manga(user_favorite_at) WHERE user_favorite_at IS NOT NULL;
 
+ALTER TABLE chapter RENAME TO chapter_temp;
+
+CREATE TABLE chapter(
+    id INTEGER NOT NULL PRIMARY KEY,
+    manga_id INTEGER NOT NULL,
+    remote_url TEXT NOT NULL,
+    remote_name TEXT NOT NULL,
+    remote_scanlator TEXT,
+    remote_volume TEXT,
+    remote_number TEXT,
+    remote_date_upload INTEGER,
+    remote_order INTEGER NOT NULL,
+    remote_memo BLOB NOT NULL,
+    user_read INTEGER NOT NULL,
+    user_bookmark INTEGER NOT NULL,
+    user_last_page_read INTEGER NOT NULL,
+    state_date_fetch INTEGER NOT NULL,
+    UNIQUE(manga_id, remote_url),
+    FOREIGN KEY(manga_id) REFERENCES manga (id)
+    ON DELETE CASCADE
+);
+
+-- The number is written as a source would, a whole number without its ".0" and others rounded to 3 decimals like the
+-- app does, and unknown (-1 and below, except the -2 some sources use on purpose) as NULL.
+INSERT INTO chapter(
+    id, manga_id, remote_url, remote_name, remote_date_upload, remote_order, remote_memo, user_read, user_bookmark,
+    user_last_page_read, state_date_fetch, remote_scanlator, remote_number
+)
+SELECT
+    id, manga_id, remote_url, remote_name, remote_date_upload, remote_order, remote_memo, user_read, user_bookmark,
+    user_last_page_read, state_date_fetch,
+    remote_scanlator,
+    nullif(
+        CASE
+            WHEN remote_chapter_number <= -1 AND remote_chapter_number != -2 THEN ''
+            WHEN round(remote_chapter_number, 3) = CAST(round(remote_chapter_number, 3) AS INTEGER)
+            THEN CAST(CAST(round(remote_chapter_number, 3) AS INTEGER) AS TEXT)
+            ELSE CAST(round(remote_chapter_number, 3) AS TEXT)
+        END,
+        ''
+    )
+FROM chapter_temp;
+
+DROP TABLE chapter_temp;
+
+CREATE INDEX chapter_state_date_fetch_index ON chapter(state_date_fetch);
+CREATE INDEX chapter_unread_state_date_fetch_index ON chapter(state_date_fetch) WHERE user_read = 0;
+
 PRAGMA legacy_alter_table = 0;
 
 CREATE VIEW historyView AS
@@ -81,7 +129,7 @@ SELECT
     manga.source_id AS sourceId,
     manga.user_favorite_at IS NOT NULL AS favorite,
     manga.state_cover_last_modified AS coverLastModified,
-    chapter.remote_chapter_number AS chapterNumber,
+    chapter.remote_number AS chapterNumber,
     history.read_at AS readAt,
     history.read_duration AS readDuration,
     max_read.read_at AS maxReadAt,

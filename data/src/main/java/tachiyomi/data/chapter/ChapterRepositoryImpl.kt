@@ -17,6 +17,7 @@ import tachiyomi.domain.chapter.model.ChapterRemoteUpdate
 import tachiyomi.domain.chapter.model.ChapterSummary
 import tachiyomi.domain.chapter.model.ChapterUpdate
 import tachiyomi.domain.chapter.repository.ChapterRepository
+import tachiyomi.domain.chapter.service.ChapterRecognition
 import kotlin.time.Instant
 
 @Inject
@@ -62,10 +63,11 @@ class ChapterRepositoryImpl(
                     remoteUrl = chapter.url,
                     remoteName = chapter.name,
                     remoteScanlator = chapter.scanlator,
+                    remoteVolume = chapter.volume,
+                    remoteNumber = chapter.number,
                     userRead = chapter.read,
                     userBookmark = chapter.bookmark,
                     userLastPageRead = chapter.lastPageRead,
-                    remoteChapterNumber = chapter.chapterNumber,
                     remoteOrder = chapter.sourceOrder,
                     stateDateFetch = chapter.dateFetch,
                     remoteDateUpload = chapter.dateUpload,
@@ -78,7 +80,8 @@ class ChapterRepositoryImpl(
                 database.chapterQueries.updateRemote(
                     remoteName = chapterUpdate.name,
                     remoteScanlator = chapterUpdate.scanlator,
-                    remoteChapterNumber = chapterUpdate.chapterNumber,
+                    remoteVolume = chapterUpdate.volume,
+                    remoteNumber = chapterUpdate.number,
                     remoteOrder = chapterUpdate.sourceOrder,
                     remoteDateUpload = chapterUpdate.dateUpload,
                     id = chapterUpdate.id,
@@ -174,7 +177,8 @@ class ChapterRepositoryImpl(
         remoteUrl: String,
         remoteName: String,
         remoteScanlator: String?,
-        remoteChapterNumber: Double,
+        remoteVolume: String?,
+        remoteNumber: String?,
         remoteDateUpload: Instant?,
         remoteOrder: Long,
         remoteMemo: JsonObject,
@@ -193,7 +197,8 @@ class ChapterRepositoryImpl(
         url = remoteUrl,
         name = remoteName,
         dateUpload = remoteDateUpload,
-        chapterNumber = remoteChapterNumber,
+        volume = remoteVolume,
+        number = remoteNumber,
         scanlator = remoteScanlator,
         memo = remoteMemo,
     )

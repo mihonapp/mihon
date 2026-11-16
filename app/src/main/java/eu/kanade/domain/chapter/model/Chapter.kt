@@ -10,7 +10,8 @@ fun Chapter.toSChapter(): SChapter {
         it.url = url
         it.name = name
         it.date_upload = dateUpload.toEpochMillisOrZero()
-        it.chapter_number = chapterNumber.toFloat()
+        it.volume = volume
+        it.number = number
         it.scanlator = scanlator
         it.memo = memo
     }
@@ -21,7 +22,8 @@ fun Chapter.copyFromSChapter(sChapter: SChapter): Chapter {
         name = sChapter.name,
         url = sChapter.url,
         dateUpload = sChapter.date_upload.toInstantOrNull(),
-        chapterNumber = sChapter.chapter_number.toDouble(),
+        volume = sChapter.volume,
+        number = sChapter.number,
         scanlator = sChapter.scanlator?.trim().orEmpty(),
         memo = sChapter.memo,
     )

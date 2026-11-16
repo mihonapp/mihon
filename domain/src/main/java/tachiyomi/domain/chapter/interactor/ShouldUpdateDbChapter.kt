@@ -10,7 +10,8 @@ class ShouldUpdateDbChapter {
         return dbChapter.scanlator != sourceChapter.scanlator ||
             dbChapter.name != sourceChapter.name ||
             dbChapter.dateUpload != sourceChapter.dateUpload ||
-            dbChapter.chapterNumber != sourceChapter.chapterNumber ||
+            dbChapter.volume != sourceChapter.volume ||
+            dbChapter.number != sourceChapter.number ||
             dbChapter.sourceOrder != sourceChapter.sourceOrder ||
             dbChapter.memo != sourceChapter.memo
     }

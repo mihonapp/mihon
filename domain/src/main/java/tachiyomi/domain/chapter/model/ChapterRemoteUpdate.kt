@@ -6,8 +6,9 @@ import kotlin.time.Instant
 data class ChapterRemoteUpdate(
     val id: Long,
     val name: String,
+    val volume: String?,
+    val number: String?,
     val scanlator: String?,
-    val chapterNumber: Double,
     val dateUpload: Instant?,
     val sourceOrder: Long,
     val memo: JsonObject,

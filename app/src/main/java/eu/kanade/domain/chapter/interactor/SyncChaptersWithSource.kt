@@ -100,7 +100,11 @@ class SyncChaptersWithSource(
         // Recognize chapter numbers, from the whole list since names alone don't always tell.
         val recognizedChapters = preparedChapters
             .zip(ChapterRecognition.parseChapterNumbers(manga.title, preparedChapters)) { chapter, numbering ->
-                chapter.copy(chapterNumber = numbering.chapter?.let(ChapterRecognition::toDouble) ?: -1.0)
+                // Only "nan" is recognized; a null number or volume stays unnumbered
+                chapter.copy(
+                    volume = chapter.volume?.let { numbering.volume },
+                    number = chapter.number?.let { numbering.chapter },
+                )
             }
 
         for (chapter in recognizedChapters) {
@@ -135,7 +139,8 @@ class SyncChaptersWithSource(
                         ChapterRemoteUpdate(
                             id = dbChapter.id,
                             name = chapter.name,
-                            chapterNumber = chapter.chapterNumber,
+                            volume = chapter.volume,
+                            number = chapter.number,
                             scanlator = chapter.scanlator,
                             sourceOrder = chapter.sourceOrder,
                             dateUpload = chapter.dateUpload,
