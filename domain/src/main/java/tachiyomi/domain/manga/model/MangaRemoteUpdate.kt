@@ -13,6 +13,8 @@ data class MangaRemoteUpdate(
     val genre: List<String>?,
     val status: Long,
     val thumbnailUrl: String?,
+    val altTitles: List<String>,
+    val banner: String?,
     val updateStrategy: UpdateStrategy,
     val memo: JsonObject,
     val initialized: Boolean,

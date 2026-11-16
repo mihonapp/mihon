@@ -111,4 +111,6 @@ private fun Manga.toBackupManga() =
         initialized = this.initialized,
         memo = this.memo.toByteArray(),
         nextUpdate = this.nextUpdate.toEpochMillisOrZero(),
+        altTitles = this.altTitles,
+        banner = this.banner,
     )

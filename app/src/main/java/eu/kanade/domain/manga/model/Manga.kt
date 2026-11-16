@@ -38,12 +38,14 @@ fun Manga.chaptersFiltered(downloadedOnly: Boolean): Boolean {
 fun Manga.toSManga(): SManga = SManga.create().also {
     it.url = url
     it.title = title
+    it.altTitles = altTitles
     it.artist = artist
     it.author = author
     it.description = description
     it.genre = genre.orEmpty().joinToString()
     it.status = status.toInt()
     it.thumbnail_url = thumbnailUrl
+    it.banner = banner
     it.initialized = initialized
     it.memo = memo
 }

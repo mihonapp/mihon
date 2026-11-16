@@ -80,6 +80,8 @@ class RestoreRepositoryImpl(
             genre = details.genre,
             status = details.status,
             thumbnailUrl = details.thumbnailUrl,
+            altTitles = details.altTitles,
+            banner = details.banner,
             updateStrategy = details.updateStrategy,
             initialized = dbManga.initialized || manga.initialized,
             // Merge both backup and local data with local winning
@@ -107,6 +109,8 @@ class RestoreRepositoryImpl(
             remoteUpdateStrategy = manga.updateStrategy,
             userNotes = manga.notes,
             remoteMemo = manga.memo,
+            remoteAltTitles = manga.altTitles,
+            remoteBanner = manga.banner,
         )
         return manga
     }
@@ -133,6 +137,8 @@ class RestoreRepositoryImpl(
             remoteUpdateStrategy = manga.updateStrategy,
             userNotes = manga.notes,
             remoteMemo = manga.memo,
+            remoteAltTitles = manga.altTitles,
+            remoteBanner = manga.banner,
         )
             .awaitAsOne()
     }

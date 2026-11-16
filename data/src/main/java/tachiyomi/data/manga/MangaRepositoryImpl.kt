@@ -218,6 +218,8 @@ class MangaRepositoryImpl(
                     stateCoverLastModified = it.coverLastModified,
                     remoteUpdateStrategy = it.updateStrategy,
                     remoteMemo = it.memo,
+                    remoteAltTitles = it.altTitles,
+                    remoteBanner = it.banner,
                     updateTitle = it.title.isNotBlank(),
                     updateCover = !it.thumbnailUrl.isNullOrBlank(),
                     updateDetails = it.initialized,
@@ -242,6 +244,8 @@ class MangaRepositoryImpl(
                 stateCoverLastModified = update.coverLastModified,
                 remoteUpdateStrategy = update.updateStrategy,
                 remoteMemo = update.memo,
+                remoteAltTitles = update.altTitles,
+                remoteBanner = update.banner,
                 id = update.id,
             )
             true

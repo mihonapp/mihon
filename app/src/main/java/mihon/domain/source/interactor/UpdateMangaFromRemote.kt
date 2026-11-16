@@ -135,6 +135,8 @@ class UpdateMangaFromRemote(
                 description = remoteManga.description,
                 genre = remoteManga.getGenres(),
                 thumbnailUrl = thumbnailUrl,
+                altTitles = remoteManga.altTitles,
+                banner = remoteManga.banner?.takeIf { it.isNotEmpty() },
                 status = remoteManga.status.toLong(),
                 updateStrategy = remoteManga.update_strategy,
                 initialized = true,

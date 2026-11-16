@@ -11,7 +11,27 @@ interface SManga : Serializable {
 
     var title: String
 
+    /**
+     * Alternative titles for the manga.
+     *
+     * This list can include official translations, romanizations,
+     * or other titles the series is known by in different regions or languages.
+     *
+     * @since tachiyomix 1.7
+     */
+    var altTitles: List<String>
+
     var thumbnail_url: String?
+
+    /**
+     * URL of the manga's banner image.
+     *
+     * Typically, a wide image shown in headers or detailed views.
+     * May be `null` if the source does not provide one.
+     *
+     * @since tachiyomix 1.7
+     */
+    var banner: String?
 
     var artist: String?
 
@@ -48,12 +68,14 @@ interface SManga : Serializable {
     fun copy() = create().also {
         it.url = url
         it.title = title
+        it.altTitles = altTitles
         it.artist = artist
         it.author = author
         it.description = description
         it.genre = genre
         it.status = status
         it.thumbnail_url = thumbnail_url
+        it.banner = banner
         it.update_strategy = update_strategy
         it.initialized = initialized
         it.memo = memo
