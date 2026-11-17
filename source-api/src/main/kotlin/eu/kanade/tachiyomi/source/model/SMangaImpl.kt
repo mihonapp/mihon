@@ -27,6 +27,8 @@ class SMangaImpl : SManga {
 
     override var genre: String? = null
 
+    override var readingMode: SManga.ReadingMode? = null
+
     override var update_strategy: UpdateStrategy = UpdateStrategy.ALWAYS_UPDATE
 
     override var initialized: Boolean = false

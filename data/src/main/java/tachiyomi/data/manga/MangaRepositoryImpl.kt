@@ -220,6 +220,7 @@ class MangaRepositoryImpl(
                     remoteMemo = it.memo,
                     remoteAltTitles = it.altTitles,
                     remoteBanner = it.banner,
+                    remoteReadingMode = it.preferredReadingMode?.code?.toLong(),
                     updateTitle = it.title.isNotBlank(),
                     updateCover = !it.thumbnailUrl.isNullOrBlank(),
                     updateDetails = it.initialized,
@@ -246,6 +247,7 @@ class MangaRepositoryImpl(
                 remoteMemo = update.memo,
                 remoteAltTitles = update.altTitles,
                 remoteBanner = update.banner,
+                remoteReadingMode = update.preferredReadingMode?.code?.toLong(),
                 id = update.id,
             )
             true

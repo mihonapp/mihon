@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.source.model.SManga
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
+import mihon.domain.manga.model.toDomain
 import mihon.domain.source.models.RemoteMangaUpdate
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
@@ -137,6 +138,7 @@ class UpdateMangaFromRemote(
                 thumbnailUrl = thumbnailUrl,
                 altTitles = remoteManga.altTitles,
                 banner = remoteManga.banner?.takeIf { it.isNotEmpty() },
+                preferredReadingMode = remoteManga.readingMode?.toDomain(),
                 status = remoteManga.status.toLong(),
                 updateStrategy = remoteManga.update_strategy,
                 initialized = true,

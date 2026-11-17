@@ -2,6 +2,7 @@ package mihon.domain.manga.model
 
 import eu.kanade.tachiyomi.source.model.SManga
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.PreferredReadingMode
 
 fun SManga.toDomainManga(sourceId: Long): Manga {
     return Manga.create().copy(
@@ -15,9 +16,22 @@ fun SManga.toDomainManga(sourceId: Long): Manga {
         status = status.toLong(),
         thumbnailUrl = thumbnail_url,
         banner = banner,
+        preferredReadingMode = readingMode?.toDomain(),
         updateStrategy = update_strategy,
         initialized = initialized,
         memo = memo,
         source = sourceId,
     )
+}
+
+fun SManga.ReadingMode.toDomain(): PreferredReadingMode = when (this) {
+    SManga.ReadingMode.RightToLeft -> PreferredReadingMode.RightToLeft
+    SManga.ReadingMode.LeftToRight -> PreferredReadingMode.LeftToRight
+    SManga.ReadingMode.LongStrip -> PreferredReadingMode.LongStrip
+}
+
+fun PreferredReadingMode.toSManga(): SManga.ReadingMode = when (this) {
+    PreferredReadingMode.RightToLeft -> SManga.ReadingMode.RightToLeft
+    PreferredReadingMode.LeftToRight -> SManga.ReadingMode.LeftToRight
+    PreferredReadingMode.LongStrip -> SManga.ReadingMode.LongStrip
 }

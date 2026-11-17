@@ -43,6 +43,15 @@ interface SManga : Serializable {
 
     var genre: String?
 
+    /**
+     * Preferred reading mode provided by the source, or the majority from the source.
+     *
+     * Leave it `null` if the source provides entries of various modes and doesn't provide explicit data.
+     *
+     * @since tachiyomix 1.7
+     */
+    var readingMode: ReadingMode?
+
     var update_strategy: UpdateStrategy
 
     var initialized: Boolean
@@ -76,9 +85,21 @@ interface SManga : Serializable {
         it.status = status
         it.thumbnail_url = thumbnail_url
         it.banner = banner
+        it.readingMode = readingMode
         it.update_strategy = update_strategy
         it.initialized = initialized
         it.memo = memo
+    }
+
+    enum class ReadingMode {
+        /** Pages read from right to left, as in most manga. */
+        RightToLeft,
+
+        /** Pages read from left to right, as in most comics. */
+        LeftToRight,
+
+        /** One continuous vertical strip, as in most webtoons. */
+        LongStrip,
     }
 
     companion object {

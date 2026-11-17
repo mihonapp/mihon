@@ -7,6 +7,7 @@ import mihon.core.common.extensions.JsonObjectEmptyBytes
 import mihon.core.common.extensions.toInstantOrNull
 import mihon.core.common.extensions.toJsonObject
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.PreferredReadingMode
 import kotlin.time.Instant
 
 @Suppress("DEPRECATION")
@@ -51,6 +52,7 @@ class BackupManga(
     @ProtoNumber(113) var nextUpdate: Long = 0,
     @ProtoNumber(114) var altTitles: List<String> = emptyList(),
     @ProtoNumber(115) var banner: String? = null,
+    @ProtoNumber(119) var readingMode: Int? = null,
 ) {
     fun getMangaImpl(): Manga {
         return Manga.create().copy(
@@ -64,6 +66,7 @@ class BackupManga(
             thumbnailUrl = this@BackupManga.thumbnailUrl,
             altTitles = this@BackupManga.altTitles,
             banner = this@BackupManga.banner,
+            preferredReadingMode = this@BackupManga.readingMode?.let(PreferredReadingMode::fromCode),
             source = this@BackupManga.source,
             // For libraries older than dateAdded, the favorite timestamp is the only record of when
             // an entry was added. It was written by a trigger in seconds, unlike dateAdded.

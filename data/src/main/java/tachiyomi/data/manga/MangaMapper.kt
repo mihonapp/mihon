@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonObject
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaWithChapterCount
+import tachiyomi.domain.manga.model.PreferredReadingMode
 import kotlin.time.Instant
 
 object MangaMapper {
@@ -23,6 +24,7 @@ object MangaMapper {
         remoteMemo: JsonObject,
         remoteAltTitles: List<String>,
         remoteBanner: String?,
+        remoteReadingMode: Long?,
         userFavoriteAt: Instant?,
         userNotes: String,
         userReaderFlags: Long,
@@ -52,6 +54,7 @@ object MangaMapper {
         status = remoteStatus,
         thumbnailUrl = remoteCover,
         banner = remoteBanner,
+        preferredReadingMode = remoteReadingMode?.toInt()?.let(PreferredReadingMode::fromCode),
         updateStrategy = remoteUpdateStrategy,
         initialized = stateInitialized,
         notes = userNotes,
@@ -73,6 +76,7 @@ object MangaMapper {
         remoteMemo: JsonObject,
         remoteAltTitles: List<String>,
         remoteBanner: String?,
+        remoteReadingMode: Long?,
         userFavoriteAt: Instant,
         userNotes: String,
         userReaderFlags: Long,
@@ -105,6 +109,7 @@ object MangaMapper {
             remoteMemo = remoteMemo,
             remoteAltTitles = remoteAltTitles,
             remoteBanner = remoteBanner,
+            remoteReadingMode = remoteReadingMode,
             userFavoriteAt = userFavoriteAt,
             userNotes = userNotes,
             userReaderFlags = userReaderFlags,
@@ -139,6 +144,7 @@ object MangaMapper {
         remoteMemo: JsonObject,
         remoteAltTitles: List<String>,
         remoteBanner: String?,
+        remoteReadingMode: Long?,
         userFavoriteAt: Instant?,
         userNotes: String,
         userReaderFlags: Long,
@@ -165,6 +171,7 @@ object MangaMapper {
             remoteMemo = remoteMemo,
             remoteAltTitles = remoteAltTitles,
             remoteBanner = remoteBanner,
+            remoteReadingMode = remoteReadingMode,
             userFavoriteAt = userFavoriteAt,
             userNotes = userNotes,
             userReaderFlags = userReaderFlags,
