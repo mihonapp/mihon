@@ -25,7 +25,14 @@ class SMangaImpl : SManga {
 
     override var description: String? = null
 
-    override var genre: String? = null
+    @Deprecated("Provide SManga.genres instead")
+    override var genre: String?
+        get() = genres.joinToString().ifEmpty { null }
+        set(value) {
+            genres = value.orEmpty().split(", ").map { it.trim() }.filterNot { it.isBlank() }.distinct()
+        }
+
+    override var genres: List<String> = emptyList()
 
     override var readingMode: SManga.ReadingMode? = null
 

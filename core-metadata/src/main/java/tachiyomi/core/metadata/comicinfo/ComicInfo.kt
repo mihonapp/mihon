@@ -13,7 +13,7 @@ fun SManga.getComicInfo() = ComicInfo(
     summary = description?.let { ComicInfo.Summary(it) },
     writer = author?.let { ComicInfo.Writer(it) },
     penciller = artist?.let { ComicInfo.Penciller(it) },
-    genre = genre?.let { ComicInfo.Genre(it) },
+    genre = genres.joinToString().ifEmpty { null }?.let { ComicInfo.Genre(it) },
     publishingStatus = ComicInfo.PublishingStatusTachiyomi(
         ComicInfoPublishingStatus.toComicInfoValue(status.toLong()),
     ),
@@ -43,10 +43,12 @@ fun SManga.copyFromComicInfo(comicInfo: ComicInfo) {
         comicInfo.tags?.value,
         comicInfo.categories?.value,
     )
+        .flatMap { it.split(", ") }
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
         .distinct()
-        .joinToString(", ") { it.trim() }
         .takeIf { it.isNotEmpty() }
-        ?.let { genre = it }
+        ?.let { genres = it }
 
     listOfNotNull(
         comicInfo.penciller?.value,

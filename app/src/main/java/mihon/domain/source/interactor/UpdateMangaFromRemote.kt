@@ -134,7 +134,7 @@ class UpdateMangaFromRemote(
                 author = remoteManga.author,
                 artist = remoteManga.artist,
                 description = remoteManga.description,
-                genre = remoteManga.getGenres(),
+                genre = remoteManga.genres.ifEmpty { null },
                 thumbnailUrl = thumbnailUrl,
                 altTitles = remoteManga.altTitles,
                 banner = remoteManga.banner?.takeIf { it.isNotEmpty() },

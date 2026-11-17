@@ -192,7 +192,7 @@ class LocalSource(
                         author?.let { manga.author = it }
                         artist?.let { manga.artist = it }
                         description?.let { manga.description = it }
-                        genre?.let { manga.genre = it.joinToString() }
+                        genre?.let { manga.genres = it }
                         status?.let { manga.status = it }
                     }
                     // Replace with ComicInfo.xml file
