@@ -32,6 +32,7 @@ class BackupChapter(
     @ProtoNumber(13) var memo: ByteArray = JsonObjectEmptyBytes,
     @ProtoNumber(14) var volume: String? = null,
     @ProtoNumber(15) var number: String? = null,
+    @ProtoNumber(19) var note: String? = null,
 ) {
     fun toChapterImpl(): Chapter {
         return Chapter.create().copy(
@@ -41,6 +42,7 @@ class BackupChapter(
             number = this@BackupChapter.number?.takeIf(Chapter.numberPattern::matches)
                 ?: ChapterRecognition.fromDouble(this@BackupChapter.chapterNumber.toDouble()),
             scanlator = this@BackupChapter.scanlator,
+            note = this@BackupChapter.note,
             read = this@BackupChapter.read,
             bookmark = this@BackupChapter.bookmark,
             // Only untrusted source of this value, and a truncating narrow can land negative
@@ -60,6 +62,7 @@ fun Chapter.toBackupChapter() = BackupChapter(
     scanlator = scanlator,
     volume = volume,
     number = number,
+    note = note,
     read = read,
     bookmark = bookmark,
     lastPageRead = lastPageRead.toLong(),

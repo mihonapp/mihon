@@ -67,6 +67,16 @@ interface SChapter : Serializable {
     var date_upload: Long
 
     /**
+     * Optional note associated with the chapter.
+     *
+     * This can include date of availability, locked status, or other context shown to the user
+     * alongside the chapter. Content is free-form and source-defined.
+     *
+     * @since tachiyomix 1.7
+     */
+    var note: String?
+
+    /**
      * Extra metadata associated with the chapter.
      *
      * The JSON object is not visible to users and intended for internal or source-specific
@@ -87,6 +97,7 @@ interface SChapter : Serializable {
         chapter_number = other.chapter_number
         number = other.number
         scanlator = other.scanlator
+        note = other.note
         memo = other.memo
     }
 

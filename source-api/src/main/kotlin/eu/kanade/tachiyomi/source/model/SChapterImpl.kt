@@ -39,5 +39,7 @@ class SChapterImpl : SChapter {
 
     override var date_upload: Long = 0
 
+    override var note: String? = null
+
     override var memo: JsonObject = JsonObject.EMPTY
 }

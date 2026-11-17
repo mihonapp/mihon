@@ -13,6 +13,7 @@ fun Chapter.toSChapter(): SChapter {
         it.volume = volume
         it.number = number
         it.scanlator = scanlator
+        it.note = note
         it.memo = memo
     }
 }
@@ -25,6 +26,7 @@ fun Chapter.copyFromSChapter(sChapter: SChapter): Chapter {
         volume = sChapter.volume,
         number = sChapter.number,
         scanlator = sChapter.scanlator?.trim().orEmpty(),
+        note = sChapter.note,
         memo = sChapter.memo,
     )
 }

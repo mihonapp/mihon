@@ -142,6 +142,7 @@ class SyncChaptersWithSource(
                             volume = chapter.volume,
                             number = chapter.number,
                             scanlator = chapter.scanlator,
+                            note = chapter.note,
                             sourceOrder = chapter.sourceOrder,
                             dateUpload = chapter.dateUpload,
                             memo = chapter.memo,

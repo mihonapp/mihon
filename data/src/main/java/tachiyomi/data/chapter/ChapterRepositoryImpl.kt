@@ -65,6 +65,7 @@ class ChapterRepositoryImpl(
                     remoteScanlator = chapter.scanlator,
                     remoteVolume = chapter.volume,
                     remoteNumber = chapter.number,
+                    remoteNote = chapter.note,
                     userRead = chapter.read,
                     userBookmark = chapter.bookmark,
                     userLastPageRead = chapter.lastPageRead,
@@ -82,6 +83,7 @@ class ChapterRepositoryImpl(
                     remoteScanlator = chapterUpdate.scanlator,
                     remoteVolume = chapterUpdate.volume,
                     remoteNumber = chapterUpdate.number,
+                    remoteNote = chapterUpdate.note,
                     remoteOrder = chapterUpdate.sourceOrder,
                     remoteDateUpload = chapterUpdate.dateUpload,
                     id = chapterUpdate.id,
@@ -182,6 +184,7 @@ class ChapterRepositoryImpl(
         remoteDateUpload: Instant?,
         remoteOrder: Long,
         remoteMemo: JsonObject,
+        remoteNote: String?,
         userRead: Boolean,
         userBookmark: Boolean,
         userLastPageRead: Int,
@@ -200,6 +203,7 @@ class ChapterRepositoryImpl(
         volume = remoteVolume,
         number = remoteNumber,
         scanlator = remoteScanlator,
+        note = remoteNote,
         memo = remoteMemo,
     )
 }

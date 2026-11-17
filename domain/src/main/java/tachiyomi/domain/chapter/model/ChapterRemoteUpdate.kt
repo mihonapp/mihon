@@ -9,6 +9,7 @@ data class ChapterRemoteUpdate(
     val volume: String?,
     val number: String?,
     val scanlator: String?,
+    val note: String?,
     val dateUpload: Instant?,
     val sourceOrder: Long,
     val memo: JsonObject,

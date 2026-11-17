@@ -83,6 +83,7 @@ CREATE TABLE chapter(
     remote_date_upload INTEGER,
     remote_order INTEGER NOT NULL,
     remote_memo BLOB NOT NULL,
+    remote_note TEXT,
     user_read INTEGER NOT NULL,
     user_bookmark INTEGER NOT NULL,
     user_last_page_read INTEGER NOT NULL,

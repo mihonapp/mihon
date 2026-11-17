@@ -196,6 +196,7 @@ class RestoreRepositoryImpl(
                 remoteScanlator = chapter.scanlator,
                 remoteVolume = chapter.volume,
                 remoteNumber = chapter.number,
+                remoteNote = chapter.note,
                 userRead = chapter.read,
                 userBookmark = chapter.bookmark,
                 userLastPageRead = chapter.lastPageRead,

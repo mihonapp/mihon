@@ -19,6 +19,7 @@ data class Chapter(
     val volume: String?,
     val number: String?,
     val scanlator: String?,
+    val note: String?,
     val memo: JsonObject,
 ) {
     /** [number] as a double, -1 when unknown, for code that doesn't handle [number] yet. */
@@ -35,6 +36,7 @@ data class Chapter(
             volume = other.volume,
             number = other.number,
             scanlator = other.scanlator?.trim().orEmpty(),
+            note = other.note,
         )
     }
 
@@ -57,6 +59,7 @@ data class Chapter(
             volume = NAN,
             number = NAN,
             scanlator = "",
+            note = null,
             memo = JsonObject.EMPTY,
         )
     }
