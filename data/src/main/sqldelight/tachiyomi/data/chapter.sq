@@ -1,5 +1,7 @@
 import kotlin.Boolean;
 import kotlin.Int;
+import kotlin.String;
+import kotlin.collections.List;
 import kotlin.time.Instant;
 import kotlinx.serialization.json.JsonObject;
 
@@ -8,7 +10,7 @@ CREATE TABLE chapter(
     manga_id INTEGER NOT NULL,
     remote_url TEXT NOT NULL,
     remote_name TEXT NOT NULL,
-    remote_scanlator TEXT,
+    remote_scanlators TEXT AS List<String> NOT NULL,
     remote_volume TEXT,
     remote_number TEXT,
     remote_date_upload INTEGER AS Instant,
@@ -29,7 +31,7 @@ CREATE INDEX chapter_unread_state_date_fetch_index ON chapter(state_date_fetch) 
 
 getChapterById:
 SELECT
-    id, manga_id, remote_url, remote_name, remote_scanlator, remote_volume, remote_number,
+    id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
     remote_date_upload, remote_order, remote_memo,
     remote_note, user_read, user_bookmark, user_last_page_read, state_date_fetch
 FROM chapter
@@ -37,23 +39,27 @@ WHERE id = :id;
 
 getChaptersByMangaId:
 SELECT
-    C.id, C.manga_id, C.remote_url, C.remote_name, C.remote_scanlator, C.remote_volume, C.remote_number,
+    C.id, C.manga_id, C.remote_url, C.remote_name, C.remote_scanlators, C.remote_volume, C.remote_number,
     C.remote_date_upload, C.remote_order, C.remote_memo,
     C.remote_note, C.user_read, C.user_bookmark, C.user_last_page_read, C.state_date_fetch
 FROM chapter C
-LEFT JOIN excluded_scanlator ES
-ON C.manga_id = ES.manga_id
-AND C.remote_scanlator = ES.scanlator
 WHERE C.manga_id = :mangaId
 AND (
     :applyScanlatorFilter = 0
-    OR ES.scanlator IS NULL
+    -- A chapter without scanlators is excluded through the empty name
+    OR EXISTS (
+        SELECT 1
+        FROM chapter EC
+        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
+        WHERE EC.id = C.id
+        AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
+    )
 );
 
 getChaptersByMangaIds:
 -- The unique index's order, which getChaptersByMangaId returns too, so backups keep their chapter order
 SELECT
-    id, manga_id, remote_url, remote_name, remote_scanlator, remote_volume, remote_number,
+    id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
     remote_date_upload, remote_order, remote_memo,
     remote_note, user_read, user_bookmark, user_last_page_read, state_date_fetch
 FROM chapter
@@ -66,13 +72,13 @@ FROM chapter
 WHERE manga_id = :mangaId;
 
 getScanlatorsByMangaId:
-SELECT DISTINCT remote_scanlator
+SELECT DISTINCT remote_scanlators
 FROM chapter
 WHERE manga_id = :mangaId;
 
 getBookmarkedChaptersByMangaId:
 SELECT
-    id, manga_id, remote_url, remote_name, remote_scanlator, remote_volume, remote_number,
+    id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
     remote_date_upload, remote_order, remote_memo,
     remote_note, user_read, user_bookmark, user_last_page_read, state_date_fetch
 FROM chapter
@@ -81,7 +87,7 @@ AND user_bookmark;
 
 getChapterByUrlAndMangaId:
 SELECT
-    id, manga_id, remote_url, remote_name, remote_scanlator, remote_volume, remote_number,
+    id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
     remote_date_upload, remote_order, remote_memo,
     remote_note, user_read, user_bookmark, user_last_page_read, state_date_fetch
 FROM chapter
@@ -94,12 +100,12 @@ WHERE id IN :chapterIds;
 
 insertReturningId:
 INSERT INTO chapter(
-    manga_id, remote_url, remote_name, remote_scanlator, remote_volume, remote_number,
+    manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
     remote_date_upload, remote_order, remote_memo,
     remote_note, user_read, user_bookmark, user_last_page_read, state_date_fetch
 )
 VALUES (
-    :mangaId, :remoteUrl, :remoteName, :remoteScanlator, :remoteVolume, :remoteNumber,
+    :mangaId, :remoteUrl, :remoteName, :remoteScanlators, :remoteVolume, :remoteNumber,
     :remoteDateUpload, :remoteOrder, :remoteMemo,
     :remoteNote, :userRead, :userBookmark, :userLastPageRead, :stateDateFetch
 )
@@ -127,7 +133,7 @@ WHERE id = :id;
 updateRemote:
 UPDATE chapter
 SET remote_name = :remoteName,
-    remote_scanlator = coalesce(:remoteScanlator, remote_scanlator),
+    remote_scanlators = :remoteScanlators,
     remote_volume = :remoteVolume,
     remote_number = :remoteNumber,
     remote_order = :remoteOrder,

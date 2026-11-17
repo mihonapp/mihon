@@ -270,7 +270,7 @@ class LocalSource(
 
         comicInfo.title?.let { chapter.name = it.value }
         comicInfo.number?.value?.let { chapter.number = it.trim() }
-        comicInfo.translator?.let { chapter.scanlator = it.value }
+        comicInfo.translator?.let { chapter.scanlators = listOf(it.value) }
 
         // only bother with partial dates if the year is not null, abandon date parsing otherwise
         val year = comicInfo.year?.value?.takeIf { it > 0 }?.toString()?.padStart(4, '0') ?: return

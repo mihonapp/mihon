@@ -32,6 +32,7 @@ class BackupChapter(
     @ProtoNumber(13) var memo: ByteArray = JsonObjectEmptyBytes,
     @ProtoNumber(14) var volume: String? = null,
     @ProtoNumber(15) var number: String? = null,
+    @ProtoNumber(16) var scanlators: List<String> = emptyList(),
     @ProtoNumber(19) var note: String? = null,
 ) {
     fun toChapterImpl(): Chapter {
@@ -41,7 +42,10 @@ class BackupChapter(
             volume = this@BackupChapter.volume?.takeIf(Chapter.numberPattern::matches),
             number = this@BackupChapter.number?.takeIf(Chapter.numberPattern::matches)
                 ?: ChapterRecognition.fromDouble(this@BackupChapter.chapterNumber.toDouble()),
-            scanlator = this@BackupChapter.scanlator,
+            scanlators = this@BackupChapter.scanlators.ifEmpty { listOfNotNull(this@BackupChapter.scanlator) }
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .distinct(),
             note = this@BackupChapter.note,
             read = this@BackupChapter.read,
             bookmark = this@BackupChapter.bookmark,
@@ -62,6 +66,7 @@ fun Chapter.toBackupChapter() = BackupChapter(
     scanlator = scanlator,
     volume = volume,
     number = number,
+    scanlators = scanlators,
     note = note,
     read = read,
     bookmark = bookmark,

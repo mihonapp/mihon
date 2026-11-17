@@ -18,12 +18,15 @@ data class Chapter(
     val dateUpload: Instant?,
     val volume: String?,
     val number: String?,
-    val scanlator: String?,
+    val scanlators: List<String>,
     val note: String?,
     val memo: JsonObject,
 ) {
     /** [number] as a double, -1 when unknown, for code that doesn't handle [number] yet. */
     val chapterNumber: Double = number.toChapterNumber()
+
+    val scanlator: String?
+        get() = scanlators.toScanlator()
 
     val isRecognizedNumber: Boolean
         get() = chapterNumber >= 0f
@@ -35,7 +38,7 @@ data class Chapter(
             dateUpload = other.dateUpload,
             volume = other.volume,
             number = other.number,
-            scanlator = other.scanlator?.trim().orEmpty(),
+            scanlators = other.scanlators,
             note = other.note,
         )
     }
@@ -58,7 +61,7 @@ data class Chapter(
             dateUpload = null,
             volume = NAN,
             number = NAN,
-            scanlator = "",
+            scanlators = emptyList(),
             note = null,
             memo = JsonObject.EMPTY,
         )
@@ -68,3 +71,5 @@ data class Chapter(
 fun String?.toChapterNumber(): Double {
     return this?.takeIf(Chapter.numberPattern::matches)?.let(ChapterRecognition::toDouble) ?: -1.0
 }
+
+fun List<String>.toScanlator(): String? = joinToString().ifEmpty { null }

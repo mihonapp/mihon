@@ -193,7 +193,7 @@ class RestoreRepositoryImpl(
                 mangaId = chapter.mangaId,
                 remoteUrl = chapter.url,
                 remoteName = chapter.name,
-                remoteScanlator = chapter.scanlator,
+                remoteScanlators = chapter.scanlators,
                 remoteVolume = chapter.volume,
                 remoteNumber = chapter.number,
                 remoteNote = chapter.note,

@@ -12,7 +12,7 @@ fun Chapter.toSChapter(): SChapter {
         it.date_upload = dateUpload.toEpochMillisOrZero()
         it.volume = volume
         it.number = number
-        it.scanlator = scanlator
+        it.scanlators = scanlators
         it.note = note
         it.memo = memo
     }
@@ -25,7 +25,7 @@ fun Chapter.copyFromSChapter(sChapter: SChapter): Chapter {
         dateUpload = sChapter.date_upload.toInstantOrNull(),
         volume = sChapter.volume,
         number = sChapter.number,
-        scanlator = sChapter.scanlator?.trim().orEmpty(),
+        scanlators = sChapter.scanlators.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
         note = sChapter.note,
         memo = sChapter.memo,
     )

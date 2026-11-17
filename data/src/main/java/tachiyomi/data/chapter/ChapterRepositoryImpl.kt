@@ -8,6 +8,7 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonObject
 import tachiyomi.core.common.util.lang.toLong
 import tachiyomi.data.Database
@@ -62,7 +63,7 @@ class ChapterRepositoryImpl(
                     mangaId = chapter.mangaId,
                     remoteUrl = chapter.url,
                     remoteName = chapter.name,
-                    remoteScanlator = chapter.scanlator,
+                    remoteScanlators = chapter.scanlators,
                     remoteVolume = chapter.volume,
                     remoteNumber = chapter.number,
                     remoteNote = chapter.note,
@@ -80,7 +81,7 @@ class ChapterRepositoryImpl(
             updated.forEach { chapterUpdate ->
                 database.chapterQueries.updateRemote(
                     remoteName = chapterUpdate.name,
-                    remoteScanlator = chapterUpdate.scanlator,
+                    remoteScanlators = chapterUpdate.scanlators,
                     remoteVolume = chapterUpdate.volume,
                     remoteNumber = chapterUpdate.number,
                     remoteNote = chapterUpdate.note,
@@ -135,14 +136,17 @@ class ChapterRepositoryImpl(
 
     override suspend fun getScanlatorsByMangaId(mangaId: Long): List<String> {
         return database.chapterQueries
-            .getScanlatorsByMangaId(mangaId) { it.orEmpty() }
+            .getScanlatorsByMangaId(mangaId)
             .awaitAsList()
+            .flatMap { it.ifEmpty { listOf("") } }
+            .distinct()
     }
 
     override fun getScanlatorsByMangaIdAsFlow(mangaId: Long): Flow<List<String>> {
         return database.chapterQueries
-            .getScanlatorsByMangaId(mangaId) { it.orEmpty() }
+            .getScanlatorsByMangaId(mangaId)
             .subscribeToList()
+            .map { scanlators -> scanlators.flatMap { it.ifEmpty { listOf("") } }.distinct() }
     }
 
     override suspend fun getBookmarkedChaptersByMangaId(mangaId: Long): List<Chapter> {
@@ -178,7 +182,7 @@ class ChapterRepositoryImpl(
         mangaId: Long,
         remoteUrl: String,
         remoteName: String,
-        remoteScanlator: String?,
+        remoteScanlators: List<String>,
         remoteVolume: String?,
         remoteNumber: String?,
         remoteDateUpload: Instant?,
@@ -202,7 +206,7 @@ class ChapterRepositoryImpl(
         dateUpload = remoteDateUpload,
         volume = remoteVolume,
         number = remoteNumber,
-        scanlator = remoteScanlator,
+        scanlators = remoteScanlators,
         note = remoteNote,
         memo = remoteMemo,
     )

@@ -278,7 +278,7 @@ private fun previewChapter(name: String, scanlator: String, number: String) = Ch
     mangaId = 0L,
     url = "",
     name = name,
-    scanlator = scanlator,
+    scanlators = listOf(scanlator),
     number = number,
 )
 private val FakeChapter = previewChapter(

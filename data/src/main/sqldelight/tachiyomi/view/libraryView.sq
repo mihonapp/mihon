@@ -14,10 +14,12 @@ SELECT
         JOIN chapter
         ON chapter.id = history.chapter_id
         WHERE history.manga_id = M.id
-        AND NOT EXISTS (
-            SELECT 0 FROM excluded_scanlator
-            WHERE excluded_scanlator.manga_id = M.id
-            AND excluded_scanlator.scanlator = chapter.remote_scanlator
+        AND EXISTS (
+            SELECT 1
+            FROM chapter EC
+            JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
+            WHERE EC.id = chapter.id
+            AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
         )
     )
     ELSE (SELECT max(history.read_at) FROM history WHERE history.manga_id = M.id)
@@ -34,10 +36,13 @@ LEFT JOIN (
         max(chapter.state_date_fetch) AS fetchedAt,
         sum(chapter.user_bookmark) AS bookmarkCount
     FROM chapter
-    LEFT JOIN excluded_scanlator
-    ON chapter.manga_id = excluded_scanlator.manga_id
-    AND chapter.remote_scanlator = excluded_scanlator.scanlator
-    WHERE excluded_scanlator.scanlator IS NULL
+    WHERE EXISTS (
+        SELECT 1
+        FROM chapter EC
+        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
+        WHERE EC.id = chapter.id
+        AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
+    )
     AND chapter.manga_id IN (SELECT id FROM manga WHERE user_favorite_at IS NOT NULL)
     GROUP BY chapter.manga_id
 ) AS C

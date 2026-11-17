@@ -62,7 +62,10 @@ interface SChapter : Serializable {
      */
     var number: String?
 
+    @Deprecated("Provide SChapter.scanlators instead")
     var scanlator: String?
+
+    var scanlators: List<String>
 
     var date_upload: Long
 
@@ -97,6 +100,7 @@ interface SChapter : Serializable {
         chapter_number = other.chapter_number
         number = other.number
         scanlator = other.scanlator
+        scanlators = other.scanlators
         note = other.note
         memo = other.memo
     }
