@@ -1,3 +1,8 @@
+-- Source languages were stored as Source.lang, which has "all" and "other" for "mul" and "und"
+UPDATE source
+SET language = CASE language WHEN 'all' THEN 'mul' ELSE 'und' END
+WHERE language IN ('all', 'other');
+
 -- Genres were joined with ", ", which a genre can contain
 UPDATE manga
 SET remote_genre = (

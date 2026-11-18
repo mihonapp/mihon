@@ -23,6 +23,7 @@ import mihon.data.dalvik.DelegateLastClassLoaderCompat
 import mihon.domain.extension.model.ContentWarning
 import mihon.domain.extension.model.ExtensionStore
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.source.model.legacyLang
 import java.io.File
 import java.io.IOException
 
@@ -415,7 +416,7 @@ internal object ExtensionLoader {
                 }
             }
 
-        val langs = sources.map { it.lang }.toSet()
+        val langs = sources.map { it.legacyLang }.toSet()
         val lang = when (langs.size) {
             0 -> ""
             1 -> langs.first()

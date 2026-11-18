@@ -28,6 +28,7 @@ import java.security.MessageDigest
 /**
  * A simple implementation for sources from a website.
  */
+@Suppress("DEPRECATION")
 abstract class HttpSource : CatalogueSource {
 
     /**
