@@ -45,6 +45,8 @@ interface Source {
      * For backward compatibility, sources built before it existed fall back to [lang], with the legacy values
      * `"all"` and `"other"` normalized to `"mul"` and `"und"`, respectively.
      *
+     * @see SManga.language
+     * @see SChapter.language
      * @since tachiyomix 1.7
      */
     @Suppress("DEPRECATION")

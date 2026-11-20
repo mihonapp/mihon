@@ -23,6 +23,8 @@ class SMangaImpl : SManga {
 
     override var status: Int = 0
 
+    override var language: String? = null
+
     override var description: String? = null
 
     @Deprecated("Provide SManga.genres instead")

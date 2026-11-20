@@ -113,5 +113,6 @@ private fun Manga.toBackupManga() =
         nextUpdate = this.nextUpdate.toEpochMillisOrZero(),
         altTitles = this.altTitles,
         banner = this.banner,
+        language = this.language,
         readingMode = this.preferredReadingMode?.code,
     )

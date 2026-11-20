@@ -70,7 +70,11 @@ class SyncChaptersWithSource(
                 Chapter.create()
                     .copyFromSChapter(sChapter)
                     .copy(name = with(ChapterSanitizer) { sChapter.name.sanitize(manga.title) })
-                    .copy(mangaId = manga.id, sourceOrder = i.toLong())
+                    .copy(
+                        mangaId = manga.id,
+                        sourceOrder = i.toLong(),
+                        language = sChapter.language?.ifEmpty { null }?.lowercase() ?: manga.language,
+                    )
             }
 
         val dbChapters = chapterRepository.getChapterByMangaId(manga.id)
@@ -142,6 +146,7 @@ class SyncChaptersWithSource(
                             volume = chapter.volume,
                             number = chapter.number,
                             scanlators = chapter.scanlators,
+                            language = chapter.language,
                             note = chapter.note,
                             sourceOrder = chapter.sourceOrder,
                             dateUpload = chapter.dateUpload,

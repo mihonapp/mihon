@@ -19,6 +19,7 @@ data class Chapter(
     val volume: String?,
     val number: String?,
     val scanlators: List<String>,
+    val language: String?,
     val note: String?,
     val memo: JsonObject,
 ) {
@@ -39,6 +40,7 @@ data class Chapter(
             volume = other.volume,
             number = other.number,
             scanlators = other.scanlators,
+            language = other.language,
             note = other.note,
         )
     }
@@ -62,6 +64,7 @@ data class Chapter(
             volume = NAN,
             number = NAN,
             scanlators = emptyList(),
+            language = null,
             note = null,
             memo = JsonObject.EMPTY,
         )

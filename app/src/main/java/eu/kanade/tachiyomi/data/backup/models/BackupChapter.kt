@@ -33,6 +33,7 @@ class BackupChapter(
     @ProtoNumber(14) var volume: String? = null,
     @ProtoNumber(15) var number: String? = null,
     @ProtoNumber(16) var scanlators: List<String> = emptyList(),
+    @ProtoNumber(17) var language: String? = null,
     @ProtoNumber(19) var note: String? = null,
 ) {
     fun toChapterImpl(): Chapter {
@@ -46,6 +47,7 @@ class BackupChapter(
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
                 .distinct(),
+            language = this@BackupChapter.language,
             note = this@BackupChapter.note,
             read = this@BackupChapter.read,
             bookmark = this@BackupChapter.bookmark,
@@ -67,6 +69,7 @@ fun Chapter.toBackupChapter() = BackupChapter(
     volume = volume,
     number = number,
     scanlators = scanlators,
+    language = language,
     note = note,
     read = read,
     bookmark = bookmark,

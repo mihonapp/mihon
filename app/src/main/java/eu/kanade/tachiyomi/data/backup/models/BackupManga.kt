@@ -52,6 +52,7 @@ class BackupManga(
     @ProtoNumber(113) var nextUpdate: Long = 0,
     @ProtoNumber(114) var altTitles: List<String> = emptyList(),
     @ProtoNumber(115) var banner: String? = null,
+    @ProtoNumber(116) var language: String? = null,
     @ProtoNumber(119) var readingMode: Int? = null,
 ) {
     fun getMangaImpl(): Manga {
@@ -66,6 +67,7 @@ class BackupManga(
             thumbnailUrl = this@BackupManga.thumbnailUrl,
             altTitles = this@BackupManga.altTitles,
             banner = this@BackupManga.banner,
+            language = this@BackupManga.language,
             preferredReadingMode = this@BackupManga.readingMode?.let(PreferredReadingMode::fromCode),
             source = this@BackupManga.source,
             // For libraries older than dateAdded, the favorite timestamp is the only record of when
