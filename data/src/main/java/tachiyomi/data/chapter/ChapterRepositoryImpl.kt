@@ -17,6 +17,7 @@ import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterRemoteUpdate
 import tachiyomi.domain.chapter.model.ChapterSummary
 import tachiyomi.domain.chapter.model.ChapterUpdate
+import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.chapter.repository.ChapterRepository
 import tachiyomi.domain.chapter.service.ChapterRecognition
 import kotlin.time.Instant
@@ -67,6 +68,8 @@ class ChapterRepositoryImpl(
                     remoteVolume = chapter.volume,
                     remoteNumber = chapter.number,
                     remoteLanguage = chapter.language,
+                    remoteContentAccess = chapter.contentAccess.code.toLong(),
+                    remoteUnlockAt = (chapter.contentAccess as? ContentAccess.Scheduled)?.unlockAt,
                     remoteNote = chapter.note,
                     userRead = chapter.read,
                     userBookmark = chapter.bookmark,
@@ -86,6 +89,8 @@ class ChapterRepositoryImpl(
                     remoteVolume = chapterUpdate.volume,
                     remoteNumber = chapterUpdate.number,
                     remoteLanguage = chapterUpdate.language,
+                    remoteContentAccess = chapterUpdate.contentAccess.code.toLong(),
+                    remoteUnlockAt = (chapterUpdate.contentAccess as? ContentAccess.Scheduled)?.unlockAt,
                     remoteNote = chapterUpdate.note,
                     remoteOrder = chapterUpdate.sourceOrder,
                     remoteDateUpload = chapterUpdate.dateUpload,
@@ -191,6 +196,8 @@ class ChapterRepositoryImpl(
         remoteOrder: Long,
         remoteMemo: JsonObject,
         remoteLanguage: String?,
+        remoteContentAccess: Long,
+        remoteUnlockAt: Instant?,
         remoteNote: String?,
         userRead: Boolean,
         userBookmark: Boolean,
@@ -211,6 +218,7 @@ class ChapterRepositoryImpl(
         number = remoteNumber,
         scanlators = remoteScanlators,
         language = remoteLanguage,
+        contentAccess = ContentAccess.of(remoteContentAccess.toInt(), remoteUnlockAt),
         note = remoteNote,
         memo = remoteMemo,
     )

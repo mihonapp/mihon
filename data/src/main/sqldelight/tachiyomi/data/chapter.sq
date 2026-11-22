@@ -17,6 +17,8 @@ CREATE TABLE chapter(
     remote_order INTEGER NOT NULL,
     remote_memo BLOB AS JsonObject NOT NULL,
     remote_language TEXT,
+    remote_content_access INTEGER NOT NULL,
+    remote_unlock_at INTEGER AS Instant,
     remote_note TEXT,
     user_read INTEGER AS Boolean NOT NULL,
     user_bookmark INTEGER AS Boolean NOT NULL,
@@ -33,7 +35,7 @@ CREATE INDEX chapter_unread_state_date_fetch_index ON chapter(state_date_fetch) 
 getChapterById:
 SELECT
     id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
-    remote_date_upload, remote_order, remote_memo, remote_language,
+    remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
     remote_note, user_read, user_bookmark, user_last_page_read, state_date_fetch
 FROM chapter
 WHERE id = :id;
@@ -41,7 +43,7 @@ WHERE id = :id;
 getChaptersByMangaId:
 SELECT
     C.id, C.manga_id, C.remote_url, C.remote_name, C.remote_scanlators, C.remote_volume, C.remote_number,
-    C.remote_date_upload, C.remote_order, C.remote_memo, C.remote_language,
+    C.remote_date_upload, C.remote_order, C.remote_memo, C.remote_language, C.remote_content_access, C.remote_unlock_at,
     C.remote_note, C.user_read, C.user_bookmark, C.user_last_page_read, C.state_date_fetch
 FROM chapter C
 WHERE C.manga_id = :mangaId
@@ -61,7 +63,7 @@ getChaptersByMangaIds:
 -- The unique index's order, which getChaptersByMangaId returns too, so backups keep their chapter order
 SELECT
     id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
-    remote_date_upload, remote_order, remote_memo, remote_language,
+    remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
     remote_note, user_read, user_bookmark, user_last_page_read, state_date_fetch
 FROM chapter
 WHERE manga_id IN :mangaIds
@@ -80,7 +82,7 @@ WHERE manga_id = :mangaId;
 getBookmarkedChaptersByMangaId:
 SELECT
     id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
-    remote_date_upload, remote_order, remote_memo, remote_language,
+    remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
     remote_note, user_read, user_bookmark, user_last_page_read, state_date_fetch
 FROM chapter
 WHERE manga_id = :mangaId
@@ -89,7 +91,7 @@ AND user_bookmark;
 getChapterByUrlAndMangaId:
 SELECT
     id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
-    remote_date_upload, remote_order, remote_memo, remote_language,
+    remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
     remote_note, user_read, user_bookmark, user_last_page_read, state_date_fetch
 FROM chapter
 WHERE manga_id = :mangaId
@@ -102,12 +104,12 @@ WHERE id IN :chapterIds;
 insertReturningId:
 INSERT INTO chapter(
     manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
-    remote_date_upload, remote_order, remote_memo, remote_language,
+    remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
     remote_note, user_read, user_bookmark, user_last_page_read, state_date_fetch
 )
 VALUES (
     :mangaId, :remoteUrl, :remoteName, :remoteScanlators, :remoteVolume, :remoteNumber,
-    :remoteDateUpload, :remoteOrder, :remoteMemo, :remoteLanguage,
+    :remoteDateUpload, :remoteOrder, :remoteMemo, :remoteLanguage, :remoteContentAccess, :remoteUnlockAt,
     :remoteNote, :userRead, :userBookmark, :userLastPageRead, :stateDateFetch
 )
 -- Two syncs of the same entry can race; the chapter the other one already stored is skipped rather
@@ -141,5 +143,7 @@ SET remote_name = :remoteName,
     remote_date_upload = coalesce(:remoteDateUpload, remote_date_upload),
     remote_memo = :remoteMemo,
     remote_language = :remoteLanguage,
+    remote_content_access = :remoteContentAccess,
+    remote_unlock_at = :remoteUnlockAt,
     remote_note = :remoteNote
 WHERE id = :id;

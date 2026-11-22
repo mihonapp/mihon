@@ -4,6 +4,8 @@ import eu.kanade.tachiyomi.source.model.SChapter
 import mihon.core.common.extensions.toEpochMillisOrZero
 import mihon.core.common.extensions.toInstantOrNull
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.model.ContentAccess
+import kotlin.time.Instant
 
 fun Chapter.toSChapter(): SChapter {
     return SChapter.create().also {
@@ -14,6 +16,7 @@ fun Chapter.toSChapter(): SChapter {
         it.number = number
         it.scanlators = scanlators
         it.language = language
+        it.contentAccess = contentAccess.toSChapter()
         it.note = note
         it.memo = memo
     }
@@ -28,7 +31,25 @@ fun Chapter.copyFromSChapter(sChapter: SChapter): Chapter {
         number = sChapter.number,
         scanlators = sChapter.scanlators.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
         language = sChapter.language,
+        contentAccess = sChapter.contentAccess.toDomain(),
         note = sChapter.note,
         memo = sChapter.memo,
     )
+}
+
+private fun SChapter.ContentAccess.toDomain(): ContentAccess = when (this) {
+    SChapter.ContentAccess.Open -> ContentAccess.Open
+    SChapter.ContentAccess.Unlocked -> ContentAccess.Unlocked
+    SChapter.ContentAccess.Locked -> ContentAccess.Locked
+    // Stored in milliseconds, so a finer time would read back as a change on every sync
+    is SChapter.ContentAccess.Scheduled -> ContentAccess.Scheduled(
+        Instant.fromEpochMilliseconds(unlockAt.toEpochMilliseconds()),
+    )
+}
+
+private fun ContentAccess.toSChapter(): SChapter.ContentAccess = when (this) {
+    ContentAccess.Open -> SChapter.ContentAccess.Open
+    ContentAccess.Unlocked -> SChapter.ContentAccess.Unlocked
+    ContentAccess.Locked -> SChapter.ContentAccess.Locked
+    is ContentAccess.Scheduled -> SChapter.ContentAccess.Scheduled(unlockAt)
 }

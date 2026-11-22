@@ -49,6 +49,8 @@ class SChapterImpl : SChapter {
 
     override var language: String? = null
 
+    override var contentAccess: SChapter.ContentAccess = SChapter.ContentAccess.Open
+
     override var note: String? = null
 
     override var memo: JsonObject = JsonObject.EMPTY

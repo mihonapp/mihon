@@ -8,6 +8,7 @@ import mihon.core.common.extensions.toEpochMillisOrZero
 import mihon.core.common.extensions.toInstantOrNull
 import mihon.core.common.extensions.toJsonObject
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.chapter.service.ChapterRecognition
 import kotlin.time.Instant
 
@@ -34,7 +35,9 @@ class BackupChapter(
     @ProtoNumber(15) var number: String? = null,
     @ProtoNumber(16) var scanlators: List<String> = emptyList(),
     @ProtoNumber(17) var language: String? = null,
+    @ProtoNumber(18) var contentAccess: Int = 0,
     @ProtoNumber(19) var note: String? = null,
+    @ProtoNumber(20) var unlockAt: Long? = null,
 ) {
     fun toChapterImpl(): Chapter {
         return Chapter.create().copy(
@@ -48,6 +51,10 @@ class BackupChapter(
                 .filter { it.isNotEmpty() }
                 .distinct(),
             language = this@BackupChapter.language,
+            contentAccess = ContentAccess.of(
+                this@BackupChapter.contentAccess,
+                this@BackupChapter.unlockAt?.let(Instant::fromEpochMilliseconds),
+            ),
             note = this@BackupChapter.note,
             read = this@BackupChapter.read,
             bookmark = this@BackupChapter.bookmark,
@@ -70,6 +77,8 @@ fun Chapter.toBackupChapter() = BackupChapter(
     number = number,
     scanlators = scanlators,
     language = language,
+    contentAccess = contentAccess.code,
+    unlockAt = (contentAccess as? ContentAccess.Scheduled)?.unlockAt?.toEpochMilliseconds(),
     note = note,
     read = read,
     bookmark = bookmark,

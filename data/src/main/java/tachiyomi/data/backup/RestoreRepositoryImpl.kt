@@ -15,6 +15,7 @@ import tachiyomi.domain.backup.model.RestoredHistory
 import tachiyomi.domain.backup.model.RestoredManga
 import tachiyomi.domain.backup.repository.RestoreRepository
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.chapter.repository.ChapterRepository
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
@@ -200,6 +201,8 @@ class RestoreRepositoryImpl(
                 remoteVolume = chapter.volume,
                 remoteNumber = chapter.number,
                 remoteLanguage = chapter.language,
+                remoteContentAccess = chapter.contentAccess.code.toLong(),
+                remoteUnlockAt = (chapter.contentAccess as? ContentAccess.Scheduled)?.unlockAt,
                 remoteNote = chapter.note,
                 userRead = chapter.read,
                 userBookmark = chapter.bookmark,

@@ -5,6 +5,7 @@ package eu.kanade.tachiyomi.source.model
 import eu.kanade.tachiyomi.source.Source
 import kotlinx.serialization.json.JsonObject
 import java.io.Serializable
+import kotlin.time.Instant
 
 interface SChapter : Serializable {
 
@@ -91,6 +92,19 @@ interface SChapter : Serializable {
     var language: String?
 
     /**
+     * Access state of the chapter.
+     *
+     * Indicates whether the chapter is currently accessible: open, unlocked by the user, locked, or scheduled to unlock
+     * on its own. A locked chapter may need payment, waiting, authentication, or another action before it can be read.
+     *
+     * Defaults to [ContentAccess.Open].
+     *
+     * @see note
+     * @since tachiyomix 1.7
+     */
+    var contentAccess: ContentAccess
+
+    /**
      * Optional note associated with the chapter.
      *
      * This can include date of availability, locked status, or other context shown to the user
@@ -123,8 +137,23 @@ interface SChapter : Serializable {
         scanlator = other.scanlator
         scanlators = other.scanlators
         language = other.language
+        contentAccess = other.contentAccess
         note = other.note
         memo = other.memo
+    }
+
+    sealed interface ContentAccess {
+        /** Readable without unlocking. */
+        data object Open : ContentAccess
+
+        /** Unlocked by the user. */
+        data object Unlocked : ContentAccess
+
+        /** Needs unlocking before it can be read. */
+        data object Locked : ContentAccess
+
+        /** Locked, and unlocks on its own at [unlockAt]. */
+        data class Scheduled(val unlockAt: Instant) : ContentAccess
     }
 
     companion object {

@@ -13,6 +13,7 @@
 -keep class eu.kanade.tachiyomi.source.model.Page { public protected *; }
 -keep class eu.kanade.tachiyomi.source.model.SChapter { public protected *; }
 -keep class eu.kanade.tachiyomi.source.model.SChapter$Companion { public protected *; }
+-keep class eu.kanade.tachiyomi.source.model.SChapter$ContentAccess* { public protected *; }
 -keep class eu.kanade.tachiyomi.source.model.SManga { public protected *; }
 -keep class eu.kanade.tachiyomi.source.model.SManga$Companion { public protected *; }
 -keep class eu.kanade.tachiyomi.source.model.SManga$ReadingMode { public protected *; }

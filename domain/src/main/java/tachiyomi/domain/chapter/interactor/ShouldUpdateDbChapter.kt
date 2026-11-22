@@ -13,6 +13,7 @@ class ShouldUpdateDbChapter {
             dbChapter.volume != sourceChapter.volume ||
             dbChapter.number != sourceChapter.number ||
             dbChapter.language != sourceChapter.language ||
+            dbChapter.contentAccess != sourceChapter.contentAccess ||
             dbChapter.note != sourceChapter.note ||
             dbChapter.sourceOrder != sourceChapter.sourceOrder ||
             dbChapter.memo != sourceChapter.memo
