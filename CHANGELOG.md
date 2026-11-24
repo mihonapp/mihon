@@ -94,6 +94,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix sheets, such as the migration options, being cut off at both sides when the tablet layout is used on a narrow screen, such as a phone in portrait ([@AntsyLich](https://github.com/AntsyLich))
 - Fix sheets on tablets vanishing at once instead of fading out when closed by tapping outside or going back ([@AntsyLich](https://github.com/AntsyLich))
 - Fix Shikimori login not completing properly ([@MajorTanya](https://github.com/MajorTanya)) ([#4429](https://github.com/mihonapp/mihon/pull/4429))
+- Fix extensions showing as orphaned when their store fails to load ([@hazptr](https://github.com/hazptr)) ([#4353](https://github.com/mihonapp/mihon/pull/4353))
 
 ## [v0.21.3] - 2026-10-26
 ### Added
