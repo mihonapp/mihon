@@ -303,7 +303,15 @@ data object SettingsDataScreen : SearchableSettings {
                 dirs = dirs,
                 onConfirm = {
                     scope.launch {
-                        downloadManager.deleteMangaDirs(dirs.map { (dir, _) -> dir })
+                        // The library or the download queue may have changed while the dialog was open
+                        val stillNotInLibrary = downloadManager.getMangaDirsExcept(
+                            getFavorites.await(),
+                        ).mapTo(HashSet()) { (dir, _) ->
+                            dir.uri
+                        }
+                        downloadManager.deleteMangaDirs(
+                            dirs.map { (dir, _) -> dir }.filter { it.uri in stillNotInLibrary },
+                        )
                         context.toast(MR.strings.downloads_not_in_library_deleted)
                     }
                 },
