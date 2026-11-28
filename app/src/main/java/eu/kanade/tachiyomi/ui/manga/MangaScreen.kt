@@ -288,7 +288,7 @@ fun MangaScreen(
             filteredScanlators = successState.filteredScanlators,
             include = successState.manga.scanlatorFilterInclude,
             onDismissRequest = { showScanlatorsDialog = false },
-            onConfirm = viewModel::setExcludedScanlators,
+            onConfirm = viewModel::setScanlatorFilter,
         )
     }
 }
