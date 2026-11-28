@@ -237,7 +237,10 @@ class ExtensionManager(
      * their outcome.
      */
     private fun autoUpdateExtensions(updates: List<Extension.Installed>) {
-        val autoUpdatable = autoUpdatableExtensions(updates)
+        val autoUpdatable = updates.autoUpdatable(
+            installerUsed = basePreferences.extensionInstaller.get(),
+            canUpdateWithoutUserAction = context::canUpdateWithoutUserAction,
+        )
         if (autoUpdatable.isEmpty()) {
             promptUpdates(updates.filter { it.pkgName !in autoUpdating })
             return
@@ -264,23 +267,6 @@ class ExtensionManager(
 
             // An extension can also still be auto-updating from an earlier overlapping check
             promptUpdates(updates.filter { it.pkgName !in autoUpdated && it.pkgName !in autoUpdating })
-        }
-    }
-
-    /**
-     * The updates whose install won't need user interaction: all of them when installing with
-     * Shizuku, and only the packages this app can update without user action when installing with
-     * the session installer. Privately installed extensions are updated through the private
-     * installer instead, so they aren't auto-updated.
-     */
-    private fun autoUpdatableExtensions(updates: List<Extension.Installed>): List<Extension.Installed> {
-        val shared = updates.filter { it.isShared }
-        return when (basePreferences.extensionInstaller.get()) {
-            BasePreferences.ExtensionInstaller.SHIZUKU -> shared
-            BasePreferences.ExtensionInstaller.PACKAGEINSTALLER -> shared.filter {
-                context.canUpdateWithoutUserAction(it.pkgName)
-            }
-            else -> emptyList()
         }
     }
 
@@ -508,5 +494,23 @@ class ExtensionManager(
      */
     private fun <T : Extension> StateFlow<Map<String, T>>.mapExtensionsWhenInitialized(): Flow<List<T>> {
         return onStart { initialized.await() }.map { it.values.toList() }
+    }
+}
+
+/**
+ * The updates whose install won't need user interaction: all of them when installing with
+ * Shizuku, and only the packages this app can update without user action when installing with
+ * the session installer. Privately installed extensions are updated through the private
+ * installer instead, so they aren't auto-updated.
+ */
+internal fun List<Extension.Installed>.autoUpdatable(
+    installerUsed: BasePreferences.ExtensionInstaller,
+    canUpdateWithoutUserAction: (String) -> Boolean,
+): List<Extension.Installed> {
+    val shared = filter { it.isShared }
+    return when (installerUsed) {
+        BasePreferences.ExtensionInstaller.SHIZUKU -> shared
+        BasePreferences.ExtensionInstaller.PACKAGEINSTALLER -> shared.filter { canUpdateWithoutUserAction(it.pkgName) }
+        else -> emptyList()
     }
 }
