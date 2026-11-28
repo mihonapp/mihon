@@ -48,6 +48,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.model.StubSource
 import tachiyomi.i18n.MR
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The manager of extensions installed as another apk which extend the available sources. It handles
@@ -83,6 +84,10 @@ class ExtensionManager(
 
     // Every store's listing, since more than one store can list the same extension
     private val availableExtensionListFlow = MutableStateFlow(emptyList<Extension.Available>())
+
+    // Auto-updates wait for their install's outcome, so a second attempt for the same extension
+    // must not start while one is running: it would cancel the running install and hang that wait
+    private val autoUpdating = ConcurrentHashMap.newKeySet<String>()
 
     // Stores sharing a signing key serve the same apks, so only the newest of their listings is shown. Stores
     // with different keys offer different apks, each installable, so each keeps its own.
@@ -234,7 +239,7 @@ class ExtensionManager(
     private fun autoUpdateExtensions(updates: List<Extension.Installed>) {
         val autoUpdatable = autoUpdatableExtensions(updates)
         if (autoUpdatable.isEmpty()) {
-            promptUpdates(updates)
+            promptUpdates(updates.filter { it.pkgName !in autoUpdating })
             return
         }
 
@@ -242,7 +247,14 @@ class ExtensionManager(
             val autoUpdated = autoUpdatable
                 .map { extension ->
                     async {
-                        extension to updateExtension(extension).filter { it.isCompleted() }.firstOrNull()
+                        // A second attempt would cancel the running install and hang this wait
+                        if (!autoUpdating.add(extension.pkgName)) return@async extension to null
+
+                        try {
+                            extension to updateExtension(extension).filter { it.isCompleted() }.firstOrNull()
+                        } finally {
+                            autoUpdating.remove(extension.pkgName)
+                        }
                     }
                 }
                 .awaitAll()
@@ -250,7 +262,8 @@ class ExtensionManager(
                 .map { (extension, _) -> extension.pkgName }
                 .toSet()
 
-            promptUpdates(updates.filter { it.pkgName !in autoUpdated })
+            // An extension can also still be auto-updating from an earlier overlapping check
+            promptUpdates(updates.filter { it.pkgName !in autoUpdated && it.pkgName !in autoUpdating })
         }
     }
 
