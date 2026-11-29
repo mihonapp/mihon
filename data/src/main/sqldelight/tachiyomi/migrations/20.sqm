@@ -1,5 +1,1 @@
-CREATE TABLE anilist_wishlist_mapping(
-    anilist_media_id INTEGER NOT NULL PRIMARY KEY,
-    manga_id INTEGER NOT NULL UNIQUE,
-    FOREIGN KEY(manga_id) REFERENCES manga(id) ON DELETE CASCADE
-);
+ALTER TABLE extension_store ADD COLUMN icon_url TEXT;
