@@ -1,4 +1,4 @@
-﻿package eu.kanade.presentation.more
+package eu.kanade.presentation.more
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.HorizontalDivider
@@ -84,7 +84,7 @@ fun MoreScreen(
                             if (pending == 0) {
                                 stringResource(MR.strings.paused)
                             } else {
-                                "${stringResource(MR.strings.paused)} â€¢ ${
+                                "${stringResource(MR.strings.paused)} • ${
                                     pluralStringResource(
                                         MR.plurals.download_queue_summary,
                                         count = pending,

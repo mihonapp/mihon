@@ -111,6 +111,7 @@ class AnilistWishlistSearchViewModel(
     val mangaPagerFlowFlow = state
         .map { it.source to it.listing }
         .filter { (loadedSource, _) -> loadedSource != null }
+        .distinctUntilChanged()
         .map { (loadedSource, listing) ->
             Pager(PagingConfig(pageSize = 25)) {
                 WishlistSearchPagingSource(
@@ -204,12 +205,14 @@ class AnilistWishlistSearchViewModel(
     )
 }
 
-private class WishlistSearchPagingSource(
+internal class WishlistSearchPagingSource(
     private val source: Source,
     private val queries: List<String>,
     private val filters: FilterList,
     private val networkToLocalManga: NetworkToLocalManga,
 ) : PagingSource<WishlistSearchPagingSource.SearchPageKey, Manga>() {
+
+    private val seenManga = hashSetOf<String>()
 
     data class SearchPageKey(
         val pages: List<Int?>,
@@ -243,8 +246,10 @@ private class WishlistSearchPagingSource(
                 }
             }
 
+            val deduplicatedResults = results.filter { seenManga.add(it.url) }
+
             LoadResult.Page(
-                data = networkToLocalManga(results.distinctBy { it.url }),
+                data = networkToLocalManga(deduplicatedResults),
                 prevKey = null,
                 nextKey = nextPages.takeIf { pages -> pages.any { it != null } }
                     ?.let(::SearchPageKey),

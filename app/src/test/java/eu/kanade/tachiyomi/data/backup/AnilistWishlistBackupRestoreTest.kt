@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.backup
 
 import eu.kanade.tachiyomi.data.backup.create.createWishlistBackup
+import eu.kanade.tachiyomi.data.backup.formatBackupCompleteText
 import eu.kanade.tachiyomi.data.backup.models.BackupAnilistWishlist
 import eu.kanade.tachiyomi.data.backup.models.BackupAnilistWishlistMapping
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
@@ -303,5 +304,14 @@ class AnilistWishlistBackupRestoreTest {
     fun `automatic backup warning is emitted only for a positive skipped count`() {
         assertFalse(shouldNotifySkippedWishlistMappings(0))
         assertTrue(shouldNotifySkippedWishlistMappings(1))
+    }
+
+    @Test
+    fun `manual backup summary includes skipped mappings only when count is positive`() {
+        assertEquals("/backups/mihon.tachibk", formatBackupCompleteText("/backups/mihon.tachibk", null))
+        assertEquals(
+            "/backups/mihon.tachibk\nAniList Wishlist mappings skipped: 2",
+            formatBackupCompleteText("/backups/mihon.tachibk", "AniList Wishlist mappings skipped: 2"),
+        )
     }
 }

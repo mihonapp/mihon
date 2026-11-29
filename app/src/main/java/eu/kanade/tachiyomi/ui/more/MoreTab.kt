@@ -1,4 +1,4 @@
-﻿package eu.kanade.tachiyomi.ui.more
+package eu.kanade.tachiyomi.ui.more
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState

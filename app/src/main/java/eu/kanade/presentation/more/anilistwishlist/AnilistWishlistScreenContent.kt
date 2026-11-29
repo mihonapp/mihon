@@ -1,4 +1,4 @@
-﻿package eu.kanade.presentation.more.anilistwishlist
+package eu.kanade.presentation.more.anilistwishlist
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height

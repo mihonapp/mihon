@@ -77,11 +77,15 @@ class BackupNotifier(
 
         with(completeNotificationBuilder) {
             setContentTitle(context.stringResource(MR.strings.backup_created))
-            val skippedMessage = "\n${context.stringResource(
-                MR.strings.wishlist_backup_skipped_mappings,
-                skippedWishlistMappings,
-            )}"
-            setContentText(file.displayablePath + skippedMessage)
+            val skippedMessage = if (shouldNotifySkippedWishlistMappings(skippedWishlistMappings)) {
+                context.stringResource(
+                    MR.strings.wishlist_backup_skipped_mappings,
+                    skippedWishlistMappings,
+                )
+            } else {
+                null
+            }
+            setContentText(formatBackupCompleteText(file.displayablePath, skippedMessage))
 
             clearActions()
             addAction(
@@ -234,6 +238,9 @@ class BackupNotifier(
 }
 
 internal fun shouldNotifySkippedWishlistMappings(skippedCount: Int) = skippedCount > 0
+
+internal fun formatBackupCompleteText(path: String, skippedMessage: String?): String =
+    if (skippedMessage != null) "$path\n$skippedMessage" else path
 
 private fun WishlistRestoreReport.toNotificationText(context: Context): String = buildString {
     append(

@@ -1,4 +1,4 @@
-﻿package eu.kanade.domain.anilist.service
+package eu.kanade.domain.anilist.service
 
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
