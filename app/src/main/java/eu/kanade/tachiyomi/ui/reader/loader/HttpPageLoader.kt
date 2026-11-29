@@ -31,6 +31,7 @@ internal class HttpPageLoader(
     private val chapterCache: ChapterCache,
     private val appScope: CoroutineScope,
     private val canLoadAhead: () -> Boolean,
+    private val isBeingRead: () -> Boolean,
 ) : PageLoader() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -53,14 +54,12 @@ internal class HttpPageLoader(
             ?: source.getPageList(chapter.chapter.toSChapter())
         return pages.mapIndexed { index, page ->
             // Don't trust sources and use our own indexing
-            ReaderPage(index, page.url, page.imageUrl).also {
-                // Loading starts below, before ChapterLoader gets to set this, and chapter is a lateinit
-                it.chapter = chapter
-            }
+            ReaderPage(index, page.url, page.imageUrl)
         }
             .also {
+                // Nothing loads ahead until the chapter is read, so a preloaded one only loads what the viewer asks
+                // for, near where it's being read
                 selectedIndex = minOf(chapter.requestedPage, it.lastIndex)
-                it.loadByRollingChunked(selectedIndex, 1, 1)
             }
     }
 
@@ -227,6 +226,8 @@ internal class HttpPageLoader(
             chunkProcessJob?.cancel()
             chunkProcessJob = scope.launch {
                 for (chunk in chunks) {
+                    // Left for another chapter, which gets the bandwidth
+                    if (!isBeingRead()) break
                     val jobs = chunk.mapNotNull { page -> launchLoadOnce(page) }
                     jobs.joinAll()
                 }
