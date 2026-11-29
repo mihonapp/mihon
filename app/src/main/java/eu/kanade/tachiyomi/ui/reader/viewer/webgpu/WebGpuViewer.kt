@@ -1064,7 +1064,14 @@ open class WebGpuViewer(
      */
     private fun requestDownload(page: ViewerReaderPage) {
         val loader = page.page.chapter.pageLoader ?: return
-        if (page.page.downloadStream == null) page.page.downloadStream = DownloadStream()
+        // Only before the download starts, checked under the lock it starts with: nothing would feed a later one, and
+        // its stream decode would wait forever
+        synchronized(page.page) {
+            val status = page.page.status
+            if (page.page.downloadStream == null && (status == Page.State.Queue || status is Page.State.Error)) {
+                page.page.downloadStream = DownloadStream()
+            }
+        }
         synchronized(lock) {
             loadJobs.remove(pageKey(page))?.cancel()
             // Undispatched for the HTTP loader, which queues before suspending, so requests queue in
