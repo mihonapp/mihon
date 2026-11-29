@@ -12,6 +12,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -80,8 +83,8 @@ internal class HttpPageLoader(
         if (page.index !in pages.indices) return@withContext
         pages.loadByRollingChunked(page.index, 3, 5) { chunks ->
             val continueLoading = chunks.take(2).flatten().map { it.index }.toSet()
-            downloadJobs.keys.filter { it !in continueLoading }
-                .forEach { downloadJobs.remove(it)?.cancel() }
+            // Not removed: a cancelled download keeps its page's status until it ends, so a new one queues behind it
+            downloadJobs.filterKeys { it !in continueLoading }.values.forEach { it.cancel() }
         }
     }
 
@@ -94,8 +97,13 @@ internal class HttpPageLoader(
         }
 
         val pageIndex = page.index
-        downloadJobs.remove(pageIndex)?.cancel()
-        scope.launch { internalLoadPage(page, force = true) }.trackAsDownloadJob(pageIndex)
+        val previous = downloadJobs[pageIndex]?.also { it.cancel() }
+        scope.launch {
+            // Or its end would overwrite this load's status
+            previous?.join()
+            internalLoadPage(page, force = true)
+        }
+            .trackAsDownloadJob(pageIndex)
     }
 
     override fun recycle() {
@@ -135,17 +143,27 @@ internal class HttpPageLoader(
     private fun launchLoadOnce(page: ReaderPage): Job? {
         val pageIndex = page.index
         // A page another chain is already loading still counts towards this chunk, otherwise the chain moves on
-        // and starts the next chunk while it's in flight
-        downloadJobs[pageIndex]?.takeIf { it.isActive }?.let { return it }
-        if (page.status !is Page.State.Queue && page.status !is Page.State.Error) return null
+        // and starts the next chunk while it's in flight. Not isActive, which is also false before a claimed job
+        // starts.
+        val previous = downloadJobs[pageIndex]
+        if (previous != null && !previous.isCancelled && !previous.isCompleted) return previous
+        if (previous == null && page.status !is Page.State.Queue && page.status !is Page.State.Error) return null
 
-        val job = scope.launch(start = CoroutineStart.LAZY) { internalLoadPage(page) }
-        val running = downloadJobs.putIfAbsent(pageIndex, job)
-        if (running != null) {
+        // A cancelled download only puts its page back in the queue once it ends
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            previous?.join()
+            if (page.status is Page.State.Queue || page.status is Page.State.Error) internalLoadPage(page)
+        }
+        val claimed = if (previous == null) {
+            downloadJobs.putIfAbsent(pageIndex, job) == null
+        } else {
+            downloadJobs.replace(pageIndex, previous, job)
+        }
+        if (!claimed) {
             job.cancel()
-            // Hand back the in flight job so the chunk still waits for this page and the chunk size keeps bounding
-            // how many downloads run at once
-            return running
+            // Another chain claimed it first, so hand back its job and the chunk size keeps bounding how many
+            // downloads run at once
+            return launchLoadOnce(page)
         }
         job.invokeOnCompletion { downloadJobs.remove(pageIndex, job) }
         job.start()
@@ -254,10 +272,12 @@ internal class HttpPageLoader(
             page.status = Page.State.Ready
         } catch (e: Throwable) {
             page.downloadStream = null
-            if (e is CancellationException) {
+            // Also when not a CancellationException, as cancelling the call fails its read with an IOException
+            if (e is CancellationException || !currentCoroutineContext().isActive) {
                 // Chunk chains get cancelled on every page turn, so a cancelled page isn't an error. Put it back in
                 // the queue, otherwise it's stuck in a state no later pass will pick up.
                 page.status = Page.State.Queue
+                currentCoroutineContext().ensureActive()
                 throw e
             }
             page.status = Page.State.Error(e)
