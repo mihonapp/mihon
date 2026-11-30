@@ -139,6 +139,8 @@ fun UpdateScreen(
                             updatesUiItems(
                                 uiModels = state.getUiModel(),
                                 selectionMode = state.selectionMode,
+                                showUpdateTime = state.showUpdateTime,
+                                collapseGrouped = state.collapseGroupedChapters,
                                 onUpdateSelected = onUpdateSelected,
                                 onClickCover = onClickCover,
                                 onClickUpdate = onOpenChapter,

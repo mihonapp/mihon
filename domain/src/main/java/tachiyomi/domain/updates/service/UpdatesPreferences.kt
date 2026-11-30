@@ -54,4 +54,19 @@ class UpdatesPreferences(
         "pref_filter_updates_excluded_categories",
         emptyList(),
     )
+
+    val showUpdateTime: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_show_updates_time",
+        false,
+    )
+
+    val sortByTime: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_sort_updates_by_time",
+        true,
+    )
+
+    val collapseGroupedChapters: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_collapse_grouped_updates",
+        true,
+    )
 }

@@ -164,7 +164,18 @@ class UpdatesViewModel(
     private val listPreferences = combine(
         hasActiveFilters,
         updatesPreferences.groupChapters.changes(),
-    ) { hasFilters, groupChapters -> hasFilters to groupChapters }
+        updatesPreferences.showUpdateTime.changes(),
+        updatesPreferences.sortByTime.changes(),
+        updatesPreferences.collapseGroupedChapters.changes(),
+    ) { values ->
+        ListPreferences(
+            hasActiveFilters = values[0],
+            groupChapters = values[1],
+            showUpdateTime = values[2],
+            sortByTime = values[3],
+            collapseGroupedChapters = values[4],
+        )
+    }
 
     private val updateItems = combine(
         // needed for SQL filters (unread, started, bookmarked, etc)
@@ -201,10 +212,10 @@ class UpdatesViewModel(
         queuedDownloadStates.pausedWhileUnsubscribed(),
         dialog,
         listPreferences,
-    ) { items, selectedIds, downloads, dialog, (hasActiveFilters, groupChapters) ->
+    ) { items, selectedIds, downloads, dialog, preferences ->
         State(
             isLoading = items == null,
-            hasActiveFilters = hasActiveFilters,
+            hasActiveFilters = preferences.hasActiveFilters,
             items = items.orEmpty().map { item ->
                 val downloadState = downloads[item.update.chapterId]
                 item.copy(
@@ -217,7 +228,10 @@ class UpdatesViewModel(
                 )
             },
             dialog = dialog,
-            groupChapters = groupChapters,
+            groupChapters = preferences.groupChapters,
+            showUpdateTime = preferences.showUpdateTime,
+            sortByTime = preferences.sortByTime,
+            collapseGroupedChapters = preferences.collapseGroupedChapters,
         )
     }
         .flowOn(Dispatchers.Default)
@@ -503,22 +517,41 @@ class UpdatesViewModel(
     )
 
     @Immutable
+    private data class ListPreferences(
+        val hasActiveFilters: Boolean,
+        val groupChapters: Boolean,
+        val showUpdateTime: Boolean,
+        val sortByTime: Boolean,
+        val collapseGroupedChapters: Boolean,
+    )
+
+    @Immutable
     data class State(
         val isLoading: Boolean = true,
         val hasActiveFilters: Boolean = false,
         val items: List<UpdatesItem> = listOf(),
         val dialog: Dialog? = null,
         val groupChapters: Boolean = false,
+        val showUpdateTime: Boolean = false,
+        val sortByTime: Boolean = true,
+        val collapseGroupedChapters: Boolean = true,
     ) {
         val selected = items.filter { it.selected }
         val selectionMode = selected.isNotEmpty()
 
         fun getUiModel(): List<UpdatesUiModel> {
-            val uiModel = items
+            fun sectionDate(update: UpdatesWithRelations) =
+                if (sortByTime) update.dateFetch else update.dateUpload ?: update.dateFetch
+            val sortedItems = if (sortByTime) {
+                items
+            } else {
+                items.sortedByDescending { sectionDate(it.update) }
+            }
+            val uiModel = sortedItems
                 .map { UpdatesUiModel.Item(it) }
                 .insertSeparators { before, after ->
-                    val beforeDate = before?.item?.update?.dateFetch?.toLocalDate()
-                    val afterDate = after?.item?.update?.dateFetch?.toLocalDate()
+                    val beforeDate = before?.item?.update?.let { sectionDate(it) }?.toLocalDate()
+                    val afterDate = after?.item?.update?.let { sectionDate(it) }?.toLocalDate()
                     when {
                         beforeDate != afterDate && afterDate != null -> UpdatesUiModel.Header(afterDate)
                         // Return null to avoid adding a separator between two items.

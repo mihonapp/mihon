@@ -49,6 +49,7 @@ fun UpdatesSettingsDialog(
             stringResource(MR.strings.categories),
             stringResource(MR.strings.action_display),
         ),
+        animateContentSize = false,
     ) { page ->
         Column(
             modifier = Modifier
@@ -180,25 +181,55 @@ private fun ColumnScope.DisplayPage(
     viewModel: UpdatesSettingsViewModel,
 ) {
     val groupChapters by viewModel.updatesPreferences.groupChapters.collectAsState()
-    fun toggleChapterGrouping() = viewModel.updatesPreferences.groupChapters.getAndSet { !it }
+    val showUpdateTime by viewModel.updatesPreferences.showUpdateTime.collectAsState()
+    val sortByTime by viewModel.updatesPreferences.sortByTime.collectAsState()
+    val collapseGroupedChapters by viewModel.updatesPreferences.collapseGroupedChapters.collectAsState()
 
+    DisplaySwitchRow(
+        label = stringResource(MR.strings.action_group_chapter_updates),
+        checked = groupChapters,
+        onToggle = { viewModel.updatesPreferences.groupChapters.getAndSet { !it } },
+    )
+    DisplaySwitchRow(
+        label = stringResource(MR.strings.action_show_update_time),
+        checked = showUpdateTime,
+        onToggle = { viewModel.updatesPreferences.showUpdateTime.getAndSet { !it } },
+    )
+    DisplaySwitchRow(
+        label = stringResource(MR.strings.action_sort_by_time),
+        checked = sortByTime,
+        onToggle = { viewModel.updatesPreferences.sortByTime.getAndSet { !it } },
+    )
+    DisplaySwitchRow(
+        label = stringResource(MR.strings.action_collapse_grouped_chapters),
+        checked = collapseGroupedChapters,
+        onToggle = { viewModel.updatesPreferences.collapseGroupedChapters.getAndSet { !it } },
+    )
+}
+
+@Composable
+private fun DisplaySwitchRow(
+    label: String,
+    checked: Boolean,
+    onToggle: () -> Unit,
+) {
     Row(
         modifier = Modifier
-            .clickable { toggleChapterGrouping() }
+            .clickable { onToggle() }
             .fillMaxWidth()
-            .padding(horizontal = SettingsItemsPaddings.Horizontal),
+            .padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
-            text = stringResource(MR.strings.action_group_chapter_updates),
+            text = label,
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodyMedium,
         )
 
         Switch(
-            checked = groupChapters,
-            onCheckedChange = { toggleChapterGrouping() },
+            checked = checked,
+            onCheckedChange = { onToggle() },
         )
     }
 }
