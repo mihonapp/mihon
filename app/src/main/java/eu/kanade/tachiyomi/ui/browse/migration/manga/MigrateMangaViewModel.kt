@@ -69,7 +69,12 @@ class MigrateMangaViewModel(
         favorites,
         selection,
     ) { titleList, selection ->
-        State(source = source.await(), selection = selection, titleList = titleList)
+        val validIds = titleList.mapTo(mutableSetOf()) { it.id }
+        State(
+            source = source.await(),
+            selection = selection.filterTo(mutableSetOf()) { it in validIds },
+            titleList = titleList,
+        )
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
@@ -79,6 +84,20 @@ class MigrateMangaViewModel(
             selection.mutate { list ->
                 if (!list.remove(item.id)) list.add(item.id)
             }
+        }
+    }
+
+    fun selectAll() {
+        selection.update {
+            state.value.titles.mapTo(mutableSetOf()) { it.id }
+        }
+    }
+
+    fun invertSelection() {
+        selection.update { current ->
+            state.value.titles
+                .map { it.id }
+                .filterNotTo(mutableSetOf()) { it in current }
         }
     }
 
