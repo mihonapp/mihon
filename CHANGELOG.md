@@ -50,6 +50,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix crashes when no app can open a link, pick a file, share or open device settings; a message is shown instead ([@AntsyLich](https://github.com/AntsyLich))
 - Fix a rare crash when opening or scrolling a scroll wheel picker, such as the tracking chapter or score picker ([@AntsyLich](https://github.com/AntsyLich))
 - Fix "Open in WebView" ignoring a source's own user agent ([@AwkwardPeak7](https://github.com/AwkwardPeak7)) ([#4374](https://github.com/mihonapp/mihon/pull/4374))
+- Fix long strip leaving a chapter unread when a page-turn key jump skips its last page ([@GuilhermeCanina](https://github.com/GuilhermeCanina)) ([#4379](https://github.com/mihonapp/mihon/pull/4379))
 
 ## [v0.21.3] - 2026-10-26
 ### Added
