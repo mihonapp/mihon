@@ -1,3 +1,5 @@
+// Adapted from https://github.com/mihonapp/mihon/pull/3617
+// Copyright NGB-Was-Taken, Apache-2.0
 package mihon.feature.recents
 
 import androidx.compose.animation.AnimatedContent
