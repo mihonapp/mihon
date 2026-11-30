@@ -971,6 +971,7 @@
 
     <!-- File Picker Titles -->
     <string name="file_picker_error">No file picker app found</string>
+    <string name="no_app_found">No app found to open this</string>
     <string name="file_picker_uri_permission_unsupported">Failed to acquire persistent folder access. The app may behave unexpectedly.</string>
     <string name="file_null_uri_error">No file selected</string>
 
