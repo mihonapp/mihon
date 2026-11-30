@@ -62,7 +62,7 @@ class StatsViewModel(
             val overviewStatData = StatsData.Overview(
                 libraryMangaCount = distinctLibraryManga.size,
                 completedMangaCount = distinctLibraryManga.count {
-                    it.manga.status.toInt() == SManga.COMPLETED && it.unreadCount == 0L
+                    (it.manga.customStatus ?: it.manga.status).toInt() == SManga.COMPLETED && it.unreadCount == 0L
                 },
                 totalReadDuration = getTotalReadDuration.await(),
             )
@@ -107,7 +107,10 @@ class StatsViewModel(
             included && !excluded
         }
             .fastCountNot {
-                (MANGA_NON_COMPLETED in updateRestrictions && it.manga.status.toInt() == SManga.COMPLETED) ||
+                (
+                    MANGA_NON_COMPLETED in updateRestrictions &&
+                        (it.manga.customStatus ?: it.manga.status).toInt() == SManga.COMPLETED
+                    ) ||
                     (MANGA_HAS_UNREAD in updateRestrictions && it.unreadCount != 0L) ||
                     (MANGA_NON_READ in updateRestrictions && it.totalChapters > 0 && !it.hasStarted)
             }

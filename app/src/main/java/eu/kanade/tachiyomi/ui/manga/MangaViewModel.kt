@@ -27,6 +27,7 @@ import eu.kanade.domain.chapter.interactor.GetAvailableScanlators
 import eu.kanade.domain.chapter.interactor.SetReadStatus
 import eu.kanade.domain.manga.interactor.GetExcludedScanlators
 import eu.kanade.domain.manga.interactor.SetExcludedScanlators
+import eu.kanade.domain.manga.interactor.SetMangaViewerFlags
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.manga.model.chaptersFiltered
 import eu.kanade.domain.manga.model.downloadedFilter
@@ -48,6 +49,7 @@ import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.getNameForMangaInfo
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
+import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import eu.kanade.tachiyomi.util.chapter.getNextUnread
 import eu.kanade.tachiyomi.util.removeCovers
 import eu.kanade.tachiyomi.util.system.toast
@@ -100,6 +102,7 @@ import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetDuplicateLibraryManga
 import tachiyomi.domain.manga.interactor.GetMangaWithChapters
 import tachiyomi.domain.manga.interactor.SetMangaChapterFlags
+import tachiyomi.domain.manga.interactor.UpdateMangaMetadata
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaWithChapterCount
 import tachiyomi.domain.manga.model.applyFilter
@@ -131,10 +134,12 @@ class MangaViewModel(
     private val getExcludedScanlators: GetExcludedScanlators,
     private val setExcludedScanlators: SetExcludedScanlators,
     private val setMangaChapterFlags: SetMangaChapterFlags,
+    private val setMangaViewerFlags: SetMangaViewerFlags,
     private val setMangaDefaultChapterFlags: SetMangaDefaultChapterFlags,
     private val setReadStatus: SetReadStatus,
     private val updateChapter: UpdateChapter,
     private val updateManga: UpdateManga,
+    private val updateMangaMetadata: UpdateMangaMetadata,
     private val getCategories: GetCategories,
     private val getTracks: GetTracks,
     private val addTracks: AddTracks,
@@ -1070,6 +1075,33 @@ class MangaViewModel(
 
     fun dismissDialog() {
         dialog.value = null
+    }
+
+    fun updateMetadata(
+        title: String?,
+        author: String?,
+        artist: String?,
+        description: String?,
+        genre: List<String>?,
+        status: Long?,
+    ) {
+        viewModelScope.launch {
+            updateMangaMetadata(
+                mangaId = mangaId,
+                title = title,
+                author = author,
+                artist = artist,
+                description = description,
+                genre = genre,
+                status = status,
+            )
+        }
+    }
+
+    fun setReadingMode(readingMode: ReadingMode) {
+        viewModelScope.launch {
+            setMangaViewerFlags.awaitSetReadingMode(mangaId, readingMode.flagValue.toLong())
+        }
     }
 
     fun showDeleteChapterDialog(chapters: List<Chapter>) {
