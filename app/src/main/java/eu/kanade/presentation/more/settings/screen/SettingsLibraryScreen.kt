@@ -1,5 +1,11 @@
 package eu.kanade.presentation.more.settings.screen
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
@@ -9,11 +15,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.util.fastMap
 import androidx.core.content.ContextCompat
 import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.presentation.more.settings.widget.ListPreferenceDialog
 import eu.kanade.presentation.more.settings.widget.TriStateListDialog
 import eu.kanade.tachiyomi.data.library.LibraryUpdateWorker
 import kotlinx.coroutines.launch
@@ -23,6 +32,7 @@ import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.LocalNavigator
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.domain.library.service.LibraryPreferences.Companion.AUTO_UPDATE_ON_APP_LAUNCH
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.DEVICE_CHARGING
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.DEVICE_NETWORK_NOT_METERED
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.DEVICE_ONLY_ON_WIFI
@@ -119,6 +129,62 @@ data object SettingsLibraryScreen : SearchableSettings {
         val autoUpdateCategoriesExcludePref = libraryPreferences.updateCategoriesExclude
 
         val autoUpdateInterval by autoUpdateIntervalPref.collectAsState()
+        val isCustomInterval = autoUpdateInterval > 0 && autoUpdateInterval !in AUTO_UPDATE_PRESETS
+        val autoUpdateSubtitle = when (autoUpdateInterval) {
+            0 -> stringResource(MR.strings.update_never)
+            AUTO_UPDATE_ON_APP_LAUNCH -> stringResource(MR.strings.update_on_app_launch)
+            6 -> stringResource(MR.strings.update_6hour)
+            12 -> stringResource(MR.strings.update_12hour)
+            24 -> stringResource(MR.strings.update_24hour)
+            48 -> stringResource(MR.strings.update_48hour)
+            72 -> stringResource(MR.strings.update_72hour)
+            168 -> stringResource(MR.strings.update_weekly)
+            else -> pluralStringResource(MR.plurals.update_custom_hours, autoUpdateInterval, autoUpdateInterval)
+        }
+        var showAutoUpdateDialog by rememberSaveable { mutableStateOf(false) }
+        var showCustomAutoUpdateDialog by rememberSaveable { mutableStateOf(false) }
+        if (showAutoUpdateDialog) {
+            val customLabel = if (isCustomInterval) {
+                "${stringResource(MR.strings.update_custom)} ($autoUpdateSubtitle)"
+            } else {
+                stringResource(MR.strings.update_custom)
+            }
+            ListPreferenceDialog(
+                title = stringResource(MR.strings.pref_library_update_interval),
+                value = if (isCustomInterval) CUSTOM_AUTO_UPDATE_SENTINEL else autoUpdateInterval,
+                entries = mapOf(
+                    0 to stringResource(MR.strings.update_never),
+                    AUTO_UPDATE_ON_APP_LAUNCH to stringResource(MR.strings.update_on_app_launch),
+                    6 to stringResource(MR.strings.update_6hour),
+                    12 to stringResource(MR.strings.update_12hour),
+                    24 to stringResource(MR.strings.update_24hour),
+                    48 to stringResource(MR.strings.update_48hour),
+                    72 to stringResource(MR.strings.update_72hour),
+                    168 to stringResource(MR.strings.update_weekly),
+                    CUSTOM_AUTO_UPDATE_SENTINEL to customLabel,
+                ),
+                onValueChange = { selected ->
+                    if (selected == CUSTOM_AUTO_UPDATE_SENTINEL) {
+                        showCustomAutoUpdateDialog = true
+                    } else {
+                        autoUpdateIntervalPref.set(selected)
+                        LibraryUpdateWorker.setupTask(context, selected)
+                    }
+                },
+                onDismissRequest = { showAutoUpdateDialog = false },
+            )
+        }
+        if (showCustomAutoUpdateDialog) {
+            CustomAutoUpdateIntervalDialog(
+                initialHours = autoUpdateInterval.takeIf { isCustomInterval },
+                onConfirm = { hours ->
+                    autoUpdateIntervalPref.set(hours)
+                    LibraryUpdateWorker.setupTask(context, hours)
+                    showCustomAutoUpdateDialog = false
+                },
+                onDismissRequest = { showCustomAutoUpdateDialog = false },
+            )
+        }
 
         val included by autoUpdateCategoriesPref.collectAsState()
         val excluded by autoUpdateCategoriesExcludePref.collectAsState()
@@ -143,21 +209,10 @@ data object SettingsLibraryScreen : SearchableSettings {
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_library_update),
             preferenceItems = listOf(
-                Preference.PreferenceItem.ListPreference(
-                    preference = autoUpdateIntervalPref,
-                    entries = mapOf(
-                        0 to stringResource(MR.strings.update_never),
-                        12 to stringResource(MR.strings.update_12hour),
-                        24 to stringResource(MR.strings.update_24hour),
-                        48 to stringResource(MR.strings.update_48hour),
-                        72 to stringResource(MR.strings.update_72hour),
-                        168 to stringResource(MR.strings.update_weekly),
-                    ),
+                Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.pref_library_update_interval),
-                    onValueChanged = {
-                        LibraryUpdateWorker.setupTask(context, it)
-                        true
-                    },
+                    subtitle = autoUpdateSubtitle,
+                    onClick = { showAutoUpdateDialog = true },
                 ),
                 Preference.PreferenceItem.MultiSelectListPreference(
                     preference = libraryPreferences.autoUpdateDeviceRestrictions,
@@ -168,7 +223,7 @@ data object SettingsLibraryScreen : SearchableSettings {
                     ),
                     title = stringResource(MR.strings.pref_library_update_restriction),
                     subtitle = stringResource(MR.strings.restrictions),
-                    visible = autoUpdateInterval > 0,
+                    visible = autoUpdateInterval != 0,
                     onValueChanged = {
                         // Post to event looper to allow the preference to be updated.
                         ContextCompat.getMainExecutor(context).execute {
@@ -262,3 +317,52 @@ data object SettingsLibraryScreen : SearchableSettings {
         )
     }
 }
+
+@Composable
+private fun CustomAutoUpdateIntervalDialog(
+    initialHours: Int?,
+    onConfirm: (Int) -> Unit,
+    onDismissRequest: () -> Unit,
+) {
+    var text by rememberSaveable { mutableStateOf(initialHours?.toString().orEmpty()) }
+    val parsedHours = text.toIntOrNull()
+    val isValid = parsedHours != null && parsedHours >= 1
+    val showError = text.isNotEmpty() && !isValid
+
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        title = { Text(text = stringResource(MR.strings.update_custom)) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { value -> text = value.filter(Char::isDigit) },
+                label = { Text(text = stringResource(MR.strings.pref_library_update_interval_custom_hint)) },
+                supportingText = if (showError) {
+                    { Text(text = stringResource(MR.strings.pref_library_update_interval_custom_error)) }
+                } else {
+                    null
+                },
+                isError = showError,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = {
+            TextButton(
+                enabled = isValid,
+                onClick = { onConfirm(parsedHours!!) },
+            ) {
+                Text(text = stringResource(MR.strings.action_ok))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(MR.strings.action_cancel))
+            }
+        },
+    )
+}
+
+private const val CUSTOM_AUTO_UPDATE_SENTINEL = -2
+private val AUTO_UPDATE_PRESETS = setOf(0, AUTO_UPDATE_ON_APP_LAUNCH, 6, 12, 24, 48, 72, 168)

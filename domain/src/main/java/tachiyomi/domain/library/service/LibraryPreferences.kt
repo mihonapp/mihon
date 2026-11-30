@@ -234,6 +234,8 @@ class LibraryPreferences(
     }
 
     companion object {
+        const val AUTO_UPDATE_ON_APP_LAUNCH = -1
+
         const val DEVICE_ONLY_ON_WIFI = "wifi"
         const val DEVICE_NETWORK_NOT_METERED = "network_not_metered"
         const val DEVICE_CHARGING = "ac"

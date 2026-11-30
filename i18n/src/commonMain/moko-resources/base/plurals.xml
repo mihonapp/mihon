@@ -5,6 +5,11 @@
         <item quantity="other">After %1$s minutes</item>
     </plurals>
 
+    <plurals name="update_custom_hours">
+        <item quantity="one">Every %d hour</item>
+        <item quantity="other">Every %d hours</item>
+    </plurals>
+
     <plurals name="relative_time">
         <item quantity="one">Yesterday</item>
         <item quantity="other">%1$d days ago</item>
