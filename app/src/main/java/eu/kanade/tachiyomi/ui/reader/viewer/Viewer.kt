@@ -3,7 +3,6 @@ package eu.kanade.tachiyomi.ui.reader.viewer
 import android.view.ViewConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter
@@ -17,9 +16,6 @@ import androidx.compose.ui.node.requireView
 import androidx.compose.ui.unit.IntSize
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
-import kotlin.math.abs
 import kotlin.math.pow
 
 /**
@@ -86,23 +82,14 @@ val LocalPageColorFilter = compositionLocalOf<ColorFilter?> { null }
 fun Modifier.mouseWheelInput(viewer: Viewer): Modifier = this then MouseWheelInputElement(viewer)
 
 private data class MouseWheelInputElement(val viewer: Viewer) : ModifierNodeElement<MouseWheelInputNode>() {
-    override fun create() = MouseWheelInputNode(viewer)
+    override fun create() = MouseWheelInputNode(ViewerEasing(viewer))
 
     override fun update(node: MouseWheelInputNode) {
-        node.viewer = viewer
+        if (node.easing.viewer != viewer) node.easing = ViewerEasing(viewer)
     }
 }
 
-private class MouseWheelInputNode(var viewer: Viewer) : Modifier.Node(), PointerInputModifierNode {
-
-    /** Zoom the wheel asked for that isn't applied yet, as a factor. */
-    private var pendingZoom = 1f
-    private var zoomFocus = Offset.Zero
-
-    /** Scrolling the wheel asked for that isn't applied yet, in pixels. */
-    private var pendingScroll = 0f
-
-    private var easeJob: Job? = null
+private class MouseWheelInputNode(var easing: ViewerEasing) : Modifier.Node(), PointerInputModifierNode {
 
     override fun onPointerEvent(pointerEvent: PointerEvent, pass: PointerEventPass, bounds: IntSize) {
         // The initial pass comes before the content's own handling, so the wheel never scrolls it as well
@@ -111,17 +98,16 @@ private class MouseWheelInputNode(var viewer: Viewer) : Modifier.Node(), Pointer
         val delta = change.scrollDelta.y
         if (delta == 0f) return
 
+        val viewer = easing.viewer
         when {
             // Zooms in by 1.25x for each notch the wheel turns up, and out by as much for each notch down
             pointerEvent.keyboardModifiers.isCtrlPressed -> {
-                pendingZoom *= 1.25f.pow(-delta)
-                zoomFocus = change.position
-                ease()
+                easing.zoomBy(1.25f.pow(-delta), change.position, coroutineScope)
             }
             // As far for a notch as the system scrolls views
             viewer.isScrollable -> {
-                pendingScroll += delta * ViewConfiguration.get(requireView().context).scaledVerticalScrollFactor
-                ease()
+                val scrollFactor = ViewConfiguration.get(requireView().context).scaledVerticalScrollFactor
+                easing.scrollBy(delta * scrollFactor, coroutineScope)
             }
             delta > 0 -> viewer.moveForward()
             else -> viewer.moveBackward()
@@ -131,36 +117,4 @@ private class MouseWheelInputNode(var viewer: Viewer) : Modifier.Node(), Pointer
     }
 
     override fun onCancelPointerInput() {}
-
-    /**
-     * Applies the pending zoom and scrolling over the next frames rather than at once, each frame taking about a third
-     * of what is left, so a notch eases out like a pinch or a fling instead of jumping. Notches turned meanwhile add to
-     * what is left, and zoom around where the cursor last was.
-     */
-    private fun ease() {
-        if (easeJob?.isActive == true) return
-        easeJob = coroutineScope.launch {
-            try {
-                while (abs(pendingZoom - 1f) > 0.001f || abs(pendingScroll) > 0.5f) {
-                    withFrameNanos {}
-                    // Zoom factors multiply, so a share of what is left is a power of it, not a fraction
-                    val zoomStep = pendingZoom.pow(EASE_SHARE)
-                    pendingZoom /= zoomStep
-                    if (zoomStep != 1f) viewer.zoomBy(zoomStep, zoomFocus)
-
-                    val scrollStep = pendingScroll * EASE_SHARE
-                    pendingScroll -= scrollStep
-                    if (scrollStep != 0f) viewer.scrollBy(scrollStep)
-                }
-                // What is left is too little to see, but applying it keeps notches up and down cancelling out
-                if (pendingZoom != 1f) viewer.zoomBy(pendingZoom, zoomFocus)
-                if (pendingScroll != 0f) viewer.scrollBy(pendingScroll)
-            } finally {
-                pendingZoom = 1f
-                pendingScroll = 0f
-            }
-        }
-    }
 }
-
-private const val EASE_SHARE = 0.35f

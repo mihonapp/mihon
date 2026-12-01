@@ -8,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -36,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -96,6 +98,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import eu.kanade.tachiyomi.ui.reader.viewer.LocalPageColorFilter
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
+import eu.kanade.tachiyomi.ui.reader.viewer.ViewerEasing
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation.Action
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation.NavigationRegion
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
@@ -105,6 +108,7 @@ import eu.kanade.tachiyomi.util.system.startActivityOrToast
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.setComposeContent
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -172,6 +176,9 @@ class ReaderActivity : BaseActivity() {
     /** Whether the reader is scrolling or turning pages on its own, until a touch, a key or the menu stops it. */
     private var isAutoScrolling by mutableStateOf(false)
 
+    /** Whether the key being released was held, and so has scrolled already. */
+    private var isKeyHeld = false
+
     /**
      * Called when the activity is created. Initializes the presenter and configuration.
      */
@@ -225,11 +232,16 @@ class ReaderActivity : BaseActivity() {
             val focusRequester = remember { FocusRequester() }
             LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
+            val keyViewer by viewerFlow.collectAsState()
+            // Ends an ease in progress with its viewer, which is gone once replaced
+            val keyScope = key(keyViewer) { rememberCoroutineScope() }
+            val keyEasing = remember(keyViewer) { keyViewer?.let(::ViewerEasing) }
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(backgroundColor)
-                    .onPreviewKeyEvent(::onKeyEvent)
+                    .onPreviewKeyEvent { onKeyEvent(it, keyEasing, keyScope) }
                     .focusRequester(focusRequester)
                     .focusable()
                     .pointerInput(Unit) {
@@ -546,9 +558,10 @@ class ReaderActivity : BaseActivity() {
     }
 
     /**
-     * Handles a key [event] before anything else in the reader. Movement happens on key up.
+     * Handles a key [event] before anything else in the reader. Movement happens on key up, eased in by [easing] on
+     * [scope]'s frames in a long strip.
      */
-    private fun onKeyEvent(event: KeyEvent): Boolean {
+    private fun onKeyEvent(event: KeyEvent, easing: ViewerEasing?, scope: CoroutineScope): Boolean {
         val viewer = viewer ?: return false
         val navigation = settingsViewModel.navigation.value ?: return false
         val isUp = event.type == KeyEventType.KeyUp
@@ -591,13 +604,37 @@ class ReaderActivity : BaseActivity() {
             }
             else -> return false
         }
-        if (isUp) {
-            isAutoScrolling = false
-            when (action) {
-                Action.MENU -> toggleMenu()
-                Action.FORWARD -> viewer.moveForward()
-                Action.BACKWARD -> viewer.moveBackward()
+        val scrolls = easing != null && viewer.isScrollable
+        val scrollsSmoothly = scrolls && settingsViewModel.general.value.usePageTransitions
+        val direction = if (action == Action.FORWARD) 1 else -1
+        val screenHeight = resources.displayMetrics.heightPixels.toFloat()
+        if (!isUp) {
+            // A key released while the reader lost focus never came up, so a press starts afresh
+            if (event.nativeKeyEvent.repeatCount == 0) isKeyHeld = false
+            // A held key repeats, which scrolls a long strip on steadily, a screen every 5 seconds, rather than in steps.
+            // Even without page transitions, as holding asks for scrolling rather than an animated step.
+            if (event.nativeKeyEvent.repeatCount > 0 && action != Action.MENU && scrolls) {
+                isAutoScrolling = false
+                isKeyHeld = true
+                val step = screenHeight * ViewConfiguration.getKeyRepeatDelay() / 5000f
+                easing.scrollBy(direction * step, scope)
             }
+            return true
+        }
+        isAutoScrolling = false
+        if (isKeyHeld) {
+            isKeyHeld = false
+            return true
+        }
+        when {
+            action == Action.MENU -> toggleMenu()
+            scrollsSmoothly -> {
+                // As far as a tap scrolls the classic long strip, eased in like the mouse wheel does
+                val step = screenHeight * 3 / 4
+                easing.scrollBy(direction * step, scope)
+            }
+            action == Action.FORWARD -> viewer.moveForward()
+            else -> viewer.moveBackward()
         }
         return true
     }
