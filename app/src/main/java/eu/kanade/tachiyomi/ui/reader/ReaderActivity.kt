@@ -749,6 +749,7 @@ class ReaderActivity : BaseActivity() {
                 lifecycleScope.launch { viewModel.loadChapterFromList(chapterId) }
             },
             onChapterBookmarkClick = viewModel::toggleChapterBookmark,
+            onPageTap = ::onViewerTap,
         )
     }
 

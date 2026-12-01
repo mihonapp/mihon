@@ -12,6 +12,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +32,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
@@ -96,10 +98,39 @@ fun ReaderAppBars(
     onChapterPanelExpandedChange: (Boolean) -> Unit,
     onChapterClick: (Long) -> Unit,
     onChapterBookmarkClick: (Long) -> Unit,
+    onPageTap: (Offset) -> Unit,
 ) {
     val backgroundColor = MaterialTheme.colorScheme
         .surfaceColorAtElevation(3.dp)
         .copy(alpha = if (isSystemInDarkTheme()) 0.9f else 0.95f)
+
+    // The middle of the overlay sits over the reader page. While the menu is visible, vertical
+    // drags there open or close the chapter sheet, since that's where users naturally start them.
+    // Taps are forwarded to the viewer so its tap zones keep working.
+    val pageDragModifier = if (visible) {
+        Modifier
+            .pointerInput(chapterPanelExpanded) {
+                detectVerticalDragGestures { change, dragAmount ->
+                    if (dragAmount < 0f && !chapterPanelExpanded) {
+                        change.consume()
+                        onChapterPanelExpandedChange(true)
+                    } else if (dragAmount > 0f && chapterPanelExpanded) {
+                        change.consume()
+                        onChapterPanelExpandedChange(false)
+                    }
+                }
+            }
+            .pointerInput(Unit) {
+                detectTapGestures { offset ->
+                    val size = size
+                    if (size.width > 0 && size.height > 0) {
+                        onPageTap(Offset(offset.x / size.width, offset.y / size.height))
+                    }
+                }
+            }
+    } else {
+        Modifier
+    }
 
     Column(modifier = Modifier.fillMaxHeight()) {
         AnimatedVisibility(
@@ -127,7 +158,7 @@ fun ReaderAppBars(
             CompositionLocalProvider(
                 LocalLayoutDirection provides if (sliderOnLeft) LayoutDirection.Ltr else LayoutDirection.Rtl,
             ) {
-                Row(modifier = Modifier.weight(1f)) {
+                Row(modifier = Modifier.weight(1f).then(pageDragModifier)) {
                     AnimatedVisibility(
                         visible = visible,
                         enter = slideInHorizontally(readerBarsSlideAnimationSpec) { if (sliderOnLeft) -it else it } +
@@ -178,7 +209,7 @@ fun ReaderAppBars(
                 }
             }
         } else {
-            Spacer(Modifier.weight(1f))
+            Spacer(modifier = Modifier.weight(1f).then(pageDragModifier))
         }
 
         AnimatedVisibility(

@@ -46,22 +46,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapterListFilter
 import eu.kanade.tachiyomi.ui.reader.model.applyChapterListFilter
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.FilterList
@@ -75,7 +68,6 @@ private val panelHeaderHeight = 48.dp
 private val panelEmptyHeight = 64.dp
 private val panelAnimationMillis = 220
 private val dragVelocityThreshold = 300.dp
-private val panelReleaseDebounceMillis = 80L
 
 internal val readerBottomBarVerticalPadding = 12.dp
 
@@ -193,84 +185,11 @@ fun ReaderChapterPanel(
         )
     }
 
-    val listScrollConnection = remember(collapsedPx, expandedPx) {
-        var releaseSnapJob: Job? = null
-        var flingHandled = false
-        fun movePanel(delta: Float) {
-            isDragging = true
-            releaseSnapJob?.cancel()
-            val target = (panelHeight.value - delta).coerceIn(collapsedPx, expandedPx)
-            scope.launch {
-                panelHeight.snapTo(target)
-                // Keep the expanded flag in sync when a drag takes the sheet to a boundary.
-                if (target <= collapsedPx + 1f && currentExpanded) {
-                    onExpandedChange(false)
-                } else if (target >= expandedPx - 1f && !currentExpanded) {
-                    onExpandedChange(true)
-                }
-            }
-        }
-        fun scheduleReleaseSnap() {
-            releaseSnapJob?.cancel()
-            releaseSnapJob = scope.launch {
-                delay(panelReleaseDebounceMillis)
-                isDragging = false
-                snapToNearest(0f)
-            }
-        }
-        object : NestedScrollConnection {
-            // Down-drag closes the sheet with the finger even when the list has scroll room above;
-            // up-drag opens it fully before the list scrolls.
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                val delta = available.y
-                if (panelHeight.value <= collapsedPx + 1f) return Offset.Zero
-                if (delta > 0f) {
-                    val consume = delta.coerceAtMost(panelHeight.value - collapsedPx)
-                    movePanel(consume)
-                    scheduleReleaseSnap()
-                    return Offset(0f, consume)
-                }
-                if (panelHeight.value >= expandedPx - 1f) return Offset.Zero
-                val consume = (-delta).coerceAtMost(expandedPx - panelHeight.value)
-                movePanel(-consume)
-                return Offset(0f, -consume)
-            }
-
-            override suspend fun onPreFling(available: Velocity): Velocity {
-                flingHandled = false
-                val velocity = available.y
-                if (panelHeight.value <= collapsedPx + 1f) return Velocity.Zero
-                val closeSheet = velocity > velocityThresholdPx
-                val openSheet = velocity < -velocityThresholdPx && panelHeight.value < expandedPx - 1f
-                if (!closeSheet && !openSheet) return Velocity.Zero
-                flingHandled = true
-                releaseSnapJob?.cancel()
-                isDragging = false
-                snapToNearest(velocity)
-                return available
-            }
-
-            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                if (flingHandled) {
-                    flingHandled = false
-                    return Velocity.Zero
-                }
-                if (panelHeight.value > collapsedPx + 1f && panelHeight.value < expandedPx - 1f) {
-                    releaseSnapJob?.cancel()
-                    isDragging = false
-                    snapToNearest(available.y)
-                }
-                return Velocity.Zero
-            }
-        }
-    }
-
     Column(
         modifier = modifier
             .fillMaxWidth()
             .height(with(density) { panelHeight.value.toDp() })
             .clipToBounds()
-            .nestedScroll(listScrollConnection)
             .background(panelBackgroundColor),
     ) {
         Box(
