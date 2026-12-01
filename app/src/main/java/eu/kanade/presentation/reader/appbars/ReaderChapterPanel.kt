@@ -64,6 +64,8 @@ private val panelEmptyHeight = 64.dp
 private val panelAnimationMillis = 220
 private val dragVelocityThreshold = 400.dp
 
+internal val readerBottomBarVerticalPadding = 12.dp
+
 @Composable
 fun ReaderChapterPanel(
     expanded: Boolean,
@@ -90,7 +92,8 @@ fun ReaderChapterPanel(
     val density = LocalDensity.current
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val navigationBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val collapsedHeight = panelPillHeight + 48.dp + navigationBarHeight
+    val collapsedHeight =
+        panelPillHeight + 48.dp + readerBottomBarVerticalPadding * 2 + navigationBarHeight
     val maxPanelHeight = screenHeight * 0.72f
     val listMaxHeight = (maxPanelHeight - panelPillHeight - panelHeaderHeight - navigationBarHeight)
         .coerceAtLeast(120.dp)
@@ -132,6 +135,29 @@ fun ReaderChapterPanel(
             panelHeight.snapTo((panelHeight.value - delta).coerceIn(collapsedPx, expandedPx))
         }
     }
+    val panelDragModifier = Modifier.draggable(
+        state = dragState,
+        orientation = Orientation.Vertical,
+        onDragStarted = {
+            isDragging = true
+            scope.launch { panelHeight.stop() }
+        },
+        onDragStopped = { velocity ->
+            isDragging = false
+            val expand = when {
+                velocity < -velocityThresholdPx -> true
+                velocity > velocityThresholdPx -> false
+                else -> panelHeight.value > (collapsedPx + expandedPx) / 2f
+            }
+            onExpandedChange(expand)
+            scope.launch {
+                panelHeight.animateTo(
+                    targetValue = if (expand) expandedPx else collapsedPx,
+                    animationSpec = tween(panelAnimationMillis, easing = FastOutSlowInEasing),
+                )
+            }
+        },
+    )
 
     Column(
         modifier = modifier
@@ -143,36 +169,14 @@ fun ReaderChapterPanel(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .draggable(
-                    state = dragState,
-                    orientation = Orientation.Vertical,
-                    onDragStarted = {
-                        isDragging = true
-                        scope.launch { panelHeight.stop() }
-                    },
-                    onDragStopped = { velocity ->
-                        isDragging = false
-                        val expand = when {
-                            velocity < -velocityThresholdPx -> true
-                            velocity > velocityThresholdPx -> false
-                            else -> panelHeight.value > (collapsedPx + expandedPx) / 2f
-                        }
-                        onExpandedChange(expand)
-                        scope.launch {
-                            panelHeight.animateTo(
-                                targetValue = if (expand) expandedPx else collapsedPx,
-                                animationSpec = tween(panelAnimationMillis, easing = FastOutSlowInEasing),
-                            )
-                        }
-                    },
-                )
+                .then(panelDragModifier)
                 .clickable { onExpandedChange(!expanded) }
                 .padding(vertical = 6.dp),
             contentAlignment = Alignment.Center,
         ) {
             Box(
                 modifier = Modifier
-                    .size(width = 32.dp, height = 4.dp)
+                    .size(width = 56.dp, height = 4.dp)
                     .background(
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                         shape = RoundedCornerShape(2.dp),
@@ -296,7 +300,9 @@ fun ReaderChapterPanel(
                     }
                 }
             } else {
-                bar()
+                Box(modifier = panelDragModifier) {
+                    bar()
+                }
             }
         }
     }

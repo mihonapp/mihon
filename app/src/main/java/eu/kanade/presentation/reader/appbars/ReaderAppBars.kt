@@ -233,6 +233,7 @@ fun ReaderAppBars(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = MaterialTheme.padding.small)
+                            .padding(vertical = readerBottomBarVerticalPadding)
                             .windowInsetsPadding(WindowInsets.navigationBars),
                         readingMode = readingMode,
                         onClickReadingMode = onClickReadingMode,
