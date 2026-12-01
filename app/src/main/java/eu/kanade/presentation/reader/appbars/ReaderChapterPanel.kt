@@ -1,9 +1,14 @@
 package eu.kanade.presentation.reader.appbars
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -100,15 +105,16 @@ fun ReaderChapterPanel(
     val density = LocalDensity.current
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val navigationBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    // The bar stays visible above the list when the panel is open, so it counts toward both states.
+    // The bar only shows while the sheet is closed.
     val barHeight = 48.dp + readerBottomBarVerticalPadding * 2
     val collapsedHeight = panelPillHeight + barHeight + navigationBarHeight
     // Keep most of the page visible while browsing chapters, like the reference sheet.
     val maxPanelHeight = screenHeight * 0.55f
-    val listMaxHeight = (maxPanelHeight - collapsedHeight - panelHeaderHeight).coerceAtLeast(120.dp)
+    val listMaxHeight = (maxPanelHeight - panelPillHeight - panelHeaderHeight - navigationBarHeight)
+        .coerceAtLeast(120.dp)
     val listHeight = (chapterRowHeight * visibleChapters.size.toFloat()).coerceAtMost(listMaxHeight)
     val contentHeight = if (visibleChapters.isEmpty()) panelEmptyHeight else listHeight
-    val expandedHeight = (collapsedHeight + panelHeaderHeight + contentHeight)
+    val expandedHeight = (panelPillHeight + panelHeaderHeight + contentHeight + navigationBarHeight)
         .coerceAtMost(maxPanelHeight)
     val collapsedPx = with(density) { collapsedHeight.toPx() }
     val expandedPx = with(density) { expandedHeight.toPx() }
@@ -204,40 +210,37 @@ fun ReaderChapterPanel(
                 }
             }
         }
+        fun scheduleReleaseSnap() {
+            releaseSnapJob?.cancel()
+            releaseSnapJob = scope.launch {
+                delay(panelReleaseDebounceMillis)
+                isDragging = false
+                snapToNearest(0f)
+            }
+        }
         object : NestedScrollConnection {
-            // Finger moving up with the sheet partially open: open it fully before the list scrolls.
+            // Down-drag closes the sheet with the finger even when the list has scroll room above;
+            // up-drag opens it fully before the list scrolls.
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 val delta = available.y
-                if (delta >= 0f || panelHeight.value >= expandedPx - 1f) return Offset.Zero
+                if (panelHeight.value <= collapsedPx + 1f) return Offset.Zero
+                if (delta > 0f) {
+                    val consume = delta.coerceAtMost(panelHeight.value - collapsedPx)
+                    movePanel(consume)
+                    scheduleReleaseSnap()
+                    return Offset(0f, consume)
+                }
+                if (panelHeight.value >= expandedPx - 1f) return Offset.Zero
                 val consume = (-delta).coerceAtMost(expandedPx - panelHeight.value)
                 movePanel(-consume)
                 return Offset(0f, -consume)
-            }
-
-            // Finger moving down past the list's top: close the sheet with the finger.
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource,
-            ): Offset {
-                val delta = available.y
-                if (delta <= 0f || panelHeight.value <= collapsedPx + 1f) return Offset.Zero
-                val consume = delta.coerceAtMost(panelHeight.value - collapsedPx)
-                movePanel(consume)
-                releaseSnapJob?.cancel()
-                releaseSnapJob = scope.launch {
-                    delay(panelReleaseDebounceMillis)
-                    isDragging = false
-                    snapToNearest(0f)
-                }
-                return Offset(0f, consume)
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
                 flingHandled = false
                 val velocity = available.y
                 if (panelHeight.value <= collapsedPx + 1f) return Velocity.Zero
-                val closeSheet = velocity > velocityThresholdPx && !listState.canScrollBackward
+                val closeSheet = velocity > velocityThresholdPx
                 val openSheet = velocity < -velocityThresholdPx && panelHeight.value < expandedPx - 1f
                 if (!closeSheet && !openSheet) return Velocity.Zero
                 flingHandled = true
@@ -288,12 +291,18 @@ fun ReaderChapterPanel(
             )
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(panelDragModifier),
+        AnimatedVisibility(
+            visible = !expanded,
+            enter = fadeIn(tween(panelAnimationMillis)) + expandVertically(tween(panelAnimationMillis)),
+            exit = fadeOut(tween(panelAnimationMillis)) + shrinkVertically(tween(panelAnimationMillis)),
         ) {
-            bar()
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(panelDragModifier),
+            ) {
+                bar()
+            }
         }
 
         Column(
