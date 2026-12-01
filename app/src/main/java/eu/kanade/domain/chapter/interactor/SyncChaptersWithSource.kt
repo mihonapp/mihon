@@ -149,6 +149,7 @@ class SyncChaptersWithSource(
                             language = chapter.language,
                             contentAccess = chapter.contentAccess,
                             note = chapter.note,
+                            thumbnail = chapter.thumbnail,
                             sourceOrder = chapter.sourceOrder,
                             dateUpload = chapter.dateUpload,
                             memo = chapter.memo,

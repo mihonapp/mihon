@@ -4,6 +4,7 @@ import eu.kanade.tachiyomi.source.model.SChapter
 import mihon.core.common.extensions.toEpochMillisOrZero
 import mihon.core.common.extensions.toInstantOrNull
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.model.ChapterThumbnail
 import tachiyomi.domain.chapter.model.ContentAccess
 import kotlin.time.Instant
 
@@ -18,6 +19,7 @@ fun Chapter.toSChapter(): SChapter {
         it.language = language
         it.contentAccess = contentAccess.toSChapter()
         it.note = note
+        it.thumbnail = thumbnail?.toSChapter()
         it.memo = memo
     }
 }
@@ -33,9 +35,12 @@ fun Chapter.copyFromSChapter(sChapter: SChapter): Chapter {
         language = sChapter.language,
         contentAccess = sChapter.contentAccess.toDomain(),
         note = sChapter.note,
+        thumbnail = sChapter.thumbnail?.let { ChapterThumbnail.of(it.url, it.aspectRatio) },
         memo = sChapter.memo,
     )
 }
+
+private fun ChapterThumbnail.toSChapter(): SChapter.Thumbnail = SChapter.Thumbnail(url, aspectRatio)
 
 private fun SChapter.ContentAccess.toDomain(): ContentAccess = when (this) {
     SChapter.ContentAccess.Open -> ContentAccess.Open

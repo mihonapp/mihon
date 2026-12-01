@@ -1,3 +1,4 @@
+import tachiyomi.domain.chapter.model.ChapterThumbnail;
 import kotlin.Boolean;
 import kotlin.Int;
 import kotlin.String;
@@ -20,6 +21,7 @@ CREATE TABLE chapter(
     remote_content_access INTEGER NOT NULL,
     remote_unlock_at INTEGER AS Instant,
     remote_note TEXT,
+    remote_thumbnail TEXT AS ChapterThumbnail,
     user_read INTEGER AS Boolean NOT NULL,
     user_bookmark INTEGER AS Boolean NOT NULL,
     user_last_page_read INTEGER AS Int NOT NULL,
@@ -36,7 +38,7 @@ getChapterById:
 SELECT
     id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
     remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
-    remote_note, user_read, user_bookmark, user_last_page_read, state_date_fetch
+    remote_note, remote_thumbnail, user_read, user_bookmark, user_last_page_read, state_date_fetch
 FROM chapter
 WHERE id = :id;
 
@@ -44,7 +46,7 @@ getChaptersByMangaId:
 SELECT
     C.id, C.manga_id, C.remote_url, C.remote_name, C.remote_scanlators, C.remote_volume, C.remote_number,
     C.remote_date_upload, C.remote_order, C.remote_memo, C.remote_language, C.remote_content_access, C.remote_unlock_at,
-    C.remote_note, C.user_read, C.user_bookmark, C.user_last_page_read, C.state_date_fetch
+    C.remote_note, C.remote_thumbnail, C.user_read, C.user_bookmark, C.user_last_page_read, C.state_date_fetch
 FROM chapter C
 WHERE C.manga_id = :mangaId
 AND (
@@ -64,7 +66,7 @@ getChaptersByMangaIds:
 SELECT
     id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
     remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
-    remote_note, user_read, user_bookmark, user_last_page_read, state_date_fetch
+    remote_note, remote_thumbnail, user_read, user_bookmark, user_last_page_read, state_date_fetch
 FROM chapter
 WHERE manga_id IN :mangaIds
 ORDER BY manga_id, remote_url;
@@ -83,7 +85,7 @@ getBookmarkedChaptersByMangaId:
 SELECT
     id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
     remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
-    remote_note, user_read, user_bookmark, user_last_page_read, state_date_fetch
+    remote_note, remote_thumbnail, user_read, user_bookmark, user_last_page_read, state_date_fetch
 FROM chapter
 WHERE manga_id = :mangaId
 AND user_bookmark;
@@ -92,7 +94,7 @@ getChapterByUrlAndMangaId:
 SELECT
     id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
     remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
-    remote_note, user_read, user_bookmark, user_last_page_read, state_date_fetch
+    remote_note, remote_thumbnail, user_read, user_bookmark, user_last_page_read, state_date_fetch
 FROM chapter
 WHERE manga_id = :mangaId
 AND remote_url = :remoteUrl;
@@ -105,12 +107,12 @@ insertReturningId:
 INSERT INTO chapter(
     manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
     remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
-    remote_note, user_read, user_bookmark, user_last_page_read, state_date_fetch
+    remote_note, remote_thumbnail, user_read, user_bookmark, user_last_page_read, state_date_fetch
 )
 VALUES (
     :mangaId, :remoteUrl, :remoteName, :remoteScanlators, :remoteVolume, :remoteNumber,
     :remoteDateUpload, :remoteOrder, :remoteMemo, :remoteLanguage, :remoteContentAccess, :remoteUnlockAt,
-    :remoteNote, :userRead, :userBookmark, :userLastPageRead, :stateDateFetch
+    :remoteNote, :remoteThumbnail, :userRead, :userBookmark, :userLastPageRead, :stateDateFetch
 )
 -- Two syncs of the same entry can race; the chapter the other one already stored is skipped rather
 -- than failing the whole batch
@@ -145,5 +147,6 @@ SET remote_name = :remoteName,
     remote_language = :remoteLanguage,
     remote_content_access = :remoteContentAccess,
     remote_unlock_at = :remoteUnlockAt,
-    remote_note = :remoteNote
+    remote_note = :remoteNote,
+    remote_thumbnail = :remoteThumbnail
 WHERE id = :id;

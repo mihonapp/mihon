@@ -8,6 +8,7 @@ import mihon.core.common.extensions.toEpochMillisOrZero
 import mihon.core.common.extensions.toInstantOrNull
 import mihon.core.common.extensions.toJsonObject
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.model.ChapterThumbnail
 import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.chapter.service.ChapterRecognition
 import kotlin.time.Instant
@@ -38,6 +39,8 @@ class BackupChapter(
     @ProtoNumber(18) var contentAccess: Int = 0,
     @ProtoNumber(19) var note: String? = null,
     @ProtoNumber(20) var unlockAt: Long? = null,
+    @ProtoNumber(21) var thumbnailUrl: String? = null,
+    @ProtoNumber(22) var thumbnailAspectRatio: Double = 1.0,
 ) {
     fun toChapterImpl(): Chapter {
         return Chapter.create().copy(
@@ -56,6 +59,7 @@ class BackupChapter(
                 this@BackupChapter.unlockAt?.let(Instant::fromEpochMilliseconds),
             ),
             note = this@BackupChapter.note,
+            thumbnail = ChapterThumbnail.of(this@BackupChapter.thumbnailUrl, this@BackupChapter.thumbnailAspectRatio),
             read = this@BackupChapter.read,
             bookmark = this@BackupChapter.bookmark,
             // Only untrusted source of this value, and a truncating narrow can land negative
@@ -80,6 +84,8 @@ fun Chapter.toBackupChapter() = BackupChapter(
     contentAccess = contentAccess.code,
     unlockAt = (contentAccess as? ContentAccess.Scheduled)?.unlockAt?.toEpochMilliseconds(),
     note = note,
+    thumbnailUrl = thumbnail?.url,
+    thumbnailAspectRatio = thumbnail?.aspectRatio ?: 1.0,
     read = read,
     bookmark = bookmark,
     lastPageRead = lastPageRead.toLong(),

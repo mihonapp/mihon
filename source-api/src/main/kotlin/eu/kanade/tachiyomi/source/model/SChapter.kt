@@ -14,6 +14,16 @@ interface SChapter : Serializable {
     var name: String
 
     /**
+     * Thumbnail image of the chapter.
+     *
+     * `null` if the source has none for it.
+     *
+     * @see Thumbnail
+     * @since tachiyomix 1.7
+     */
+    var thumbnail: Thumbnail?
+
+    /**
      * Volume number in string format.
      *
      * Typically validated using the pattern:
@@ -140,7 +150,20 @@ interface SChapter : Serializable {
         contentAccess = other.contentAccess
         note = other.note
         memo = other.memo
+        thumbnail = other.thumbnail
     }
+
+    /**
+     * Thumbnail image of a chapter.
+     *
+     * @property url Absolute URL of the image.
+     * @property aspectRatio Width divided by height of the image. The app clamps it between `0.5` and `2.0`.
+     * @since tachiyomix 1.7
+     */
+    class Thumbnail(
+        val url: String,
+        val aspectRatio: Double = 1.0,
+    )
 
     sealed interface ContentAccess {
         /** Readable without unlocking. */

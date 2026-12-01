@@ -16,6 +16,7 @@ import tachiyomi.data.subscribeToList
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterRemoteUpdate
 import tachiyomi.domain.chapter.model.ChapterSummary
+import tachiyomi.domain.chapter.model.ChapterThumbnail
 import tachiyomi.domain.chapter.model.ChapterUpdate
 import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.chapter.repository.ChapterRepository
@@ -71,6 +72,7 @@ class ChapterRepositoryImpl(
                     remoteContentAccess = chapter.contentAccess.code.toLong(),
                     remoteUnlockAt = (chapter.contentAccess as? ContentAccess.Scheduled)?.unlockAt,
                     remoteNote = chapter.note,
+                    remoteThumbnail = chapter.thumbnail,
                     userRead = chapter.read,
                     userBookmark = chapter.bookmark,
                     userLastPageRead = chapter.lastPageRead,
@@ -92,6 +94,7 @@ class ChapterRepositoryImpl(
                     remoteContentAccess = chapterUpdate.contentAccess.code.toLong(),
                     remoteUnlockAt = (chapterUpdate.contentAccess as? ContentAccess.Scheduled)?.unlockAt,
                     remoteNote = chapterUpdate.note,
+                    remoteThumbnail = chapterUpdate.thumbnail,
                     remoteOrder = chapterUpdate.sourceOrder,
                     remoteDateUpload = chapterUpdate.dateUpload,
                     id = chapterUpdate.id,
@@ -199,6 +202,7 @@ class ChapterRepositoryImpl(
         remoteContentAccess: Long,
         remoteUnlockAt: Instant?,
         remoteNote: String?,
+        remoteThumbnail: ChapterThumbnail?,
         userRead: Boolean,
         userBookmark: Boolean,
         userLastPageRead: Int,
@@ -220,6 +224,7 @@ class ChapterRepositoryImpl(
         language = remoteLanguage,
         contentAccess = ContentAccess.of(remoteContentAccess.toInt(), remoteUnlockAt),
         note = remoteNote,
+        thumbnail = remoteThumbnail,
         memo = remoteMemo,
     )
 }

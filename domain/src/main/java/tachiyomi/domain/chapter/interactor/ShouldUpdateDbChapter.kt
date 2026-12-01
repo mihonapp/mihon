@@ -15,6 +15,7 @@ class ShouldUpdateDbChapter {
             dbChapter.language != sourceChapter.language ||
             dbChapter.contentAccess != sourceChapter.contentAccess ||
             dbChapter.note != sourceChapter.note ||
+            dbChapter.thumbnail != sourceChapter.thumbnail ||
             dbChapter.sourceOrder != sourceChapter.sourceOrder ||
             dbChapter.memo != sourceChapter.memo
     }

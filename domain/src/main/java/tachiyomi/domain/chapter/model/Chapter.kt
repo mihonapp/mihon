@@ -22,6 +22,7 @@ data class Chapter(
     val language: String?,
     val contentAccess: ContentAccess,
     val note: String?,
+    val thumbnail: ChapterThumbnail?,
     val memo: JsonObject,
 ) {
     /** [number] as a double, -1 when unknown, for code that doesn't handle [number] yet. */
@@ -44,6 +45,7 @@ data class Chapter(
             language = other.language,
             contentAccess = other.contentAccess,
             note = other.note,
+            thumbnail = other.thumbnail,
         )
     }
 
@@ -69,6 +71,7 @@ data class Chapter(
             language = null,
             contentAccess = ContentAccess.Open,
             note = null,
+            thumbnail = null,
             memo = JsonObject.EMPTY,
         )
     }

@@ -216,6 +216,7 @@ class RestoreRepositoryImpl(
                 remoteContentAccess = chapter.contentAccess.code.toLong(),
                 remoteUnlockAt = (chapter.contentAccess as? ContentAccess.Scheduled)?.unlockAt,
                 remoteNote = chapter.note,
+                remoteThumbnail = chapter.thumbnail,
                 userRead = chapter.read,
                 userBookmark = chapter.bookmark,
                 userLastPageRead = chapter.lastPageRead,

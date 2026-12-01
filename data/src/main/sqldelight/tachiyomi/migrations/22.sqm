@@ -115,6 +115,7 @@ CREATE TABLE chapter(
     remote_content_access INTEGER NOT NULL,
     remote_unlock_at INTEGER,
     remote_note TEXT,
+    remote_thumbnail TEXT,
     user_read INTEGER NOT NULL,
     user_bookmark INTEGER NOT NULL,
     user_last_page_read INTEGER NOT NULL,
