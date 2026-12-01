@@ -197,6 +197,7 @@ fun ReaderChapterPanel(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(panelHeaderHeight)
+                            .then(panelDragModifier)
                             .padding(start = 16.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
