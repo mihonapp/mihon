@@ -39,5 +39,6 @@ fun AdaptiveSheet(
 
 private val dialogProperties = DialogProperties(
     usePlatformDefaultWidth = false,
-    decorFitsSystemWindows = true,
+    // Lets the sheet see the keyboard's insets on every Android version, to keep above it
+    decorFitsSystemWindows = false,
 )
