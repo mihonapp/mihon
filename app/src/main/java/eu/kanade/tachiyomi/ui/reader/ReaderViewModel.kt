@@ -871,7 +871,7 @@ class ReaderViewModel(
         chapterList = if (manga != null) {
             val comparator = getChapterSort(manga, sortDescending = false)
             (chapterList + readerChapter).sortedWith { first, second ->
-                comparator.compare(first.chapter, second.chapter)
+                comparator(first.chapter, second.chapter)
             }
         } else {
             chapterList + readerChapter
