@@ -27,6 +27,8 @@ class SMangaImpl : SManga {
 
     override var originalLanguage: String? = null
 
+    override var rating: SManga.Rating? = null
+
     override var description: String? = null
 
     @Deprecated("Provide SManga.genres instead")

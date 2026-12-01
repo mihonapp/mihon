@@ -46,6 +46,7 @@ CREATE TABLE manga(
     remote_banner TEXT,
     remote_language TEXT,
     remote_original_language TEXT,
+    remote_rating TEXT,
     remote_reading_mode INTEGER,
     user_favorite_at INTEGER,
     user_notes TEXT NOT NULL,

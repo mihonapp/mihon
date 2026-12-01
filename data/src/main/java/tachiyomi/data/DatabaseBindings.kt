@@ -74,6 +74,7 @@ object DatabaseBindings {
                 remote_update_strategyAdapter = UpdateStrategyColumnAdapter,
                 remote_memoAdapter = MemoColumnAdapter,
                 remote_alt_titlesAdapter = StringListColumnAdapter,
+                remote_ratingAdapter = MangaRatingColumnAdapter,
                 user_favorite_atAdapter = InstantColumnAdapter,
                 state_chapter_last_updateAdapter = InstantColumnAdapter,
                 state_chapter_next_updateAdapter = InstantColumnAdapter,

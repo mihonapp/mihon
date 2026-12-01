@@ -2,6 +2,7 @@ package mihon.domain.manga.model
 
 import eu.kanade.tachiyomi.source.model.SManga
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.MangaRating
 import tachiyomi.domain.manga.model.PreferredReadingMode
 
 fun SManga.toDomainManga(sourceId: Long): Manga {
@@ -18,6 +19,7 @@ fun SManga.toDomainManga(sourceId: Long): Manga {
         banner = banner,
         language = language?.ifEmpty { null }?.lowercase(),
         originalLanguage = originalLanguage?.ifEmpty { null }?.lowercase(),
+        rating = rating?.toDomain(),
         preferredReadingMode = readingMode?.toDomain(),
         updateStrategy = update_strategy,
         initialized = initialized,
@@ -25,6 +27,10 @@ fun SManga.toDomainManga(sourceId: Long): Manga {
         source = sourceId,
     )
 }
+
+fun SManga.Rating.toDomain(): MangaRating = MangaRating(score.coerceIn(0, 100), votes?.takeIf { it >= 0 })
+
+fun MangaRating.toSManga(): SManga.Rating = SManga.Rating(score, votes)
 
 fun SManga.ReadingMode.toDomain(): PreferredReadingMode = when (this) {
     SManga.ReadingMode.RightToLeft -> PreferredReadingMode.RightToLeft

@@ -17,6 +17,7 @@ data class MangaRemoteUpdate(
     val banner: String?,
     val language: String?,
     val originalLanguage: String?,
+    val rating: MangaRating?,
     val preferredReadingMode: PreferredReadingMode?,
     val updateStrategy: UpdateStrategy,
     val memo: JsonObject,

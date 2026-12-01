@@ -4,6 +4,7 @@ import eu.kanade.tachiyomi.source.model.UpdateStrategy
 import kotlinx.serialization.json.JsonObject
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.MangaRating
 import tachiyomi.domain.manga.model.MangaWithChapterCount
 import tachiyomi.domain.manga.model.PreferredReadingMode
 import kotlin.time.Instant
@@ -26,6 +27,7 @@ object MangaMapper {
         remoteBanner: String?,
         remoteLanguage: String?,
         remoteOriginalLanguage: String?,
+        remoteRating: MangaRating?,
         remoteReadingMode: Long?,
         userFavoriteAt: Instant?,
         userNotes: String,
@@ -58,6 +60,7 @@ object MangaMapper {
         banner = remoteBanner,
         language = remoteLanguage,
         originalLanguage = remoteOriginalLanguage,
+        rating = remoteRating,
         preferredReadingMode = remoteReadingMode?.toInt()?.let(PreferredReadingMode::fromCode),
         updateStrategy = remoteUpdateStrategy,
         initialized = stateInitialized,
@@ -82,6 +85,7 @@ object MangaMapper {
         remoteBanner: String?,
         remoteLanguage: String?,
         remoteOriginalLanguage: String?,
+        remoteRating: MangaRating?,
         remoteReadingMode: Long?,
         userFavoriteAt: Instant,
         userNotes: String,
@@ -116,6 +120,7 @@ object MangaMapper {
             remoteAltTitles = remoteAltTitles,
             remoteBanner = remoteBanner,
             remoteLanguage = remoteLanguage,
+            remoteRating = remoteRating,
             remoteReadingMode = remoteReadingMode,
             remoteOriginalLanguage = remoteOriginalLanguage,
             userFavoriteAt = userFavoriteAt,
@@ -154,6 +159,7 @@ object MangaMapper {
         remoteBanner: String?,
         remoteLanguage: String?,
         remoteOriginalLanguage: String?,
+        remoteRating: MangaRating?,
         remoteReadingMode: Long?,
         userFavoriteAt: Instant?,
         userNotes: String,
@@ -182,6 +188,7 @@ object MangaMapper {
             remoteAltTitles = remoteAltTitles,
             remoteBanner = remoteBanner,
             remoteLanguage = remoteLanguage,
+            remoteRating = remoteRating,
             remoteReadingMode = remoteReadingMode,
             remoteOriginalLanguage = remoteOriginalLanguage,
             userFavoriteAt = userFavoriteAt,

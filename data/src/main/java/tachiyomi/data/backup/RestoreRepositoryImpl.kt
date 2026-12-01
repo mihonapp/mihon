@@ -84,6 +84,7 @@ class RestoreRepositoryImpl(
             altTitles = details.altTitles,
             banner = details.banner,
             language = details.language,
+            rating = details.rating,
             preferredReadingMode = details.preferredReadingMode,
             originalLanguage = details.originalLanguage,
             updateStrategy = details.updateStrategy,
@@ -116,6 +117,7 @@ class RestoreRepositoryImpl(
             remoteAltTitles = manga.altTitles,
             remoteBanner = manga.banner,
             remoteLanguage = manga.language,
+            remoteRating = manga.rating,
             remoteReadingMode = manga.preferredReadingMode?.code?.toLong(),
             remoteOriginalLanguage = manga.originalLanguage,
         )
@@ -147,6 +149,7 @@ class RestoreRepositoryImpl(
             remoteAltTitles = manga.altTitles,
             remoteBanner = manga.banner,
             remoteLanguage = manga.language,
+            remoteRating = manga.rating,
             remoteReadingMode = manga.preferredReadingMode?.code?.toLong(),
             remoteOriginalLanguage = manga.originalLanguage,
         )

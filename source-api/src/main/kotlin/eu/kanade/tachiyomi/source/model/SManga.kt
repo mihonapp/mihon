@@ -71,6 +71,16 @@ interface SManga : Serializable {
      */
     var originalLanguage: String?
 
+    /**
+     * Source-provided rating of the manga.
+     *
+     * `null` if the source has no rating for it.
+     *
+     * @see Rating
+     * @since tachiyomix 1.7
+     */
+    var rating: Rating?
+
     var description: String?
 
     @Deprecated("Provide SManga.genres instead")
@@ -117,11 +127,24 @@ interface SManga : Serializable {
         it.banner = banner
         it.language = language
         it.originalLanguage = originalLanguage
+        it.rating = rating
         it.readingMode = readingMode
         it.update_strategy = update_strategy
         it.initialized = initialized
         it.memo = memo
     }
+
+    /**
+     * Rating of a manga on the source.
+     *
+     * @property score Percentile score, between 0 and 100.
+     * @property votes Number of ratings behind [score], `null` if unknown.
+     * @since tachiyomix 1.7
+     */
+    class Rating(
+        val score: Int,
+        val votes: Int? = null,
+    )
 
     enum class ReadingMode {
         /** Pages read from right to left, as in most manga. */

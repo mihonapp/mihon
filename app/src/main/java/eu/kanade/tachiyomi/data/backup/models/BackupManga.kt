@@ -7,6 +7,7 @@ import mihon.core.common.extensions.JsonObjectEmptyBytes
 import mihon.core.common.extensions.toInstantOrNull
 import mihon.core.common.extensions.toJsonObject
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.MangaRating
 import tachiyomi.domain.manga.model.PreferredReadingMode
 import kotlin.time.Instant
 
@@ -53,7 +54,9 @@ class BackupManga(
     @ProtoNumber(114) var altTitles: List<String> = emptyList(),
     @ProtoNumber(115) var banner: String? = null,
     @ProtoNumber(116) var language: String? = null,
+    @ProtoNumber(118) var score: Int? = null,
     @ProtoNumber(119) var readingMode: Int? = null,
+    @ProtoNumber(120) var votes: Int? = null,
     @ProtoNumber(121) var originalLanguage: String? = null,
 ) {
     fun getMangaImpl(): Manga {
@@ -69,6 +72,9 @@ class BackupManga(
             altTitles = this@BackupManga.altTitles,
             banner = this@BackupManga.banner,
             language = this@BackupManga.language,
+            rating = this@BackupManga.score?.let {
+                MangaRating(it.coerceIn(0, 100), this@BackupManga.votes?.takeIf { votes -> votes >= 0 })
+            },
             preferredReadingMode = this@BackupManga.readingMode?.let(PreferredReadingMode::fromCode),
             originalLanguage = this@BackupManga.originalLanguage?.lowercase(),
             source = this@BackupManga.source,
