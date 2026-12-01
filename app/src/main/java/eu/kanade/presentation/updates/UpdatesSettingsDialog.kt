@@ -181,6 +181,7 @@ private fun ColumnScope.DisplayPage(
     viewModel: UpdatesSettingsViewModel,
 ) {
     val groupChapters by viewModel.updatesPreferences.groupChapters.collectAsState()
+    val compactUpdates by viewModel.updatesPreferences.compactUpdates.collectAsState()
     val showUpdateTime by viewModel.updatesPreferences.showUpdateTime.collectAsState()
     val sortByTime by viewModel.updatesPreferences.sortByTime.collectAsState()
     val collapseGroupedChapters by viewModel.updatesPreferences.collapseGroupedChapters.collectAsState()
@@ -189,6 +190,11 @@ private fun ColumnScope.DisplayPage(
         label = stringResource(MR.strings.action_group_chapter_updates),
         checked = groupChapters,
         onToggle = { viewModel.updatesPreferences.groupChapters.getAndSet { !it } },
+    )
+    DisplaySwitchRow(
+        label = stringResource(MR.strings.action_compact_updates),
+        checked = compactUpdates,
+        onToggle = { viewModel.updatesPreferences.compactUpdates.getAndSet { !it } },
     )
     DisplaySwitchRow(
         label = stringResource(MR.strings.action_show_update_time),

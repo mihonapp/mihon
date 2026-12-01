@@ -10,6 +10,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -31,6 +32,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.ui.UiPreferences
@@ -60,6 +62,9 @@ import tachiyomi.presentation.core.util.selectedBackground
 import kotlin.time.Clock
 import kotlin.time.Instant
 
+// Matches HistoryItem's height so covers and spacing line up between tabs.
+private val LargeItemHeight = 96.dp
+
 @Composable
 fun UpdatesUiItem(
     update: UpdatesWithRelations,
@@ -73,6 +78,7 @@ fun UpdatesUiItem(
     downloadStateProvider: () -> Download.State,
     downloadProgressProvider: () -> Int,
     showUpdateTime: Boolean,
+    compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
     ChapterRow(
@@ -88,6 +94,7 @@ fun UpdatesUiItem(
         showCover = true,
         showMangaTitle = true,
         showUpdateTime = showUpdateTime,
+        compact = compact,
         modifier = modifier,
     )
 }
@@ -103,6 +110,7 @@ fun GroupedUpdatesUiItem(
     onDownloadChapter: (List<UpdatesItem>, ChapterDownloadAction) -> Unit,
     collapseGrouped: Boolean,
     showUpdateTime: Boolean,
+    compact: Boolean,
 ) {
     val haptic = LocalHapticFeedback.current
     var expanded by rememberSaveable { mutableStateOf(!collapseGrouped) }
@@ -143,6 +151,7 @@ fun GroupedUpdatesUiItem(
             showCover = isFirst,
             showMangaTitle = isFirst,
             showUpdateTime = showUpdateTime,
+            compact = compact || !isFirst,
             trailing = if (isFirst && isExpandable) {
                 {
                     Row(
@@ -202,6 +211,7 @@ private fun ChapterRow(
     showCover: Boolean,
     showMangaTitle: Boolean,
     showUpdateTime: Boolean,
+    compact: Boolean,
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
 ) {
@@ -209,6 +219,7 @@ private fun ChapterRow(
     val textAlpha = if (update.read) DISABLED_ALPHA else 1f
     val secondaryTextAlpha = textAlpha.coerceAtMost(SECONDARY_ALPHA)
     val updateTime = if (showUpdateTime) update.dateUpload.toUpdateTimeText() else null
+    val isLarge = !compact && showMangaTitle
 
     Row(
         modifier = modifier
@@ -221,16 +232,28 @@ private fun ChapterRow(
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 },
             )
-            .padding(horizontal = MaterialTheme.padding.medium, vertical = 3.dp),
+            .then(if (isLarge) Modifier.height(LargeItemHeight) else Modifier)
+            .padding(
+                horizontal = MaterialTheme.padding.medium,
+                vertical = if (isLarge) MaterialTheme.padding.small else 3.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showCover) {
             MangaCover.Book(
-                modifier = Modifier.width(36.dp),
+                modifier = if (isLarge) {
+                    Modifier.fillMaxHeight()
+                } else {
+                    Modifier.width(36.dp)
+                },
                 data = update.coverData,
                 onClick = onClickCover,
             )
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(
+                modifier = Modifier.width(
+                    if (isLarge) MaterialTheme.padding.medium else 12.dp,
+                ),
+            )
         } else {
             Spacer(modifier = Modifier.width(48.dp))
         }
@@ -239,8 +262,9 @@ private fun ChapterRow(
             if (showMangaTitle) {
                 Text(
                     text = update.mangaTitle,
-                    maxLines = 1,
+                    maxLines = if (isLarge) 2 else 1,
                     style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (isLarge) FontWeight.SemiBold else null,
                     color = LocalContentColor.current.copy(alpha = textAlpha),
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -251,6 +275,7 @@ private fun ChapterRow(
                     secondaryTextAlpha = secondaryTextAlpha,
                     updateTime = updateTime,
                     primary = false,
+                    compact = compact,
                 )
             } else {
                 ChapterMetaRow(
@@ -260,6 +285,7 @@ private fun ChapterRow(
                     secondaryTextAlpha = secondaryTextAlpha,
                     updateTime = updateTime,
                     primary = true,
+                    compact = compact,
                 )
             }
         }
@@ -286,6 +312,7 @@ private fun ChapterMetaRow(
     secondaryTextAlpha: Float,
     updateTime: String?,
     primary: Boolean,
+    compact: Boolean,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -314,7 +341,11 @@ private fun ChapterMetaRow(
             Text(
                 text = update.chapterName,
                 maxLines = 1,
-                style = if (primary) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
+                style = if (!compact || primary) {
+                    MaterialTheme.typography.bodyMedium
+                } else {
+                    MaterialTheme.typography.bodySmall
+                },
                 color = LocalContentColor.current.copy(alpha = textAlpha),
                 overflow = TextOverflow.Ellipsis,
             )

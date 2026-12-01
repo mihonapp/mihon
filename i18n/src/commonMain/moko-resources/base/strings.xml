@@ -896,6 +896,7 @@
     <string name="action_view_upcoming">View Upcoming Updates</string>
     <string name="action_filter_excluded_scanlators">Filter excluded scanlators</string>
     <string name="action_group_chapter_updates">Group chapters by entry</string>
+    <string name="action_compact_updates">Compact view</string>
     <string name="action_show_update_time">Show update time</string>
     <string name="action_sort_by_time">Sort by time</string>
     <string name="action_collapse_grouped_chapters">Collapse grouped chapters</string>

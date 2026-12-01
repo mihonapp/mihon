@@ -167,6 +167,7 @@ class UpdatesViewModel(
         updatesPreferences.showUpdateTime.changes(),
         updatesPreferences.sortByTime.changes(),
         updatesPreferences.collapseGroupedChapters.changes(),
+        updatesPreferences.compactUpdates.changes(),
     ) { values ->
         ListPreferences(
             hasActiveFilters = values[0],
@@ -174,6 +175,7 @@ class UpdatesViewModel(
             showUpdateTime = values[2],
             sortByTime = values[3],
             collapseGroupedChapters = values[4],
+            compactUpdates = values[5],
         )
     }
 
@@ -232,6 +234,7 @@ class UpdatesViewModel(
             showUpdateTime = preferences.showUpdateTime,
             sortByTime = preferences.sortByTime,
             collapseGroupedChapters = preferences.collapseGroupedChapters,
+            compactUpdates = preferences.compactUpdates,
         )
     }
         .flowOn(Dispatchers.Default)
@@ -523,6 +526,7 @@ class UpdatesViewModel(
         val showUpdateTime: Boolean,
         val sortByTime: Boolean,
         val collapseGroupedChapters: Boolean,
+        val compactUpdates: Boolean,
     )
 
     @Immutable
@@ -535,6 +539,7 @@ class UpdatesViewModel(
         val showUpdateTime: Boolean = false,
         val sortByTime: Boolean = true,
         val collapseGroupedChapters: Boolean = true,
+        val compactUpdates: Boolean = false,
     ) {
         val selected = items.filter { it.selected }
         val selectionMode = selected.isNotEmpty()

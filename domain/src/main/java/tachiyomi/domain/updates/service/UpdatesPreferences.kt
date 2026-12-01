@@ -60,6 +60,11 @@ class UpdatesPreferences(
         false,
     )
 
+    val compactUpdates: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_compact_updates",
+        false,
+    )
+
     val sortByTime: Preference<Boolean> = preferenceStore.getBoolean(
         "pref_sort_updates_by_time",
         true,

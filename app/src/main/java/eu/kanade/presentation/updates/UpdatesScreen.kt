@@ -141,6 +141,7 @@ fun UpdateScreen(
                                 selectionMode = state.selectionMode,
                                 showUpdateTime = state.showUpdateTime,
                                 collapseGrouped = state.collapseGroupedChapters,
+                                compact = state.compactUpdates,
                                 onUpdateSelected = onUpdateSelected,
                                 onClickCover = onClickCover,
                                 onClickUpdate = onOpenChapter,

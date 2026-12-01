@@ -52,6 +52,7 @@ internal fun LazyListScope.updatesUiItems(
     selectionMode: Boolean,
     showUpdateTime: Boolean,
     collapseGrouped: Boolean,
+    compact: Boolean,
     onUpdateSelected: (UpdatesItem, Boolean, Boolean) -> Unit,
     onClickCover: (UpdatesItem) -> Unit,
     onClickUpdate: (UpdatesItem) -> Unit,
@@ -113,6 +114,7 @@ internal fun LazyListScope.updatesUiItems(
                     downloadStateProvider = updatesItem.downloadStateProvider,
                     downloadProgressProvider = updatesItem.downloadProgressProvider,
                     showUpdateTime = showUpdateTime,
+                    compact = compact,
                 )
             }
 
@@ -127,6 +129,7 @@ internal fun LazyListScope.updatesUiItems(
                     onDownloadChapter = onDownloadChapter,
                     collapseGrouped = collapseGrouped,
                     showUpdateTime = showUpdateTime,
+                    compact = compact,
                 )
             }
         }
