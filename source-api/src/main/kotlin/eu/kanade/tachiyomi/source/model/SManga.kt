@@ -97,6 +97,20 @@ interface SManga : Serializable {
     var externalLinks: List<ExternalLink>
 
     /**
+     * Ids of the manga on trackers, keyed by tracker.
+     *
+     * Lets the app link the manga to its tracker entries directly, instead of asking the user to
+     * search for them. Each value must be a unique identifier of the manga on the tracker, as used
+     * primarily by its API, or otherwise on its site.
+     *
+     * Only include trackers the source knows the id for. Defaults to an empty map.
+     *
+     * @see Tracker
+     * @since tachiyomix 1.7
+     */
+    var trackers: Map<Tracker, String>
+
+    /**
      * Preferred reading mode provided by the source, or the majority from the source.
      *
      * Leave it `null` if the source provides entries of various modes and doesn't provide explicit data.
@@ -137,6 +151,7 @@ interface SManga : Serializable {
         it.originalLanguage = originalLanguage
         it.rating = rating
         it.externalLinks = externalLinks
+        it.trackers = trackers
         it.readingMode = readingMode
         it.update_strategy = update_strategy
         it.initialized = initialized
@@ -169,6 +184,28 @@ interface SManga : Serializable {
         val url: String,
         val language: String? = null,
     )
+
+    /**
+     * Trackers a source can give the manga's id for in [SManga.trackers].
+     *
+     * Only trackers with a public, stable id per manga are listed, since the same id must work for
+     * every user of the tracker.
+     *
+     * @since tachiyomix 1.7
+     */
+    enum class Tracker {
+        AniList,
+        Bangumi,
+        Comick,
+        Hikka,
+        Kitsu,
+        MangaBaka,
+        MangaUpdates,
+        MyAnimeList,
+        Shikimori,
+        AnimePlanet,
+        NovelUpdates,
+    }
 
     enum class ReadingMode {
         /** Pages read from right to left, as in most manga. */

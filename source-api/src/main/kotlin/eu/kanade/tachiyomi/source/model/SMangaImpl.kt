@@ -31,6 +31,8 @@ class SMangaImpl : SManga {
 
     override var externalLinks: List<SManga.ExternalLink> = emptyList()
 
+    override var trackers: Map<SManga.Tracker, String> = emptyMap()
+
     override var description: String? = null
 
     @Deprecated("Provide SManga.genres instead")

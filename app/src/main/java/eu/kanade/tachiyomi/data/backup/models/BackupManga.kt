@@ -9,6 +9,7 @@ import mihon.core.common.extensions.toJsonObject
 import tachiyomi.domain.manga.model.ExternalLink
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaRating
+import tachiyomi.domain.manga.model.MangaTracker
 import tachiyomi.domain.manga.model.PreferredReadingMode
 import kotlin.time.Instant
 
@@ -60,6 +61,7 @@ class BackupManga(
     @ProtoNumber(120) var votes: Int? = null,
     @ProtoNumber(121) var originalLanguage: String? = null,
     @ProtoNumber(122) var externalLinks: List<BackupExternalLink> = emptyList(),
+    @ProtoNumber(123) var trackers: Map<String, String> = emptyMap(),
 ) {
     fun getMangaImpl(): Manga {
         return Manga.create().copy(
@@ -82,6 +84,9 @@ class BackupManga(
             externalLinks = this@BackupManga.externalLinks.map {
                 ExternalLink(it.label, it.url, it.language?.lowercase())
             },
+            trackers = this@BackupManga.trackers
+                .mapNotNull { (key, id) -> MangaTracker.fromKey(key)?.let { it to id } }
+                .toMap(),
             source = this@BackupManga.source,
             // For libraries older than dateAdded, the favorite timestamp is the only record of when
             // an entry was added. It was written by a trigger in seconds, unlike dateAdded.

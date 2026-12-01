@@ -19,6 +19,7 @@
 -keep class eu.kanade.tachiyomi.source.model.SManga$ReadingMode { public protected *; }
 -keep class eu.kanade.tachiyomi.source.model.SManga$Rating { public protected *; }
 -keep class eu.kanade.tachiyomi.source.model.SManga$ExternalLink { public protected *; }
+-keep class eu.kanade.tachiyomi.source.model.SManga$Tracker { public protected *; }
 -keep class eu.kanade.tachiyomi.source.model.SMangaUpdate { public protected *; }
 -keep class eu.kanade.tachiyomi.source.model.UpdateStrategy { public protected *; }
 -keep class eu.kanade.tachiyomi.source.online.HttpSource { public protected *; }

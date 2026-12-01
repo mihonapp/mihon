@@ -225,6 +225,7 @@ class MangaRepositoryImpl(
                     remoteReadingMode = it.preferredReadingMode?.code?.toLong(),
                     remoteOriginalLanguage = it.originalLanguage,
                     remoteExternalLinks = it.externalLinks,
+                    remoteTrackers = it.trackers,
                     updateTitle = it.title.isNotBlank(),
                     updateCover = !it.thumbnailUrl.isNullOrBlank(),
                     updateDetails = it.initialized,
@@ -256,6 +257,7 @@ class MangaRepositoryImpl(
                 remoteReadingMode = update.preferredReadingMode?.code?.toLong(),
                 remoteOriginalLanguage = update.originalLanguage,
                 remoteExternalLinks = update.externalLinks,
+                remoteTrackers = update.trackers,
                 id = update.id,
             )
             true

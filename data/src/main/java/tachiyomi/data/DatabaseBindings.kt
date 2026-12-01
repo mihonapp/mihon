@@ -76,6 +76,7 @@ object DatabaseBindings {
                 remote_alt_titlesAdapter = StringListColumnAdapter,
                 remote_ratingAdapter = MangaRatingColumnAdapter,
                 remote_external_linksAdapter = ExternalLinksColumnAdapter,
+                remote_trackersAdapter = MangaTrackersColumnAdapter,
                 user_favorite_atAdapter = InstantColumnAdapter,
                 state_chapter_last_updateAdapter = InstantColumnAdapter,
                 state_chapter_next_updateAdapter = InstantColumnAdapter,

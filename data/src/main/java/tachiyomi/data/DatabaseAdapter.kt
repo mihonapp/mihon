@@ -8,6 +8,7 @@ import mihon.core.common.extensions.toByteArray
 import mihon.core.common.extensions.toJsonObject
 import tachiyomi.domain.manga.model.ExternalLink
 import tachiyomi.domain.manga.model.MangaRating
+import tachiyomi.domain.manga.model.MangaTracker
 import kotlin.time.Instant
 
 private val json = Json { ignoreUnknownKeys = true }
@@ -36,6 +37,15 @@ object UpdateStrategyColumnAdapter : ColumnAdapter<UpdateStrategy, Long> {
 object ExternalLinksColumnAdapter : ColumnAdapter<List<ExternalLink>, String> {
     override fun decode(databaseValue: String): List<ExternalLink> = json.decodeFromString(databaseValue)
     override fun encode(value: List<ExternalLink>): String = json.encodeToString(value)
+}
+
+object MangaTrackersColumnAdapter : ColumnAdapter<Map<MangaTracker, String>, String> {
+    override fun decode(databaseValue: String): Map<MangaTracker, String> =
+        json.decodeFromString<Map<String, String>>(databaseValue)
+            .mapNotNull { (key, id) -> MangaTracker.fromKey(key)?.let { it to id } }
+            .toMap()
+
+    override fun encode(value: Map<MangaTracker, String>): String = json.encodeToString(value.mapKeys { it.key.key })
 }
 
 object MangaRatingColumnAdapter : ColumnAdapter<MangaRating, String> {
