@@ -2,8 +2,10 @@ package eu.kanade.presentation.reader.appbars
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -90,6 +92,7 @@ fun ReaderAppBars(
     chapterListFilter: ReaderChapterListFilter,
     onChapterListFilterChange: (ReaderChapterListFilter) -> Unit,
     downloadedChapterIds: Set<Long>,
+    loadingChapterId: Long?,
     chapterPanelExpanded: Boolean,
     onChapterPanelExpandedChange: (Boolean) -> Unit,
     onChapterClick: (Long) -> Unit,
@@ -185,7 +188,11 @@ fun ReaderAppBars(
             exit = slideOutVertically(readerBarsSlideAnimationSpec) { it } + fadeOut(readerBarsFadeAnimationSpec),
         ) {
             Column {
-                AnimatedVisibility(visible = chapterNavigatorType.isHorizontal() && !chapterPanelExpanded) {
+                AnimatedVisibility(
+                    visible = chapterNavigatorType.isHorizontal() && !chapterPanelExpanded,
+                    enter = fadeIn(readerBarsFadeAnimationSpec) + expandVertically(tween(200)),
+                    exit = fadeOut(readerBarsFadeAnimationSpec) + shrinkVertically(tween(200)),
+                ) {
                     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
                         if (showAutoScrollControls) {
                             AutoScrollControls(
@@ -217,13 +224,10 @@ fun ReaderAppBars(
                     filter = chapterListFilter,
                     onFilterChange = onChapterListFilterChange,
                     downloadedChapterIds = downloadedChapterIds,
+                    loadingChapterId = loadingChapterId,
                     onChapterClick = onChapterClick,
                     onBookmarkClick = onChapterBookmarkClick,
-                    backgroundColor = if (chapterPanelExpanded) {
-                        backgroundColor.copy(alpha = 1f)
-                    } else {
-                        backgroundColor
-                    },
+                    backgroundColor = backgroundColor,
                 ) {
                     ReaderBottomBar(
                         modifier = Modifier

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +40,7 @@ internal val chapterRowHeight = 56.dp
 fun ReaderChapterListItem(
     chapter: Chapter,
     isCurrent: Boolean,
+    isLoading: Boolean,
     isDownloaded: Boolean,
     onClick: () -> Unit,
     onToggleBookmark: () -> Unit,
@@ -64,13 +66,25 @@ fun ReaderChapterListItem(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier
-                .size(6.dp)
-                .background(
-                    color = if (isCurrent) MaterialTheme.colorScheme.primary else Color.Transparent,
-                    shape = CircleShape,
-                ),
-        )
+            modifier = Modifier.size(14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(14.dp),
+                    strokeWidth = 2.dp,
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .background(
+                            color = if (isCurrent) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            shape = CircleShape,
+                        ),
+                )
+            }
+        }
         Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(

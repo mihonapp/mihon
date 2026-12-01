@@ -406,6 +406,9 @@ class ReaderActivity : BaseActivity() {
                     ReaderViewModel.Event.PageChanged -> {
                         displayRefreshHost.flash()
                     }
+                    ReaderViewModel.Event.ChapterLoaded -> {
+                        setMenuVisibility(false)
+                    }
                     is ReaderViewModel.Event.SetOrientation -> {
                         setOrientation(event.orientation)
                     }
@@ -739,10 +742,10 @@ class ReaderActivity : BaseActivity() {
             chapterListFilter = state.chapterListFilter,
             onChapterListFilterChange = viewModel::setChapterListFilter,
             downloadedChapterIds = state.downloadedChapterIds,
+            loadingChapterId = state.loadingChapterId,
             chapterPanelExpanded = state.chapterPanelExpanded,
             onChapterPanelExpandedChange = viewModel::setChapterPanelExpanded,
             onChapterClick = { chapterId ->
-                setMenuVisibility(false)
                 lifecycleScope.launch { viewModel.loadChapterFromList(chapterId) }
             },
             onChapterBookmarkClick = viewModel::toggleChapterBookmark,
@@ -838,6 +841,12 @@ class ReaderActivity : BaseActivity() {
     private fun setChapters(viewerChapters: ViewerChapters) {
         isLoadingViewer = false
         viewer?.setChapters(viewerChapters)
+
+        if (viewModel.consumeJumpToChapterStart()) {
+            viewerChapters.currChapter.pages?.firstOrNull()?.let { page ->
+                viewer?.moveToPage(page)
+            }
+        }
 
         lifecycleScope.launch(Dispatchers.IO) {
             viewModel.getChapterUrl()?.let { url ->
