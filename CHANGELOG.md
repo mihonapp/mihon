@@ -52,6 +52,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix "Open in WebView" ignoring a source's own user agent ([@AwkwardPeak7](https://github.com/AwkwardPeak7)) ([#4374](https://github.com/mihonapp/mihon/pull/4374))
 - Fix sites in WebView that need third-party cookies, such as embedded logins or captchas, not working as they do in Chrome ([@Starmania](https://github.com/Starmania)) ([#4372](https://github.com/mihonapp/mihon/pull/4372))
 - Fix some sites telling WebView apart from Chrome and blocking it or showing extra checks ([@Starmania](https://github.com/Starmania)) ([#4372](https://github.com/mihonapp/mihon/pull/4372))
+- Fix the keyboard covering the bottom of sheets with a text field ([@hazptr](https://github.com/hazptr)) ([#4385](https://github.com/mihonapp/mihon/pull/4385))
 
 ## [v0.21.3] - 2026-10-26
 ### Added
