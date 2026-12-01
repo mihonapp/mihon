@@ -60,6 +60,17 @@ interface SManga : Serializable {
      */
     var language: String?
 
+    /**
+     * Language the manga was originally published in.
+     *
+     * Expected to be a valid IETF BCP 47 language tag, following the same format as [language].
+     * `null` if unknown.
+     *
+     * @see language
+     * @since tachiyomix 1.7
+     */
+    var originalLanguage: String?
+
     var description: String?
 
     @Deprecated("Provide SManga.genres instead")
@@ -105,6 +116,7 @@ interface SManga : Serializable {
         it.thumbnail_url = thumbnail_url
         it.banner = banner
         it.language = language
+        it.originalLanguage = originalLanguage
         it.readingMode = readingMode
         it.update_strategy = update_strategy
         it.initialized = initialized

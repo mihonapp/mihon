@@ -148,6 +148,7 @@ class UpdateMangaFromRemote(
                 banner = remoteManga.banner?.takeIf { it.isNotEmpty() },
                 language = language,
                 preferredReadingMode = remoteManga.readingMode?.toDomain(),
+                originalLanguage = remoteManga.originalLanguage?.ifEmpty { null }?.lowercase(),
                 status = remoteManga.status.toLong(),
                 updateStrategy = remoteManga.update_strategy,
                 initialized = true,

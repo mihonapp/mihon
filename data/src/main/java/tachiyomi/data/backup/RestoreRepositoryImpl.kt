@@ -85,6 +85,7 @@ class RestoreRepositoryImpl(
             banner = details.banner,
             language = details.language,
             preferredReadingMode = details.preferredReadingMode,
+            originalLanguage = details.originalLanguage,
             updateStrategy = details.updateStrategy,
             initialized = dbManga.initialized || manga.initialized,
             // Merge both backup and local data with local winning
@@ -116,6 +117,7 @@ class RestoreRepositoryImpl(
             remoteBanner = manga.banner,
             remoteLanguage = manga.language,
             remoteReadingMode = manga.preferredReadingMode?.code?.toLong(),
+            remoteOriginalLanguage = manga.originalLanguage,
         )
         return manga
     }
@@ -146,6 +148,7 @@ class RestoreRepositoryImpl(
             remoteBanner = manga.banner,
             remoteLanguage = manga.language,
             remoteReadingMode = manga.preferredReadingMode?.code?.toLong(),
+            remoteOriginalLanguage = manga.originalLanguage,
         )
             .awaitAsOne()
     }

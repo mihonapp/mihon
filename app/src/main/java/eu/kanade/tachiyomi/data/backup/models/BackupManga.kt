@@ -54,6 +54,7 @@ class BackupManga(
     @ProtoNumber(115) var banner: String? = null,
     @ProtoNumber(116) var language: String? = null,
     @ProtoNumber(119) var readingMode: Int? = null,
+    @ProtoNumber(121) var originalLanguage: String? = null,
 ) {
     fun getMangaImpl(): Manga {
         return Manga.create().copy(
@@ -69,6 +70,7 @@ class BackupManga(
             banner = this@BackupManga.banner,
             language = this@BackupManga.language,
             preferredReadingMode = this@BackupManga.readingMode?.let(PreferredReadingMode::fromCode),
+            originalLanguage = this@BackupManga.originalLanguage?.lowercase(),
             source = this@BackupManga.source,
             // For libraries older than dateAdded, the favorite timestamp is the only record of when
             // an entry was added. It was written by a trigger in seconds, unlike dateAdded.

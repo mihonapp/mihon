@@ -49,6 +49,7 @@ fun Manga.toSManga(): SManga = SManga.create().also {
     it.thumbnail_url = thumbnailUrl
     it.banner = banner
     it.language = language
+    it.originalLanguage = originalLanguage
     it.readingMode = preferredReadingMode?.toSManga()
     it.initialized = initialized
     it.memo = memo

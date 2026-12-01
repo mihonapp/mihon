@@ -222,6 +222,7 @@ class MangaRepositoryImpl(
                     remoteBanner = it.banner,
                     remoteLanguage = it.language,
                     remoteReadingMode = it.preferredReadingMode?.code?.toLong(),
+                    remoteOriginalLanguage = it.originalLanguage,
                     updateTitle = it.title.isNotBlank(),
                     updateCover = !it.thumbnailUrl.isNullOrBlank(),
                     updateDetails = it.initialized,
@@ -250,6 +251,7 @@ class MangaRepositoryImpl(
                 remoteBanner = update.banner,
                 remoteLanguage = update.language,
                 remoteReadingMode = update.preferredReadingMode?.code?.toLong(),
+                remoteOriginalLanguage = update.originalLanguage,
                 id = update.id,
             )
             true
