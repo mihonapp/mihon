@@ -960,21 +960,35 @@ open class WebGpuViewer(
     private inner class SamplerSlot(private val default: () -> Sampler, private val assign: (Sampler) -> Unit) {
         private var job: Job? = null
 
+        /** [shader]'s file and the sampler read from it, at its defaults. */
+        private var loaded: Pair<String, Sampler>? = null
+
         fun update(shader: WebGpuShader?) {
             // Else an older, slower load could land last.
             job?.cancel()
+            val base = loaded?.takeIf { shader != null && it.first == shader.file }?.second
+            if (shader != null && base != null) {
+                // Each value rebuilds pipelines and drops the tiles; a slider sends one per step.
+                job = scope.launch {
+                    delay(RETUNE_DELAY_MS.milliseconds)
+                    assign(WebGpuShaders.applyValues(base, shader))
+                }
+                return
+            }
             job = scope.launch {
                 // default() reads a resource.
-                val sampler = withContext(Dispatchers.IO) {
-                    shader?.let {
+                val (read, sampler) = withContext(Dispatchers.IO) {
+                    val read = shader?.let {
                         try {
                             WebGpuShaders.loadSampler(activity, it)
                         } catch (e: Exception) {
                             logcat(LogPriority.ERROR, e) { "sampler ${it.name}" }
                             null
                         }
-                    } ?: default()
+                    }
+                    read to if (shader != null && read != null) WebGpuShaders.applyValues(read, shader) else default()
                 }
+                loaded = if (shader != null && read != null) shader.file to read else null
                 assign(sampler)
             }
         }
@@ -1064,7 +1078,14 @@ open class WebGpuViewer(
      */
     private fun requestDownload(page: ViewerReaderPage) {
         val loader = page.page.chapter.pageLoader ?: return
-        if (page.page.downloadStream == null) page.page.downloadStream = DownloadStream()
+        // Only before the download starts, checked under the lock it starts with: nothing would feed a later one, and
+        // its stream decode would wait forever
+        synchronized(page.page) {
+            val status = page.page.status
+            if (page.page.downloadStream == null && (status == Page.State.Queue || status is Page.State.Error)) {
+                page.page.downloadStream = DownloadStream()
+            }
+        }
         synchronized(lock) {
             loadJobs.remove(pageKey(page))?.cancel()
             // Undispatched for the HTTP loader, which queues before suspending, so requests queue in

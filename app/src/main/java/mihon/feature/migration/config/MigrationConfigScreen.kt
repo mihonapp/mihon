@@ -74,7 +74,7 @@ import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.shouldExpandFAB
 
 @Composable
-fun MigrationConfigScreen(mangaIds: Collection<Long>) {
+fun MigrationConfigScreen(mangaIds: List<Long>) {
     val navigator = LocalNavigator.current
 
     val viewModel = metroViewModel<MigrationConfigViewModel>()
