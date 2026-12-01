@@ -7,9 +7,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -62,7 +61,6 @@ private val panelPillHeight = 16.dp
 private val panelHeaderHeight = 48.dp
 private val panelEmptyHeight = 64.dp
 private val panelAnimationMillis = 220
-private val dragVelocityThreshold = 400.dp
 
 internal val readerBottomBarVerticalPadding = 12.dp
 
@@ -103,7 +101,6 @@ fun ReaderChapterPanel(
         .coerceAtMost(maxPanelHeight)
     val collapsedPx = with(density) { collapsedHeight.toPx() }
     val expandedPx = with(density) { expandedHeight.toPx() }
-    val velocityThresholdPx = with(density) { dragVelocityThreshold.toPx() }
     val panelHeight = remember {
         Animatable(if (expanded) expandedPx else collapsedPx)
     }
@@ -130,34 +127,39 @@ fun ReaderChapterPanel(
         }
     }
 
-    val dragState = rememberDraggableState { delta ->
+    fun snapToNearest() {
+        val target = if (panelHeight.value > (collapsedPx + expandedPx) / 2f) expandedPx else collapsedPx
+        onExpandedChange(target == expandedPx)
         scope.launch {
-            panelHeight.snapTo((panelHeight.value - delta).coerceIn(collapsedPx, expandedPx))
+            panelHeight.animateTo(
+                targetValue = target,
+                animationSpec = tween(panelAnimationMillis, easing = FastOutSlowInEasing),
+            )
         }
     }
-    val panelDragModifier = Modifier.draggable(
-        state = dragState,
-        orientation = Orientation.Vertical,
-        onDragStarted = {
-            isDragging = true
-            scope.launch { panelHeight.stop() }
-        },
-        onDragStopped = { velocity ->
-            isDragging = false
-            val expand = when {
-                velocity < -velocityThresholdPx -> true
-                velocity > velocityThresholdPx -> false
-                else -> panelHeight.value > (collapsedPx + expandedPx) / 2f
-            }
-            onExpandedChange(expand)
-            scope.launch {
-                panelHeight.animateTo(
-                    targetValue = if (expand) expandedPx else collapsedPx,
-                    animationSpec = tween(panelAnimationMillis, easing = FastOutSlowInEasing),
-                )
-            }
-        },
-    )
+
+    val panelDragModifier = Modifier.pointerInput(collapsedPx, expandedPx) {
+        detectVerticalDragGestures(
+            onDragStart = {
+                isDragging = true
+                scope.launch { panelHeight.stop() }
+            },
+            onDragEnd = {
+                isDragging = false
+                snapToNearest()
+            },
+            onDragCancel = {
+                isDragging = false
+                snapToNearest()
+            },
+            onVerticalDrag = { change, dragAmount ->
+                change.consume()
+                scope.launch {
+                    panelHeight.snapTo((panelHeight.value - dragAmount).coerceIn(collapsedPx, expandedPx))
+                }
+            },
+        )
+    }
 
     Column(
         modifier = modifier

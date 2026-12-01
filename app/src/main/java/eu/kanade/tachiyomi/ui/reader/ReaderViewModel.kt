@@ -689,10 +689,14 @@ class ReaderViewModel(
 
         if (incognitoMode || page.status is Page.State.Error) return
 
-        val read = readerChapter.chapter.read || readerChapter.pages?.lastIndex == pageIndex
+        val wasRead = readerChapter.chapter.read
+        val read = wasRead || readerChapter.pages?.lastIndex == pageIndex
         // A page change in another chapter would replace that chapter's pending save
         if (pendingProgressChapter != readerChapter) saveChapterProgress()
         readerChapter.update { it.copy(lastPageRead = pageIndex, read = read) }
+        if (read != wasRead) {
+            updateAllChapters(readerChapter.chapter)
+        }
         pendingProgressSave?.cancel()
 
         if (readerChapter.pages?.lastIndex == pageIndex) {
@@ -865,7 +869,7 @@ class ReaderViewModel(
         if (expanded == state.value.chapterPanelExpanded) return
         mutableState.update { it.copy(chapterPanelExpanded = expanded) }
         if (expanded) {
-            refreshAllChapters()
+            refreshChapterList()
             refreshDownloadedChapters()
         }
     }
@@ -922,27 +926,15 @@ class ReaderViewModel(
         return readerChapter
     }
 
-    private fun refreshAllChapters() {
-        val manga = state.value.manga ?: return
-        viewModelScope.launch(Dispatchers.IO) {
-            val chapters = getChaptersByMangaId.await(manga.id, applyScanlatorFilter = true)
-                .let { loadedChapters ->
-                    val currentChapter = getCurrentChapter()?.chapter
-                    if (currentChapter != null && loadedChapters.none { it.id == currentChapter.id }) {
-                        loadedChapters + currentChapter
-                    } else {
-                        loadedChapters
-                    }
-                }
-                .sortedWith(getChapterSort(manga, sortDescending = false))
-            allChapters = chapters
-            mutableState.update { it.copy(chapters = chapters) }
-        }
-    }
-
     private fun refreshChapterList() {
         mutableState.update { currentState ->
             currentState.copy(chapters = allChapters)
+        }
+    }
+
+    private fun updateAllChapters(chapter: Chapter) {
+        allChapters = allChapters.map { currentChapter ->
+            if (currentChapter.id == chapter.id) chapter else currentChapter
         }
     }
 
