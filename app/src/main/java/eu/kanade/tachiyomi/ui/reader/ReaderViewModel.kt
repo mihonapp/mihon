@@ -222,6 +222,12 @@ class ReaderViewModel(
      */
     private lateinit var chapterList: List<ReaderChapter>
 
+    /**
+     * Every chapter of the manga, including the ones the reader skips for navigation.
+     */
+    @Volatile
+    private var allChapters: List<Chapter> = emptyList()
+
     private suspend fun loadChapterList(): List<ReaderChapter> {
         val manga = manga!!
         val chapters = getChaptersByMangaId.await(manga.id, applyScanlatorFilter = true)
@@ -232,6 +238,7 @@ class ReaderViewModel(
                     filtered + getUnfilteredChapterList().filter { it.id == chapterId }
                 }
             }
+        allChapters = chapters.sortedWith(getChapterSort(manga, sortDescending = false))
 
         val selectedChapter = chapters.find { it.id == chapterId }
             ?: error("Requested chapter of id $chapterId not found in chapter list")
@@ -372,9 +379,7 @@ class ReaderViewModel(
                 chapterList = loadedChapters
                 mutableState.update {
                     it.copy(
-                        chapters = loadedChapters.map { readerChapter -> readerChapter.chapter },
-                        canFilterUnread = !readerPreferences.skipRead.get(),
-                        canFilterDownloaded = !basePreferences.downloadedOnly.get(),
+                        chapters = allChapters,
                     )
                 }
                 loadChapter(loader!!, loadedChapters.first { chapterId == it.chapter.id })
@@ -815,9 +820,12 @@ class ReaderViewModel(
      */
     fun toggleChapterBookmark(chapterId: Long) {
         if (!::chapterList.isInitialized) return
-        val readerChapter = chapterList.find { it.chapter.id == chapterId } ?: return
-        val bookmarked = !readerChapter.chapter.bookmark
-        readerChapter.update { it.copy(bookmark = bookmarked) }
+        val chapter = allChapters.find { it.id == chapterId } ?: return
+        val bookmarked = !chapter.bookmark
+        chapterList.find { it.chapter.id == chapterId }?.update { it.copy(bookmark = bookmarked) }
+        allChapters = allChapters.map { currentChapter ->
+            if (currentChapter.id == chapterId) currentChapter.copy(bookmark = bookmarked) else currentChapter
+        }
 
         // On Main so quick toggles are saved in order
         viewModelScope.launch {
@@ -840,7 +848,7 @@ class ReaderViewModel(
         if (expanded == state.value.chapterPanelExpanded) return
         mutableState.update { it.copy(chapterPanelExpanded = expanded) }
         if (expanded) {
-            refreshChapterList()
+            refreshAllChapters()
             refreshDownloadedChapters()
         }
     }
@@ -851,22 +859,53 @@ class ReaderViewModel(
 
     suspend fun loadChapterFromList(chapterId: Long) {
         if (!::chapterList.isInitialized) return
-        val readerChapter = chapterList.find { it.chapter.id == chapterId } ?: return
+        val chapter = allChapters.find { it.id == chapterId } ?: return
+        val readerChapter = chapterList.find { it.chapter.id == chapterId } ?: addToChapterList(chapter)
         if (readerChapter.chapter.id == getCurrentChapter()?.chapter?.id) return
         loadAdjacent(readerChapter)
     }
 
+    private fun addToChapterList(chapter: Chapter): ReaderChapter {
+        val readerChapter = ReaderChapter(chapter)
+        val manga = state.value.manga
+        chapterList = if (manga != null) {
+            val comparator = getChapterSort(manga, sortDescending = false)
+            (chapterList + readerChapter).sortedWith { first, second ->
+                comparator.compare(first.chapter, second.chapter)
+            }
+        } else {
+            chapterList + readerChapter
+        }
+        return readerChapter
+    }
+
+    private fun refreshAllChapters() {
+        val manga = state.value.manga ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            val chapters = getChaptersByMangaId.await(manga.id, applyScanlatorFilter = true)
+                .let { loadedChapters ->
+                    val currentChapter = getCurrentChapter()?.chapter
+                    if (currentChapter != null && loadedChapters.none { it.id == currentChapter.id }) {
+                        loadedChapters + currentChapter
+                    } else {
+                        loadedChapters
+                    }
+                }
+                .sortedWith(getChapterSort(manga, sortDescending = false))
+            allChapters = chapters
+            mutableState.update { it.copy(chapters = chapters) }
+        }
+    }
+
     private fun refreshChapterList() {
-        if (!::chapterList.isInitialized) return
         mutableState.update { currentState ->
-            currentState.copy(chapters = chapterList.map { it.chapter })
+            currentState.copy(chapters = allChapters)
         }
     }
 
     private fun refreshDownloadedChapters() {
         val manga = state.value.manga ?: return
-        if (!::chapterList.isInitialized) return
-        val chapters = chapterList.map { it.chapter }
+        val chapters = allChapters
         viewModelScope.launch(Dispatchers.IO) {
             val downloadedIds = chapters
                 .filter { chapter ->
@@ -1172,8 +1211,6 @@ class ReaderViewModel(
         val chapterListFilter: ReaderChapterListFilter = ReaderChapterListFilter(),
         val downloadedChapterIds: Set<Long> = emptySet(),
         val chapterPanelExpanded: Boolean = false,
-        val canFilterUnread: Boolean = true,
-        val canFilterDownloaded: Boolean = true,
     ) {
         val currentChapter: ReaderChapter?
             get() = viewerChapters?.currChapter

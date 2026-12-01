@@ -90,8 +90,6 @@ fun ReaderAppBars(
     chapterListFilter: ReaderChapterListFilter,
     onChapterListFilterChange: (ReaderChapterListFilter) -> Unit,
     downloadedChapterIds: Set<Long>,
-    canFilterUnread: Boolean,
-    canFilterDownloaded: Boolean,
     chapterPanelExpanded: Boolean,
     onChapterPanelExpandedChange: (Boolean) -> Unit,
     onChapterClick: (Long) -> Unit,
@@ -219,8 +217,6 @@ fun ReaderAppBars(
                     filter = chapterListFilter,
                     onFilterChange = onChapterListFilterChange,
                     downloadedChapterIds = downloadedChapterIds,
-                    canFilterUnread = canFilterUnread,
-                    canFilterDownloaded = canFilterDownloaded,
                     onChapterClick = onChapterClick,
                     onBookmarkClick = onChapterBookmarkClick,
                     backgroundColor = if (chapterPanelExpanded) {

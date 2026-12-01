@@ -739,8 +739,6 @@ class ReaderActivity : BaseActivity() {
             chapterListFilter = state.chapterListFilter,
             onChapterListFilterChange = viewModel::setChapterListFilter,
             downloadedChapterIds = state.downloadedChapterIds,
-            canFilterUnread = state.canFilterUnread,
-            canFilterDownloaded = state.canFilterDownloaded,
             chapterPanelExpanded = state.chapterPanelExpanded,
             onChapterPanelExpandedChange = viewModel::setChapterPanelExpanded,
             onChapterClick = { chapterId ->

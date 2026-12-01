@@ -13,10 +13,13 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -65,8 +68,6 @@ fun ReaderChapterPanel(
     filter: ReaderChapterListFilter,
     onFilterChange: (ReaderChapterListFilter) -> Unit,
     downloadedChapterIds: Set<Long>,
-    canFilterUnread: Boolean,
-    canFilterDownloaded: Boolean,
     onChapterClick: (Long) -> Unit,
     onBookmarkClick: (Long) -> Unit,
     backgroundColor: Color,
@@ -81,7 +82,7 @@ fun ReaderChapterPanel(
     var accumulatedDrag by remember { mutableFloatStateOf(0f) }
     val density = LocalDensity.current
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-    val listMaxHeight = (screenHeight * 0.72f - 120.dp).coerceAtLeast(120.dp)
+    val listMaxHeight = (screenHeight * 0.72f - 72.dp).coerceAtLeast(120.dp)
     val listHeight = (chapterRowHeight * visibleChapters.size.toFloat()).coerceAtMost(listMaxHeight)
     val dragThresholdPx = with(density) { dragThreshold.toPx() }
     val velocityThresholdPx = with(density) { velocityThreshold.toPx() }
@@ -130,7 +131,9 @@ fun ReaderChapterPanel(
                         ),
                 )
             }
-            bar()
+            if (!expanded) {
+                bar()
+            }
         }
 
         AnimatedVisibility(
@@ -138,7 +141,7 @@ fun ReaderChapterPanel(
             enter = expandVertically() + fadeIn(),
             exit = shrinkVertically() + fadeOut(),
         ) {
-            Column {
+            Column(modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -183,7 +186,6 @@ fun ReaderChapterPanel(
                             FilterMenuItem(
                                 text = stringResource(MR.strings.action_filter_unread),
                                 checked = filter.unreadOnly,
-                                enabled = canFilterUnread,
                                 onClick = { onFilterChange(filter.copy(unreadOnly = !filter.unreadOnly)) },
                             )
                             FilterMenuItem(
@@ -194,7 +196,6 @@ fun ReaderChapterPanel(
                             FilterMenuItem(
                                 text = stringResource(MR.strings.label_downloaded),
                                 checked = filter.downloadedOnly,
-                                enabled = canFilterDownloaded,
                                 onClick = { onFilterChange(filter.copy(downloadedOnly = !filter.downloadedOnly)) },
                             )
                             if (filter.isActive) {
@@ -252,17 +253,14 @@ private fun FilterMenuItem(
     text: String,
     checked: Boolean,
     onClick: () -> Unit,
-    enabled: Boolean = true,
 ) {
     DropdownMenuItem(
         text = { Text(text) },
         onClick = onClick,
-        enabled = enabled,
         leadingIcon = {
             Checkbox(
                 checked = checked,
                 onCheckedChange = null,
-                enabled = enabled,
             )
         },
     )
