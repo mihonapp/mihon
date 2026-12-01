@@ -37,6 +37,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -55,6 +56,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
@@ -104,6 +106,7 @@ import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -116,11 +119,13 @@ import logcat.LogPriority
 import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
 import tachiyomi.core.common.Constants
+import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.collectAsState
+import kotlin.time.Duration.Companion.seconds
 
 class ReaderActivity : BaseActivity() {
 
@@ -163,6 +168,9 @@ class ReaderActivity : BaseActivity() {
 
     var isScrollingThroughPages = false
         private set
+
+    /** Whether the reader is scrolling or turning pages on its own, until a touch, a key or the menu stops it. */
+    private var isAutoScrolling by mutableStateOf(false)
 
     /**
      * Called when the activity is created. Initializes the presenter and configuration.
@@ -226,13 +234,25 @@ class ReaderActivity : BaseActivity() {
                     .focusable()
                     .pointerInput(Unit) {
                         awaitEachGesture {
-                            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                             navigationOverlayState.hide()
+                            if (!isAutoScrolling) return@awaitEachGesture
+                            isAutoScrolling = false
+                            // A touch that stops auto scrolling does only that, not also turn a page or open the menu
+                            down.consume()
+                            do {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                event.changes.forEach { it.consume() }
+                            } while (event.changes.any { it.pressed })
                         }
                     }
-                    .then(if (general.keepScreenOn) Modifier.keepScreenOn() else Modifier),
+                    .then(if (general.keepScreenOn || isAutoScrolling) Modifier.keepScreenOn() else Modifier),
             ) {
                 ReaderViewer()
+
+                if (isAutoScrolling) {
+                    AutoScroll()
+                }
 
                 if (isLoadingViewer) {
                     LoadingScreen()
@@ -405,6 +425,7 @@ class ReaderActivity : BaseActivity() {
 
     override fun onPause() {
         viewModel.saveHistory()
+        isAutoScrolling = false
         super.onPause()
     }
 
@@ -479,6 +500,52 @@ class ReaderActivity : BaseActivity() {
     }
 
     /**
+     * Scrolls a screen's height, or turns a page, every [ReaderPreferences.autoScrollInterval] seconds.
+     */
+    @Composable
+    private fun AutoScroll() {
+        val viewer by viewerFlow.collectAsState()
+        val interval by readerPreferences.autoScrollInterval.collectAsState()
+        val screenHeight = LocalWindowInfo.current.containerSize.height
+        LaunchedEffect(viewer, interval, screenHeight) {
+            val current = viewer ?: return@LaunchedEffect
+            if (!current.isScrollable) {
+                while (true) {
+                    delay(interval.seconds)
+                    current.moveForward()
+                }
+            }
+            // Each frame scrolls by how long it took, so the speed holds at any refresh rate
+            var lastFrame = withFrameNanos { it }
+            while (true) {
+                withFrameNanos { frame ->
+                    val seconds = (frame - lastFrame) / NANOS_PER_SECOND
+                    current.scrollBy(screenHeight * seconds / interval)
+                    lastFrame = frame
+                }
+            }
+        }
+    }
+
+    private fun startAutoScroll() {
+        isAutoScrolling = true
+        hideMenu()
+    }
+
+    private fun changeAutoScrollInterval(by: Int) {
+        val interval = (readerPreferences.autoScrollInterval.get() + by)
+            .coerceIn(ReaderPreferences.AUTO_SCROLL_INTERVALS)
+        readerPreferences.autoScrollInterval.set(interval)
+        val text = if (viewer?.isScrollable == true) {
+            MR.plurals.auto_scroll_interval
+        } else {
+            MR.plurals.auto_flip_interval
+        }
+        menuToggleToast?.cancel()
+        menuToggleToast = toast(pluralStringResource(text, interval, interval))
+    }
+
+    /**
      * Handles a key [event] before anything else in the reader. Movement happens on key up.
      */
     private fun onKeyEvent(event: KeyEvent): Boolean {
@@ -509,16 +576,23 @@ class ReaderActivity : BaseActivity() {
             Key.DirectionUp, Key.PageUp -> Action.BACKWARD
             Key.Menu -> Action.MENU
             Key.N -> {
-                if (isUp) loadNextChapter()
+                if (isUp) {
+                    isAutoScrolling = false
+                    loadNextChapter()
+                }
                 return true
             }
             Key.P -> {
-                if (isUp) loadPreviousChapter()
+                if (isUp) {
+                    isAutoScrolling = false
+                    loadPreviousChapter()
+                }
                 return true
             }
             else -> return false
         }
         if (isUp) {
+            isAutoScrolling = false
             when (action) {
                 Action.MENU -> toggleMenu()
                 Action.FORWARD -> viewer.moveForward()
@@ -554,6 +628,7 @@ class ReaderActivity : BaseActivity() {
         val verticalNavigator = verticalNavigatorModes.contains(readingMode)
         val verticalNavigatorOnLeft by readerPreferences.verticalNavigatorOnLeft.collectAsState()
         val verticalNavigatorHeight by readerPreferences.verticalNavigatorHeight.collectAsState()
+        val autoScroll by readerPreferences.autoScroll.collectAsState()
 
         ReaderAppBars(
             visible = state.menuVisible,
@@ -596,6 +671,11 @@ class ReaderActivity : BaseActivity() {
                 isScrollingThroughPages = false
             },
 
+            showAutoScrollControls = autoScroll,
+            onAutoScrollFaster = { changeAutoScrollInterval(-1) },
+            onStartAutoScroll = ::startAutoScroll,
+            onAutoScrollSlower = { changeAutoScrollInterval(1) },
+
             readingMode = ReadingMode.fromPreference(
                 viewModel.getMangaReadingMode(resolveDefault = false),
             ),
@@ -620,6 +700,8 @@ class ReaderActivity : BaseActivity() {
     private fun setMenuVisibility(visible: Boolean) {
         viewModel.showMenus(visible)
         if (visible) {
+            // The end of the last chapter shows it too
+            isAutoScrolling = false
             windowInsetsController.show(WindowInsetsCompat.Type.systemBars())
         } else if (readerPreferences.fullscreen.get()) {
             windowInsetsController.hide(WindowInsetsCompat.Type.systemBars())
@@ -898,3 +980,5 @@ private fun viewerColorFilter(grayscale: Boolean, invertedColors: Boolean): Colo
     }
     return ColorFilter.colorMatrix(matrix)
 }
+
+private const val NANOS_PER_SECOND = 1_000_000_000f

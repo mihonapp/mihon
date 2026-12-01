@@ -100,6 +100,9 @@
     <string name="action_pause">Pause</string>
     <string name="action_previous_chapter">Previous chapter</string>
     <string name="action_next_chapter">Next chapter</string>
+    <string name="action_start_auto_scroll">Start auto scroll</string>
+    <string name="action_auto_scroll_faster">Faster</string>
+    <string name="action_auto_scroll_slower">Slower</string>
     <string name="action_retry">Retry</string>
     <string name="action_remove">Remove</string>
     <string name="action_remove_everything">Remove everything</string>
@@ -398,6 +401,9 @@
     <string name="pref_fullscreen">Fullscreen</string>
     <string name="pref_show_navigation_mode">Show tap zones overlay</string>
     <string name="pref_show_navigation_mode_summary">Briefly show when reader is opened</string>
+    <string name="pref_auto_scroll">Auto scroll</string>
+    <string name="pref_auto_scroll_controls">Show controls in the reader menu</string>
+    <string name="pref_auto_scroll_controls_summary">Scroll or turn pages on their own, until you touch the screen</string>
     <string name="pref_dual_page_split">Split wide pages</string>
     <string name="pref_dual_page_invert">Invert split page placement</string>
     <string name="pref_dual_page_invert_summary">If the placement of the split wide pages don\'t match reading direction</string>
