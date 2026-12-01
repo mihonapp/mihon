@@ -37,12 +37,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -61,6 +63,7 @@ private val panelPillHeight = 16.dp
 private val panelHeaderHeight = 48.dp
 private val panelEmptyHeight = 64.dp
 private val panelAnimationMillis = 220
+private val dragVelocityThreshold = 300.dp
 
 internal val readerBottomBarVerticalPadding = 12.dp
 
@@ -101,6 +104,8 @@ fun ReaderChapterPanel(
         .coerceAtMost(maxPanelHeight)
     val collapsedPx = with(density) { collapsedHeight.toPx() }
     val expandedPx = with(density) { expandedHeight.toPx() }
+    val velocityThresholdPx = with(density) { dragVelocityThreshold.toPx() }
+    val currentExpanded by rememberUpdatedState(expanded)
     val panelHeight = remember {
         Animatable(if (expanded) expandedPx else collapsedPx)
     }
@@ -127,8 +132,18 @@ fun ReaderChapterPanel(
         }
     }
 
-    fun snapToNearest() {
-        val target = if (panelHeight.value > (collapsedPx + expandedPx) / 2f) expandedPx else collapsedPx
+    fun snapToNearest(velocity: Float) {
+        val distance = expandedPx - collapsedPx
+        val target = when {
+            velocity < -velocityThresholdPx -> expandedPx
+            velocity > velocityThresholdPx -> collapsedPx
+            currentExpanded -> {
+                if (panelHeight.value > collapsedPx + distance * 0.5f) expandedPx else collapsedPx
+            }
+            else -> {
+                if (panelHeight.value > collapsedPx + distance * 0.25f) expandedPx else collapsedPx
+            }
+        }
         onExpandedChange(target == expandedPx)
         scope.launch {
             panelHeight.animateTo(
@@ -139,20 +154,23 @@ fun ReaderChapterPanel(
     }
 
     val panelDragModifier = Modifier.pointerInput(collapsedPx, expandedPx) {
+        val velocityTracker = VelocityTracker()
         detectVerticalDragGestures(
             onDragStart = {
                 isDragging = true
+                velocityTracker.resetTracking()
                 scope.launch { panelHeight.stop() }
             },
             onDragEnd = {
                 isDragging = false
-                snapToNearest()
+                snapToNearest(velocityTracker.calculateVelocity().y)
             },
             onDragCancel = {
                 isDragging = false
-                snapToNearest()
+                snapToNearest(0f)
             },
             onVerticalDrag = { change, dragAmount ->
+                velocityTracker.addPosition(change.uptimeMillis, change.position)
                 change.consume()
                 scope.launch {
                     panelHeight.snapTo((panelHeight.value - dragAmount).coerceIn(collapsedPx, expandedPx))
