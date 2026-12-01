@@ -760,12 +760,15 @@ class ReaderActivity : BaseActivity() {
             viewModel.setChapterPanelExpanded(false)
         }
         viewModel.showMenus(visible)
+        // The top bar already has a back button, so keep the system navigation bar out of the way.
+        // Swiping from the edge still reveals it transiently.
+        windowInsetsController.hide(WindowInsetsCompat.Type.navigationBars())
         if (visible) {
             // The end of the last chapter shows it too
             isAutoScrolling = false
-            windowInsetsController.show(WindowInsetsCompat.Type.systemBars())
+            windowInsetsController.show(WindowInsetsCompat.Type.statusBars())
         } else if (readerPreferences.fullscreen.get()) {
-            windowInsetsController.hide(WindowInsetsCompat.Type.systemBars())
+            windowInsetsController.hide(WindowInsetsCompat.Type.statusBars())
         }
     }
 
