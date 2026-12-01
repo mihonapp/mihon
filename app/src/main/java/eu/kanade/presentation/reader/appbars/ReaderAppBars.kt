@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -37,8 +38,10 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.reader.components.AutoScrollControls
 import eu.kanade.presentation.reader.components.ChapterNavigator
 import eu.kanade.presentation.reader.components.ChapterNavigatorType
+import eu.kanade.tachiyomi.ui.reader.model.ReaderChapterListFilter
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
+import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.presentation.core.components.material.padding
 
 private val readerBarsSlideAnimationSpec = tween<IntOffset>(200)
@@ -81,6 +84,18 @@ fun ReaderAppBars(
     cropEnabled: Boolean,
     onClickCropBorder: () -> Unit,
     onClickSettings: () -> Unit,
+
+    chapters: List<Chapter>,
+    currentChapterId: Long?,
+    chapterListFilter: ReaderChapterListFilter,
+    onChapterListFilterChange: (ReaderChapterListFilter) -> Unit,
+    downloadedChapterIds: Set<Long>,
+    canFilterUnread: Boolean,
+    canFilterDownloaded: Boolean,
+    chapterPanelExpanded: Boolean,
+    onChapterPanelExpandedChange: (Boolean) -> Unit,
+    onChapterClick: (Long) -> Unit,
+    onChapterBookmarkClick: (Long) -> Unit,
 ) {
     val backgroundColor = MaterialTheme.colorScheme
         .surfaceColorAtElevation(3.dp)
@@ -171,42 +186,63 @@ fun ReaderAppBars(
             enter = slideInVertically(readerBarsSlideAnimationSpec) { it } + fadeIn(readerBarsFadeAnimationSpec),
             exit = slideOutVertically(readerBarsSlideAnimationSpec) { it } + fadeOut(readerBarsFadeAnimationSpec),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
-                if (showAutoScrollControls && chapterNavigatorType.isHorizontal()) {
-                    AutoScrollControls(
-                        onFaster = onAutoScrollFaster,
-                        onStart = onStartAutoScroll,
-                        onSlower = onAutoScrollSlower,
-                        modifier = Modifier.align(AbsoluteAlignment.Right),
+            Column {
+                AnimatedVisibility(visible = chapterNavigatorType.isHorizontal() && !chapterPanelExpanded) {
+                    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
+                        if (showAutoScrollControls) {
+                            AutoScrollControls(
+                                onFaster = onAutoScrollFaster,
+                                onStart = onStartAutoScroll,
+                                onSlower = onAutoScrollSlower,
+                                modifier = Modifier.align(AbsoluteAlignment.Right),
+                            )
+                        }
+                        ChapterNavigator(
+                            type = chapterNavigatorType,
+                            onNextChapter = onNextChapter,
+                            enabledNext = enabledNext,
+                            onPreviousChapter = onPreviousChapter,
+                            enabledPrevious = enabledPrevious,
+                            currentPage = currentPage,
+                            totalPages = totalPages,
+                            onPageIndexChange = onPageIndexChange,
+                            onPageIndexChangeFinished = onPageIndexChangeFinished,
+                        )
+                        Spacer(Modifier.height(MaterialTheme.padding.small))
+                    }
+                }
+                ReaderChapterPanel(
+                    expanded = chapterPanelExpanded,
+                    onExpandedChange = onChapterPanelExpandedChange,
+                    chapters = chapters,
+                    currentChapterId = currentChapterId,
+                    filter = chapterListFilter,
+                    onFilterChange = onChapterListFilterChange,
+                    downloadedChapterIds = downloadedChapterIds,
+                    canFilterUnread = canFilterUnread,
+                    canFilterDownloaded = canFilterDownloaded,
+                    onChapterClick = onChapterClick,
+                    onBookmarkClick = onChapterBookmarkClick,
+                    backgroundColor = if (chapterPanelExpanded) {
+                        backgroundColor.copy(alpha = 1f)
+                    } else {
+                        backgroundColor
+                    },
+                ) {
+                    ReaderBottomBar(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = MaterialTheme.padding.small)
+                            .windowInsetsPadding(WindowInsets.navigationBars),
+                        readingMode = readingMode,
+                        onClickReadingMode = onClickReadingMode,
+                        orientation = orientation,
+                        onClickOrientation = onClickOrientation,
+                        cropEnabled = cropEnabled,
+                        onClickCropBorder = onClickCropBorder,
+                        onClickSettings = onClickSettings,
                     )
                 }
-                if (chapterNavigatorType.isHorizontal()) {
-                    ChapterNavigator(
-                        type = chapterNavigatorType,
-                        onNextChapter = onNextChapter,
-                        enabledNext = enabledNext,
-                        onPreviousChapter = onPreviousChapter,
-                        enabledPrevious = enabledPrevious,
-                        currentPage = currentPage,
-                        totalPages = totalPages,
-                        onPageIndexChange = onPageIndexChange,
-                        onPageIndexChangeFinished = onPageIndexChangeFinished,
-                    )
-                }
-                ReaderBottomBar(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(backgroundColor)
-                        .padding(horizontal = MaterialTheme.padding.small)
-                        .windowInsetsPadding(WindowInsets.navigationBars),
-                    readingMode = readingMode,
-                    onClickReadingMode = onClickReadingMode,
-                    orientation = orientation,
-                    onClickOrientation = onClickOrientation,
-                    cropEnabled = cropEnabled,
-                    onClickCropBorder = onClickCropBorder,
-                    onClickSettings = onClickSettings,
-                )
             }
         }
     }

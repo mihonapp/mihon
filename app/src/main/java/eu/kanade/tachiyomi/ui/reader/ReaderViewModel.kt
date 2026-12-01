@@ -40,6 +40,7 @@ import eu.kanade.tachiyomi.ui.reader.loader.DownloadPageLoader
 import eu.kanade.tachiyomi.ui.reader.loader.HttpPageLoader
 import eu.kanade.tachiyomi.ui.reader.model.InsertPage
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
+import eu.kanade.tachiyomi.ui.reader.model.ReaderChapterListFilter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
@@ -367,8 +368,16 @@ class ReaderViewModel(
                     source,
                 )
 
-                chapterList = loadChapterList()
-                loadChapter(loader!!, chapterList.first { chapterId == it.chapter.id })
+                val loadedChapters = loadChapterList()
+                chapterList = loadedChapters
+                mutableState.update {
+                    it.copy(
+                        chapters = loadedChapters.map { readerChapter -> readerChapter.chapter },
+                        canFilterUnread = !readerPreferences.skipRead.get(),
+                        canFilterDownloaded = !basePreferences.downloadedOnly.get(),
+                    )
+                }
+                loadChapter(loader!!, loadedChapters.first { chapterId == it.chapter.id })
             } catch (e: Throwable) {
                 if (e is CancellationException) {
                     throw e
@@ -798,23 +807,79 @@ class ReaderViewModel(
      * Bookmarks the currently active chapter.
      */
     fun toggleChapterBookmark() {
-        val readerChapter = getCurrentChapter() ?: return
+        getCurrentChapter()?.let { toggleChapterBookmark(it.chapter.id) }
+    }
+
+    /**
+     * Bookmarks the chapter with [chapterId].
+     */
+    fun toggleChapterBookmark(chapterId: Long) {
+        if (!::chapterList.isInitialized) return
+        val readerChapter = chapterList.find { it.chapter.id == chapterId } ?: return
         val bookmarked = !readerChapter.chapter.bookmark
         readerChapter.update { it.copy(bookmark = bookmarked) }
 
         // On Main so quick toggles are saved in order
         viewModelScope.launch {
             updateChapter.await(
-                ChapterUpdate(readerChapter.chapter.id) {
+                ChapterUpdate(chapterId) {
                     bookmark = bookmarked
                 },
             )
         }
 
-        mutableState.update {
-            it.copy(
-                bookmarked = bookmarked,
-            )
+        refreshChapterList()
+        if (getCurrentChapter()?.chapter?.id == chapterId) {
+            mutableState.update {
+                it.copy(bookmarked = bookmarked)
+            }
+        }
+    }
+
+    fun setChapterPanelExpanded(expanded: Boolean) {
+        if (expanded == state.value.chapterPanelExpanded) return
+        mutableState.update { it.copy(chapterPanelExpanded = expanded) }
+        if (expanded) {
+            refreshChapterList()
+            refreshDownloadedChapters()
+        }
+    }
+
+    fun setChapterListFilter(filter: ReaderChapterListFilter) {
+        mutableState.update { it.copy(chapterListFilter = filter) }
+    }
+
+    suspend fun loadChapterFromList(chapterId: Long) {
+        if (!::chapterList.isInitialized) return
+        val readerChapter = chapterList.find { it.chapter.id == chapterId } ?: return
+        if (readerChapter.chapter.id == getCurrentChapter()?.chapter?.id) return
+        loadAdjacent(readerChapter)
+    }
+
+    private fun refreshChapterList() {
+        if (!::chapterList.isInitialized) return
+        mutableState.update { currentState ->
+            currentState.copy(chapters = chapterList.map { it.chapter })
+        }
+    }
+
+    private fun refreshDownloadedChapters() {
+        val manga = state.value.manga ?: return
+        if (!::chapterList.isInitialized) return
+        val chapters = chapterList.map { it.chapter }
+        viewModelScope.launch(Dispatchers.IO) {
+            val downloadedIds = chapters
+                .filter { chapter ->
+                    downloadManager.isChapterDownloaded(
+                        chapter.name,
+                        chapter.scanlator,
+                        chapter.url,
+                        manga.title,
+                        manga.source,
+                    )
+                }
+                .mapTo(mutableSetOf()) { it.id }
+            mutableState.update { it.copy(downloadedChapterIds = downloadedIds) }
         }
     }
 
@@ -1103,6 +1168,12 @@ class ReaderViewModel(
         val currentPage: Int = -1,
         val dialog: Dialog? = null,
         val menuVisible: Boolean = false,
+        val chapters: List<Chapter> = emptyList(),
+        val chapterListFilter: ReaderChapterListFilter = ReaderChapterListFilter(),
+        val downloadedChapterIds: Set<Long> = emptySet(),
+        val chapterPanelExpanded: Boolean = false,
+        val canFilterUnread: Boolean = true,
+        val canFilterDownloaded: Boolean = true,
     ) {
         val currentChapter: ReaderChapter?
             get() = viewerChapters?.currChapter

@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
@@ -653,6 +654,10 @@ class ReaderActivity : BaseActivity() {
 
     @Composable
     fun AppBars(state: ReaderViewModel.State) {
+        BackHandler(enabled = state.chapterPanelExpanded) {
+            viewModel.setChapterPanelExpanded(false)
+        }
+
         val isHttpSource = state.source is HttpSource
         val readingMode = ReadingMode.fromPreference(viewModel.getMangaReadingMode())
 
@@ -728,6 +733,21 @@ class ReaderActivity : BaseActivity() {
                 menuToggleToast = toast(if (enabled) MR.strings.on else MR.strings.off)
             },
             onClickSettings = viewModel::openSettingsDialog,
+
+            chapters = state.chapters,
+            currentChapterId = state.currentChapter?.chapter?.id,
+            chapterListFilter = state.chapterListFilter,
+            onChapterListFilterChange = viewModel::setChapterListFilter,
+            downloadedChapterIds = state.downloadedChapterIds,
+            canFilterUnread = state.canFilterUnread,
+            canFilterDownloaded = state.canFilterDownloaded,
+            chapterPanelExpanded = state.chapterPanelExpanded,
+            onChapterPanelExpandedChange = viewModel::setChapterPanelExpanded,
+            onChapterClick = { chapterId ->
+                setMenuVisibility(false)
+                lifecycleScope.launch { viewModel.loadChapterFromList(chapterId) }
+            },
+            onChapterBookmarkClick = viewModel::toggleChapterBookmark,
         )
     }
 
@@ -735,6 +755,9 @@ class ReaderActivity : BaseActivity() {
      * Sets the visibility of the menu according to [visible].
      */
     private fun setMenuVisibility(visible: Boolean) {
+        if (!visible) {
+            viewModel.setChapterPanelExpanded(false)
+        }
         viewModel.showMenus(visible)
         if (visible) {
             // The end of the last chapter shows it too
@@ -897,6 +920,10 @@ class ReaderActivity : BaseActivity() {
      * viewer because each one implements its own touch and key events.
      */
     fun toggleMenu() {
+        if (viewModel.state.value.chapterPanelExpanded) {
+            viewModel.setChapterPanelExpanded(false)
+            return
+        }
         setMenuVisibility(!viewModel.state.value.menuVisible)
     }
 
