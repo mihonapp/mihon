@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -103,22 +104,37 @@ fun ReaderAppBars(
     val backgroundColor = MaterialTheme.colorScheme
         .surfaceColorAtElevation(3.dp)
         .copy(alpha = if (isSystemInDarkTheme()) 0.9f else 0.95f)
+    val sheetExpanded = rememberUpdatedState(chapterPanelExpanded)
 
     // The middle of the overlay sits over the reader page. While the menu is visible, vertical
     // drags there open or close the chapter sheet, since that's where users naturally start them.
-    // Taps are forwarded to the viewer so its tap zones keep working.
+    // The gesture direction is fixed once, so the hand's natural recoil at the end of a swipe
+    // doesn't immediately reverse the action. Taps are forwarded to the viewer so its tap zones
+    // keep working.
     val pageDragModifier = if (visible) {
         Modifier
-            .pointerInput(chapterPanelExpanded) {
-                detectVerticalDragGestures { change, dragAmount ->
-                    if (dragAmount < 0f && !chapterPanelExpanded) {
-                        change.consume()
-                        onChapterPanelExpandedChange(true)
-                    } else if (dragAmount > 0f && chapterPanelExpanded) {
-                        change.consume()
-                        onChapterPanelExpandedChange(false)
-                    }
-                }
+            .pointerInput(Unit) {
+                var direction = 0
+                var handled = false
+                detectVerticalDragGestures(
+                    onDragStart = {
+                        direction = 0
+                        handled = false
+                    },
+                    onVerticalDrag = { change, dragAmount ->
+                        if (direction == 0) direction = if (dragAmount < 0f) -1 else 1
+                        if (handled) return@detectVerticalDragGestures
+                        if (direction < 0 && !sheetExpanded.value) {
+                            handled = true
+                            change.consume()
+                            onChapterPanelExpandedChange(true)
+                        } else if (direction > 0 && sheetExpanded.value) {
+                            handled = true
+                            change.consume()
+                            onChapterPanelExpandedChange(false)
+                        }
+                    },
+                )
             }
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
