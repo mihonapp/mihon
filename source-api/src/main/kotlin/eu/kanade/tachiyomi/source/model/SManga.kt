@@ -89,6 +89,14 @@ interface SManga : Serializable {
     var genres: List<String>
 
     /**
+     * Links to other sites about the manga, such as its official site or where to buy it.
+     *
+     * @see ExternalLink
+     * @since tachiyomix 1.7
+     */
+    var externalLinks: List<ExternalLink>
+
+    /**
      * Preferred reading mode provided by the source, or the majority from the source.
      *
      * Leave it `null` if the source provides entries of various modes and doesn't provide explicit data.
@@ -128,6 +136,7 @@ interface SManga : Serializable {
         it.language = language
         it.originalLanguage = originalLanguage
         it.rating = rating
+        it.externalLinks = externalLinks
         it.readingMode = readingMode
         it.update_strategy = update_strategy
         it.initialized = initialized
@@ -144,6 +153,21 @@ interface SManga : Serializable {
     class Rating(
         val score: Int,
         val votes: Int? = null,
+    )
+
+    /**
+     * Link to another site about a manga.
+     *
+     * @property label What the link is, shown to the user as given.
+     * @property url Absolute URL of the link.
+     * @property language Language of the linked site, as an IETF BCP 47 tag like [SManga.language].
+     * `null` if unknown or not tied to a language.
+     * @since tachiyomix 1.7
+     */
+    class ExternalLink(
+        val label: String,
+        val url: String,
+        val language: String? = null,
     )
 
     enum class ReadingMode {

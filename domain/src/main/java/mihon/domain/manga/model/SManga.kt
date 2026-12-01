@@ -1,6 +1,7 @@
 package mihon.domain.manga.model
 
 import eu.kanade.tachiyomi.source.model.SManga
+import tachiyomi.domain.manga.model.ExternalLink
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaRating
 import tachiyomi.domain.manga.model.PreferredReadingMode
@@ -21,6 +22,7 @@ fun SManga.toDomainManga(sourceId: Long): Manga {
         originalLanguage = originalLanguage?.ifEmpty { null }?.lowercase(),
         rating = rating?.toDomain(),
         preferredReadingMode = readingMode?.toDomain(),
+        externalLinks = externalLinks.toDomain(),
         updateStrategy = update_strategy,
         initialized = initialized,
         memo = memo,
@@ -31,6 +33,15 @@ fun SManga.toDomainManga(sourceId: Long): Manga {
 fun SManga.Rating.toDomain(): MangaRating = MangaRating(score.coerceIn(0, 100), votes?.takeIf { it >= 0 })
 
 fun MangaRating.toSManga(): SManga.Rating = SManga.Rating(score, votes)
+
+@JvmName("externalLinksToDomain")
+fun List<SManga.ExternalLink>.toDomain(): List<ExternalLink> = filter { it.url.isNotBlank() }
+    .map { ExternalLink(it.label, it.url, it.language?.lowercase()) }
+
+@JvmName("externalLinksToSManga")
+fun List<ExternalLink>.toSManga(): List<SManga.ExternalLink> = map {
+    SManga.ExternalLink(it.label, it.url, it.language)
+}
 
 fun SManga.ReadingMode.toDomain(): PreferredReadingMode = when (this) {
     SManga.ReadingMode.RightToLeft -> PreferredReadingMode.RightToLeft

@@ -6,6 +6,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import mihon.core.common.extensions.toByteArray
 import mihon.core.common.extensions.toJsonObject
+import tachiyomi.domain.manga.model.ExternalLink
 import tachiyomi.domain.manga.model.MangaRating
 import kotlin.time.Instant
 
@@ -30,6 +31,11 @@ object UpdateStrategyColumnAdapter : ColumnAdapter<UpdateStrategy, Long> {
         UpdateStrategy.entries.getOrElse(databaseValue.toInt()) { UpdateStrategy.ALWAYS_UPDATE }
 
     override fun encode(value: UpdateStrategy): Long = value.ordinal.toLong()
+}
+
+object ExternalLinksColumnAdapter : ColumnAdapter<List<ExternalLink>, String> {
+    override fun decode(databaseValue: String): List<ExternalLink> = json.decodeFromString(databaseValue)
+    override fun encode(value: List<ExternalLink>): String = json.encodeToString(value)
 }
 
 object MangaRatingColumnAdapter : ColumnAdapter<MangaRating, String> {

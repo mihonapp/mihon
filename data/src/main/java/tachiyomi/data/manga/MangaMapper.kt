@@ -3,6 +3,7 @@ package tachiyomi.data.manga
 import eu.kanade.tachiyomi.source.model.UpdateStrategy
 import kotlinx.serialization.json.JsonObject
 import tachiyomi.domain.library.model.LibraryManga
+import tachiyomi.domain.manga.model.ExternalLink
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaRating
 import tachiyomi.domain.manga.model.MangaWithChapterCount
@@ -29,6 +30,7 @@ object MangaMapper {
         remoteOriginalLanguage: String?,
         remoteRating: MangaRating?,
         remoteReadingMode: Long?,
+        remoteExternalLinks: List<ExternalLink>,
         userFavoriteAt: Instant?,
         userNotes: String,
         userReaderFlags: Long,
@@ -62,6 +64,7 @@ object MangaMapper {
         originalLanguage = remoteOriginalLanguage,
         rating = remoteRating,
         preferredReadingMode = remoteReadingMode?.toInt()?.let(PreferredReadingMode::fromCode),
+        externalLinks = remoteExternalLinks,
         updateStrategy = remoteUpdateStrategy,
         initialized = stateInitialized,
         notes = userNotes,
@@ -87,6 +90,7 @@ object MangaMapper {
         remoteOriginalLanguage: String?,
         remoteRating: MangaRating?,
         remoteReadingMode: Long?,
+        remoteExternalLinks: List<ExternalLink>,
         userFavoriteAt: Instant,
         userNotes: String,
         userReaderFlags: Long,
@@ -123,6 +127,7 @@ object MangaMapper {
             remoteRating = remoteRating,
             remoteReadingMode = remoteReadingMode,
             remoteOriginalLanguage = remoteOriginalLanguage,
+            remoteExternalLinks = remoteExternalLinks,
             userFavoriteAt = userFavoriteAt,
             userNotes = userNotes,
             userReaderFlags = userReaderFlags,
@@ -161,6 +166,7 @@ object MangaMapper {
         remoteOriginalLanguage: String?,
         remoteRating: MangaRating?,
         remoteReadingMode: Long?,
+        remoteExternalLinks: List<ExternalLink>,
         userFavoriteAt: Instant?,
         userNotes: String,
         userReaderFlags: Long,
@@ -191,6 +197,7 @@ object MangaMapper {
             remoteRating = remoteRating,
             remoteReadingMode = remoteReadingMode,
             remoteOriginalLanguage = remoteOriginalLanguage,
+            remoteExternalLinks = remoteExternalLinks,
             userFavoriteAt = userFavoriteAt,
             userNotes = userNotes,
             userReaderFlags = userReaderFlags,

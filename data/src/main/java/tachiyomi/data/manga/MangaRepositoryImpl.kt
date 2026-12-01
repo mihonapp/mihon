@@ -224,6 +224,7 @@ class MangaRepositoryImpl(
                     remoteRating = it.rating,
                     remoteReadingMode = it.preferredReadingMode?.code?.toLong(),
                     remoteOriginalLanguage = it.originalLanguage,
+                    remoteExternalLinks = it.externalLinks,
                     updateTitle = it.title.isNotBlank(),
                     updateCover = !it.thumbnailUrl.isNullOrBlank(),
                     updateDetails = it.initialized,
@@ -254,6 +255,7 @@ class MangaRepositoryImpl(
                 remoteRating = update.rating,
                 remoteReadingMode = update.preferredReadingMode?.code?.toLong(),
                 remoteOriginalLanguage = update.originalLanguage,
+                remoteExternalLinks = update.externalLinks,
                 id = update.id,
             )
             true

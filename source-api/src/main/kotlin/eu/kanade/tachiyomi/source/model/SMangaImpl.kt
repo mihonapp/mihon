@@ -29,6 +29,8 @@ class SMangaImpl : SManga {
 
     override var rating: SManga.Rating? = null
 
+    override var externalLinks: List<SManga.ExternalLink> = emptyList()
+
     override var description: String? = null
 
     @Deprecated("Provide SManga.genres instead")

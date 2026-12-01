@@ -87,6 +87,7 @@ class RestoreRepositoryImpl(
             rating = details.rating,
             preferredReadingMode = details.preferredReadingMode,
             originalLanguage = details.originalLanguage,
+            externalLinks = details.externalLinks,
             updateStrategy = details.updateStrategy,
             initialized = dbManga.initialized || manga.initialized,
             // Merge both backup and local data with local winning
@@ -120,6 +121,7 @@ class RestoreRepositoryImpl(
             remoteRating = manga.rating,
             remoteReadingMode = manga.preferredReadingMode?.code?.toLong(),
             remoteOriginalLanguage = manga.originalLanguage,
+            remoteExternalLinks = manga.externalLinks,
         )
         return manga
     }
@@ -152,6 +154,7 @@ class RestoreRepositoryImpl(
             remoteRating = manga.rating,
             remoteReadingMode = manga.preferredReadingMode?.code?.toLong(),
             remoteOriginalLanguage = manga.originalLanguage,
+            remoteExternalLinks = manga.externalLinks,
         )
             .awaitAsOne()
     }

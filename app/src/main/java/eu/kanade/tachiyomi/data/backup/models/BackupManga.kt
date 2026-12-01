@@ -6,6 +6,7 @@ import kotlinx.serialization.protobuf.ProtoNumber
 import mihon.core.common.extensions.JsonObjectEmptyBytes
 import mihon.core.common.extensions.toInstantOrNull
 import mihon.core.common.extensions.toJsonObject
+import tachiyomi.domain.manga.model.ExternalLink
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaRating
 import tachiyomi.domain.manga.model.PreferredReadingMode
@@ -58,6 +59,7 @@ class BackupManga(
     @ProtoNumber(119) var readingMode: Int? = null,
     @ProtoNumber(120) var votes: Int? = null,
     @ProtoNumber(121) var originalLanguage: String? = null,
+    @ProtoNumber(122) var externalLinks: List<BackupExternalLink> = emptyList(),
 ) {
     fun getMangaImpl(): Manga {
         return Manga.create().copy(
@@ -77,6 +79,9 @@ class BackupManga(
             },
             preferredReadingMode = this@BackupManga.readingMode?.let(PreferredReadingMode::fromCode),
             originalLanguage = this@BackupManga.originalLanguage?.lowercase(),
+            externalLinks = this@BackupManga.externalLinks.map {
+                ExternalLink(it.label, it.url, it.language?.lowercase())
+            },
             source = this@BackupManga.source,
             // For libraries older than dateAdded, the favorite timestamp is the only record of when
             // an entry was added. It was written by a trigger in seconds, unlike dateAdded.

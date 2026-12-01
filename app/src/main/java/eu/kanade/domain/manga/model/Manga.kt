@@ -51,6 +51,7 @@ fun Manga.toSManga(): SManga = SManga.create().also {
     it.language = language
     it.rating = rating?.toSManga()
     it.originalLanguage = originalLanguage
+    it.externalLinks = externalLinks.toSManga()
     it.readingMode = preferredReadingMode?.toSManga()
     it.initialized = initialized
     it.memo = memo
