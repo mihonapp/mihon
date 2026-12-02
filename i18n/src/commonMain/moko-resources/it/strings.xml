@@ -11,7 +11,6 @@
     <string name="action_filter">Filtro</string>
     <string name="action_filter_bookmarked">Segnalibri</string>
     <string name="action_filter_unread">Non letti</string>
-    <string name="action_filter_empty">Rimuovi filtro</string>
     <string name="action_sort_alpha">Alfabeticamente</string>
     <string name="action_sort_last_read">Ultimi letti</string>
     <string name="action_search">Ricerca</string>
@@ -53,7 +52,6 @@
     <string name="pref_category_advanced">Avanzate</string>
     <string name="pref_category_about">Info</string>
     <string name="pref_library_columns">Oggetti per riga</string>
-    <string name="portrait">Verticale</string>
     <string name="landscape">Orizzontale</string>
     <string name="pref_library_update_interval">Aggiornamenti automatici</string>
     <string name="update_never">Disabilitati</string>
@@ -122,8 +120,6 @@
     <string name="pref_clear_database_summary">Elimina la cronologia delle voci che non sono presenti nella libreria</string>
     <string name="clear_database_completed">Elementi eliminati</string>
     <string name="version">Versione</string>
-    <string name="pref_enable_acra">Invia segnalazioni crash</string>
-    <string name="pref_acra_summary">Aiuta a correggere eventuali bug. Non verranno inviati dati sensibili</string>
     <string name="login_title">Accedi a %1$s</string>
     <string name="username">Nome utente</string>
     <string name="password">Password</string>
@@ -134,7 +130,6 @@
     <string name="ongoing">In corso</string>
     <string name="unknown">Sconosciuto</string>
     <string name="licensed">Concesso in licenza</string>
-    <string name="remove_from_library">Rimuovi dalla libreria</string>
     <string name="display_mode_chapter">Capitolo %1$s</string>
     <string name="chapter_downloading_progress">Scaricando (%1$d/%2$d)</string>
     <string name="chapter_error">Errore</string>
@@ -165,12 +160,9 @@
     <string name="no_next_chapter">Capitolo successivo non trovato</string>
     <string name="decode_image_error">Non è stato possibile caricare l\'immagine</string>
     <string name="confirm_set_image_as_cover">Usare questa immagine come copertina?</string>
-    <string name="download_queue_error">Impossibile scaricare i capitoli. Puoi riprovare nella sezione download</string>
     <string name="notification_new_chapters">Nuovi capitoli trovati</string>
     <string name="notification_cover_update_failed">Impossibile aggiornare la copertina</string>
     <string name="notification_first_add_to_library">Prima di compiere questa azione per favore aggiungi la voce alla libreria</string>
-    <string name="file_select_cover">Seleziona immagine di copertina</string>
-    <string name="file_select_backup">Seleziona file di backup</string>
     <string name="update_check_confirm">Scarica</string>
     <string name="update_check_no_new_updates">Non ci sono nuovi aggiornamenti disponibili</string>
     <string name="update_check_notification_update_available">Nuova versione disponibile!</string>
@@ -188,8 +180,6 @@
     <string name="history">Cronologia</string>
     <string name="action_sort_total">Capitoli totali</string>
     <string name="action_add">Aggiungi</string>
-    <string name="action_undo">Annulla</string>
-    <string name="action_open_log">Apri registro</string>
     <string name="action_restore">Ripristina</string>
     <string name="app_not_available">App non disponibile</string>
     <string name="update_weekly">Ogni settimana</string>
@@ -200,16 +190,12 @@
     <string name="pref_crop_borders">Ritaglia bordi</string>
     <string name="pref_read_with_volume_keys_inverted">Inverti i tasti del volume</string>
     <string name="pref_create_backup">Crea backup</string>
-    <string name="pref_create_backup_summ">Può essere utilizzato per ripristinare la libreria attuale</string>
     <string name="pref_restore_backup">Ripristina backup</string>
-    <string name="pref_restore_backup_summ">Ripristina la libreria da un file di backup</string>
     <string name="pref_backup_interval">Frequenza dei backup automatici</string>
     <string name="backup_created">Backup creato</string>
     <string name="restore_completed">Ripristino completato</string>
-    <string name="backup_choice">Di cosa vuoi fare il backup?</string>
     <string name="restoring_backup">Ripristino backup</string>
     <string name="creating_backup">Creazione backup</string>
-    <string name="no_more_results">Nessun altro risultato</string>
     <string name="local_source">Fonte locale</string>
     <string name="delete_downloads_for_manga">Eliminare i capitoli scaricati?</string>
     <string name="chapter_paused">In pausa</string>
@@ -242,14 +228,11 @@
     <string name="action_global_search_hint">Ricerca globale…</string>
     <string name="latest">Ultimi</string>
     <string name="browse">Sfoglia</string>
-    <string name="manga_added_library">Aggiunto alla libreria</string>
-    <string name="manga_removed_library">Rimosso dalla libreria</string>
     <string name="copied_to_clipboard">Copiato negli appunti: \n%1$s</string>
     <string name="source_not_installed">Fonte non installata: %1$s</string>
     <string name="repeating">Rileggendo</string>
     <string name="track_status">Stato</string>
     <string name="track_type">Tipo</string>
-    <string name="snack_categories_deleted">Categorie rimosse</string>
     <string name="migration_dialog_what_to_include">Seleziona i dati da includere</string>
     <string name="migrate">Migra</string>
     <string name="copy">Copia</string>
@@ -364,7 +347,6 @@
     <string name="tabs_header">Schede</string>
     <string name="label_data">Dati</string>
     <string name="backup_restore_missing_sources">Fonti mancanti:</string>
-    <string name="invalid_backup_file_missing_manga">Il backup non contiene alcuna voce di libreria.</string>
     <string name="invalid_backup_file">File di backup invalido:</string>
     <string name="pref_library_update_refresh_metadata_summary">Controlla nuove copertine e descrizioni durante l\'aggiornamento della libreria</string>
     <string name="pref_library_update_refresh_metadata">Ricarica metadati automaticamente</string>
@@ -379,7 +361,6 @@
     <string name="tapping_inverted_none">Nessuno</string>
     <string name="pref_read_with_tapping_inverted">Inverti le zone di tocco</string>
     <string name="loader_not_implemented_error">Fonte non trovata</string>
-    <string name="unknown_status">Stato sconosciuto</string>
     <string name="unknown_author">Autore sconosciuto</string>
     <string name="whats_new">Le novità</string>
     <string name="requires_app_restart">Richiesto riavvio dell\'app per applicare le modifiche</string>
@@ -396,7 +377,6 @@
     <string name="channel_progress">Progresso</string>
     <string name="channel_errors">Errori</string>
     <string name="channel_complete">Completo</string>
-    <string name="no_pinned_sources">Non hai fonti fissate</string>
     <string name="pref_remove_bookmarked_chapters">Consenti eliminazione capitoli con segnalibro</string>
     <string name="pref_category_delete_chapters">Elimina capitoli</string>
     <string name="backup_restore_missing_trackers">Tracker non collegati:</string>
@@ -418,7 +398,6 @@
     <string name="spen_next_page">Pagina successiva</string>
     <string name="spen_previous_page">Pagina precedente</string>
     <string name="migration_help_guide">Guida alla migrazione delle fonti</string>
-    <string name="myanimelist_relogin">Per favore accedi di nuovo a MAL</string>
     <string name="file_picker_error">Nessuna app per la selezione dei file trovata</string>
     <string name="pref_viewer_nav">Zone di tocco</string>
     <string name="edge_nav">Bordo</string>
@@ -469,7 +448,6 @@
     <string name="error_no_match">Nessun risultato trovato</string>
     <string name="local_filter_order_by">Ordina per</string>
     <string name="chapter_not_found">Capitolo non trovato</string>
-    <string name="source_unsupported">Fonte non supportata</string>
     <string name="date">Data</string>
     <string name="off">Disattivo</string>
     <string name="error_sharing_cover">Errore nella condivisione della copertina</string>
@@ -514,7 +492,6 @@
     <string name="getting_started_guide">Guida introduttiva</string>
     <string name="pref_tablet_ui_mode">Interfaccia tablet</string>
     <string name="pref_remove_exclude_categories">Categorie escluse</string>
-    <string name="help_translate">Aiuta a tradurre</string>
     <string name="ext_app_info">Informazioni app</string>
     <string name="ext_installer_shizuku_unavailable_dialog">Installa e avvia Shizuku per usarlo come installatore delle estensioni.</string>
     <string name="ext_installer_shizuku_stopped">Shizuku non è in esecuzione</string>
@@ -551,7 +528,6 @@
     <string name="skipped_reason_completed">Saltato perché la serie è completa</string>
     <string name="skipped_reason_not_caught_up">Saltato perché ci sono capitoli non letti</string>
     <string name="skipped_reason_not_started">Saltato perché non ci sono capitoli letti</string>
-    <string name="learn_more">Tocca per approfondire</string>
     <string name="rotation_reverse_portrait">Verticale inverso</string>
     <string name="action_move_to_top_all_for_series">Sposta la serie in cima</string>
     <string name="disabled_nav">Disattivato</string>
@@ -565,9 +541,6 @@
     <string name="source_empty_screen">Nessuna fonte trovata</string>
     <string name="action_sort_unread_count">Conteggio non letti</string>
     <string name="action_sort_last_manga_update">Ultimo aggiornamento</string>
-    <string name="split_tall_images_summary">Migliora le prestazioni del lettore</string>
-    <string name="download_notifier_split_page_not_found">Pagina %d non trovata durante la divisione</string>
-    <string name="download_notifier_split_page_path_not_found">Impossibile trovare il percorso della pagina %d</string>
     <string name="pref_reset_viewer_flags_summary">Reimposta la modalità di lettura e l\'orientamento per tutte le serie</string>
     <string name="pref_reset_viewer_flags">Reimposta le opzioni del lettore per ogni serie</string>
     <string name="pref_reset_viewer_flags_success">Ripristinate tutte le opzioni del lettore</string>
@@ -582,7 +555,6 @@
     <string name="unfinished_list">Non Completati</string>
     <string name="network_not_metered">Solo su rete non a consumo</string>
     <string name="custom_cover">Copertina personalizzata</string>
-    <string name="cant_open_last_read_chapter">Impossibile aprire l\'ultimo capitolo letto</string>
     <string name="not_installed">Non installato</string>
     <string name="pref_app_language">Lingua dell\'applicazione</string>
     <string name="description_placeholder">Nessuna descrizione</string>
@@ -596,7 +568,6 @@
     <string name="appwidget_unavailable_locked">Widget non disponibile quando il blocco app è attivo</string>
     <string name="appwidget_updates_description">Vedi le voci aggiornate di recente</string>
     <string name="update_already_running">È già in corso un aggiornamento</string>
-    <string name="error_user_agent_string_blank">La sringa «user agent» non può essere vuota</string>
     <string name="theme_tidalwave">Maremoto</string>
     <string name="download_ahead">Scarica i prossimi</string>
     <string name="auto_download_while_reading">Download automatico durante la lettura</string>
@@ -606,7 +577,6 @@
     <string name="updates_last_update_info">Ultimo aggiornamento libreria: %s</string>
     <string name="remove_manga">Stai per rimuovere «%s» dalla tua libreria</string>
     <string name="popular">Popolare</string>
-    <string name="missing_storage_permission">Autorizzazioni per l\'archiviazione non concesse</string>
     <string name="skipped_reason_not_always_update">Saltato perché la serie non richiede aggiornamenti</string>
     <string name="action_search_hint">Ricerca…</string>
     <string name="pref_appearance_summary">Tema, formato data e ora</string>
@@ -628,7 +598,6 @@
     <string name="download_notifier_cache_renewal">Controllando i download</string>
     <string name="action_open_random_manga">Apri una voce casuale</string>
     <string name="information_no_entries_found">Nessuna voce trovata in questa categoria</string>
-    <string name="fdroid_warning">Le versioni F-Droid non sono ufficialmente supportate. \nToccare per saperne di più.</string>
     <string name="action_display_show_continue_reading_button">Pulsante \"continua a leggere\"</string>
     <string name="track_remove_date_conf_title">Rimuovere la data?</string>
     <string name="track_remove_finish_date_conf_text">Verrà rimossa la data di fine precedentemente selezionata da %s</string>
@@ -658,7 +627,6 @@
     <string name="action_not_now">Non ora</string>
     <string name="information_no_manga_category">La categoria è vuota</string>
     <string name="pref_library_update_show_tab_badge">Mostra il numero dei capitoli non letti nell\'icona Novità</string>
-    <string name="copied_to_clipboard_plain">Copiato negli appunti</string>
     <string name="enhanced_services_not_installed">Disponibile ma la fonte non è installata: %s</string>
     <string name="pref_skip_dupe_chapters">Salta i capitoli duplicati</string>
     <string name="track_error">%1$s errore: %2$s</string>
@@ -666,7 +634,6 @@
     <string name="pref_hide_in_library_items">Nascondi le voci già in libreria</string>
     <string name="action_copy_to_clipboard">Copia negli appunti</string>
     <string name="action_update_category">Aggiorna categoria</string>
-    <string name="split_tall_images">Dividi immagini alte</string>
     <string name="overlay_header">Sovrimpressione</string>
     <string name="pref_page_rotate">Ruota le pagine larghe per adattarle allo schermo</string>
     <string name="pref_page_rotate_invert">Capovolgi l\'orientamento delle pagine larghe ruotate</string>
@@ -674,13 +641,8 @@
     <string name="pref_double_tap_zoom">Doppio tocco per ingrandire</string>
     <string name="pref_chapter_swipe_end">Capitoli allo scorrimento a destra</string>
     <string name="pref_chapter_swipe_start">Capitoli allo scorrimento a sinistra</string>
-    <string name="action_set_interval">Imposta intervallo</string>
     <string name="pref_update_only_in_release_period">Fuori dal periodo di rilascio previsto</string>
-    <string name="intervals_header">Intervalli</string>
-    <string name="manga_display_interval_title">Stima ogni</string>
     <string name="action_filter_interval_custom">Intervallo di aggiornamento personalizzato</string>
-    <string name="action_sort_next_updated">Prossimo aggiornamento previsto</string>
-    <string name="manga_display_modified_interval_title">Imposta l\'aggiornamento ogni</string>
     <string name="skipped_reason_not_in_release_period">Saltato perché oggi non era previsto alcun rilascio</string>
     <string name="track_delete_title">Rimuovere il tracking di %s?</string>
     <string name="track_delete_remote_text">Rimuovi anche da %s</string>
@@ -709,7 +671,6 @@
     <string name="onboarding_storage_action_select">Scegli una cartella</string>
     <string name="onboarding_action_finish">Iniziamo</string>
     <string name="action_apply">Applica</string>
-    <string name="onboarding_storage_selection_required">Devi selezionare una cartella</string>
     <string name="onboarding_permission_notifications">Permessi di notifica</string>
     <string name="action_revert_to_default">Reimposta predefiniti</string>
     <string name="onboarding_permission_install_apps">Permessi per installare app</string>
@@ -718,7 +679,6 @@
     <string name="selected">Selezionato</string>
     <string name="not_selected">Non selezionato</string>
     <string name="scanlator">Traduttore</string>
-    <string name="onboarding_action_skip">Salta</string>
     <string name="onboarding_action_next">Prossimo</string>
     <string name="onboarding_permission_ignore_battery_opts">Uso della batteria in secondo piano</string>
     <string name="onboarding_permission_install_apps_description">Per installare le estensioni delle fonti.</string>
@@ -756,7 +716,6 @@
     <string name="invalid_backup_file_error">Errore completo:</string>
     <string name="manga_interval_expected_update">Si prevede che i nuovi capitoli saranno rilasciati tra circa %1$s, con controlli ogni %2$s.</string>
     <string name="action_add_anyway">Aggiungere comunque</string>
-    <string name="pref_display_profile">Profilo di visualizzazione personalizzato</string>
     <string name="pref_webtoon_disable_zoom_out">Disattiva zoom indietro</string>
     <string name="label_upcoming">Prossimamente</string>
     <string name="action_view_upcoming">Controlla i Prossimi Aggiornamenti</string>
@@ -783,9 +742,6 @@
     <string name="confirm_tracker_update">Aggiornare i tracker al capitolo %d?</string>
     <string name="pref_download_new_unread_chapters_only">Salta il download dei capitoli letti duplicati</string>
     <string name="firebase_summary">L\'invio dei registri dei crash e delle analitiche ci consentirà di identificare e risolvere i problemi, migliorare le prestazioni e rendere gli aggiornamenti futuri più pertinenti alle tue esigenze</string>
-    <string name="ext_remove">Rimuovi</string>
-    <string name="ext_confirm_remove">Rimuovere l\'estensione?</string>
-    <string name="remove_private_extension_message">Vuoi davvero rimuovere l\'estensione \"%s\"?</string>
     <string name="invalid_backup_file_json">Backup JSON non supportato</string>
     <string name="invalid_backup_file_unknown">Il file di backup è corrotto</string>
     <string name="manga_interval_expected_update_null">Questo manga è completato o non c\'è data di rilascio prevista.</string>
@@ -892,4 +848,85 @@
     <string name="ext_not_loaded_dialog">Impossibile da caricare</string>
     <string name="ext_not_loaded_details">Perché non è caricata</string>
     <string name="ext_copy_stacktrace">Copia traccia di stack</string>
+    <string name="transition_animation_flip_right"></string>
+    <string name="webgpu_viewer"></string>
+    <string name="action_web_view" translatable="false"></string>
+    <string name="extensionStoresScreen.deleteStore.body"></string>
+    <string name="ext_filtered_message"></string>
+    <string name="supportUsScreen.currentlySupportedBy"></string>
+    <string name="transition_animation_cube_inside"></string>
+    <string name="transition_animation_cube_outside"></string>
+    <string name="pref_vertical_navigator"></string>
+    <string name="extensionStoresScreen.addStore.processing"></string>
+    <string name="donationCampaign.paragraph2"></string>
+    <string name="time_12_hours"></string>
+    <string name="update_check_skip_title"></string>
+    <string name="cutout_mode_avoid"></string>
+    <string name="transition_animation_sphere"></string>
+    <string name="ext_malformed_message"></string>
+    <string name="transition_animation_stack_down"></string>
+    <string name="donationCampaign.dismiss"></string>
+    <string name="extensionStores"></string>
+    <string name="supportUsScreen.contactPlatform"></string>
+    <string name="ext_installer_private" translatable="false"></string>
+    <string name="pref_continuous_gap"></string>
+    <string name="donationCampaign.paragraph3"></string>
+    <string name="update_check_skip_message"></string>
+    <string name="update_check_skip"></string>
+    <string name="refresh_tracker_error"></string>
+    <string name="transition_animation_basic"></string>
+    <string name="ext_unsupported_message"></string>
+    <string name="pref_continuous_minwidth"></string>
+    <string name="transition_animation_flip_left"></string>
+    <string name="cutout_mode_ignore"></string>
+    <string name="transition_animation_stack_right"></string>
+    <string name="ext_installer_shizuku" translatable="false"></string>
+    <string name="transition_animation_fade"></string>
+    <string name="transition_animation_none"></string>
+    <string name="extensionStoresScreen.addStoreInput.inputLabel"></string>
+    <string name="dual_page_view_never"></string>
+    <string name="pref_enable_chapter_name_hash_details"></string>
+    <string name="transition_animation_stack_up"></string>
+    <string name="pref_time_format"></string>
+    <string name="supportUsScreen.perks"></string>
+    <string name="pref_filter_upcoming_categories_details"></string>
+    <string name="dual_page_view_wide"></string>
+    <string name="time_24_hours"></string>
+    <string name="pref_transition_animation_dual"></string>
+    <string name="transition_animation_flip"></string>
+    <string name="dual_page_view_always"></string>
+    <string name="extensionStoresScreen.addStoreDeeplink.bodyText"></string>
+    <string name="follow_language"></string>
+    <string name="action.addExtensionStore"></string>
+    <string name="supportUsScreen.donationPlatform.opencollective"></string>
+    <string name="supportUsScreen.donationPlatform.patreon"></string>
+    <string name="pref_webtoon_vertical_navigator_on_left"></string>
+    <string name="extensionStoresScreen.deleteStore.title"></string>
+    <string name="refresh_tracker_profile"></string>
+    <string name="extensionStoresScreen.addStore.alreadyExists"></string>
+    <string name="transition_animation_fade_white"></string>
+    <string name="follow_system"></string>
+    <string name="pref_high_quality_renderer"></string>
+    <string name="ext_unsigned_message"></string>
+    <string name="pref_dual_page_view"></string>
+    <string name="refresh_tracker_success"></string>
+    <string name="pref_transition_animation"></string>
+    <string name="pref_vertical_navigator_height"></string>
+    <string name="ext_installer_packageinstaller" translatable="false"></string>
+    <string name="pref_load_ahead_only_over_wifi"></string>
+    <string name="pref_filter_update_categories_details"></string>
+    <string name="pref_load_ahead_only_over_wifi_summary"></string>
+    <string name="ext_load_failed_message"></string>
+    <string name="extensionStoresScreen.addStore.title"></string>
+    <string name="donationCampaign.title"></string>
+    <string name="information_webview_crashed"></string>
+    <string name="app_name" translatable="false"></string>
+    <string name="pref_cutout_mode"></string>
+    <string name="transition_animation_stack_left"></string>
+    <string name="donationCampaign.paragraph1"></string>
+    <string name="pref_cutout_mode_dual"></string>
+    <string name="cutout_mode_shift"></string>
+    <string name="donationCampaign.contactPlatform"></string>
+    <string name="extensionStoresScreen.emptyLabel"></string>
+    <string name="supportUsScreen.contactForDetailsMessage"></string>
 </resources>
