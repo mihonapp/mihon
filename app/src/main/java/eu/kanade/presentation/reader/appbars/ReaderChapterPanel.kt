@@ -49,6 +49,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -176,7 +177,8 @@ fun ReaderChapterPanel(
                 snapToNearest(0f)
             },
             onVerticalDrag = { change, dragAmount ->
-                velocityTracker.addPosition(change.uptimeMillis, change.position)
+                // The handles move with the finger, so their local positions misread an upward fling as a downward one.
+                velocityTracker.addPointerInputChange(change)
                 change.consume()
                 scope.launch {
                     panelHeight.snapTo((panelHeight.value - dragAmount).coerceIn(collapsedPx, expandedPx))
