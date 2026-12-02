@@ -275,7 +275,8 @@ abstract class SearchViewModel(
 
     private fun updateItem(source: Source, result: SearchItemResult) {
         state.update { currentState ->
-            val newItems = currentState.items + (source to result)
+            val key = currentState.items.keys.find { it.id == source.id } ?: return@update currentState
+            val newItems = currentState.items + (key to result)
             currentState.copy(
                 items = newItems.toSortedMap(sortComparator(newItems)),
             )
