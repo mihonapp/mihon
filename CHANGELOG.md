@@ -60,6 +60,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix the reader's back arrow closing the app when a chapter is opened from a notification; it now goes to the entry instead ([@AntsyLich](https://github.com/AntsyLich))
 - Fix a tracked entry's status and dates in the app not changing after reading a chapter until the tracker was refreshed ([@AntsyLich](https://github.com/AntsyLich))
 - Fix "Cover saved" showing when saving a cover that hadn't loaded yet; it now says saving failed ([@AntsyLich](https://github.com/AntsyLich))
+- Fix no error being shown when the list of extension languages fails to load ([@AntsyLich](https://github.com/AntsyLich))
 
 ## [v0.21.3] - 2026-10-26
 ### Added
