@@ -919,4 +919,14 @@
     <string name="update_check_skip_title">Laktawan ang %s?</string>
     <string name="update_check_skip_message">Ang mga update ay karaniwang may kasamang mga bug fix at pagpapahusay sa seguridad. Hindi ka na muling ipapaalala tungkol sa bersyong ito, ngunit makakatanggap ka pa rin ng abiso kapag may lumabas na mas bagong bersyon.</string>
     <string name="information_webview_crashed">Huminto sa paggana ang WebView at isinarado ang pahina</string>
+    <string name="action_web_view" translatable="false"></string>
+    <string name="time_12_hours"></string>
+    <string name="ext_installer_private" translatable="false"></string>
+    <string name="ext_installer_shizuku" translatable="false"></string>
+    <string name="pref_time_format"></string>
+    <string name="time_24_hours"></string>
+    <string name="follow_language"></string>
+    <string name="follow_system"></string>
+    <string name="ext_installer_packageinstaller" translatable="false"></string>
+    <string name="app_name" translatable="false"></string>
 </resources>
