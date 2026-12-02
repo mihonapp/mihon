@@ -919,14 +919,4 @@
     <string name="update_check_skip_title">Lewati %s?</string>
     <string name="update_check_skip_message">Pembaruan sering kali berisi perbaikan bug dan peningkatan keamanan. Anda tidak akan lagi menerima pengingat mengenai versi ini, tetapi Anda tetap akan mendapat pemberitahuan saat versi yang lebih baru dirilis.</string>
     <string name="information_webview_crashed">WebView berhenti berfungsi dan halaman tersebut ditutup</string>
-    <string name="action_web_view" translatable="false"></string>
-    <string name="time_12_hours"></string>
-    <string name="ext_installer_private" translatable="false"></string>
-    <string name="ext_installer_shizuku" translatable="false"></string>
-    <string name="pref_time_format"></string>
-    <string name="time_24_hours"></string>
-    <string name="follow_language"></string>
-    <string name="follow_system"></string>
-    <string name="ext_installer_packageinstaller" translatable="false"></string>
-    <string name="app_name" translatable="false"></string>
 </resources>
