@@ -924,4 +924,9 @@
     <string name="follow_language">El de la llengua</string>
     <string name="time_24_hours">24 hores</string>
     <string name="time_12_hours">12 hores</string>
+    <string name="action_web_view" translatable="false"></string>
+    <string name="ext_installer_private" translatable="false"></string>
+    <string name="ext_installer_shizuku" translatable="false"></string>
+    <string name="ext_installer_packageinstaller" translatable="false"></string>
+    <string name="app_name" translatable="false"></string>
 </resources>
