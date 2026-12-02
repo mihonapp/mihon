@@ -76,4 +76,12 @@
         <item quantity="one">Sarrera %1$d kopiatu?</item>
         <item quantity="other">%1$d sarrera kopiatu?</item>
     </plurals>
+    <plurals name="migrationListScreen.migrateDialog.skipText">
+        </plurals>
+    <plurals name="num_repos">
+        </plurals>
+    <plurals name="missing_chapters">
+        </plurals>
+    <plurals name="notification_update_error">
+        </plurals>
 </resources>
