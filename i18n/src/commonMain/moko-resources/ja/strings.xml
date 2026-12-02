@@ -890,43 +890,4 @@
     <string name="follow_language">システムの言語に従う</string>
     <string name="time_24_hours">24 時間制</string>
     <string name="time_12_hours">12 時間制</string>
-    <string name="transition_animation_flip_right"></string>
-    <string name="webgpu_viewer"></string>
-    <string name="action_web_view" translatable="false"></string>
-    <string name="transition_animation_cube_inside"></string>
-    <string name="transition_animation_cube_outside"></string>
-    <string name="cutout_mode_avoid"></string>
-    <string name="transition_animation_sphere"></string>
-    <string name="transition_animation_stack_down"></string>
-    <string name="ext_installer_private" translatable="false"></string>
-    <string name="pref_continuous_gap"></string>
-    <string name="refresh_tracker_error"></string>
-    <string name="transition_animation_basic"></string>
-    <string name="pref_continuous_minwidth"></string>
-    <string name="transition_animation_flip_left"></string>
-    <string name="cutout_mode_ignore"></string>
-    <string name="transition_animation_stack_right"></string>
-    <string name="ext_installer_shizuku" translatable="false"></string>
-    <string name="transition_animation_fade"></string>
-    <string name="transition_animation_none"></string>
-    <string name="dual_page_view_never"></string>
-    <string name="transition_animation_stack_up"></string>
-    <string name="dual_page_view_wide"></string>
-    <string name="pref_transition_animation_dual"></string>
-    <string name="transition_animation_flip"></string>
-    <string name="dual_page_view_always"></string>
-    <string name="refresh_tracker_profile"></string>
-    <string name="transition_animation_fade_white"></string>
-    <string name="pref_high_quality_renderer"></string>
-    <string name="pref_dual_page_view"></string>
-    <string name="refresh_tracker_success"></string>
-    <string name="pref_transition_animation"></string>
-    <string name="ext_installer_packageinstaller" translatable="false"></string>
-    <string name="pref_load_ahead_only_over_wifi"></string>
-    <string name="pref_load_ahead_only_over_wifi_summary"></string>
-    <string name="app_name" translatable="false"></string>
-    <string name="pref_cutout_mode"></string>
-    <string name="transition_animation_stack_left"></string>
-    <string name="pref_cutout_mode_dual"></string>
-    <string name="cutout_mode_shift"></string>
 </resources>

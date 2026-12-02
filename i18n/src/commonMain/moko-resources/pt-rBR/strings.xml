@@ -921,12 +921,4 @@
     <string name="follow_language">Seguir o idioma</string>
     <string name="time_24_hours">24-horas</string>
     <string name="time_12_hours">12-horas</string>
-    <string name="action_web_view" translatable="false"></string>
-    <string name="ext_installer_private" translatable="false"></string>
-    <string name="refresh_tracker_error"></string>
-    <string name="ext_installer_shizuku" translatable="false"></string>
-    <string name="ext_installer_packageinstaller" translatable="false"></string>
-    <string name="pref_load_ahead_only_over_wifi"></string>
-    <string name="pref_load_ahead_only_over_wifi_summary"></string>
-    <string name="app_name" translatable="false"></string>
 </resources>
