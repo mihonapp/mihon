@@ -45,6 +45,16 @@
         <item quantity="other">%1$s pages</item>
     </plurals>
 
+    <plurals name="auto_scroll_interval">
+        <item quantity="one">%1$d second a screen</item>
+        <item quantity="other">%1$d seconds a screen</item>
+    </plurals>
+
+    <plurals name="auto_flip_interval">
+        <item quantity="one">%1$d second a page</item>
+        <item quantity="other">%1$d seconds a page</item>
+    </plurals>
+
     <!-- Manga info -->
     <plurals name="missing_chapters">
         <item quantity="one">Missing %1$s chapter</item>
