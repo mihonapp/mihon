@@ -385,7 +385,6 @@ class ReaderActivity : BaseActivity() {
                     )
                 }
 
-
                 if (flashOnPageChange) {
                     DisplayRefreshHost(hostState = displayRefreshHost)
                 }
@@ -718,8 +717,10 @@ class ReaderActivity : BaseActivity() {
         val direction = if (action == Action.FORWARD) 1 else -1
         // A step as tall as the window skips what the translation panel covers: scroll by what the
         // viewer can show instead, so every pixel of the strip passes through the viewport.
-        val viewportHeight = (viewer.visibleHeight.takeIf { it > 0 }
-            ?: resources.displayMetrics.heightPixels).toFloat()
+        val viewportHeight = (
+            viewer.visibleHeight.takeIf { it > 0 }
+                ?: resources.displayMetrics.heightPixels
+            ).toFloat()
         if (!isUp) {
             // A key released while the reader lost focus never came up, so a press starts afresh
             if (event.nativeKeyEvent.repeatCount == 0) isKeyHeld = false

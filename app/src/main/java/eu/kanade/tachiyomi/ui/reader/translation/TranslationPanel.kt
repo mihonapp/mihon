@@ -99,170 +99,170 @@ fun TranslationPanel(
         tonalElevation = 4.dp,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(40.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (!landscape) {
-                    Box(
-                        modifier = Modifier
-                            .width(44.dp)
-                            .fillMaxHeight()
-                            .draggable(
-                                orientation = Orientation.Vertical,
-                                state = rememberDraggableState { delta ->
-                                    draftFraction = (draftFraction - delta / screenHeightPx)
-                                        .coerceIn(
-                                            TranslationPreferences.MIN_PANEL_FRACTION,
-                                            TranslationPreferences.MAX_PANEL_FRACTION,
-                                        )
-                                    // The reader's bottom padding tracks this live: a drag
-                                    // must never cover art while the panel grows.
-                                    controller.setPanelFractionLive(draftFraction)
-                                },
-                                onDragStopped = { controller.setPanelFraction(draftFraction) },
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(40.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (!landscape) {
                         Box(
                             modifier = Modifier
-                                .width(28.dp)
-                                .height(4.dp)
+                                .width(44.dp)
+                                .fillMaxHeight()
+                                .draggable(
+                                    orientation = Orientation.Vertical,
+                                    state = rememberDraggableState { delta ->
+                                        draftFraction = (draftFraction - delta / screenHeightPx)
+                                            .coerceIn(
+                                                TranslationPreferences.MIN_PANEL_FRACTION,
+                                                TranslationPreferences.MAX_PANEL_FRACTION,
+                                            )
+                                        // The reader's bottom padding tracks this live: a drag
+                                        // must never cover art while the panel grows.
+                                        controller.setPanelFractionLive(draftFraction)
+                                    },
+                                    onDragStopped = { controller.setPanelFraction(draftFraction) },
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(28.dp)
+                                    .height(4.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)),
+                            )
+                        }
+                    }
+
+                    // The landscape rail can be as narrow as 22% of the screen, so the title yields
+                    // its space to the language chip, which is the only interactive label there.
+                    if (!landscape) {
+                        Text(
+                            text = "译文",
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(start = 0.dp),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                    } else {
+                        Spacer(modifier = Modifier.width(12.dp))
+                    }
+
+                    // OCR dictionaries are per script, so the language is a real setting, not a hint.
+                    LanguageSelector(
+                        language = state.sourceLanguage,
+                        onSelect = { controller.setSourceLanguage(it) },
+                    )
+
+                    if (!state.translationEnabled && !landscape) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "仅原文",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)),
+                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.10f))
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.weight(1f))
+
+                    IconButton(onClick = { controller.rescanCurrentPage() }) {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.Refresh,
+                            contentDescription = "重新识别本页",
+                        )
+                    }
+                    IconButton(onClick = { bulkEditing = true }) {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.Edit,
+                            contentDescription = "编辑原文",
+                        )
+                    }
+                    IconButton(onClick = onClose) {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.Close,
+                            contentDescription = "关闭",
                         )
                     }
                 }
 
-                // The landscape rail can be as narrow as 22% of the screen, so the title yields
-                // its space to the language chip, which is the only interactive label there.
-                if (!landscape) {
-                    Text(
-                        text = "译文",
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.padding(start = 0.dp),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
+                HorizontalDivider()
+
+                if (state.entries.isEmpty()) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "在画面上框选气泡",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 } else {
-                    Spacer(modifier = Modifier.width(12.dp))
-                }
-
-                // OCR dictionaries are per script, so the language is a real setting, not a hint.
-                LanguageSelector(
-                    language = state.sourceLanguage,
-                    onSelect = { controller.setSourceLanguage(it) },
-                )
-
-                if (!state.translationEnabled && !landscape) {
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "仅原文",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.10f))
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
-                    )
-                }
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                IconButton(onClick = { controller.rescanCurrentPage() }) {
-                    Icon(
-                        imageVector = MaterialSymbols.Rounded.Refresh,
-                        contentDescription = "重新识别本页",
-                    )
-                }
-                IconButton(onClick = { bulkEditing = true }) {
-                    Icon(
-                        imageVector = MaterialSymbols.Rounded.Edit,
-                        contentDescription = "编辑原文",
-                    )
-                }
-                IconButton(onClick = onClose) {
-                    Icon(
-                        imageVector = MaterialSymbols.Rounded.Close,
-                        contentDescription = "关闭",
-                    )
-                }
-            }
-
-            HorizontalDivider()
-
-            if (state.entries.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "在画面上框选气泡",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            } else {
-                // A growing transcript must follow its tail: with several long translations the
-                // newest entry otherwise lands below the fold and reads as "nothing happened".
-                val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-                LaunchedEffect(state.entries.size) {
-                    if (state.entries.isNotEmpty()) {
-                        listState.animateScrollToItem(state.entries.lastIndex)
+                    // A growing transcript must follow its tail: with several long translations the
+                    // newest entry otherwise lands below the fold and reads as "nothing happened".
+                    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+                    LaunchedEffect(state.entries.size) {
+                        if (state.entries.isNotEmpty()) {
+                            listState.animateScrollToItem(state.entries.lastIndex)
+                        }
                     }
-                }
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                        horizontal = 12.dp,
-                        vertical = 8.dp,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    items(state.entries, key = { it.id }) { entry ->
-                        SwipeableEntry(
-                            entry = entry,
-                            onToggle = { controller.toggleExpanded(entry.id) },
-                            onCopy = { controller.copy(entry.sourceText ?: entry.translation.orEmpty()) },
-                            onRetry = { controller.retry(entry.id) },
-                            onDelete = { controller.delete(entry.id) },
-                        )
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                            horizontal = 12.dp,
+                            vertical = 8.dp,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        items(state.entries, key = { it.id }) { entry ->
+                            SwipeableEntry(
+                                entry = entry,
+                                onToggle = { controller.toggleExpanded(entry.id) },
+                                onCopy = { controller.copy(entry.sourceText ?: entry.translation.orEmpty()) },
+                                onRetry = { controller.retry(entry.id) },
+                                onDelete = { controller.delete(entry.id) },
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        if (landscape) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .fillMaxHeight()
-                    .width(16.dp)
-                    .draggable(
-                        orientation = Orientation.Horizontal,
-                        state = rememberDraggableState { delta ->
-                            draftWidthFraction = (draftWidthFraction - delta / screenWidthPx)
-                                .coerceIn(
-                                    TranslationPreferences.MIN_WIDTH_FRACTION,
-                                    TranslationPreferences.MAX_WIDTH_FRACTION,
-                                )
-                            controller.setPanelWidthFractionLive(draftWidthFraction)
-                        },
-                        onDragStopped = { controller.setPanelWidthFraction(draftWidthFraction) },
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
+            if (landscape) {
                 Box(
                     modifier = Modifier
-                        .width(4.dp)
-                        .height(40.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)),
-                )
+                        .align(Alignment.CenterStart)
+                        .fillMaxHeight()
+                        .width(16.dp)
+                        .draggable(
+                            orientation = Orientation.Horizontal,
+                            state = rememberDraggableState { delta ->
+                                draftWidthFraction = (draftWidthFraction - delta / screenWidthPx)
+                                    .coerceIn(
+                                        TranslationPreferences.MIN_WIDTH_FRACTION,
+                                        TranslationPreferences.MAX_WIDTH_FRACTION,
+                                    )
+                                controller.setPanelWidthFractionLive(draftWidthFraction)
+                            },
+                            onDragStopped = { controller.setPanelWidthFraction(draftWidthFraction) },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(4.dp)
+                            .height(40.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)),
+                    )
+                }
             }
-        }
         }
     }
 

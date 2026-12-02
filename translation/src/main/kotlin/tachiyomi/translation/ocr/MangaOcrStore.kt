@@ -152,20 +152,22 @@ class MangaOcrStore(
         val model = root["model"]?.jsonObject ?: return@runCatching null
         val vocab = model["vocab"] ?: return@runCatching null
         val byId = when (vocab) {
-            is kotlinx.serialization.json.JsonObject -> vocab.entries
-                .map { (token, id) -> id.jsonPrimitive.int to token }
-                .sortedBy { it.first }
-                .map { it.second }
+            is kotlinx.serialization.json.JsonObject ->
+                vocab.entries
+                    .map { (token, id) -> id.jsonPrimitive.int to token }
+                    .sortedBy { it.first }
+                    .map { it.second }
 
-            is kotlinx.serialization.json.JsonArray -> vocab
-                .mapNotNull { entry ->
-                    val pair = entry as? kotlinx.serialization.json.JsonArray ?: return@mapNotNull null
-                    val token = pair.getOrNull(0)?.jsonPrimitive?.content ?: return@mapNotNull null
-                    val id = pair.getOrNull(1)?.jsonPrimitive?.int ?: return@mapNotNull null
-                    id to token
-                }
-                .sortedBy { it.first }
-                .map { it.second }
+            is kotlinx.serialization.json.JsonArray ->
+                vocab
+                    .mapNotNull { entry ->
+                        val pair = entry as? kotlinx.serialization.json.JsonArray ?: return@mapNotNull null
+                        val token = pair.getOrNull(0)?.jsonPrimitive?.content ?: return@mapNotNull null
+                        val id = pair.getOrNull(1)?.jsonPrimitive?.int ?: return@mapNotNull null
+                        id to token
+                    }
+                    .sortedBy { it.first }
+                    .map { it.second }
 
             else -> null
         } ?: return@runCatching null

@@ -26,10 +26,13 @@ class OnnxOcrEngine(
 ) : OcrEngine, AutoCloseable {
     private val env: OrtEnvironment = OrtEnvironment.getEnvironment()
     private val session: OrtSession by lazy {
-        env.createSession(modelFile.absolutePath, OrtSession.SessionOptions().apply {
-            setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
-            setIntraOpNumThreads(2)
-        })
+        env.createSession(
+            modelFile.absolutePath,
+            OrtSession.SessionOptions().apply {
+                setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+                setIntraOpNumThreads(2)
+            },
+        )
     }
     private val inputName: String by lazy { session.inputNames.first() }
 

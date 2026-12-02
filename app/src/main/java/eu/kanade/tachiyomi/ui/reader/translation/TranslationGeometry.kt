@@ -62,7 +62,6 @@ object TranslationGeometry {
         }
     }
 
-    /** Drops page rects; view registrations survive a chapter change. */
     /**
      * Page under a window-space point, preferring [fallback] when none contains it.
      *
@@ -101,8 +100,20 @@ object TranslationGeometry {
                     staleBest = index
                 }
             } else {
-                val dx = if (x < rect.left) rect.left - x else if (x > rect.right) x - rect.right else 0f
-                val dy = if (y < rect.top) rect.top - y else if (y > rect.bottom) y - rect.bottom else 0f
+                val dx = if (x < rect.left) {
+                    rect.left - x
+                } else if (x > rect.right) {
+                    x - rect.right
+                } else {
+                    0f
+                }
+                val dy = if (y < rect.top) {
+                    rect.top - y
+                } else if (y > rect.bottom) {
+                    y - rect.bottom
+                } else {
+                    0f
+                }
                 val distance = dx * dx + dy * dy
                 if (distance < nearestDistance) {
                     nearestDistance = distance

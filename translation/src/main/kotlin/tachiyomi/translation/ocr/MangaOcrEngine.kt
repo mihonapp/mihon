@@ -1,7 +1,7 @@
 package tachiyomi.translation.ocr
 
-import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OnnxJavaType
+import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import ai.onnxruntime.TensorInfo
@@ -121,7 +121,7 @@ class MangaOcrEngine(
             if (next == endToken) return text.toString()
             ids.add(next)
             val token = vocab.getOrNull(next.toInt()).orEmpty()
-            if (token.isNotEmpty() && !token.startsWith("[") ) {
+            if (token.isNotEmpty() && !token.startsWith("[")) {
                 text.append(token)
             }
         }

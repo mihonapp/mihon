@@ -184,7 +184,9 @@ object OcrPresetCatalog {
             add(ID_V5_MOBILE)
         }.distinct()
         return ids.mapNotNull { id -> presets.firstOrNull { it.id == id } }
-            .filter { preset -> preset.supports(language) || preset.languages.contains(OcrPreset.LANGUAGE_MULTILINGUAL) }
+            .filter { preset ->
+                preset.supports(language) || preset.languages.contains(OcrPreset.LANGUAGE_MULTILINGUAL)
+            }
     }
 
     /** Presets that can read [language] ("ja", "ko", "en", "zh"). */

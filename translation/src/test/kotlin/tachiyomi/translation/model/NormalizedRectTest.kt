@@ -11,7 +11,14 @@ class NormalizedRectTest {
 
     @Test
     fun `fromPixels maps into unit space`() {
-        val rect = NormalizedRect.fromPixels(left = 100, top = 50, right = 300, bottom = 250, imageWidth = 1000, imageHeight = 500)
+        val rect = NormalizedRect.fromPixels(
+            left = 100,
+            top = 50,
+            right = 300,
+            bottom = 250,
+            imageWidth = 1000,
+            imageHeight = 500,
+        )
 
         rect.left shouldBe 0.1f
         rect.top shouldBe 0.1f

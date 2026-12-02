@@ -16,7 +16,10 @@ import kotlinx.serialization.json.jsonPrimitive
 object BatchPlanner {
     const val SEPARATOR = "<sep>"
 
-    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+    }
 
     /** Splits `0 until count` into chunks of at most [maxBatch]. */
     fun batches(count: Int, maxBatch: Int): List<IntRange> {

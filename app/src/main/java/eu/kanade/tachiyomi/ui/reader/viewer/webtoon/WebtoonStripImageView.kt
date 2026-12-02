@@ -19,6 +19,7 @@ import kotlin.math.roundToInt
 class WebtoonStripImageView(context: Context) : View(context) {
 
     private var strips: List<Bitmap> = emptyList()
+
     /** Size of the drawn page in pixels, published so the translation overlay can map boxes. */
     var imageWidth = 0
         private set

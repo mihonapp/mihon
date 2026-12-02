@@ -641,7 +641,6 @@ open class ReaderPageImageView @JvmOverloads constructor(
         lastPublishedHeight = frame.sourceHeight
         onImageRectChanged?.invoke(rect, frame.sourceWidth, frame.sourceHeight, frame.cropBorders)
     }
-
 }
 
 private const val MAX_ZOOM_SCALE = 5F

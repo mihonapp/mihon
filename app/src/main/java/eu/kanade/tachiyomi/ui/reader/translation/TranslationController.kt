@@ -28,8 +28,8 @@ import tachiyomi.translation.model.SpreadKey
 import tachiyomi.translation.model.TranslationEntry
 import tachiyomi.translation.model.TranslationSession
 import tachiyomi.translation.ocr.BitmapCropper
-import tachiyomi.translation.ocr.DbDetector
 import tachiyomi.translation.ocr.ColumnSplitter
+import tachiyomi.translation.ocr.DbDetector
 import tachiyomi.translation.ocr.MangaOcrEngine
 import tachiyomi.translation.ocr.MangaOcrStore
 import tachiyomi.translation.ocr.OcrEngine
@@ -98,7 +98,7 @@ class TranslationController(
     private val cropInsets = HashMap<Int, CropInsets>()
     private val regionsByPage = LinkedHashMap<Int, List<ScannedRegion>>()
     private var continuousMode = false
-    private val PRIMARY_BIAS = 1.25f
+    private val primaryBias = 1.25f
 
     val panelVisible: Boolean get() = _state.value.panelVisible
 
@@ -351,7 +351,8 @@ class TranslationController(
         scanPage()
     }
 
-    /** The longest run of consecutive window pages that have no scan results yet. */    private fun longestUnscannedRun(window: List<Int>): List<Int> {
+    /** The longest run of consecutive window pages that have no scan results yet. */
+    private fun longestUnscannedRun(window: List<Int>): List<Int> {
         var best = emptyList<Int>()
         var current = ArrayList<Int>()
         for (index in window.sorted()) {
@@ -436,7 +437,7 @@ class TranslationController(
 
             Log.i(
                 "Translation",
-                "stitched scan pages=$pages size=${width}x${total}",
+                "stitched scan pages=$pages size=${width}x$total",
             )
 
             // 3) Tile detection over the strip; each box is read whole from the stitch.
@@ -541,7 +542,8 @@ class TranslationController(
             val cropBorders = cropBordersEnabled()
             if (bounds.second > bounds.first * TALL_PAGE_RATIO) {
                 cropInsets[index] = CropInsets.NONE
-                val regions = detectOnTiles(file, bounds, detector, recognizer, generation, index) { updateRegions(index, it) }
+                val regions =
+                    detectOnTiles(file, bounds, detector, recognizer, generation, index) { updateRegions(index, it) }
                 Log.i("Translation", "scan page $index tiles done regions=${regions.size}")
                 finishPageRegions(index, regions, bounds.first, bounds.second)
             } else {
@@ -560,7 +562,10 @@ class TranslationController(
                         generation,
                         index,
                     ) { updateRegions(index, it) }
-                    Log.i("Translation", "scan page $index bitmap=${bitmap.width}x${bitmap.height} regions=${regions.size}")
+                    Log.i(
+                        "Translation",
+                        "scan page $index bitmap=${bitmap.width}x${bitmap.height} regions=${regions.size}",
+                    )
                     finishPageRegions(index, regions, bitmap.width, bitmap.height)
                 }
             }
@@ -775,7 +780,9 @@ class TranslationController(
             } else {
                 listOf(region.text, partner.text)
             }.distinct().joinToString("\n")
-            val keeper = if (region.rect.area >= partner.rect.area) region else {
+            val keeper = if (region.rect.area >= partner.rect.area) {
+                region
+            } else {
                 // The partner wins the box; move it into this page's list.
                 partner.copy(pageIndex = pageIndex)
             }
@@ -783,7 +790,7 @@ class TranslationController(
             regionsByPage[adjacent] = regionsByPage[adjacent].orEmpty().filterNot { it.id == partner.id }
             Log.i(
                 "Translation",
-                "merged straddle halves page=$pageIndex+${adjacent} text=${combined.take(36)}",
+                "merged straddle halves page=$pageIndex+$adjacent text=${combined.take(36)}",
             )
             changed = true
         }
@@ -1503,13 +1510,16 @@ class TranslationController(
         // Korean would otherwise be re-scored against a rotated read whose garbage text is
         // frequently longer and won. Only a genuinely ambiguous split falls through.
         if (primary != null && (primary.units == 1 || (primary.units >= 2 && primary.unitsMatchOrientation))) {
+            val direction = if (verticalPrimary) "v" else "h"
             Log.i(
                 "PaddleOcr",
-                "box primary(${if (verticalPrimary) "v" else "h"}) units=${primary.units} conf=${primary.confidence} text=${primary.text.take(32)}",
+                "box primary($direction) units=${primary.units} conf=${primary.confidence} " +
+                    "text=${primary.text.take(32)}",
             )
             return primary.text
         }
-        val secondary = if (verticalPrimary && ratio > 0.5f || !verticalPrimary && ratio < 3f) {
+        val otherDirectionPlausible = (verticalPrimary && ratio > 0.5f) || (!verticalPrimary && ratio < 3f)
+        val secondary = if (otherDirectionPlausible) {
             readCrop(crop, engine, vertical = !verticalPrimary)
         } else {
             null
@@ -1518,7 +1528,7 @@ class TranslationController(
             primary == null -> secondary?.text
             secondary == null -> primary.text
             secondary.units >= 2 && secondary.unitsMatchOrientation && primary.units < 2 -> secondary.text
-            scoreOf(primary) > scoreOf(secondary) * PRIMARY_BIAS -> primary.text
+            scoreOf(primary) > scoreOf(secondary) * primaryBias -> primary.text
             else -> secondary.text
         }
         Log.i(
@@ -1747,7 +1757,6 @@ class TranslationController(
         session.update(entryId) { it.copy(state = EntryState.FAILED, error = message) }
         refreshEntries()
     }
-
 
     data class UiState(
         val enabled: Boolean = true,
