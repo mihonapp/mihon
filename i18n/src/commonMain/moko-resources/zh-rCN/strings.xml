@@ -916,4 +916,17 @@
     <string name="follow_language">跟随系统语言</string>
     <string name="time_24_hours">24小时</string>
     <string name="time_12_hours">12小时</string>
+    <string name="action_web_view" translatable="false"></string>
+    <string name="update_check_skip_title"></string>
+    <string name="ext_installer_private" translatable="false"></string>
+    <string name="update_check_skip_message"></string>
+    <string name="update_check_skip"></string>
+    <string name="ext_installer_shizuku" translatable="false"></string>
+    <string name="pref_enable_chapter_name_hash_details"></string>
+    <string name="ext_not_loaded_details"></string>
+    <string name="ext_installer_packageinstaller" translatable="false"></string>
+    <string name="pref_load_ahead_only_over_wifi"></string>
+    <string name="pref_load_ahead_only_over_wifi_summary"></string>
+    <string name="information_webview_crashed"></string>
+    <string name="app_name" translatable="false"></string>
 </resources>
