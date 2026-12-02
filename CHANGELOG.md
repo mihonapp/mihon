@@ -28,6 +28,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - 「插件 → 筛选」页的语言开关改为按在线源分组，折叠该源可收起它提供的语言。
 - 关于页的 GitHub 链接改为本仓库 `https://github.com/hamenot/mihon`。
 - 版本号调整为 `0.21.3Beta4`（versionCode 42）；正式版包名加 `.beta` 后缀、应用名改为「Mihon Beta」，可与官方版共存安装。
+- 版本号调整为 `0.21.3Beta6`（versionCode 44）。
 
 #### 优化
 
