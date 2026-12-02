@@ -43,7 +43,7 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.presentation.browse.components.SourceIcon
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
-import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.source.isLocalOrStub
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -74,7 +74,7 @@ import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.shouldExpandFAB
 
 @Composable
-fun MigrationConfigScreen(mangaIds: Collection<Long>) {
+fun MigrationConfigScreen(mangaIds: List<Long>) {
     val navigator = LocalNavigator.current
 
     val viewModel = metroViewModel<MigrationConfigViewModel>()
@@ -355,7 +355,7 @@ class MigrationConfigViewModel(
             .mapNotNull { it.toLongOrNull() }
         val sources = sourceManager.getAll()
             .asSequence()
-            .filterIsInstance<HttpSource>()
+            .filterNot { it.isLocalOrStub() }
             .filter { it.lang in languages }
             .map {
                 val source = Source(

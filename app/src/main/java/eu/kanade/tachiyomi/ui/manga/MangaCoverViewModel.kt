@@ -23,6 +23,7 @@ import eu.kanade.tachiyomi.data.saver.ImageSaver
 import eu.kanade.tachiyomi.data.saver.Location
 import eu.kanade.tachiyomi.util.editCover
 import eu.kanade.tachiyomi.util.system.getBitmapOrNull
+import eu.kanade.tachiyomi.util.system.startActivityOrToast
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -88,7 +89,7 @@ class MangaCoverViewModel(
             try {
                 val uri = saveCoverInternal(context, temp = true) ?: return@launch
                 withContext(Dispatchers.Main) {
-                    context.startActivity(uri.toShareIntent(context))
+                    context.startActivityOrToast(uri.toShareIntent(context))
                 }
             } catch (e: Throwable) {
                 logcat(LogPriority.ERROR, e)
