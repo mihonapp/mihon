@@ -57,14 +57,28 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
     private val frame = WebtoonFrame(activity)
 
     /**
-     * Distance to scroll when the user taps on one side of the recycler view.
+     * Distance to scroll when the user taps on one side of the recycler view or turns a page.
+     *
+     * Measured against what the reader can actually show, not the window: the translation panel
+     * takes the bottom of the window, and a step longer than the remaining viewport skipped the
+     * art that was behind the panel — that slice was never shown at all.
      */
-    private val scrollDistance = activity.resources.displayMetrics.heightPixels * 3 / 4
+    private val scrollDistance: Int
+        get() {
+            val viewport = recycler.height.takeIf { it > 0 }
+                ?: activity.resources.displayMetrics.heightPixels
+            return viewport * 3 / 4
+        }
 
     /**
      * Layout manager of the recycler view.
      */
-    private val layoutManager = WebtoonLayoutManager(activity, scrollDistance)
+    private val layoutManager = WebtoonLayoutManager(
+        activity,
+        // Prefetch distance, in window pixels: this one has no viewport to follow, it decides how
+        // far ahead holders are bound.
+        activity.resources.displayMetrics.heightPixels * 3 / 4,
+    )
 
     private val settingsViewModel = activity.settingsViewModel
 
@@ -203,6 +217,9 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
     override fun zoomBy(factor: Float, focus: Offset) = recycler.onScale(factor)
 
     override val isScrollable = true
+
+    override val visibleHeight: Int
+        get() = recycler.height
 
     /** The fraction of a pixel [scrollBy] couldn't scroll yet, as the recycler only scrolls whole ones. */
     private var scrollRemainder = 0f

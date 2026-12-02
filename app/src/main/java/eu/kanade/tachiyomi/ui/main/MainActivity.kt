@@ -80,6 +80,7 @@ import eu.kanade.presentation.components.DownloadedOnlyBannerBackgroundColor
 import eu.kanade.presentation.components.IncognitoModeBannerBackgroundColor
 import eu.kanade.presentation.components.IndexingBannerBackgroundColor
 import eu.kanade.presentation.more.AppMigratingScreen
+import eu.kanade.presentation.more.settings.screen.SettingsTranslationScreen
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoreDeepLinkEvent
 import eu.kanade.presentation.more.settings.screen.openSettings
 import eu.kanade.tachiyomi.data.download.DownloadCache
@@ -669,7 +670,12 @@ class MainActivity : BaseActivity() {
             }
             Intent.ACTION_APPLICATION_PREFERENCES -> {
                 navigator.popToRoot()
-                navigator.openSettings(twoPane = resources.configuration.isTabletUi())
+                val twoPane = resources.configuration.isTabletUi()
+                when (intent.getStringExtra(EXTRA_SETTINGS_DESTINATION)) {
+                    SETTINGS_DESTINATION_TRANSLATION ->
+                        navigator.openSettings(SettingsTranslationScreen, twoPane)
+                    else -> navigator.openSettings(twoPane = twoPane)
+                }
                 null
             }
             Intent.ACTION_SEARCH, Intent.ACTION_SEND, "com.google.android.gms.actions.SEARCH_ACTION" -> {
@@ -725,6 +731,10 @@ class MainActivity : BaseActivity() {
         const val INTENT_SEARCH = "eu.kanade.tachiyomi.SEARCH"
         const val INTENT_SEARCH_QUERY = "query"
         const val INTENT_SEARCH_FILTER = "filter"
+
+        /** Extra on [Intent.ACTION_APPLICATION_PREFERENCES] selecting which settings screen to open. */
+        const val EXTRA_SETTINGS_DESTINATION = "settings_destination"
+        const val SETTINGS_DESTINATION_TRANSLATION = "translation"
     }
 }
 

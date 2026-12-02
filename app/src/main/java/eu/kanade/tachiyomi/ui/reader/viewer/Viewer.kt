@@ -68,6 +68,14 @@ interface Viewer {
      * Scrolls by [distance] pixels, at once, if [isScrollable].
      */
     fun scrollBy(distance: Float) {}
+
+    /**
+     * Height this viewer can actually show, or 0 while it has not been laid out yet.
+     *
+     * Not the window height: the translation panel takes the bottom of the window, and a scroll
+     * step computed from the window then skipped the art behind the panel, which was never shown.
+     */
+    val visibleHeight: Int get() = 0
 }
 
 /**

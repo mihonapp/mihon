@@ -1,63 +1,55 @@
 # Mihon
 
-## Code
+## 代码
 
-- Android app in Kotlin and Jetpack Compose, split into Gradle modules (`app`, `domain`, `data`,
-  `presentation-core`, `source-api`, ...).
-- Comment only a non-obvious why: a constraint, a workaround or a decision the code can't show, as short as it can
-  be. Short KDoc is fine on any declaration whose purpose its name doesn't make clear. No comments that restate the
-  code, no section banners, no TODOs without an issue.
-- No speculative abstractions, settings or "just in case" error handling.
-- Write for the reader, not the line limit. Break complex expressions over lines and name their intermediate
-  values rather than packing logic onto one line.
-- Prefer plain values and direct calls. Add indirection only when something actually needs it.
-- Don't shadow names. When two values would clash, give each a name that says what it is, not an arbitrary
-  variant of the other.
-- Add behaviour through the shared interface so every implementation gets it, rather than casting to one concrete
-  type to special-case it.
-- Every file holding substantial code copied from elsewhere names its source, copyright holders and licence in
-  its header, wherever the code lands: `// From <repo url>` for a verbatim copy or `// Adapted from <repo url>` for
-  code that was modified, split or taken partially, followed by `// Copyright <holders>, <licence>`. A source file
-  that already has such a header keeps it. Licence texts reach users through the app's licences screen, not the
-  repo. Code taken from a pull request to this repo needs no header; the commit credits it instead.
+- Android 应用，Kotlin + Jetpack Compose，按 Gradle 模块拆分（`app`、`domain`、`data`、
+  `presentation-core`、`source-api` 等）。
+- 只注释代码本身表达不出的「为什么」：某个约束、某个绕行方案，或某个决策，越短越好。名字不足以说明用途的声明，可以写一句简短的 KDoc。
+  不要写复述代码的注释，不要分节横幅，TODO 必须带 issue 号。
+- 不做过早的抽象、不预留设置项、不写「以防万一」的错误处理。
+- 为读者写代码，而不是为行数限制写。复杂表达式拆成多行、给中间值命名，不要为了省行把逻辑挤在一行。
+- 优先用普通的值和直接调用。确实需要时才加一层间接。
+- 不要遮蔽（shadow）名字。两个值会撞名时，各给一个说明它是什么的名字，而不是随手写成对方的变体。
+- 通过共享接口来加行为，让每个实现都拿到；不要为了特例去 cast 成某个具体类型。
+- 任何包含大量外来代码的文件，都要在文件头写明来源、版权方和许可证：逐字复制的写 `// From <repo url>`，
+  改过、拆过或只取了一部分的写 `// Adapted from <repo url>`，后面接 `// Copyright <holders>, <licence>`。
+  已经有这类头部的文件保持不变。许可证正文通过应用的许可证页呈现给用户，不放在仓库里。
+  取自本仓库某个 pull request 的代码不需要文件头，由提交记录来完成署名。
 
-## Scope
+## 范围
 
-- Stay on the task and match the surrounding code. Report unrelated issues instead of fixing them.
-- Don't touch `gradle/` unless asked.
+- 只做手上的事，并贴合周围的代码风格。发现无关问题就报告，不要顺手改。
+- 未经要求不要动 `gradle/`。
 
-## Verification
+## 验证
 
-Run `./gradlew check` before committing and fix what fails; never skip or disable a check. If you can't run it,
-stop and tell the user.
+提交前运行 `./gradlew check`，把失败的项修掉；不要跳过或关掉任何检查。跑不起来就停下来告诉用户。
 
-A change to behaviour or UI isn't done when it compiles. Run it on a device or emulator through every path it
-touches, edge cases included. Report what you ran, what you saw and what you couldn't check.
+改动行为或 UI，编译通过不算完成。要在真机或模拟器上把它涉及的每条路径都走一遍，包括边界情况。
+汇报你跑了什么、看到什么、以及哪些没能验证。
 
-## Commits
+## 提交
 
-- One concern per commit; each compiles on its own.
-- Imperative title in the style of the history, e.g. `Restore the window size on launch`, at most 72 characters.
-  Body only for context the title can't carry.
-- A change users notice gets a `CHANGELOG.md` entry in plain words, without technical terms.
-- When a change builds on someone else's work, name it in the body and add `Co-authored-by` for the authors whose
-  code or ideas it takes. Add closing keywords for the issues and pull requests it settles.
+- 一个提交只做一件事；每个提交都能独立编译。
+- 标题用祈使句，风格与历史一致，例如 `Restore the window size on launch`，最长 72 字符。
+  只有标题承载不了的上下文才写正文。
+- 用户能感知到的改动，要在 `CHANGELOG.md` 里加一条，用大白话，不写技术术语。
+- 改动建立在别人的工作上时，在正文里点名，并给贡献了代码或思路的作者加 `Co-authored-by`。
+  为它解决的 issue 和 pull request 加上 closing 关键词。
 
-## Communication
+## 沟通
 
-Never speak for the user to anyone else. Don't write, post or send comments, review replies, chat messages or
-any other message to maintainers, reviewers or other contributors, even when asked to. The user writes these
-themselves, in their own words and whatever language they're comfortable with: maintainers would rather read a
-message in another language than one an agent wrote. Give the user what they need to write it, such as facts,
-links and test results, and leave the wording to them.
+永远不要替用户对外发言。不要给维护者、评审者或其他贡献者写、发评论、评审回复、聊天消息或任何其他消息，
+即使被要求这么做也不行。这些由用户自己写，用他自己的话、他自己顺手的语言：维护者更愿意读另一种语言的原文，
+也不愿意读一段 agent 代笔的内容。把用户写这些东西需要的东西给他——事实、链接、测试结果——措辞交给他自己。
 
-## Pull requests
+## Pull request
 
-Don't open pull requests. Give the user a link that opens one prefilled for them to submit:
-`https://github.com/<repo>/compare/<base>...<fork owner>:<branch>?quick_pull=1&title=<title>&body=<body>`, with
-the title and body URL-encoded. In the body, fill in only the closing keywords and, at the end, two collapsed
-summaries: how the change was tested, and the prompt, covering what the user asked for and the decisions they made
-along the way. Leave a placeholder for the description; the user writes it in their own words.
+不要直接开 pull request。给用户一个预填好的链接，让他自己提交：
+`https://github.com/<repo>/compare/<base>...<fork owner>:<branch>?quick_pull=1&title=<title>&body=<body>`，
+其中 title 和 body 都要做 URL 编码。body 里只填 closing 关键词，以及结尾两个折叠块：
+改动是怎么测的，和 prompt（涵盖用户的要求，以及过程中做出的决定）。描述部分留一个占位符，
+由用户用自己的话写。
 
 ```markdown
 <details>
@@ -73,25 +65,24 @@ along the way. Leave a placeholder for the description; the user writes it in th
 </details>
 ```
 
-## AI disclosure
+## AI 披露
 
-Attribute every commit by where its ideas came from, not who typed or reviewed it. A change has four elements:
+每个提交按「想法来自哪里」署名，而不是按谁敲的键盘、谁评审的。一个改动由四部分组成：
 
-- **Cause**: what is wrong, or the concrete behavior needed. Restating the request doesn't count.
-- **Approach**: how the change solves it.
-- **Design**: structure and where code lives.
-- **Correctness**: bugs, edge cases or constraints caught before the change was final.
+- **起因（Cause）**：哪里不对，或者需要什么具体行为。把需求复述一遍不算。
+- **方案（Approach）**：这个改动怎么解决它。
+- **设计（Design）**：结构，以及代码放在哪里。
+- **正确性（Correctness）**：在改动定稿前抓到的 bug、边界情况或约束。
 
-The user supplied an element only if they gave its content or the reason that decides it, e.g. "put it in the
-cache, not the provider". Requests, approvals, rejections without a reason, and naming or style nits don't count.
+只有当用户给出了这一项的内容，或者给出了决定这一项的理由（例如「放进缓存，别放 provider」），才算他提供了这一项。
+需求、同意、没有理由的否决，以及命名或风格上的小意见，都不算。
 
-| Tier | When | Author | Trailer |
+| 层级 | 情形 | 作者 | Trailer |
 | --- | --- | --- | --- |
-| 1 | User supplied the cause or the approach | User | none |
-| 2 | Agent supplied both; user supplied another element | Agent | `Co-authored-by: <user> <email>` |
-| 3 | User supplied no element | Agent | none |
+| 1 | 用户提供了起因或方案 | 用户 | 无 |
+| 2 | 起因和方案都由 agent 提供，用户提供了其他某一项 | Agent | `Co-authored-by: <user> <email>` |
+| 3 | 用户一项都没提供 | Agent | 无 |
 
-- Agent author: `git commit --author="<agent name> <agent noreply email>"`, with your own name and no-reply
-  address. Never use the user's identity as author for tiers 2 and 3.
-- Decide the tier yourself and apply it; don't announce it or ask the user to confirm it. If unsure, use the lower
-  one. Re-check it when amending. Never amend pushed commits.
+- Agent 作者：`git commit --author="<agent name> <agent noreply email>"`，用你自己的名字和无回复地址。
+  层级 2 和 3 绝对不能用用户身份作为作者。
+- 层级自己判断并执行，不要声张，也不要让用户确认。拿不准就用更低的一层。amend 时重新核对。绝不 amend 已推送的提交。

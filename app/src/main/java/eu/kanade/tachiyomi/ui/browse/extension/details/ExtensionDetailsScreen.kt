@@ -53,6 +53,11 @@ fun ExtensionDetailsScreen(pkgName: String) {
                 },
                 onClickSource = viewModel::toggleSource,
                 onClickIncognito = viewModel::toggleIncognito,
+                onClickToggleExtension = { enabled ->
+                    viewModel.toggleExtension(enabled)
+                    // A switched off extension is unloaded, so there's nothing left to show here
+                    if (!enabled) navigator.pop()
+                },
             )
 
             if (showUninstallDialog) {
