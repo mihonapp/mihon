@@ -924,4 +924,9 @@
     <string name="follow_language">Laŭ lingvo</string>
     <string name="time_24_hours">24-hora</string>
     <string name="time_12_hours">12-hora</string>
+    <string name="action_web_view" translatable="false"></string>
+    <string name="ext_installer_private" translatable="false"></string>
+    <string name="ext_installer_shizuku" translatable="false"></string>
+    <string name="ext_installer_packageinstaller" translatable="false"></string>
+    <string name="app_name" translatable="false"></string>
 </resources>
