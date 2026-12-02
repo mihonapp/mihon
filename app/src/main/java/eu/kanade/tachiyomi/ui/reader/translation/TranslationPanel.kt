@@ -60,6 +60,7 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Close
 import mihon.icons.materialsymbols.rounded.Delete
 import mihon.icons.materialsymbols.rounded.Edit
+import mihon.icons.materialsymbols.rounded.Refresh
 import tachiyomi.translation.model.EntryState
 import tachiyomi.translation.model.TranslationEntry
 
@@ -172,6 +173,12 @@ fun TranslationPanel(
 
                 Spacer(modifier = Modifier.weight(1f))
 
+                IconButton(onClick = { controller.rescanCurrentPage() }) {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.Refresh,
+                        contentDescription = "重新识别本页",
+                    )
+                }
                 IconButton(onClick = { bulkEditing = true }) {
                     Icon(
                         imageVector = MaterialSymbols.Rounded.Edit,

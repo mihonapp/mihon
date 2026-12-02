@@ -69,6 +69,12 @@ open class ReaderPageImageView @JvmOverloads constructor(
     private var lastPublishedHeight: Int = 0
 
     /**
+     * Scale the page was shown at when it last fit this view, so a resize can tell "the page still
+     * fits" from "the user zoomed in". Zero until the image is ready.
+     */
+    private var fitScale = 0f
+
+    /**
      * Publishes where the page image currently sits on screen, together with the size of the image
      * the view is showing (which can be cropped or split relative to the raw file).
      */
@@ -313,6 +319,9 @@ open class ReaderPageImageView @JvmOverloads constructor(
             setOnStateChangedListener(
                 object : SubsamplingScaleImageView.OnStateChangedListener {
                     override fun onScaleChanged(newScale: Float, origin: Int) {
+                        // Remember a page the user zoomed back out to full view, so the next resize
+                        // still counts it as "not zoomed" and fits it again.
+                        if (newScale <= minScale * FIT_SLACK) this@ReaderPageImageView.fitScale = newScale
                         this@ReaderPageImageView.onScaleChanged(newScale)
                         publishImageRect()
                     }
@@ -333,6 +342,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
         // 5x zoom
         maxScale = scale * MAX_ZOOM_SCALE
         setDoubleTapZoomScale(scale * 2)
+        fitScale = scale
 
         when (config?.zoomStartPosition) {
             ZoomStartPosition.LEFT -> setScaleAndCenter(scale, PointF(0F, 0F))
@@ -528,6 +538,33 @@ open class ReaderPageImageView @JvmOverloads constructor(
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         if (w != oldw || h != oldh) {
+            refitToView()
+            postOnAnimation { publishImageRect() }
+        }
+    }
+
+    /**
+     * Keeps a page that was showing in full inside the new bounds.
+     *
+     * When the view shrinks — the translation panel takes the bottom of the screen — the image
+     * keeps the absolute scale it had, so it becomes taller than the view and SSIV pins it to the
+     * bottom: the top of the page leaves the screen and the translation boxes over that part have
+     * nothing to sit on. The user's own zoom level is left alone.
+     */
+    private fun refitToView() {
+        val view = pageView as? SubsamplingScaleImageView ?: return
+        // Bounds of the page view only land after this frame's layout pass.
+        view.post {
+            if (!view.isReady) return@post
+            val fit = view.minScale
+            if (fit <= 0f) return@post
+            if (fitScale > 0f && view.scale > fitScale * FIT_SLACK) return@post
+            if (kotlin.math.abs(view.scale - fit) < 0.001f) {
+                fitScale = fit
+                return@post
+            }
+            view.setScaleAndCenter(fit, view.center)
+            fitScale = fit
             postOnAnimation { publishImageRect() }
         }
     }
@@ -608,3 +645,6 @@ open class ReaderPageImageView @JvmOverloads constructor(
 }
 
 private const val MAX_ZOOM_SCALE = 5F
+
+/** Zoom levels within this much of the fit scale still count as "not zoomed", and get refitted. */
+private const val FIT_SLACK = 1.02f

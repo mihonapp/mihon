@@ -334,8 +334,24 @@ class TranslationController(
         showNotice("识别模型未下载，可手动框选")
     }
 
-    /** The longest run of consecutive window pages that have no scan results yet. */
-    private fun longestUnscannedRun(window: List<Int>): List<Int> {
+    /**
+     * Drops what was detected for the page on screen and scans it again.
+     *
+     * Auto-merging still guesses wrong on some pages — one bubble split in two, or two bubbles
+     * joined — and a page that already has results is never scanned twice, so the only way out
+     * was leaving and coming back to it.
+     */
+    fun rescanCurrentPage() {
+        val index = currentPageIndex()
+        if (index < 0) return
+        regionsByPage.remove(index)
+        // Crop borders are measured per page, so a rescan measures them again.
+        cropInsets.remove(index)
+        _state.update { it.copy(regions = it.regions.filterNot { region -> region.pageIndex == index }) }
+        scanPage()
+    }
+
+    /** The longest run of consecutive window pages that have no scan results yet. */    private fun longestUnscannedRun(window: List<Int>): List<Int> {
         var best = emptyList<Int>()
         var current = ArrayList<Int>()
         for (index in window.sorted()) {
@@ -390,6 +406,9 @@ class TranslationController(
                 return false
             }
             var top = 0
+            // Read while the slices are alive: box normalisation needs each page's height, and the
+            // bitmaps below are recycled before the detections come back.
+            val pageHeights = HashMap<Int, Int>()
             for ((index, bitmap) in decoded) {
                 val slice = if (bitmap.width != width) {
                     val height = (bitmap.height * width / bitmap.width).coerceAtLeast(1)
@@ -400,6 +419,7 @@ class TranslationController(
                     bitmap
                 }
                 slices += Triple(index, slice, top)
+                pageHeights[index] = slice.height
                 top += slice.height
             }
             val total = top
@@ -455,8 +475,8 @@ class TranslationController(
                     for (slice in slices) {
                         if (centerY >= slice.third) owner = slice
                     }
-                    val (_, ownerBitmap, ownerTop) = owner
-                    val pageHeight = ownerBitmap.height
+                    val (ownerIndex, _, ownerTop) = owner
+                    val pageHeight = pageHeights.getValue(ownerIndex)
                     val interTop = maxOf(top, ownerTop)
                     val interBottom = minOf(bottom, ownerTop + pageHeight)
                     if (interBottom <= interTop) continue
@@ -480,9 +500,10 @@ class TranslationController(
             }
             stitched.recycle()
             Log.i("Translation", "stitched scan done pages=$pages perPage=${perPage.mapValues { it.value.size }}")
-            // The merged-halves pass cannot find anything here (no halves exist), but it also
-            // publishes; harmless and keeps the flow uniform.
-            for (index in pages) mergeStraddlePartners(index)
+            // Join one bubble's boxes now that each page's list is complete, then the halves a
+            // page boundary cut in two. The merged pass finds nothing here, but it also publishes;
+            // harmless and keeps the flow uniform.
+            for (index in pages) finishPageRegions(index, perPage[index].orEmpty(), width, pageHeights[index] ?: 0)
             return true
         } finally {
             slices.forEach { if (!it.second.isRecycled) it.second.recycle() }
@@ -522,7 +543,7 @@ class TranslationController(
                 cropInsets[index] = CropInsets.NONE
                 val regions = detectOnTiles(file, bounds, detector, recognizer, generation, index) { updateRegions(index, it) }
                 Log.i("Translation", "scan page $index tiles done regions=${regions.size}")
-                mergeStraddlePartners(index)
+                finishPageRegions(index, regions, bounds.first, bounds.second)
             } else {
                 val bitmap = withContext(Dispatchers.IO) {
                     prepareDisplayBitmap(readerPage, cropBorders)
@@ -540,7 +561,7 @@ class TranslationController(
                         index,
                     ) { updateRegions(index, it) }
                     Log.i("Translation", "scan page $index bitmap=${bitmap.width}x${bitmap.height} regions=${regions.size}")
-                    mergeStraddlePartners(index)
+                    finishPageRegions(index, regions, bitmap.width, bitmap.height)
                 }
             }
         }
@@ -607,6 +628,98 @@ class TranslationController(
     private fun sameSpot(a: NormalizedRect, b: NormalizedRect): Boolean {
         val smaller = minOf(a.area, b.area)
         return smaller > 0f && a.intersectionArea(b) >= smaller * 0.7f
+    }
+
+    /**
+     * Publishes what a finished scan found, with the boxes that belong to one bubble joined.
+     *
+     * The detector answers with a box per line (or per column), so a single bubble arrives as
+     * several boxes a few pixels apart. Joining them used to be a manual gesture — draw a box
+     * over them — which stopped working the moment the page was turned, since the drawn box then
+     * resolved against a different page area. Neighbours are joined here instead.
+     */
+    private fun finishPageRegions(pageIndex: Int, regions: List<ScannedRegion>, widthPx: Int, heightPx: Int) {
+        updateRegions(pageIndex, autoMergeRegions(regions, widthPx, heightPx))
+        mergeStraddlePartners(pageIndex)
+    }
+
+    /**
+     * Joins detected boxes that sit closer than [AUTO_MERGE_GAP_PX] on the scanned page: the gap
+     * is measured in the page's own pixels, so a normal page, a tile-scanned strip page and a
+     * stitched window all get the same physical distance. Groups are transitive, and a merge that
+     * would swallow more than half the page is refused — that is two bubbles, not one.
+     */
+    private fun autoMergeRegions(
+        regions: List<ScannedRegion>,
+        widthPx: Int,
+        heightPx: Int,
+    ): List<ScannedRegion> {
+        if (regions.size < 2 || widthPx <= 0 || heightPx <= 0) return regions
+        val maxGapX = AUTO_MERGE_GAP_PX / widthPx
+        val maxGapY = AUTO_MERGE_GAP_PX / heightPx
+
+        val groups = ArrayList<MutableList<ScannedRegion>>()
+        for (region in regions) {
+            val near = groups.filter { group ->
+                group.any { joinsBubble(it.rect, region.rect, maxGapX, maxGapY) } &&
+                    group.fold(region.rect) { acc, member -> acc.union(member.rect) }
+                        .clampToUnit().area <= AUTO_MERGE_MAX_AREA
+            }
+            when {
+                near.isEmpty() -> groups += mutableListOf(region)
+                near.size == 1 -> near.first() += region
+                else -> {
+                    // This box bridges two clusters: they are parts of one bubble after all.
+                    val target = near.first()
+                    target += region
+                    near.drop(1).forEach { other ->
+                        target += other
+                        groups.remove(other)
+                    }
+                }
+            }
+        }
+        if (groups.size == regions.size) return regions
+
+        // Keep the detector's order: each group is emitted where its first member was.
+        val merged = groups
+            .sortedBy { group -> regions.indexOfFirst { it.id == group.first().id } }
+            .map { group -> if (group.size == 1) group.first() else mergeGroup(group) }
+        Log.i("Translation", "auto merge regions ${regions.size} -> ${merged.size}")
+        return merged
+    }
+
+    private fun mergeGroup(group: List<ScannedRegion>): ScannedRegion {
+        val rect = group.fold(group.first().rect) { acc, region -> acc.union(region.rect) }.clampToUnit()
+        // Same reading order the manual merge uses: vertical columns right to left, else top down.
+        val columnsRightToLeft = group.all { it.rect.height >= it.rect.width }
+        val ordered = group.sortedWith(
+            if (columnsRightToLeft) {
+                compareByDescending { it.rect.left }
+            } else {
+                compareBy({ it.rect.top }, { it.rect.left })
+            },
+        )
+        val keeper = group.first()
+        return keeper.copy(
+            rect = rect,
+            text = ordered.joinToString("\n") { it.text },
+            confidence = group.minOf { it.confidence },
+        )
+    }
+
+    /**
+     * Whether two detected boxes are one bubble's parts: stacked lines share their column, and
+     * side-by-side columns share their rows. Both need to be within the pixel gap.
+     */
+    private fun joinsBubble(a: NormalizedRect, b: NormalizedRect, maxGapX: Float, maxGapY: Float): Boolean {
+        val overlapX = minOf(a.right, b.right) - maxOf(a.left, b.left)
+        val overlapY = minOf(a.bottom, b.bottom) - maxOf(a.top, b.top)
+        val gapX = maxOf(0f, maxOf(a.left, b.left) - minOf(a.right, b.right))
+        val gapY = maxOf(0f, maxOf(a.top, b.top) - minOf(a.bottom, b.bottom))
+        val stacked = overlapX >= minOf(a.width, b.width) * 0.5f && gapY <= maxGapY
+        val sideBySide = overlapY >= minOf(a.height, b.height) * 0.5f && gapX <= maxGapX
+        return stacked || sideBySide
     }
 
     /**
@@ -1672,6 +1785,15 @@ class TranslationController(
 private const val TILE_WIDTH = 1200f
 private const val TILE_HEIGHT = 1600f
 private const val TALL_PAGE_RATIO = 2f
+
+/**
+ * Detected boxes closer than this many pixels on the scanned page are one bubble's parts: the
+ * detector answers with one box per line, and those are a handful of pixels apart.
+ */
+private const val AUTO_MERGE_GAP_PX = 16f
+
+/** A merge that would take up more than this share of the page is two bubbles, not one. */
+private const val AUTO_MERGE_MAX_AREA = 0.5f
 
 /** How many pages of detected regions are kept around the current window. */
 private const val REGION_PAGE_CACHE = 10

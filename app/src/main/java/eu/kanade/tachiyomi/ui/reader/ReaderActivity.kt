@@ -716,7 +716,10 @@ class ReaderActivity : BaseActivity() {
         val scrolls = easing != null && viewer.isScrollable
         val scrollsSmoothly = scrolls && settingsViewModel.general.value.usePageTransitions
         val direction = if (action == Action.FORWARD) 1 else -1
-        val screenHeight = resources.displayMetrics.heightPixels.toFloat()
+        // A step as tall as the window skips what the translation panel covers: scroll by what the
+        // viewer can show instead, so every pixel of the strip passes through the viewport.
+        val viewportHeight = (viewer.visibleHeight.takeIf { it > 0 }
+            ?: resources.displayMetrics.heightPixels).toFloat()
         if (!isUp) {
             // A key released while the reader lost focus never came up, so a press starts afresh
             if (event.nativeKeyEvent.repeatCount == 0) isKeyHeld = false
@@ -725,7 +728,7 @@ class ReaderActivity : BaseActivity() {
             if (event.nativeKeyEvent.repeatCount > 0 && action != Action.MENU && scrolls) {
                 isAutoScrolling = false
                 isKeyHeld = true
-                val step = screenHeight * ViewConfiguration.getKeyRepeatDelay() / 5000f
+                val step = viewportHeight * ViewConfiguration.getKeyRepeatDelay() / 5000f
                 easing.scrollBy(direction * step, scope)
             }
             return true
@@ -739,7 +742,7 @@ class ReaderActivity : BaseActivity() {
             action == Action.MENU -> toggleMenu()
             scrollsSmoothly -> {
                 // As far as a tap scrolls the classic long strip, eased in like the mouse wheel does
-                val step = screenHeight * 3 / 4
+                val step = viewportHeight * 3 / 4
                 easing.scrollBy(direction * step, scope)
             }
             action == Action.FORWARD -> viewer.moveForward()
