@@ -156,6 +156,7 @@ internal class HttpPageLoader(
      * Keeps [this] in [downloadJobs] under [pageIndex] until it completes. The entry is only removed if it still
      * points at this job, so a newer job for the same page isn't evicted by an older one finishing.
      */
+    @IgnorableReturnValue
     private fun Job.trackAsDownloadJob(pageIndex: Int) = also { job ->
         downloadJobs[pageIndex] = job
         job.invokeOnCompletion { downloadJobs.remove(pageIndex, job) }
@@ -165,6 +166,7 @@ internal class HttpPageLoader(
      * Starts loading [page] unless it's already loaded or a load is already in flight for it. Claiming the slot and
      * starting the job has to be atomic, otherwise two chunk chains can both launch the same page.
      */
+    @IgnorableReturnValue
     private fun launchLoadOnce(page: ReaderPage): Job? {
         val pageIndex = page.index
         // A page another chain is already loading still counts towards this chunk, otherwise the chain moves on

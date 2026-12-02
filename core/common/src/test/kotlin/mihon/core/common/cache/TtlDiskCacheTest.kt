@@ -37,6 +37,7 @@ class TtlDiskCacheTest {
         dispatcher: CoroutineDispatcher = StandardTestDispatcher(testScheduler),
     ) = TtlDiskCache(directory, index, ttl, backgroundScope, saveDelay, dispatcher, now = { time })
 
+    @IgnorableReturnValue
     private suspend fun TtlDiskCache.put(key: String, value: String) = put(key) { it.write(value.toByteArray()) }
 
     private suspend fun TtlDiskCache.read(key: String) = get(key)?.readText()

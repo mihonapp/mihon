@@ -638,6 +638,7 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    @IgnorableReturnValue
     private fun handleIntentAction(
         intent: Intent,
         navigator: Navigator,

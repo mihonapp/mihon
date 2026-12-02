@@ -326,6 +326,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
         }
     }
 
+    @IgnorableReturnValue
     private fun setNonAnimatedImage(
         data: Any,
         config: Config,
@@ -449,6 +450,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
         applyPageColorFilter()
     }
 
+    @IgnorableReturnValue
     private fun setAnimatedImage(
         data: Any,
         config: Config,

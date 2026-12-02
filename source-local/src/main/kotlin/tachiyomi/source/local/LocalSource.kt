@@ -313,7 +313,7 @@ class LocalSource(
                                 epub.fillMetadata(manga, this)
                             }
                         } else {
-                            getComicInfoForChapter(chapterFile) { stream ->
+                            val _ = getComicInfoForChapter(chapterFile) { stream ->
                                 setChapterDetailsFromComicInfoFile(stream, this)
                             }
                         }
@@ -359,6 +359,7 @@ class LocalSource(
         }
     }
 
+    @IgnorableReturnValue
     private fun updateCover(chapter: SChapter, manga: SManga): UniFile? {
         return try {
             when (val format = getFormat(chapter)) {
