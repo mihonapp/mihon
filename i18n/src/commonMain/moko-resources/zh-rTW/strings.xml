@@ -981,6 +981,7 @@
     <string name="pref_translation_ocr_model_missing">未下載</string>
     <string name="pref_translation_ocr_model_hint">模型按需下載，不隨應用程式打包</string>
     <string name="pref_translation_provider">翻譯引擎</string>
+    <string name="pref_translation_provider_index">Index-Translate（免金鑰）</string>
     <string name="pref_translation_provider_edge">微軟 Edge（免金鑰）</string>
     <string name="pref_translation_provider_azure">Azure 翻譯</string>
     <string name="pref_translation_provider_google">Google（免費）</string>
@@ -1005,4 +1006,3 @@
     <string name="translation_model_not_ready">請先下載辨識模型</string>
     <string name="translation_action_translate">翻譯</string>
 </resources>
-

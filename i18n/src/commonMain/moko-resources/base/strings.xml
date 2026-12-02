@@ -1125,6 +1125,7 @@
     <string name="pref_translation_ocr_model_missing">Not downloaded</string>
     <string name="pref_translation_ocr_model_hint">Models are downloaded on demand and never bundled with the app.</string>
     <string name="pref_translation_provider">Translation engine</string>
+    <string name="pref_translation_provider_index">Index-Translate (no key)</string>
     <string name="pref_translation_provider_edge">Microsoft Edge (no key)</string>
     <string name="pref_translation_provider_azure">Azure Translator</string>
     <string name="pref_translation_provider_google">Google (free)</string>

@@ -174,6 +174,7 @@ object SettingsTranslationScreen : SearchableSettings {
 
     @Composable
     private fun providerEntries(): Map<String, String> = mapOf(
+        ProviderRegistry.INDEX to stringResource(MR.strings.pref_translation_provider_index),
         ProviderRegistry.EDGE to stringResource(MR.strings.pref_translation_provider_edge),
         ProviderRegistry.AZURE to stringResource(MR.strings.pref_translation_provider_azure),
         ProviderRegistry.GOOGLE to stringResource(MR.strings.pref_translation_provider_google),
@@ -181,7 +182,6 @@ object SettingsTranslationScreen : SearchableSettings {
         ProviderRegistry.LLM to stringResource(MR.strings.pref_translation_provider_llm),
     )
 }
-
 
 @Composable
 private fun PresetModelRow(

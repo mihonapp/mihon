@@ -50,7 +50,7 @@ class TranslationPreferences(
 
     val providerId: Preference<String> = preferenceStore.getString(
         "pref_translation_provider",
-        ProviderRegistry.EDGE,
+        ProviderRegistry.INDEX,
     )
 
     val azureKey: Preference<String> = preferenceStore.getString("pref_translation_azure_key")

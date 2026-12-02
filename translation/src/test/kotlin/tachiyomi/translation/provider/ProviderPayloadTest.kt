@@ -13,12 +13,21 @@ class ProviderPayloadTest {
     }
 
     @Test
-    fun `registry exposes the five providers`() {
-        ProviderRegistry.descriptors shouldHaveSize 5
+    fun `registry exposes every built-in provider`() {
+        ProviderRegistry.descriptors shouldHaveSize 6
+        ProviderRegistry.descriptor(ProviderRegistry.INDEX)?.requiresKey shouldBe false
         ProviderRegistry.descriptor(ProviderRegistry.EDGE)?.requiresKey shouldBe false
         ProviderRegistry.descriptor(ProviderRegistry.AZURE)?.needsRegion shouldBe true
         ProviderRegistry.descriptor(ProviderRegistry.LLM)?.needsModel shouldBe true
         ProviderRegistry.descriptor("unknown").shouldBeNull()
+    }
+
+    @Test
+    fun `index translate is keyless and batches in eights`() {
+        val provider = ProviderRegistry.create(ProviderRegistry.INDEX, ProviderConfig(), OkHttpClient())
+
+        provider?.requiresKey shouldBe false
+        provider?.capabilities?.maxBatch shouldBe 8
     }
 
     @Test

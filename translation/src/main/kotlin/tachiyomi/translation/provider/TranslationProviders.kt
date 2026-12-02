@@ -218,33 +218,51 @@ internal class GoogleCloudProvider(
 }
 
 /**
+ * A pinned OpenAI-compatible server. [baseUrl] and [model] are only the fallbacks; whatever the
+ * user configured wins, so the same class serves both the free endpoint and a personal one.
+ */
+internal data class ChatEndpoint(
+    val id: String,
+    val displayName: String,
+    val baseUrl: String,
+    val model: String,
+    val requiresKey: Boolean,
+    val maxBatch: Int,
+    val maxTokens: Int? = null,
+)
+
+/**
  * OpenAI-compatible chat completion. The model is asked for a JSON array of strings so a single
  * request can carry a whole page; parsing tolerates code fences and stray prose.
  */
 internal class LlmProvider(
     private val callFactory: Call.Factory,
     private val config: ProviderConfig,
+    private val endpoint: ChatEndpoint,
 ) : TranslationProvider {
-    override val id: String = ProviderRegistry.LLM
-    override val displayName: String = "LLM"
-    override val requiresKey: Boolean = true
+    override val id: String = endpoint.id
+    override val displayName: String = endpoint.displayName
+    override val requiresKey: Boolean = endpoint.requiresKey
     override val capabilities = ProviderCapabilities(
         supportsBatch = true,
         supportsContext = true,
-        maxBatch = 20,
+        maxBatch = endpoint.maxBatch,
     )
 
     override suspend fun translate(request: TranslationRequest): TranslationOutcome {
         val key = config.apiKey?.takeIf { it.isNotBlank() }
-            ?: return TranslationOutcome.Failure(ErrorKind.AUTH, "Missing API key")
+        if (key == null && requiresKey) {
+            return TranslationOutcome.Failure(ErrorKind.AUTH, "Missing API key")
+        }
 
-        val baseUrl = config.baseUrl?.takeIf { it.isNotBlank() } ?: DEFAULT_BASE_URL
-        val model = config.model?.takeIf { it.isNotBlank() } ?: DEFAULT_MODEL
+        val baseUrl = config.baseUrl?.takeIf { it.isNotBlank() } ?: endpoint.baseUrl
+        val model = config.model?.takeIf { it.isNotBlank() } ?: endpoint.model
         val userContent = BatchPlanner.buildLlmUserPrompt(request.texts, request.context, request.to)
 
         val payload = buildJsonObject {
             put("model", JsonPrimitive(model))
             put("temperature", JsonPrimitive(0))
+            endpoint.maxTokens?.let { put("max_tokens", JsonPrimitive(it)) }
             put(
                 "messages",
                 JsonArray(
@@ -259,7 +277,7 @@ internal class LlmProvider(
         val httpRequest = Request.Builder()
             .url("${baseUrl.trimEnd('/')}/chat/completions")
             .post(payload.toRequestBody(JSON_MEDIA))
-            .header("Authorization", "Bearer $key")
+            .apply { key?.let { header("Authorization", "Bearer $it") } }
             .build()
 
         return HttpSupport.run(callFactory, httpRequest) { raw ->
@@ -279,15 +297,35 @@ internal class LlmProvider(
         put("content", JsonPrimitive(content))
     }
 
-    companion object {
-        const val DEFAULT_BASE_URL = "https://api.openai.com/v1"
-        const val DEFAULT_MODEL = "gpt-4o-mini"
-
-        private const val SYSTEM_PROMPT =
+    private companion object {
+        const val SYSTEM_PROMPT =
             "你是漫画台词翻译器。把用户给出的每一条文本翻译成简体中文，保持条数与顺序一致，" +
                 "只输出一个 JSON 字符串数组，不要输出解释、序号或任何其他文字。保留人名与语气，拟声词照常翻译。"
     }
 }
+
+private val OPENAI_ENDPOINT = ChatEndpoint(
+    id = ProviderRegistry.LLM,
+    displayName = "LLM",
+    baseUrl = "https://api.openai.com/v1",
+    model = "gpt-4o-mini",
+    requiresKey = true,
+    maxBatch = 20,
+)
+
+/**
+ * Index-Translate's hosted service: a public, keyless endpoint. It answers the same OpenAI-shaped
+ * request as [OPENAI_ENDPOINT], only with its own address, model and a capped reply length.
+ */
+private val INDEX_ENDPOINT = ChatEndpoint(
+    id = ProviderRegistry.INDEX,
+    displayName = "Index-Translate",
+    baseUrl = "https://index-translate.bilibili.com/v1",
+    model = "Index-Translate-35B-A3B",
+    requiresKey = false,
+    maxBatch = 8,
+    maxTokens = 4096,
+)
 
 private fun parseTranslationPairs(raw: String): List<String>? = runCatching {
     translationJson.parseToJsonElement(raw).jsonArray.map { element ->
@@ -305,6 +343,7 @@ internal fun buildAzurePayload(texts: List<String>): String =
     }
 
 object ProviderRegistry {
+    const val INDEX = "index_translate"
     const val EDGE = "edge"
     const val AZURE = "azure"
     const val GOOGLE = "google"
@@ -312,6 +351,7 @@ object ProviderRegistry {
     const val LLM = "llm"
 
     val descriptors: List<ProviderDescriptor> = listOf(
+        ProviderDescriptor(INDEX, "Index-Translate", requiresKey = false, note = "免配置；第三方服务，稳定性无保证"),
         ProviderDescriptor(EDGE, "Microsoft Edge", requiresKey = false, note = "免配置，稳定性无保证"),
         ProviderDescriptor(AZURE, "Azure Translator", requiresKey = true, needsRegion = true),
         ProviderDescriptor(GOOGLE, "Google (free)", requiresKey = false, note = "大陆通常不可直连"),
@@ -322,11 +362,12 @@ object ProviderRegistry {
     fun descriptor(id: String): ProviderDescriptor? = descriptors.firstOrNull { it.id == id }
 
     fun create(id: String, config: ProviderConfig, callFactory: Call.Factory): TranslationProvider? = when (id) {
+        INDEX -> LlmProvider(callFactory, config, INDEX_ENDPOINT)
         EDGE -> EdgeProvider(callFactory)
         AZURE -> AzureProvider(callFactory, config)
         GOOGLE -> GoogleWebProvider(callFactory)
         GOOGLE_CLOUD -> GoogleCloudProvider(callFactory, config)
-        LLM -> LlmProvider(callFactory, config)
+        LLM -> LlmProvider(callFactory, config, OPENAI_ENDPOINT)
         else -> null
     }
 }
