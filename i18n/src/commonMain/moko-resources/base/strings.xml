@@ -100,6 +100,9 @@
     <string name="action_pause">Pause</string>
     <string name="action_previous_chapter">Previous chapter</string>
     <string name="action_next_chapter">Next chapter</string>
+    <string name="action_start_auto_scroll">Start auto scroll</string>
+    <string name="action_auto_scroll_faster">Faster</string>
+    <string name="action_auto_scroll_slower">Slower</string>
     <string name="action_retry">Retry</string>
     <string name="action_remove">Remove</string>
     <string name="action_remove_everything">Remove everything</string>
@@ -360,11 +363,11 @@
     <string name="ext_disabled_message">This extension is switched off, so it isn't loaded. Turn it back on to use its sources.</string>
     <string name="ext_shared_install_warning">This copy was installed by the system. Uninstall it to let later updates install into the app instead.</string>
     <string name="ext_confirm_remove">Remove Extension?</string>
+    <string name="ext_confirm_uninstall">Uninstall this extension?</string>
     <string name="ext_app_info">App info</string>
     <string name="untrusted_extension">Untrusted extension</string>
     <string name="untrusted_extension_message">Malicious extensions can read any stored login credentials or execute arbitrary code.\n\nBy trusting this extension, you accept these risks.</string>
     <string name="obsolete_extension_message">This extension is not associated with any store. It will not receive updates, may not function properly, and can cause issues with the app. Uninstalling it is recommended.</string>
-    <string name="remove_private_extension_message">Do you really want to remove \"%s\" extension?</string>
     <string name="extension_api_error">Failed to fetch available extensions</string>
     <string name="ext_info_version">Version</string>
     <string name="ext_info_language">Language</string>
@@ -402,6 +405,9 @@
     <string name="pref_fullscreen">Fullscreen</string>
     <string name="pref_show_navigation_mode">Show tap zones overlay</string>
     <string name="pref_show_navigation_mode_summary">Briefly show when reader is opened</string>
+    <string name="pref_auto_scroll">Auto scroll</string>
+    <string name="pref_auto_scroll_controls">Show controls in the reader menu</string>
+    <string name="pref_auto_scroll_controls_summary">Scroll or turn pages on their own, until you touch the screen</string>
     <string name="pref_dual_page_split">Split wide pages</string>
     <string name="pref_dual_page_invert">Invert split page placement</string>
     <string name="pref_dual_page_invert_summary">If the placement of the split wide pages don\'t match reading direction</string>
@@ -430,6 +436,9 @@
     <string name="pref_show_reading_mode_summary">Briefly show current mode when reader is opened</string>
     <string name="pref_high_quality_renderer">Use high quality renderer</string>
     <string name="pref_crop_borders">Crop borders</string>
+    <string name="pref_crop_instead_of_zoom">Crop instead of zoom</string>
+    <string name="pref_fast_rendering_only">Disable tiles</string>
+    <string name="pref_hold_until_final">Show all tiles together</string>
     <string name="pref_custom_brightness">Custom brightness</string>
     <string name="pref_grayscale">Grayscale</string>
     <string name="pref_inverted_colors">Inverted</string>
@@ -446,6 +455,7 @@
     <string name="pref_skip_dupe_chapters">Skip duplicate chapters</string>
     <string name="pref_reader_navigation">Navigation</string>
     <string name="pref_read_with_volume_keys">Volume keys</string>
+    <string name="pref_read_with_volume_keys_summary">Turn pages or scroll with them; in long strip, hold one to keep scrolling</string>
     <string name="pref_read_with_volume_keys_inverted">Invert volume keys</string>
     <string name="pref_read_with_tapping_inverted">Invert tap zones</string>
     <string name="tapping_inverted_none">None</string>
@@ -547,9 +557,15 @@
     <string name="pref_continuous_gap">Gap</string>
     <string name="pref_image_filters">Image filters</string>
     <string name="pref_tile_filters">Tile filters</string>
+    <string name="pref_upscaler">Upscaler</string>
+    <string name="pref_downscaler">Downscaler</string>
+    <string name="action_choose_shader">Choose shader</string>
     <string name="pref_disable_double_tap_gestures">Disable double tap gestures</string>
     <string name="action_add_shader">Add shader</string>
     <string name="image_filter_invalid">Couldn\'t add shader</string>
+    <string name="shader_parameters">Parameters</string>
+    <string name="shader_param_range">%1$s to %2$s, default %3$s</string>
+    <string name="shader_param_default">Default %1$s</string>
 
       <!-- Downloads section -->
     <string name="pref_category_delete_chapters">Delete chapters</string>
@@ -964,6 +980,7 @@
 
     <!-- File Picker Titles -->
     <string name="file_picker_error">No file picker app found</string>
+    <string name="no_app_found">No app found to open this</string>
     <string name="file_picker_uri_permission_unsupported">Failed to acquire persistent folder access. The app may behave unexpectedly.</string>
     <string name="file_null_uri_error">No file selected</string>
 

@@ -100,7 +100,7 @@ internal class PermissionStep : OnboardingStep {
                     val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
                         data = "package:${context.packageName}".toUri()
                     }
-                    context.startActivity(intent)
+                    context.startActivityOrToast(intent, MR.strings.battery_optimization_setting_activity_not_found)
                 },
             )
 

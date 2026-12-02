@@ -98,7 +98,7 @@ class ExtensionsViewModel(
                 .groupBy { it.lang }
                 .toSortedMap(LocaleHelper.comparator)
                 .map { (lang, exts) ->
-                    ExtensionUiModel.Header.Text(LocaleHelper.getSourceDisplayName(lang, context)) to
+                    ExtensionUiModel.Header.Text(lang, LocaleHelper.getSourceDisplayName(lang, context)) to
                         exts.map(extensionMapper(downloads))
                 }
             if (languagesWithExtensions.isNotEmpty()) {
@@ -264,12 +264,26 @@ typealias ItemGroups = Map<ExtensionUiModel.Header, List<ExtensionUiModel.Item>>
 
 object ExtensionUiModel {
     sealed interface Header {
-        data class Resource(val textRes: StringResource) : Header
-        data class Text(val text: String) : Header
+        val key: String
+
+        data class Resource(val textRes: StringResource) : Header {
+            override val key: String get() = "extensionHeader-${textRes.resourceId}"
+        }
+
+        data class Text(val lang: String, val text: String) : Header {
+            override val key: String get() = "extensionHeader-$lang"
+        }
     }
 
     data class Item(
         val extension: Extension,
         val installStep: InstallStep,
-    )
+    ) {
+        val key: String
+            get() = when (extension) {
+                is Extension.NotLoaded -> "extension-not-loaded-${extension.pkgName}"
+                is Extension.Loaded -> "extension-loaded-${extension.pkgName}"
+                is Extension.Available -> "extension-available-${extension.store.indexUrl}-${extension.pkgName}"
+            }
+    }
 }
