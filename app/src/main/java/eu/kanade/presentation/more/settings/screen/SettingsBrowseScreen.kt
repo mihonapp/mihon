@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.fragment.app.FragmentActivity
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.authenticate
 import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
@@ -43,6 +44,26 @@ data object SettingsBrowseScreen : SearchableSettings {
                     Preference.PreferenceItem.SwitchPreference(
                         preference = sourcePreferences.hideInLibraryItems,
                         title = stringResource(MR.strings.pref_hide_in_library_items),
+                    ),
+                    Preference.PreferenceItem.ListPreference(
+                        preference = sourcePreferences.maxSexualContent,
+                        entries = mapOf(
+                            SManga.SexualContent.Safe to stringResource(MR.strings.sexual_content_safe),
+                            SManga.SexualContent.Suggestive to stringResource(MR.strings.sexual_content_suggestive),
+                            SManga.SexualContent.Sensual to stringResource(MR.strings.sexual_content_sensual),
+                            SManga.SexualContent.Erotic to stringResource(MR.strings.sexual_content_erotic),
+                            SManga.SexualContent.Pornographic to stringResource(MR.strings.sexual_content_pornographic),
+                        ),
+                        title = stringResource(MR.strings.pref_max_sexual_content),
+                        onValueChanged = { newValue ->
+                            if (newValue > sourcePreferences.maxSexualContent.get()) {
+                                (context as FragmentActivity).authenticate(
+                                    title = context.stringResource(MR.strings.pref_max_sexual_content),
+                                )
+                            } else {
+                                true
+                            }
+                        },
                     ),
                     Preference.PreferenceItem.TextPreference(
                         title = stringResource(MR.strings.extensionStores),

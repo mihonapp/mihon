@@ -4,6 +4,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.domain.source.interactor.SetMigrateSorting
+import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import mihon.domain.extension.model.ContentWarning
 import mihon.domain.migration.models.MigrationFlag
@@ -51,6 +52,11 @@ class SourcePreferences(
     val applyContentWarningsToInstalled: Preference<Boolean> = preferenceStore.getBoolean(
         "apply_content_warnings_to_installed",
         true,
+    )
+
+    val maxSexualContent: Preference<SManga.SexualContent> = preferenceStore.getEnum(
+        "max_sexual_content",
+        SManga.SexualContent.Pornographic,
     )
 
     val migrationSortingMode: Preference<SetMigrateSorting.Mode> = preferenceStore.getEnum(
