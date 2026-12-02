@@ -919,4 +919,14 @@
     <string name="update_check_skip_title">略過 %s？</string>
     <string name="update_check_skip_message">更新通常包含錯誤修復與安全性改善。您不會再收到關於此版本的提醒，但當有較新版本釋出時，您仍會收到通知。</string>
     <string name="information_webview_crashed">WebView 停止運作，且頁面已關閉</string>
+    <string name="action_web_view" translatable="false"></string>
+    <string name="time_12_hours"></string>
+    <string name="ext_installer_private" translatable="false"></string>
+    <string name="ext_installer_shizuku" translatable="false"></string>
+    <string name="pref_time_format"></string>
+    <string name="time_24_hours"></string>
+    <string name="follow_language"></string>
+    <string name="follow_system"></string>
+    <string name="ext_installer_packageinstaller" translatable="false"></string>
+    <string name="app_name" translatable="false"></string>
 </resources>
