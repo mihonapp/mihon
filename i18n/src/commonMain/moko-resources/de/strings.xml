@@ -79,7 +79,7 @@
     <string name="pref_fullscreen">Vollbild</string>
     <string name="pref_page_transitions">Animierte Seitenübergänge</string>
     <string name="pref_show_page_number">Seitennummer anzeigen</string>
-    <string name="pref_crop_borders">Rand abschneiden</string>
+    <string name="pref_crop_borders">Rand zuschneiden</string>
     <string name="pref_custom_brightness">Benutzerdefinierte Helligkeit</string>
     <string name="pref_custom_color_filter">Benutzerdefinierten Farbfilter</string>
     <string name="pref_keep_screen_on">Bildschirm anlassen</string>
@@ -921,4 +921,12 @@
     <string name="ext_content_warning_nsfw">Ü18</string>
     <string name="ext_content_warning_mixed_description">Quellen dieser Erweiterung könnten sowohl unbedenkliche als auch Ü18-Inhalte enthalten.</string>
     <string name="ext_content_warning_nsfw_description">Quellen dieser Erweiterung bieten überwiegend Ü18-Inhalte an.</string>
+    <string name="action_start_auto_scroll">Automatisches Scrollen aktivieren</string>
+    <string name="action_auto_scroll_faster">Schneller</string>
+    <string name="action_auto_scroll_slower">Langsamer</string>
+    <string name="ext_confirm_uninstall">Soll diese Erweiterung deinstalliert werden?</string>
+    <string name="pref_auto_scroll">Automatisches Scrollen</string>
+    <string name="pref_auto_scroll_controls">Bedienelemente im Lesermenü anzeigen</string>
+    <string name="pref_auto_scroll_controls_summary">Seiten blättern oder scrollen von selbst, bis du den Bildschirm berührst</string>
+    <string name="pref_crop_instead_of_zoom">Zuschneiden anstatt Zoomen</string>
 </resources>
