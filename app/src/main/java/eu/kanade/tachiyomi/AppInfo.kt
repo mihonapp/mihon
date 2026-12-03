@@ -1,6 +1,11 @@
 package eu.kanade.tachiyomi
 
+import android.app.Application
+import eu.kanade.tachiyomi.source.model.SManga
+import mihon.app.di.appGraph
 import tachiyomi.core.common.util.system.ImageUtil
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 
 /**
  * Used by extensions.
@@ -30,4 +35,12 @@ object AppInfo {
      * @since extension-lib 1.5
      */
     fun getSupportedImageMimeTypes(): List<String> = ImageUtil.ImageType.entries.map { it.mime }
+
+    /**
+     * Highest [SManga.SexualContent] tier the user allows, for sources to leave out entries above it.
+     *
+     * @since tachiyomix 1.7
+     */
+    fun getMaxSexualContent(): SManga.SexualContent =
+        Injekt.get<Application>().appGraph.sourcePreferences.maxSexualContent.get()
 }
