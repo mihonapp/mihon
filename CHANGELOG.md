@@ -61,6 +61,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix a tracked entry's status and dates in the app not changing after reading a chapter until the tracker was refreshed ([@AntsyLich](https://github.com/AntsyLich))
 - Fix "Cover saved" showing when saving a cover that hadn't loaded yet; it now says saving failed ([@AntsyLich](https://github.com/AntsyLich))
 - Fix no error being shown when the list of extension languages fails to load ([@AntsyLich](https://github.com/AntsyLich))
+- Fix WebView reporting itself as Android WebView in client hints when the user agent isn't Chrome's ([@hazptr](https://github.com/hazptr)) ([#4399](https://github.com/mihonapp/mihon/pull/4399))
 
 ## [v0.21.3] - 2026-10-26
 ### Added
