@@ -38,13 +38,19 @@ data class Manga(
     val initialized: Boolean,
     val notes: String,
     val memo: JsonObject,
+    val customTitle: String? = null,
+    val customAuthor: String? = null,
+    val customArtist: String? = null,
+    val customDescription: String? = null,
+    val customGenre: List<String>? = null,
+    val customStatus: Long? = null,
 ) : JavaSerializable {
 
     val favorite: Boolean
         get() = favoriteAt != null
 
     val expectedNextUpdate: Instant?
-        get() = nextUpdate?.takeIf { status != SManga.COMPLETED.toLong() }
+        get() = nextUpdate?.takeIf { (customStatus ?: status) != SManga.COMPLETED.toLong() }
 
     val sorting: Long
         get() = chapterFlags and CHAPTER_SORTING_MASK
@@ -135,6 +141,12 @@ data class Manga(
             updateStrategy = UpdateStrategy.ALWAYS_UPDATE,
             initialized = false,
             notes = "",
+            customTitle = null,
+            customAuthor = null,
+            customArtist = null,
+            customDescription = null,
+            customGenre = null,
+            customStatus = null,
             memo = JsonObject.EMPTY,
         )
     }

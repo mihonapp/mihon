@@ -73,6 +73,12 @@ class RestoreRepositoryImpl(
             } else {
                 null
             },
+            customTitle = manga.customTitle ?: dbManga.customTitle,
+            customAuthor = manga.customAuthor ?: dbManga.customAuthor,
+            customArtist = manga.customArtist ?: dbManga.customArtist,
+            customDescription = manga.customDescription ?: dbManga.customDescription,
+            customGenre = manga.customGenre ?: dbManga.customGenre,
+            customStatus = manga.customStatus ?: dbManga.customStatus,
             title = details.title,
             artist = details.artist,
             author = details.author,
@@ -106,6 +112,12 @@ class RestoreRepositoryImpl(
             id = manga.id,
             remoteUpdateStrategy = manga.updateStrategy,
             userNotes = manga.notes,
+            userCustomTitle = manga.customTitle,
+            userCustomAuthor = manga.customAuthor,
+            userCustomArtist = manga.customArtist,
+            userCustomDescription = manga.customDescription,
+            userCustomGenre = manga.customGenre,
+            userCustomStatus = manga.customStatus,
             remoteMemo = manga.memo,
         )
         return manga
@@ -132,6 +144,12 @@ class RestoreRepositoryImpl(
             stateCoverLastModified = manga.coverLastModified,
             remoteUpdateStrategy = manga.updateStrategy,
             userNotes = manga.notes,
+            userCustomTitle = manga.customTitle,
+            userCustomAuthor = manga.customAuthor,
+            userCustomArtist = manga.customArtist,
+            userCustomDescription = manga.customDescription,
+            userCustomGenre = manga.customGenre,
+            userCustomStatus = manga.customStatus,
             remoteMemo = manga.memo,
         )
             .awaitAsOne()

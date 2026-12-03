@@ -221,7 +221,7 @@ private fun DuplicateMangaListItem(
         Spacer(modifier = Modifier.height(MaterialTheme.padding.extraSmall))
 
         Text(
-            text = manga.title,
+            text = manga.customTitle?.takeIf { it.isNotBlank() } ?: manga.title,
             style = MaterialTheme.typography.titleSmall,
             overflow = TextOverflow.Ellipsis,
             maxLines = 2,
@@ -244,7 +244,7 @@ private fun DuplicateMangaListItem(
         }
 
         MangaDetailRow(
-            text = when (manga.status) {
+            text = when (manga.customStatus ?: manga.status) {
                 SManga.ONGOING.toLong() -> stringResource(MR.strings.ongoing)
                 SManga.COMPLETED.toLong() -> stringResource(MR.strings.completed)
                 SManga.LICENSED.toLong() -> stringResource(MR.strings.licensed)
@@ -253,7 +253,7 @@ private fun DuplicateMangaListItem(
                 SManga.ON_HIATUS.toLong() -> stringResource(MR.strings.on_hiatus)
                 else -> stringResource(MR.strings.unknown)
             },
-            iconImageVector = when (manga.status) {
+            iconImageVector = when (manga.customStatus ?: manga.status) {
                 SManga.ONGOING.toLong() -> MaterialSymbols.Rounded.Schedule
                 SManga.COMPLETED.toLong() -> MaterialSymbols.Rounded.DoneAll
                 SManga.LICENSED.toLong() -> MaterialSymbols.Rounded.AttachMoney
@@ -370,7 +370,12 @@ private fun calculateMangaCardHeight(
     constraints: Constraints,
     detailsConstraints: Constraints,
 ): Dp {
-    val titleHeight = textMeasurer.measureHeight(manga.title, typography.titleSmall, 2, constraints)
+    val titleHeight = textMeasurer.measureHeight(
+        manga.customTitle ?: manga.title,
+        typography.titleSmall,
+        2,
+        constraints,
+    )
     val authorHeight = if (!manga.author.isNullOrBlank()) {
         textMeasurer.measureHeight(manga.author!!, typography.bodySmall, 2, detailsConstraints)
     } else {

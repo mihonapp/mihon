@@ -149,6 +149,16 @@
     <string name="action_move_to_bottom">Move to bottom</string>
     <string name="action_move_to_bottom_all_for_series">Move series to bottom</string>
     <string name="action_notes">Notes</string>
+    <string name="metadata_description">Description</string>
+    <string name="metadata_source">Source</string>
+    <string name="metadata_reset_cover">Reset cover</string>
+    <string name="metadata_type">Type</string>
+    <string name="metadata_type_manga">Manga</string>
+    <string name="metadata_type_webtoon">Webtoon</string>
+    <string name="metadata_type_comic">Comic</string>
+    <string name="metadata_add_tag">Add tag</string>
+    <string name="metadata_reset_tags">Reset tags</string>
+    <string name="action_original_title">Original Title</string>
     <string name="action_edit_notes">Edit notes</string>
     <string name="action_install">Install</string>
     <string name="action_share">Share</string>
