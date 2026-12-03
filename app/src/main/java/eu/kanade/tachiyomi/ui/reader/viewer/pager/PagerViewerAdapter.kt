@@ -63,6 +63,10 @@ class PagerViewerAdapter(
         }
     }
 
+    override fun destroyView(container: ViewGroup, position: Int, view: View) {
+        (view as? PagerPageHolder)?.recycle()
+    }
+
     /**
      * Returns the current position of the given [view] on the adapter.
      */
