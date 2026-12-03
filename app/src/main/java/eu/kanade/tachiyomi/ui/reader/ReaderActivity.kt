@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
@@ -405,6 +406,9 @@ class ReaderActivity : BaseActivity() {
                     ReaderViewModel.Event.PageChanged -> {
                         displayRefreshHost.flash()
                     }
+                    ReaderViewModel.Event.ChapterLoaded -> {
+                        setMenuVisibility(false)
+                    }
                     is ReaderViewModel.Event.SetOrientation -> {
                         setOrientation(event.orientation)
                     }
@@ -653,6 +657,10 @@ class ReaderActivity : BaseActivity() {
 
     @Composable
     fun AppBars(state: ReaderViewModel.State) {
+        BackHandler(enabled = state.chapterPanelExpanded) {
+            viewModel.setChapterPanelExpanded(false)
+        }
+
         val isHttpSource = state.source is HttpSource
         val readingMode = ReadingMode.fromPreference(viewModel.getMangaReadingMode())
 
@@ -728,6 +736,20 @@ class ReaderActivity : BaseActivity() {
                 menuToggleToast = toast(if (enabled) MR.strings.on else MR.strings.off)
             },
             onClickSettings = viewModel::openSettingsDialog,
+
+            chapters = state.chapters,
+            currentChapterId = state.currentChapter?.chapter?.id,
+            chapterListFilter = state.chapterListFilter,
+            onChapterListFilterChange = viewModel::setChapterListFilter,
+            downloadedChapterIds = state.downloadedChapterIds,
+            loadingChapterId = state.loadingChapterId,
+            chapterPanelExpanded = state.chapterPanelExpanded,
+            onChapterPanelExpandedChange = viewModel::setChapterPanelExpanded,
+            onChapterClick = { chapterId ->
+                lifecycleScope.launch { viewModel.loadChapterFromList(chapterId) }
+            },
+            onChapterBookmarkClick = viewModel::toggleChapterBookmark,
+            onPageTap = ::onViewerTap,
         )
     }
 
@@ -735,13 +757,19 @@ class ReaderActivity : BaseActivity() {
      * Sets the visibility of the menu according to [visible].
      */
     private fun setMenuVisibility(visible: Boolean) {
+        if (!visible) {
+            viewModel.setChapterPanelExpanded(false)
+        }
         viewModel.showMenus(visible)
+        // The top bar already has a back button, so keep the system navigation bar out of the way.
+        // Swiping from the edge still reveals it transiently.
+        windowInsetsController.hide(WindowInsetsCompat.Type.navigationBars())
         if (visible) {
             // The end of the last chapter shows it too
             isAutoScrolling = false
-            windowInsetsController.show(WindowInsetsCompat.Type.systemBars())
+            windowInsetsController.show(WindowInsetsCompat.Type.statusBars())
         } else if (readerPreferences.fullscreen.get()) {
-            windowInsetsController.hide(WindowInsetsCompat.Type.systemBars())
+            windowInsetsController.hide(WindowInsetsCompat.Type.statusBars())
         }
     }
 
@@ -827,6 +855,12 @@ class ReaderActivity : BaseActivity() {
         isLoadingViewer = false
         viewer?.setChapters(viewerChapters)
 
+        if (viewModel.consumeJumpToChapterStart()) {
+            viewerChapters.currChapter.pages?.firstOrNull()?.let { page ->
+                viewer?.moveToPage(page)
+            }
+        }
+
         lifecycleScope.launch(Dispatchers.IO) {
             viewModel.getChapterUrl()?.let { url ->
                 assistUrl = url
@@ -906,6 +940,10 @@ class ReaderActivity : BaseActivity() {
      * viewer because each one implements its own touch and key events.
      */
     fun toggleMenu() {
+        if (viewModel.state.value.chapterPanelExpanded) {
+            viewModel.setChapterPanelExpanded(false)
+            return
+        }
         setMenuVisibility(!viewModel.state.value.menuVisible)
     }
 
