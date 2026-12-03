@@ -3,11 +3,12 @@ package eu.kanade.presentation.library.components
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.library.LibraryItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.MangaCover
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
@@ -18,14 +19,24 @@ internal fun LibraryList(
     items: List<LibraryItem>,
     contentPadding: PaddingValues,
     selection: Set<Long>,
+    canDrag: Boolean,
+    onDragStateChanged: (Boolean) -> Unit,
+    onReorder: (List<Long>) -> Unit,
     onClick: (LibraryManga) -> Unit,
     onLongClick: (LibraryManga) -> Unit,
     onClickContinueReading: ((LibraryManga) -> Unit)?,
     searchQuery: String?,
     onGlobalSearchClicked: () -> Unit,
 ) {
+    val lazyListState = rememberLazyListState()
+    val dragState = rememberLibraryDragState(items, selection, onLongClick, onReorder, onDragStateChanged)
+    val reorderableState = rememberReorderableLazyListState(lazyListState, contentPadding) { from, to ->
+        dragState.move(from.key, to.key)
+    }
+
     FastScrollLazyColumn(
         modifier = Modifier.fillMaxSize(),
+        state = lazyListState,
         contentPadding = contentPadding + PaddingValues(vertical = 8.dp),
     ) {
         item {
@@ -38,13 +49,17 @@ internal fun LibraryList(
             }
         }
 
-        items(
+        libraryItems(
             items = items,
-            contentType = { "library_list_item" },
-        ) { libraryItem ->
+            canDrag = canDrag,
+            dragState = dragState,
+            reorderableState = reorderableState,
+            contentType = "library_list_item",
+        ) { libraryItem, dragModifier, onItemLongClick, isDragging ->
             val manga = libraryItem.libraryManga.manga
             MangaListItem(
-                isSelected = manga.id in selection,
+                dragModifier = dragModifier,
+                isSelected = manga.id in selection || isDragging,
                 title = manga.title,
                 coverData = MangaCover(
                     mangaId = manga.id,
@@ -61,7 +76,7 @@ internal fun LibraryList(
                         sourceLanguage = libraryItem.badges.sourceLanguage,
                     )
                 },
-                onLongClick = { onLongClick(libraryItem.libraryManga) },
+                onLongClick = onItemLongClick,
                 onClick = { onClick(libraryItem.libraryManga) },
                 onClickContinueReading = if (onClickContinueReading != null && libraryItem.unreadCount > 0) {
                     { onClickContinueReading(libraryItem.libraryManga) }

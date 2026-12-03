@@ -52,8 +52,8 @@ class CategoryRepositoryImpl(
 
     override suspend fun getCategoriesByMangaIds(mangaIds: List<Long>): Map<Long, List<Category>> {
         return database.categoryQueries
-            .getCategoriesByMangaIds(mangaIds) { mangaId, id, name, order, flags ->
-                mangaId to mapCategory(id, name, order, flags)
+            .getCategoriesByMangaIds(mangaIds) { mangaId, id, name, order, flags, mangaOrder ->
+                mangaId to mapCategory(id, name, order, flags, mangaOrder)
             }
             .awaitAsList()
             .groupBy({ it.first }, { it.second })
@@ -94,6 +94,18 @@ class CategoryRepositoryImpl(
         }
     }
 
+    override suspend fun updateMangaOrder(categoryId: Long, mangaOrder: List<Long>) {
+        database.categoryQueries.updateMangaOrder(mangaOrder = mangaOrder, id = categoryId)
+    }
+
+    override suspend fun updateMangaOrders(orders: Map<Long, List<Long>>) {
+        database.transaction {
+            orders.forEach { (categoryId, mangaOrder) ->
+                database.categoryQueries.updateMangaOrder(mangaOrder = mangaOrder, id = categoryId)
+            }
+        }
+    }
+
     override suspend fun delete(categoryId: Long) {
         database.categoryQueries.delete(id = categoryId)
     }
@@ -103,12 +115,14 @@ class CategoryRepositoryImpl(
         name: String,
         order: Long,
         flags: Long,
+        mangaOrder: List<Long>,
     ): Category {
         return Category(
             id = id,
             name = name,
             order = order,
             flags = flags,
+            mangaOrder = mangaOrder,
         )
     }
 }

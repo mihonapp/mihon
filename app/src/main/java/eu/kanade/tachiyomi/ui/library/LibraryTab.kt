@@ -180,6 +180,9 @@ fun LibraryTab() {
                         viewModel.toggleRangeSelection(category, manga)
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     },
+                    onReorderManga = { category, orderedIds ->
+                        viewModel.updateMangaOrder(category.id, orderedIds)
+                    },
                     onRefresh = { onClickRefresh(state.activeCategory) },
                     onGlobalSearchClicked = {
                         navigator.push(GlobalSearchRoute(viewModel.state.value.searchQuery ?: ""))
@@ -200,6 +203,7 @@ fun LibraryTab() {
                 onDismissRequest = onDismissRequest,
                 viewModel = settingsViewModel,
                 category = state.activeCategory,
+                getMangaOrdersForCurrentSort = viewModel::getMangaOrdersForCurrentSort,
             )
         }
         is LibraryViewModel.Dialog.ChangeCategory -> {

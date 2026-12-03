@@ -137,12 +137,21 @@ class BackupRestorer(
             if (options.sourceSettings) {
                 restoreSourcePreferences(backup.backupSourcePreferences)
             }
-            if (options.libraryEntries) {
+            val restoreMangaJob = if (options.libraryEntries) {
                 restoreManga(
                     uri,
                     if (options.categories) backup.backupCategories else emptyList(),
                     restoreCategoriesJob,
                 )
+            } else {
+                null
+            }
+            if (options.categories) {
+                launch {
+                    restoreCategoriesJob?.join()
+                    restoreMangaJob?.join()
+                    categoriesRestorer.restoreMangaOrder(backup.backupCategories)
+                }
             }
             if (options.extensionStores) {
                 restoreExtensionStores(backup.backupExtensionStores)

@@ -36,6 +36,18 @@ object MemoColumnAdapter : ColumnAdapter<JsonObject, ByteArray> {
     override fun encode(value: JsonObject): ByteArray = value.toByteArray()
 }
 
+private const val LIST_OF_LONGS_SEPARATOR = "/"
+object LongListColumnAdapter : ColumnAdapter<List<Long>, String> {
+    override fun decode(databaseValue: String): List<Long> = if (databaseValue.isEmpty()) {
+        emptyList()
+    } else {
+        databaseValue.split(LIST_OF_LONGS_SEPARATOR).map(String::toLong)
+    }
+    override fun encode(value: List<Long>): String = value.joinToString(
+        separator = LIST_OF_LONGS_SEPARATOR,
+    )
+}
+
 // SQLite has one integer type, so a column holding a value that cannot exceed Int range narrows
 // here rather than at every call site that reads or writes it.
 object IntColumnAdapter : ColumnAdapter<Int, Long> {

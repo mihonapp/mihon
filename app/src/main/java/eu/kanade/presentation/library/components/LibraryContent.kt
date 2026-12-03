@@ -39,6 +39,7 @@ fun LibraryContent(
     onContinueReadingClicked: ((LibraryManga) -> Unit)?,
     onToggleSelection: (Category, LibraryManga) -> Unit,
     onToggleRangeSelection: (Category, LibraryManga) -> Unit,
+    onReorderManga: (Category, List<Long>) -> Unit,
     onRefresh: suspend () -> Boolean,
     onGlobalSearchClicked: () -> Unit,
     getItemCountForCategory: (Category) -> Int?,
@@ -57,6 +58,7 @@ fun LibraryContent(
 
         val scope = rememberCoroutineScope()
         var isRefreshing by remember(pagerState.currentPage) { mutableStateOf(false) }
+        var isDragging by remember { mutableStateOf(false) }
 
         if (showPageTabs && categories.isNotEmpty() && (categories.size > 1 || !categories.first().isSystemCategory)) {
             LaunchedEffect(categories) {
@@ -78,7 +80,7 @@ fun LibraryContent(
 
         PullRefresh(
             refreshing = isRefreshing,
-            enabled = selection.isEmpty(),
+            enabled = selection.isEmpty() && !isDragging,
             onRefresh = {
                 scope.launch {
                     if (!onRefresh()) return@launch
@@ -95,6 +97,8 @@ fun LibraryContent(
                 hasActiveFilters = hasActiveFilters,
                 selection = selection,
                 searchQuery = searchQuery,
+                isDragging = isDragging,
+                onDragStateChanged = { isDragging = it },
                 onGlobalSearchClicked = onGlobalSearchClicked,
                 getCategoryForPage = { page -> categories[page] },
                 getDisplayMode = getDisplayMode,
@@ -108,6 +112,7 @@ fun LibraryContent(
                     }
                 },
                 onLongClickManga = onToggleRangeSelection,
+                onReorderManga = onReorderManga,
                 onClickContinueReading = onContinueReadingClicked,
             )
         }

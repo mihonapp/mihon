@@ -66,6 +66,9 @@ object DatabaseBindings {
     fun providesDatabase(driver: SqlDriver): Database {
         return Database(
             driver = driver,
+            categoryAdapter = Category.Adapter(
+                manga_orderAdapter = LongListColumnAdapter,
+            ),
             historyAdapter = History.Adapter(
                 read_atAdapter = InstantColumnAdapter,
             ),

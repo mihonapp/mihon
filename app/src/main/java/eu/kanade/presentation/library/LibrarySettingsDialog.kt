@@ -20,6 +20,7 @@ import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.tachiyomi.ui.library.LibrarySettingsViewModel
 import eu.kanade.tachiyomi.util.system.isReleaseBuildType
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.DragHandle
 import mihon.icons.materialsymbols.rounded.Refresh
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.category.model.Category
@@ -43,6 +44,7 @@ fun LibrarySettingsDialog(
     onDismissRequest: () -> Unit,
     viewModel: LibrarySettingsViewModel,
     category: Category?,
+    getMangaOrdersForCurrentSort: suspend () -> Map<Long, List<Long>>,
 ) {
     TabbedDialog(
         onDismissRequest = onDismissRequest,
@@ -64,6 +66,7 @@ fun LibrarySettingsDialog(
                 1 -> SortPage(
                     category = category,
                     viewModel = viewModel,
+                    getMangaOrdersForCurrentSort = getMangaOrdersForCurrentSort,
                 )
                 2 -> DisplayPage(
                     viewModel = viewModel,
@@ -157,6 +160,7 @@ private fun ColumnScope.FilterPage(
 private fun ColumnScope.SortPage(
     category: Category?,
     viewModel: LibrarySettingsViewModel,
+    getMangaOrdersForCurrentSort: suspend () -> Map<Long, List<Long>>,
 ) {
     val trackers by viewModel.trackersFlow.collectAsState()
     val sortingMode = category.sort.type
@@ -178,6 +182,7 @@ private fun ColumnScope.SortPage(
             MR.strings.action_sort_chapter_fetch_date to LibrarySort.Type.ChapterFetchDate,
             MR.strings.action_sort_date_added to LibrarySort.Type.DateAdded,
             trackerMeanPair,
+            MR.strings.action_sort_drag_and_drop to LibrarySort.Type.DragAndDrop,
             MR.strings.action_sort_random to LibrarySort.Type.Random,
         )
     }
@@ -190,6 +195,17 @@ private fun ColumnScope.SortPage(
                     .takeIf { sortingMode == LibrarySort.Type.Random },
                 onClick = {
                     viewModel.setSort(category, mode, LibrarySort.Direction.Ascending)
+                },
+            )
+            return@forEach
+        }
+        if (mode == LibrarySort.Type.DragAndDrop) {
+            BaseSortItem(
+                label = stringResource(titleRes),
+                icon = MaterialSymbols.Rounded.DragHandle
+                    .takeIf { sortingMode == LibrarySort.Type.DragAndDrop },
+                onClick = {
+                    viewModel.setSort(category, mode, LibrarySort.Direction.Ascending, getMangaOrdersForCurrentSort)
                 },
             )
             return@forEach

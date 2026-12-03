@@ -19,6 +19,7 @@ import tachiyomi.domain.category.interactor.SetSortModeForCategory
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.domain.library.model.LibrarySort
+import tachiyomi.domain.library.model.sort
 import tachiyomi.domain.library.service.LibraryPreferences
 import kotlin.time.Duration.Companion.seconds
 
@@ -54,9 +55,21 @@ class LibrarySettingsViewModel(
         setDisplayMode.await(mode)
     }
 
-    fun setSort(category: Category?, mode: LibrarySort.Type, direction: LibrarySort.Direction) {
+    fun setSort(
+        category: Category?,
+        mode: LibrarySort.Type,
+        direction: LibrarySort.Direction,
+        getMangaOrdersForCurrentSort: suspend () -> Map<Long, List<Long>> = { emptyMap() },
+    ) {
         viewModelScope.launch {
-            setSortModeForCategory.await(category, mode, direction)
+            val needsSnapshot = mode == LibrarySort.Type.DragAndDrop &&
+                category?.sort?.type != LibrarySort.Type.DragAndDrop
+            val initialMangaOrders = if (needsSnapshot) {
+                getMangaOrdersForCurrentSort()
+            } else {
+                emptyMap()
+            }
+            setSortModeForCategory.await(category, mode, direction, initialMangaOrders)
         }
     }
 }

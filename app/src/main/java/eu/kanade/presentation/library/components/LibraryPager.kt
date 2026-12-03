@@ -23,6 +23,8 @@ import eu.kanade.tachiyomi.ui.library.LibraryItem
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.domain.library.model.LibraryManga
+import tachiyomi.domain.library.model.LibrarySort
+import tachiyomi.domain.library.model.sort
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.util.plus
@@ -34,6 +36,8 @@ fun LibraryPager(
     hasActiveFilters: Boolean,
     selection: Set<Long>,
     searchQuery: String?,
+    isDragging: Boolean,
+    onDragStateChanged: (Boolean) -> Unit,
     onGlobalSearchClicked: () -> Unit,
     getCategoryForPage: (Int) -> Category,
     getDisplayMode: (Int) -> PreferenceMutableState<LibraryDisplayMode>,
@@ -41,11 +45,13 @@ fun LibraryPager(
     getItemsForCategory: (Category) -> List<LibraryItem>,
     onClickManga: (Category, LibraryManga) -> Unit,
     onLongClickManga: (Category, LibraryManga) -> Unit,
+    onReorderManga: (Category, List<Long>) -> Unit,
     onClickContinueReading: ((LibraryManga) -> Unit)?,
 ) {
     HorizontalPager(
         modifier = Modifier.fillMaxSize(),
         state = state,
+        userScrollEnabled = !isDragging,
         verticalAlignment = Alignment.Top,
     ) { page ->
         if (page !in ((state.currentPage - 1)..(state.currentPage + 1))) {
@@ -75,8 +81,13 @@ fun LibraryPager(
             remember { mutableIntStateOf(0) }
         }
 
+        val canDrag = category.sort.type == LibrarySort.Type.DragAndDrop &&
+            !hasActiveFilters &&
+            searchQuery.isNullOrEmpty()
+
         val onClickManga: (LibraryManga) -> Unit = { onClickManga(category, it) }
         val onLongClickManga: (LibraryManga) -> Unit = { onLongClickManga(category, it) }
+        val onReorder: (List<Long>) -> Unit = { onReorderManga(category, it) }
 
         when (displayMode) {
             LibraryDisplayMode.List -> {
@@ -84,6 +95,9 @@ fun LibraryPager(
                     items = items,
                     contentPadding = contentPadding,
                     selection = selection,
+                    canDrag = canDrag,
+                    onDragStateChanged = onDragStateChanged,
+                    onReorder = onReorder,
                     onClick = onClickManga,
                     onLongClick = onLongClickManga,
                     onClickContinueReading = onClickContinueReading,
@@ -98,6 +112,9 @@ fun LibraryPager(
                     columns = columns,
                     contentPadding = contentPadding,
                     selection = selection,
+                    canDrag = canDrag,
+                    onDragStateChanged = onDragStateChanged,
+                    onReorder = onReorder,
                     onClick = onClickManga,
                     onLongClick = onLongClickManga,
                     onClickContinueReading = onClickContinueReading,
@@ -111,6 +128,9 @@ fun LibraryPager(
                     columns = columns,
                     contentPadding = contentPadding,
                     selection = selection,
+                    canDrag = canDrag,
+                    onDragStateChanged = onDragStateChanged,
+                    onReorder = onReorder,
                     onClick = onClickManga,
                     onLongClick = onLongClickManga,
                     onClickContinueReading = onClickContinueReading,

@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -56,6 +57,7 @@ import tachiyomi.core.common.util.lang.compareToWithCollator
 import tachiyomi.core.common.util.lang.pausedWhileUnsubscribed
 import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.category.interactor.SetMangaCategories
+import tachiyomi.domain.category.interactor.UpdateCategoryMangaOrder
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.chapter.interactor.GetBookmarkedChaptersByMangaId
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
@@ -91,6 +93,7 @@ class LibraryViewModel(
     private val setReadStatus: SetReadStatus,
     private val updateManga: UpdateManga,
     private val setMangaCategories: SetMangaCategories,
+    private val updateCategoryMangaOrder: UpdateCategoryMangaOrder,
     private val preferences: BasePreferences,
     private val libraryPreferences: LibraryPreferences,
     private val coverCache: CoverCache,
@@ -360,7 +363,7 @@ class LibraryViewModel(
                     val item2Score = trackerScores[manga2.id] ?: defaultTrackerScoreSortValue
                     item1Score.compareTo(item2Score)
                 }
-                LibrarySort.Type.Random -> {
+                LibrarySort.Type.DragAndDrop, LibrarySort.Type.Random -> {
                     error("Why Are We Still Here? Just To Suffer?")
                 }
             }
@@ -369,6 +372,15 @@ class LibraryViewModel(
         return mapValues { (key, value) ->
             if (key.sort.type == LibrarySort.Type.Random) {
                 return@mapValues value.shuffled(Random(libraryPreferences.randomSortSeed.get()))
+            }
+
+            if (key.sort.type == LibrarySort.Type.DragAndDrop) {
+                val positionById = key.mangaOrder.withIndex().associate { it.value to it.index }
+                val manga = value.mapNotNull { favoritesById[it] }
+                // Manga added since the last drag aren't in the order yet and go first
+                val comparator = compareBy<LibraryItem> { positionById[it.id] ?: -1 }
+                    .thenComparator(sortAlphabetically)
+                return@mapValues manga.sortedWith(comparator).map { it.id }
             }
 
             val manga = value.mapNotNull { favoritesById[it] }
@@ -716,6 +728,24 @@ class LibraryViewModel(
         // and would still hold the previous index at this point.
         val lastIndex = state.value.displayedCategories.lastIndex.coerceAtLeast(0)
         libraryPreferences.lastUsedCategory.set(index.coerceIn(0, lastIndex))
+    }
+
+    /**
+     * Each category's manga in its current sort, ignoring filters and search, to start a manual order from.
+     */
+    suspend fun getMangaOrdersForCurrentSort(): Map<Long, List<Long>> = withContext(Dispatchers.Default) {
+        val data = state.value.libraryData
+        val favorites = getFavoritesFlow().first()
+        favorites
+            .applyGrouping(data.categories, showSystemCategory = true)
+            .applySort(favorites.associateBy { it.id }, data.tracksMap, data.loggedInTrackerIds)
+            .mapKeys { it.key.id }
+    }
+
+    fun updateMangaOrder(categoryId: Long, orderedMangaIds: List<Long>) {
+        viewModelScope.launch {
+            updateCategoryMangaOrder.await(categoryId, orderedMangaIds)
+        }
     }
 
     fun openChangeCategoryDialog() {

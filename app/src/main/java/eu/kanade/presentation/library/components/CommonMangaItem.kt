@@ -68,11 +68,13 @@ private const val GRID_SELECTED_COVER_ALPHA = 0.76f
  * Layout of grid list item with title overlaying the cover.
  * Accepts null [title] for a cover-only view.
  */
+@Suppress("ModifierParameter")
 @Composable
 fun MangaCompactGridItem(
     coverData: MangaCoverModel,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
+    dragModifier: Modifier = Modifier,
     isSelected: Boolean = false,
     title: String? = null,
     onClickContinueReading: (() -> Unit)? = null,
@@ -81,6 +83,7 @@ fun MangaCompactGridItem(
     coverBadgeEnd: @Composable (RowScope.() -> Unit)? = null,
 ) {
     GridItemSelectable(
+        dragModifier = dragModifier,
         isSelected = isSelected,
         onClick = onClick,
         onLongClick = onLongClick,
@@ -173,12 +176,14 @@ private fun BoxScope.CoverTextOverlay(
 /**
  * Layout of grid list item with title below the cover.
  */
+@Suppress("ModifierParameter")
 @Composable
 fun MangaComfortableGridItem(
     coverData: MangaCoverModel,
     title: String,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
+    dragModifier: Modifier = Modifier,
     isSelected: Boolean = false,
     titleMaxLines: Int = 2,
     coverAlpha: Float = 1f,
@@ -187,6 +192,7 @@ fun MangaComfortableGridItem(
     onClickContinueReading: (() -> Unit)? = null,
 ) {
     GridItemSelectable(
+        dragModifier = dragModifier,
         isSelected = isSelected,
         onClick = onClick,
         onLongClick = onLongClick,
@@ -292,8 +298,9 @@ private fun GridItemTitle(
 private fun GridItemSelectable(
     isSelected: Boolean,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    dragModifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     Box(
@@ -303,6 +310,8 @@ private fun GridItemSelectable(
                 onClick = onClick,
                 onLongClick = onLongClick,
             )
+            // After combinedClickable so a long-press drag consumes the release before it counts as a tap
+            .then(dragModifier)
             .selectedOutline(isSelected = isSelected, color = MaterialTheme.colorScheme.secondary)
             .padding(4.dp),
     ) {
@@ -328,13 +337,15 @@ private fun Modifier.selectedOutline(
 /**
  * Layout of list item.
  */
+@Suppress("ModifierParameter")
 @Composable
 fun MangaListItem(
     coverData: MangaCoverModel,
     title: String,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
     badge: @Composable (RowScope.() -> Unit),
+    dragModifier: Modifier = Modifier,
     isSelected: Boolean = false,
     coverAlpha: Float = 1f,
     onClickContinueReading: (() -> Unit)? = null,
@@ -347,6 +358,7 @@ fun MangaListItem(
                 onClick = onClick,
                 onLongClick = onLongClick,
             )
+            .then(dragModifier)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

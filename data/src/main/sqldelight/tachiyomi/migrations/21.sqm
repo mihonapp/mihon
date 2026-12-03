@@ -1,0 +1,4 @@
+import kotlin.Long;
+import kotlin.collections.List;
+
+ALTER TABLE category ADD COLUMN manga_order TEXT AS List<Long> NOT NULL DEFAULT '';

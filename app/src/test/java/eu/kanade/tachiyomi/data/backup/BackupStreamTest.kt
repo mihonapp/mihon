@@ -6,6 +6,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupChapter
 import eu.kanade.tachiyomi.data.backup.models.BackupExtensionStore
 import eu.kanade.tachiyomi.data.backup.models.BackupHistory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
+import eu.kanade.tachiyomi.data.backup.models.BackupMangaRef
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
 import eu.kanade.tachiyomi.data.backup.models.BackupSource
 import eu.kanade.tachiyomi.data.backup.models.BackupSourcePreferences
@@ -201,7 +202,14 @@ class BackupStreamTest {
             ),
         ),
         backupCategories = listOf(
-            BackupCategory(name = "Reading", order = 0),
+            BackupCategory(
+                name = "Reading",
+                order = 0,
+                mangaOrder = listOf(
+                    BackupMangaRef(source = 1L, url = "/manga/3"),
+                    BackupMangaRef(source = 1L, url = "/manga/1"),
+                ),
+            ),
             BackupCategory(name = "Done", order = 1),
         ),
         backupSources = listOf(BackupSource(name = "One", sourceId = 1L), BackupSource(name = "Two", sourceId = 2L)),

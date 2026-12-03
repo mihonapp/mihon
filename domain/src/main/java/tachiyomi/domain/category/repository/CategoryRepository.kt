@@ -30,5 +30,9 @@ interface CategoryRepository {
 
     suspend fun updateAllOrders(orderedIds: List<Long>)
 
+    suspend fun updateMangaOrder(categoryId: Long, mangaOrder: List<Long>)
+
+    suspend fun updateMangaOrders(orders: Map<Long, List<Long>>)
+
     suspend fun delete(categoryId: Long)
 }
