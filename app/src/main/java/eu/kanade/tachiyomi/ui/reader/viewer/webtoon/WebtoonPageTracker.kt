@@ -83,6 +83,7 @@ class WebtoonPageTracker(
     private fun onPageSelected(page: ReaderPage, allowPreload: Boolean) {
         val pages = page.chapter.pages ?: return
         logcat { "onPageSelected: ${page.number}/${pages.size}" }
+        activity.onChapterTransitionActive(false)
         activity.onPageSelected(page)
 
         // Preload next chapter once we're within the last 5 pages of the current chapter
@@ -103,6 +104,9 @@ class WebtoonPageTracker(
      */
     private fun onTransitionSelected(transition: ChapterTransition) {
         logcat { "onTransitionSelected: $transition" }
+        // The controller still points at the chapter's last page, so its boxes would otherwise
+        // stay drawn over the transition screen.
+        activity.onChapterTransitionActive(true)
         val toChapter = transition.to
         if (toChapter != null) {
             logcat { "Request preload destination chapter because we're on the transition" }

@@ -740,7 +740,7 @@ class TranslationController(
         var changed = false
         val merged = ArrayList<ScannedRegion>(regions.size)
         for (region in regions) {
-            if (region.consumed) {
+            if (region.consumed || region.straddleMerged) {
                 merged += region
                 continue
             }
@@ -754,7 +754,7 @@ class TranslationController(
             var partner: ScannedRegion? = null
             var bestOverlap = 0f
             for (candidate in regionsByPage[adjacent].orEmpty()) {
-                if (candidate.consumed) continue
+                if (candidate.consumed || candidate.straddleMerged) continue
                 val partnerTouches = if (touchesBottom) {
                     candidate.rect.top <= 0.08f
                 } else {
@@ -780,13 +780,11 @@ class TranslationController(
             } else {
                 listOf(region.text, partner.text)
             }.distinct().joinToString("\n")
-            val keeper = if (region.rect.area >= partner.rect.area) {
-                region
-            } else {
-                // The partner wins the box; move it into this page's list.
-                partner.copy(pageIndex = pageIndex)
-            }
-            merged += keeper.copy(text = combined)
+            // The surviving box is THIS page's half, always. Handing the win to the partner and
+            // relabelling its rect to this page kept its coordinates, which are normalized in the
+            // other page's space — the box then drew somewhere else entirely on this page, and
+            // reading it back for OCR cropped the wrong part of the wrong file.
+            merged += region.copy(text = combined, straddleMerged = true)
             regionsByPage[adjacent] = regionsByPage[adjacent].orEmpty().filterNot { it.id == partner.id }
             Log.i(
                 "Translation",
@@ -802,7 +800,7 @@ class TranslationController(
 
     private fun publishRegions() {
         val anchor = page?.index ?: return
-        val allowed = windowIndices(anchor).toSet()
+        val allowed = declareWindow(anchor).toSet()
         val merged = allowed.flatMap { regionsByPage[it].orEmpty() }
         Log.i(
             "Translation",
@@ -828,6 +826,20 @@ class TranslationController(
             listOf(anchor)
         }
         return candidates.filter { it in 0 until size }
+    }
+
+    /**
+     * Publishes [windowIndices] to the geometry layer and hands back the same list.
+     *
+     * One page at a time, or the anchor and its neighbours in a strip — the very window the
+     * entries and regions use. Enforcing it there, once, is what keeps a viewer that can locate
+     * pages well outside the window (the GPU reader walks its whole canvas) from drawing boxes
+     * for pages the panel does not list.
+     */
+    private fun declareWindow(anchor: Int): List<Int> {
+        val indices = windowIndices(anchor)
+        TranslationGeometry.window = indices.minOrNull()?.let { first -> first..indices.max() }
+        return indices
     }
 
     /** Detects and recognises a page that fits in a single bitmap. */
@@ -1009,7 +1021,7 @@ class TranslationController(
             val adjacent = if (touchesBottom) pageIndex + 1 else pageIndex - 1
             var bestOverlap = 0f
             for (candidate in _state.value.regions) {
-                if (candidate.pageIndex != adjacent || candidate.consumed) continue
+                if (candidate.pageIndex != adjacent || candidate.consumed || candidate.straddleMerged) continue
                 val edgesTouch = if (touchesBottom) candidate.rect.top <= 0.08f else candidate.rect.bottom >= 0.92f
                 if (!edgesTouch) continue
                 val overlap = minOf(region.rect.right, candidate.rect.right) -
@@ -1393,7 +1405,7 @@ class TranslationController(
             _state.update { it.copy(entries = emptyList(), itemCount = 0) }
             return
         }
-        val keys = windowIndices(key.anchorIndex).map { SpreadKey(key.chapterId, it) }
+        val keys = declareWindow(key.anchorIndex).map { SpreadKey(key.chapterId, it) }
         val entries = keys.flatMap { session.entriesOf(it) }
             .mapIndexed { index, entry -> entry.copy(seq = index + 1) }
         _state.update { it.copy(entries = entries, itemCount = entries.size) }
@@ -1829,6 +1841,12 @@ data class ScannedRegion(
     val text: String,
     val confidence: Float,
     val consumed: Boolean = false,
+    /**
+     * Already joined with the other half of its bubble across a page boundary. Such a region
+     * carries the whole text, so merging it again would duplicate it — and the pages finish
+     * scanning one after the other, so the same pair is visited twice.
+     */
+    val straddleMerged: Boolean = false,
 )
 
 private fun ErrorKind.toMessage(): String = when (this) {

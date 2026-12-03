@@ -39,12 +39,10 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tachiyomi.translation.model.NormalizedRect
@@ -71,14 +69,12 @@ fun TranslationOverlay(
     modifier: Modifier = Modifier,
 ) {
     val state by controller.state.collectAsState()
-    val pageIndex = controller.currentPageIndex()
-    val frame = TranslationGeometry.frame(pageIndex)
-    val geometry = frame?.rect
-    val pageSize = frame?.let { it.sourceWidth to it.sourceHeight } ?: controller.pageImageSize()
-    var origin by remember { mutableStateOf(Offset.Zero) }
+    // Where this overlay sits in the window. Deliberately not snapshot state: the pointer
+    // handler reads it the instant a finger lands, and a gesture resumed inside a snapshot
+    // would keep seeing the position from before the reader's panel resized.
+    val origin = remember { WindowOrigin() }
     var draft by remember { mutableStateOf<Rect?>(null) }
     var interacting by remember { mutableStateOf(false) }
-    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     // Box positions come from live view reads, which are invisible to Compose: a plain webtoon
     // scroll publishes nothing, so without this per-frame tick the boxes froze mid-scroll and
     // drifted away from the art. Reading the tick inside the draw scopes redraws every frame
@@ -95,32 +91,63 @@ fun TranslationOverlay(
     val deleteRadius = DELETE_RADIUS_DP * densityScale
     val crossHalf = CROSS_HALF_DP * densityScale
 
-    // Cheap enough to call per gesture and per frame: it just asks the page view for its rect.
-    fun liveArea(content: Size): Rect {
-        val live = TranslationGeometry.read(pageIndex)
-        // Falling back to the raw file size on a long strip produced a sliver of an area, which is
-        // how manual boxes ended up as a thin line somewhere else on the page.
-        val fallback = pageSize?.takeIf { it.first > 0 && it.second <= it.first * PAGE_LIKE_RATIO }
-        return imageArea(
-            content,
-            live?.rect ?: geometry,
-            origin,
-            live?.let { it.sourceWidth to it.sourceHeight } ?: fallback,
-        )
+    /**
+     * Area covered by [index]'s image, in overlay-local coordinates, resolved on every call.
+     *
+     * Nothing may be captured here. The overlay lives across page turns, so a value taken once
+     * — page index, geometry, even a fallback size — belongs to whichever page was current when
+     * it was taken. That is exactly how every page but the first lost its boxes: the pointer
+     * handler kept resolving against the page the panel had opened on.
+     */
+    fun areaOf(index: Int, content: Size, live: Boolean = false): Rect {
+        // `live` asks the view directly first: a snapshot read inside a gesture coroutine can be
+        // a whole page turn behind. The published frame stays a fallback because a page whose
+        // view is detached has no provider left.
+        val frame = (if (live) TranslationGeometry.peek(index) else null)
+            ?: TranslationGeometry.read(index)
+        if (frame != null) {
+            return imageArea(content, frame.rect, origin.value, frame.sourceWidth to frame.sourceHeight)
+        }
+        // No geometry yet: only the reader's own page has a size worth trusting, and a long
+        // strip's raw size produced a sliver — which is how manual boxes once became a thin line.
+        if (index != controller.currentPageIndex()) return Rect.Zero
+        // A viewer that reports its own geometry has no use for a guess: there a missing frame
+        // means the page is not on screen, not that the layout is unknown.
+        if (TranslationGeometry.liveProvider != null) return Rect.Zero
+        val pageSize = controller.pageImageSize()
+            ?.takeIf { it.first > 0 && it.second <= it.first * PAGE_LIKE_RATIO }
+            ?: return Rect.Zero
+        return fitRect(content, pageSize)
     }
 
-    /** Area for an entry's own page; entries are page-normalized, not viewport-normalized. */
-    fun areaForPage(index: Int, content: Size): Rect {
-        if (index == pageIndex) return liveArea(content)
-        val frame = TranslationGeometry.read(index) ?: return Rect.Zero
-        return imageArea(content, frame.rect, origin, frame.sourceWidth to frame.sourceHeight)
+    /**
+     * Area for an entry's own page; entries are page-normalized, not viewport-normalized.
+     * Gesture paths must use this one, so that nothing they read comes from snapshot state.
+     */
+    fun areaLive(index: Int, content: Size): Rect = areaOf(index, content, live = true)
+
+    /** Page whose image sits under [point], preferring the reader's own page as [fallback]. */
+    fun pageAt(point: Offset, fallback: Int): Int = TranslationGeometry.livePageAtWindow(
+        origin.value.x + point.x,
+        origin.value.y + point.y,
+        fallback,
+    )
+
+    /** Normalized tap into [page]; false when no region on that page matched. */
+    fun tapAt(point: Offset, page: Int, content: Size): Boolean {
+        val area = areaLive(page, content)
+        if (area.width <= 0f || area.height <= 0f) return false
+        return controller.tapRegion(
+            ((point.x - area.left) / area.width).coerceIn(0f, 1f),
+            ((point.y - area.top) / area.height).coerceIn(0f, 1f),
+            page,
+        )
     }
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .onGloballyPositioned { origin = it.positionInWindow() }
-            .onSizeChanged { canvasSize = it }
+            .onGloballyPositioned { origin.value = it.positionInWindow() }
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
@@ -129,18 +156,27 @@ fun TranslationOverlay(
                     }
                 }
             }
-            .pointerInput(state.panelVisible, pageSize, geometry, origin) {
+            // Keyed on the panel alone. The page index used to be part of the gesture's captured
+            // state, and noticing a page turn required this coroutine to restart on a key that
+            // never changed — so the handler kept serving the page the panel opened on. Every
+            // page-dependent value is now resolved per gesture instead.
+            .pointerInput(state.panelVisible) {
                 if (!state.panelVisible) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     if (currentEvent.changes.size > 1) return@awaitEachGesture
 
                     val content = Size(size.width.toFloat(), size.height.toFloat())
+                    // Resolved at touch time, from the views as they are now. Entries come from
+                    // the controller directly rather than from the collected state, so a gesture
+                    // resumed inside a snapshot cannot hit-test a list that has since changed.
+                    val anchorPage = controller.currentPageIndex()
+                    val entries = controller.state.value.entries
 
                     // Every hit test resolves the entry against ITS OWN page area: in the webtoon
                     // reader the boxes at the viewport's top and bottom belong to the neighbouring
                     // pages, and testing them against the current page's area made them dead.
-                    val deleteId = hitDeleteCross(down.position, state.entries, content, ::areaForPage, deleteRadius)
+                    val deleteId = hitDeleteCross(down.position, entries, content, ::areaLive, deleteRadius)
                     if (deleteId != null) {
                         down.consume()
                         waitForUpOrCancellation()
@@ -148,14 +184,14 @@ fun TranslationOverlay(
                         return@awaitEachGesture
                     }
 
-                    val boxId = hitBox(down.position, state.entries, content, ::areaForPage)
+                    val boxId = hitBox(down.position, entries, content, ::areaLive)
                     if (boxId != null) {
                         // Taking the press here keeps the reader's long-press menu out of the way.
                         down.consume()
                         val longPress = awaitLongPressOrCancellation(down.id)
                         if (longPress != null) {
-                            val movedEntry = state.entries.firstOrNull { it.id == boxId }
-                            val moveArea = movedEntry?.let { areaForPage(it.pageIndex, content) }
+                            val movedEntry = entries.firstOrNull { it.id == boxId }
+                            val moveArea = movedEntry?.let { areaLive(it.pageIndex, content) }
                                 ?.takeIf { it.width > 0f && it.height > 0f }
                             if (moveArea != null) {
                                 var last = longPress.position
@@ -179,21 +215,11 @@ fun TranslationOverlay(
                         if (held < viewConfiguration.longPressTimeoutMillis) {
                             // Regions are normalized per page, so the tap is resolved against the
                             // page under the finger, not whatever page is "current".
-                            val tapPage = TranslationGeometry.pageAtWindow(
-                                origin.x + down.position.x,
-                                origin.y + down.position.y,
-                                pageIndex,
-                            )
-                            val tapArea = areaForPage(
-                                tapPage,
-                                Size(size.width.toFloat(), size.height.toFloat()),
-                            )
-                            if (tapArea.width > 0f && tapArea.height > 0f) {
-                                controller.tapRegion(
-                                    ((down.position.x - tapArea.left) / tapArea.width).coerceIn(0f, 1f),
-                                    ((down.position.y - tapArea.top) / tapArea.height).coerceIn(0f, 1f),
-                                    tapPage,
-                                )
+                            val tapPage = pageAt(down.position, anchorPage)
+                            // The published set follows the reader's own page; if the finger
+                            // resolved to one it does not cover, ask the anchor before giving up.
+                            if (!tapAt(down.position, tapPage, content) && tapPage != anchorPage) {
+                                tapAt(down.position, anchorPage, content)
                             }
                         }
                         return@awaitEachGesture
@@ -226,17 +252,11 @@ fun TranslationOverlay(
                     // centre, which is also the page whose image has to be cropped for OCR.
                     // Only the current window exists for the controller; anything further away
                     // would create an entry that never shows up in the panel.
-                    val targetPage = TranslationGeometry.pageAtWindow(
-                        origin.x + rect.center.x,
-                        origin.y + rect.center.y,
-                        pageIndex,
-                    ).takeIf { kotlin.math.abs(it - pageIndex) <= 1 } ?: pageIndex
-                    val targetArea = areaForPage(targetPage, Size(size.width.toFloat(), size.height.toFloat()))
-                    val boxArea = if (targetArea.width > 0f && targetArea.height > 0f) {
-                        targetArea
-                    } else {
-                        liveArea(Size(size.width.toFloat(), size.height.toFloat()))
-                    }
+                    val targetPage = pageAt(rect.center, anchorPage)
+                        .takeIf { kotlin.math.abs(it - anchorPage) <= 1 } ?: anchorPage
+                    val boxArea = areaLive(targetPage, content)
+                        .takeIf { it.width > 0f && it.height > 0f }
+                        ?: areaLive(anchorPage, content)
                     if (boxArea.width <= 0f || boxArea.height <= 0f) return@awaitEachGesture
 
                     val normalized = NormalizedRect(
@@ -252,7 +272,7 @@ fun TranslationOverlay(
                     val parts = ArrayList<Pair<Int, NormalizedRect>>()
                     for (candidate in (targetPage - 1)..(targetPage + 1)) {
                         if (candidate < 0) continue
-                        val pageArea = areaForPage(candidate, content)
+                        val pageArea = areaLive(candidate, content)
                             .takeIf { it.width > 0f && it.height > 0f } ?: continue
                         val l = maxOf(rect.left, pageArea.left)
                         val t = maxOf(rect.top, pageArea.top)
@@ -294,15 +314,14 @@ fun TranslationOverlay(
             // window covers that edge — two sources of truth only made the anchor ping-pong
             // between windows, which flashed earlier pages' boxes over the page on screen.
 
-            // Ask the page view for its rect instead of trusting the last published one: the
-            // image moves the moment the panel takes space, before any layout callback lands.
-            val area = liveArea(size)
-            if (area.width <= 0f) return@Canvas
+            // Every box is placed against its own page's live rect; there is no single "current
+            // area" to gate the whole canvas on any more, since one page can be off screen while
+            // its neighbour's boxes are still drawn.
 
             // Full-page detection results: dashed hint boxes the user can tap. Each region is
             // drawn on its own page, so the previous and next strip page stay aligned too.
             state.regions.filterNot { it.consumed }.forEach { region ->
-                val regionArea = areaForPage(region.pageIndex, size)
+                val regionArea = areaOf(region.pageIndex, size)
                 if (regionArea.width <= 0f) return@forEach
                 val rect = rectOf(region.rect, regionArea)
                 drawRect(
@@ -319,7 +338,7 @@ fun TranslationOverlay(
             }
 
             state.entries.forEach { entry ->
-                val entryArea = areaForPage(entry.pageIndex, size)
+                val entryArea = areaOf(entry.pageIndex, size)
                 if (entryArea.width <= 0f) return@forEach
                 val color = when {
                     entry.isBusy -> Color(0xFFFFB74D)
@@ -335,7 +354,7 @@ fun TranslationOverlay(
                 val extraArea: Rect? = run {
                     val extra = entry.extraRect ?: return@run null
                     val page = entry.extraPageIndex ?: return@run null
-                    val area = areaForPage(page, size)
+                    val area = areaOf(page, size)
                     if (area.width <= 0f || area.height <= 0f) return@run null
                     rectOf(extra, area)
                 }
@@ -389,6 +408,17 @@ fun TranslationOverlay(
 }
 
 private val FULL_PAGE_RATIO = 0.9f
+
+/**
+ * Window position of the overlay, kept outside snapshot state.
+ *
+ * The pointer handler reads it when a finger lands. Snapshot state read from a gesture coroutine
+ * can be pinned to the snapshot the gesture started in, which is fine for a value that never
+ * changes and wrong for one the reader moves whenever the panel resizes.
+ */
+private class WindowOrigin {
+    var value: Offset = Offset.Zero
+}
 
 /** Height/width above which the page is treated as a long strip rather than a page. */
 private const val PAGE_LIKE_RATIO = 2f
@@ -449,7 +479,11 @@ private fun hitDeleteCross(
     var bestId: Long? = null
     var bestDistance = Float.MAX_VALUE
     entries.forEach { entry ->
-        val rect = entryRect(entry, areaForPage(entry.pageIndex, content))
+        val area = areaForPage(entry.pageIndex, content)
+        // A page with no geometry collapses to Rect.Zero, whose top-right corner sits at the
+        // canvas origin — close enough to a touch in the corner to look like a hit.
+        if (area.width <= 0f || area.height <= 0f) return@forEach
+        val rect = entryRect(entry, area)
         val distance = (point - Offset(rect.right, rect.top)).getDistance()
         if (distance <= radius * 2f && distance < bestDistance) {
             bestId = entry.id

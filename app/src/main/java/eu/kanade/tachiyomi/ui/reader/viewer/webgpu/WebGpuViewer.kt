@@ -313,6 +313,25 @@ open class WebGpuViewer(
 
     @Volatile
     var currentPage: ViewerPage? = null
+        set(value) {
+            field = value
+            reportChapterTransition(value)
+        }
+
+    @Volatile
+    private var reportedChapterTransition = false
+
+    /**
+     * A transition screen replaces the page but not the translation controller, which still points
+     * at the chapter's last page, so its boxes would hang over the transition. Every assignment to
+     * [currentPage] comes from the render or decode thread, hence the switch to the UI thread.
+     */
+    private fun reportChapterTransition(page: ViewerPage?) {
+        val active = page is ViewerTransitionPage
+        if (active == reportedChapterTransition) return
+        reportedChapterTransition = active
+        activity.runOnUiThread { activity.onChapterTransitionActive(active) }
+    }
 
     /**
      * What a running page turn animates away from, kept out of [evictFarthestPage]'s reach - a
