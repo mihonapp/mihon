@@ -38,6 +38,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 
 @OptIn(ExperimentalAtomicApi::class)
 @AssistedInject
@@ -174,6 +175,7 @@ class BackupRestorer(
         )
     }
 
+    @IgnorableReturnValue
     private fun CoroutineScope.restoreManga(
         uri: Uri,
         backupCategories: List<BackupCategory>,
@@ -195,7 +197,7 @@ class BackupRestorer(
                 }
 
                 if (restoredAsBatch) {
-                    restoreProgress.addAndFetch(chunk.size)
+                    restoreProgress += chunk.size
                 } else {
                     chunk.forEach {
                         ensureActive()
@@ -208,7 +210,7 @@ class BackupRestorer(
                             errors.add(Date() to "${it.title} [$sourceName]: ${e.message}")
                         }
 
-                        restoreProgress.incrementAndFetch()
+                        restoreProgress += 1
                     }
                 }
 
@@ -216,6 +218,7 @@ class BackupRestorer(
             }
     }
 
+    @IgnorableReturnValue
     private fun CoroutineScope.restoreAppPreferences(
         preferences: List<BackupPreference>,
         categories: List<BackupCategory>?,
@@ -237,6 +240,7 @@ class BackupRestorer(
         )
     }
 
+    @IgnorableReturnValue
     private fun CoroutineScope.restoreSourcePreferences(preferences: List<BackupSourcePreferences>) = launch {
         ensureActive()
         preferenceRestorer.restoreSource(preferences)
@@ -250,6 +254,7 @@ class BackupRestorer(
         )
     }
 
+    @IgnorableReturnValue
     private fun CoroutineScope.restoreExtensionStores(
         backupExtensionStores: List<BackupExtensionStore>,
     ) = launch {
@@ -265,7 +270,7 @@ class BackupRestorer(
                         errors.add(Date() to "Error Adding Repo: ${it.name} : ${e.message}")
                     }
 
-                    restoreProgress.incrementAndFetch()
+                    restoreProgress += 1
                 }
                 notifier.showRestoreProgress(
                     context.stringResource(MR.strings.extensionStores),

@@ -188,7 +188,7 @@ internal fun WebGpuViewerSettings(viewModel: ReaderSettingsViewModel) {
 
         val zoomStart by viewModel.preferences.zoomStart.collectAsState()
         SettingsChipRow(MR.strings.pref_zoom_start) {
-            ReaderPreferences.ZoomStart.mapIndexed { index, it ->
+            ReaderPreferences.ZoomStart.forEachIndexed { index, it ->
                 FilterChip(
                     selected = zoomStart == index + 1,
                     onClick = { viewModel.preferences.zoomStart.set(index + 1) },
