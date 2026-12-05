@@ -943,4 +943,10 @@
     <string name="pref_redact_sensitive_headers">Hassas başlıkları sansürle</string>
     <string name="pref_redact_sensitive_headers_summary">Kayıtlardaki hassas değerleri sansürler. Kayıtları başkalarıyla paylaşırken güvenliğinizi korumak için bu ayarı açık tutun.</string>
     <string name="no_app_found">Açmak için bir uygulama bulunamadı</string>
+    <string name="action_choose_shader">Görsel işleyici seç</string>
+    <string name="action_add_shader">Görsel işleyici ekle</string>
+    <string name="image_filter_invalid">Görsel işleyici eklenemedi</string>
+    <string name="shader_parameters">Parametreler</string>
+    <string name="shader_param_range">%1$s ile %2$s arası, varsayılan değer: %3$s</string>
+    <string name="shader_param_default">Varsayılan: %1$s</string>
 </resources>
