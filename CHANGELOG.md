@@ -61,6 +61,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix a tracked entry's status and dates in the app not changing after reading a chapter until the tracker was refreshed ([@AntsyLich](https://github.com/AntsyLich))
 - Fix "Cover saved" showing when saving a cover that hadn't loaded yet; it now says saving failed ([@AntsyLich](https://github.com/AntsyLich))
 - Fix no error being shown when the list of extension languages fails to load ([@AntsyLich](https://github.com/AntsyLich))
+- Fix a second backup being made within the same minute getting "(1)" after the extension of the file by adding seconds to the file name ([@ama6erry](https://github.com/ama6erry))
 
 ## [v0.21.3] - 2026-10-26
 ### Added
