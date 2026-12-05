@@ -48,6 +48,7 @@ class Navigator internal constructor(internal val backStack: NavBackStack<NavKey
         if (current != route) backStack.add(route)
     }
 
+    @IgnorableReturnValue
     fun pop(): Boolean {
         if (!canPop) return false
         backStack.removeAt(backStack.lastIndex)
@@ -65,6 +66,7 @@ class Navigator internal constructor(internal val backStack: NavBackStack<NavKey
     /**
      * Pops the routes above the top-most one matching [predicate]. Does nothing and returns false if none match.
      */
+    @IgnorableReturnValue
     fun popTo(predicate: (NavKey) -> Boolean): Boolean {
         val index = backStack.indexOfLast(predicate)
         if (index == -1) return false

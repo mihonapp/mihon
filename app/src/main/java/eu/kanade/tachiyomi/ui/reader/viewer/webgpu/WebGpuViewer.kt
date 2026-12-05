@@ -5,6 +5,7 @@ import android.graphics.Rect
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import ca.mpreg.imagedecoder.ImageDecoder
 import ca.mpreg.webgpuviewer.closeTo
 import ca.mpreg.webgpuviewer.renderer.GainmapInput
@@ -45,7 +46,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.PagedSettings
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView.ZoomStartPosition
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
 import eu.kanade.tachiyomi.ui.reader.viewer.collectChanges
-import eu.kanade.tachiyomi.ui.reader.viewer.mouseWheelPaging
+import eu.kanade.tachiyomi.ui.reader.viewer.mouseWheelInput
 import eu.kanade.tachiyomi.ui.reader.viewer.position
 import eu.kanade.tachiyomi.util.system.createReaderThemeContext
 import eu.kanade.tachiyomi.util.system.readerBackgroundColor
@@ -960,21 +961,35 @@ open class WebGpuViewer(
     private inner class SamplerSlot(private val default: () -> Sampler, private val assign: (Sampler) -> Unit) {
         private var job: Job? = null
 
+        /** [shader]'s file and the sampler read from it, at its defaults. */
+        private var loaded: Pair<String, Sampler>? = null
+
         fun update(shader: WebGpuShader?) {
             // Else an older, slower load could land last.
             job?.cancel()
+            val base = loaded?.takeIf { shader != null && it.first == shader.file }?.second
+            if (shader != null && base != null) {
+                // Each value rebuilds pipelines and drops the tiles; a slider sends one per step.
+                job = scope.launch {
+                    delay(RETUNE_DELAY_MS.milliseconds)
+                    assign(WebGpuShaders.applyValues(base, shader))
+                }
+                return
+            }
             job = scope.launch {
                 // default() reads a resource.
-                val sampler = withContext(Dispatchers.IO) {
-                    shader?.let {
+                val (read, sampler) = withContext(Dispatchers.IO) {
+                    val read = shader?.let {
                         try {
                             WebGpuShaders.loadSampler(activity, it)
                         } catch (e: Exception) {
                             logcat(LogPriority.ERROR, e) { "sampler ${it.name}" }
                             null
                         }
-                    } ?: default()
+                    }
+                    read to if (shader != null && read != null) WebGpuShaders.applyValues(read, shader) else default()
                 }
+                loaded = if (shader != null && read != null) shader.file to read else null
                 assign(sampler)
             }
         }
@@ -1052,7 +1067,24 @@ open class WebGpuViewer(
 
     @Composable
     override fun Content(modifier: Modifier) {
-        ImageViewer(modifier = modifier.mouseWheelPaging(this), state = viewerState)
+        ImageViewer(modifier = modifier.mouseWheelInput(this), state = viewerState)
+    }
+
+    // A step of the library's own pinch, which is private: the page moves by the focus' offset from the screen's
+    // centre, in screens, times the change in 1 / scale. Unlike a pinch it never zooms out past the fit, as with no
+    // finger to lift nothing would snap it back.
+    override fun zoomBy(factor: Float, focus: Offset) {
+        val page = viewerState.getPage(0) ?: return
+        if (viewerState.width <= 0 || viewerState.height <= 0) return
+        val scale = (page.scale * factor).coerceIn(page.homeScale, page.maxScale)
+        val diff = 1 / scale - 1 / page.scale
+        val x = page.x + (focus.x / viewerState.width - 0.5f) * diff
+        val y = page.y + (focus.y / viewerState.height - 0.5f) * diff
+        page.setPos(
+            x.coerceIn(page.minX(scale), page.maxX(scale)),
+            y.coerceIn(page.minY(scale), page.maxY(scale)),
+            scale,
+        )
     }
 
     private val cropBorders: Boolean
@@ -1064,7 +1096,14 @@ open class WebGpuViewer(
      */
     private fun requestDownload(page: ViewerReaderPage) {
         val loader = page.page.chapter.pageLoader ?: return
-        if (page.page.downloadStream == null) page.page.downloadStream = DownloadStream()
+        // Only before the download starts, checked under the lock it starts with: nothing would feed a later one, and
+        // its stream decode would wait forever
+        synchronized(page.page) {
+            val status = page.page.status
+            if (page.page.downloadStream == null && (status == Page.State.Queue || status is Page.State.Error)) {
+                page.page.downloadStream = DownloadStream()
+            }
+        }
         synchronized(lock) {
             loadJobs.remove(pageKey(page))?.cancel()
             // Undispatched for the HTTP loader, which queues before suspending, so requests queue in
@@ -1381,7 +1420,7 @@ open class WebGpuViewer(
                 if (!f.partial) return f
                 // A partial views the decoder's canvas, valid only until the next step.
                 f.use { if (onPartial != null && previewing) onPartial(it) }
-                feed()
+                val _ = feed()
             }
         }
 

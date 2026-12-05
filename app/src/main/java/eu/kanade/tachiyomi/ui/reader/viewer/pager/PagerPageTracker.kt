@@ -94,7 +94,7 @@ class PagerPageTracker(
         page ?: return true
 
         // Initial opening - preload allowed
-        currentPage ?: return true
+        if (currentPage == null) return true
 
         // Allow preload for
         // 1. Going to next chapter from chapter transition
