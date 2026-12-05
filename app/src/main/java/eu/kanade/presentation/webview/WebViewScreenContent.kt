@@ -388,7 +388,7 @@ fun WebViewScreenContent(
                         ?: WebView(context).also { webView ->
                             currentWindow.webView = webView
                             currentWindow.popupMessage?.let {
-                                initializePopup(webView, it)
+                                val _ = initializePopup(webView, it)
                             }
                         }
                 },

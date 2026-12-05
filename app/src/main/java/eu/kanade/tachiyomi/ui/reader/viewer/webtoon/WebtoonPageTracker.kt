@@ -79,7 +79,7 @@ class WebtoonPageTracker(
         page ?: return true
 
         // Initial opening - preload allowed
-        currentPage ?: return true
+        if (currentPage == null) return true
 
         // Allow preload for
         // 1. Going between pages of same chapter

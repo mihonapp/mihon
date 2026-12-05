@@ -306,7 +306,7 @@ class UpdatesViewModel(
      */
     fun markUpdatesRead(updates: List<UpdatesItem>, read: Boolean) {
         appScope.launch {
-            setReadStatus.await(
+            val _ = setReadStatus.await(
                 read = read,
                 chapters = updates
                     .mapNotNull { getChapter.await(it.update.chapterId) }
@@ -341,7 +341,7 @@ class UpdatesViewModel(
                 val mangaId = updates.first().update.mangaId
                 val manga = getManga.await(mangaId) ?: continue
                 // Don't download if source isn't available
-                sourceManager.get(manga.source) ?: continue
+                if (sourceManager.get(manga.source) == null) continue
                 val chapters = updates.mapNotNull { getChapter.await(it.update.chapterId) }
                 downloadManager.downloadChapters(manga, chapters)
             }
