@@ -23,11 +23,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.chunked
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
 import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
@@ -37,13 +32,13 @@ import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
 import java.io.File
 import java.text.SimpleDateFormat
-import java.util.BitSet
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 
 @OptIn(ExperimentalAtomicApi::class)
 @AssistedInject
@@ -180,6 +175,7 @@ class BackupRestorer(
         )
     }
 
+    @IgnorableReturnValue
     private fun CoroutineScope.restoreManga(
         uri: Uri,
         backupCategories: List<BackupCategory>,
@@ -187,23 +183,7 @@ class BackupRestorer(
     ) = launch {
         categoriesRestoreJob?.join()
 
-        // New entries go first. Rather than hold the others back in memory, a second pass reads them again.
-        val isExisting = mangaRestorer.getExistingMatcher()
-        val existingIndices = BitSet()
-        val newMangas = backupDecoder.decodeEntries(uri)
-            .withIndex()
-            .filter { (index, manga) ->
-                val exists = isExisting(manga)
-                if (exists) existingIndices.set(index)
-                !exists
-            }
-            .map { it.value }
-        val backupMangas = flow {
-            emitAll(newMangas)
-            emitAll(backupDecoder.decodeEntries(uri, existingIndices::get))
-        }
-
-        backupMangas
+        backupDecoder.decodeEntries(uri)
             .chunked(100)
             .collect { chunk ->
                 val restoredAsBatch = try {
@@ -217,7 +197,7 @@ class BackupRestorer(
                 }
 
                 if (restoredAsBatch) {
-                    restoreProgress.addAndFetch(chunk.size)
+                    restoreProgress += chunk.size
                 } else {
                     chunk.forEach {
                         ensureActive()
@@ -230,7 +210,7 @@ class BackupRestorer(
                             errors.add(Date() to "${it.title} [$sourceName]: ${e.message}")
                         }
 
-                        restoreProgress.incrementAndFetch()
+                        restoreProgress += 1
                     }
                 }
 
@@ -238,6 +218,7 @@ class BackupRestorer(
             }
     }
 
+    @IgnorableReturnValue
     private fun CoroutineScope.restoreAppPreferences(
         preferences: List<BackupPreference>,
         categories: List<BackupCategory>?,
@@ -259,6 +240,7 @@ class BackupRestorer(
         )
     }
 
+    @IgnorableReturnValue
     private fun CoroutineScope.restoreSourcePreferences(preferences: List<BackupSourcePreferences>) = launch {
         ensureActive()
         preferenceRestorer.restoreSource(preferences)
@@ -272,6 +254,7 @@ class BackupRestorer(
         )
     }
 
+    @IgnorableReturnValue
     private fun CoroutineScope.restoreExtensionStores(
         backupExtensionStores: List<BackupExtensionStore>,
     ) = launch {
@@ -287,7 +270,7 @@ class BackupRestorer(
                         errors.add(Date() to "Error Adding Repo: ${it.name} : ${e.message}")
                     }
 
-                    restoreProgress.incrementAndFetch()
+                    restoreProgress += 1
                 }
                 notifier.showRestoreProgress(
                     context.stringResource(MR.strings.extensionStores),

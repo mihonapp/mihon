@@ -239,11 +239,8 @@ class BrowseSourceViewModel(
     fun changeMangaFavorite(manga: Manga) {
         appScope.launch {
             val update = if (manga.favorite) {
-                val coverLastModified = manga.removeCovers(coverCache).coverLastModified
-                MangaUpdate(manga.id) {
-                    favoriteAt = null
-                    if (coverLastModified != manga.coverLastModified) this.coverLastModified = coverLastModified
-                }
+                manga.removeCovers(coverCache)
+                MangaUpdate(manga.id) { favoriteAt = null }
             } else {
                 setMangaDefaultChapterFlags.await(manga)
                 addTracks.bindEnhancedTrackers(manga, sourceManager.getOrStub(manga.source))
@@ -324,6 +321,13 @@ class BrowseSourceViewModel(
 
     fun setDialog(dialog: Dialog?) {
         state.update { it.copy(dialog = dialog) }
+    }
+
+    fun showMigrateDialog(currentMangaId: Long, target: Manga) {
+        viewModelScope.launch {
+            val current = getManga.await(currentMangaId) ?: return@launch
+            setDialog(Dialog.Migrate(target = target, current = current))
+        }
     }
 
     fun setToolbarQuery(query: String?) {

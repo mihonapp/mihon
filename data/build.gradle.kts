@@ -22,6 +22,11 @@ android {
     }
 }
 
+// SQLDelight's generated queries return values that are fine to ignore
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.BaseKotlinCompile>().configureEach {
+    returnValueCheckerMode = org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode.Check
+}
+
 kotlin {
     compilerOptions {
         optIn.add("kotlinx.serialization.ExperimentalSerializationApi")
@@ -38,8 +43,6 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.serialization.jsonOkio)
     implementation(libs.kotlinx.serialization.protobuf)
-
-    implementation(libs.injekt)
 
     implementation(libs.kotlinx.datetime)
 
