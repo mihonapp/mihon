@@ -29,12 +29,27 @@ class WebtoonPageTracker(
         val item = items.items.getOrNull(position)
         val allowPreload = checkAllowPreload(item as? ReaderPage)
         if (item != null && currentPage != item) {
+            val previousPage = currentPage as? ReaderPage
+            val lastPage = previousPage?.chapter?.pages?.lastOrNull()
+            if (lastPage != null) {
+                val lastPageIndex = items.items.indexOf(lastPage)
+                if (previousPage != lastPage && lastPageIndex >= 0 && lastPageIndex < position) {
+                    onPageSelected(lastPage, allowPreload)
+                }
+            }
             currentPage = item
             when (item) {
                 is ReaderPage -> onPageSelected(item, allowPreload)
                 is ChapterTransition -> onTransitionSelected(item)
             }
         }
+    }
+
+    /**
+     * Forgets the active item, so a jump to another page isn't taken for a scroll past the pages in between.
+     */
+    fun forgetCurrentPage() {
+        currentPage = null
     }
 
     /**
