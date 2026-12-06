@@ -98,7 +98,7 @@ private val mangaSections = listOf(
 @Composable
 fun HomeScreen(
     onSearchClick: () -> Unit,
-    onBrowseClick: () -> Unit,
+    onBrowseClick: (String) -> Unit,
     onMediaClick: (String, String) -> Unit,
 ) {
     var selectedMode by rememberSaveable { mutableStateOf(HomeMode.Anime) }
@@ -119,14 +119,14 @@ fun HomeScreen(
                 listState = animeListState,
                 sections = animeSections,
                 mediaType = "ANIME",
-                onBrowseClick = onBrowseClick,
+                onBrowseClick = { onBrowseClick("Anime") },
                 onMediaClick = onMediaClick,
             )
             HomeMode.Manga -> HomeFeed(
                 listState = mangaListState,
                 sections = mangaSections,
                 mediaType = "MANGA",
-                onBrowseClick = onBrowseClick,
+                onBrowseClick = { onBrowseClick("Manga") },
                 onMediaClick = onMediaClick,
             )
         }
@@ -208,7 +208,7 @@ private fun HomeFeed(
     listState: LazyListState,
     sections: List<HomeSectionData>,
     mediaType: String,
-    onBrowseClick: () -> Unit,
+    onBrowseClick: (String) -> Unit,
     onMediaClick: (String, String) -> Unit,
 ) {
     LazyColumn(
@@ -218,7 +218,7 @@ private fun HomeFeed(
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         item(key = "featured-carousel") {
-            HomeHeroCarousel(onBrowseClick = onBrowseClick)
+            HomeHeroCarousel(onBrowseClick = { onBrowseClick(if (mediaType == "ANIME") "Anime" else "Manga") })
         }
 
         items(sections, key = { it.title }) { section ->
@@ -243,7 +243,7 @@ private fun HomeFeed(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    TextButton(onClick = onBrowseClick) {
+                    TextButton(onClick = { onBrowseClick(if (mediaType == "ANIME") "Anime" else "Manga") }) {
                         Text("View all")
                     }
                 }
