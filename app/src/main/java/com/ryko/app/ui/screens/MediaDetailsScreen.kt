@@ -260,29 +260,29 @@ fun MediaDetailsScreen(
                         }
                     }
                 }
-                Text(if (isAnime) "Watch On" else "Read On", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("External links", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 val entryTitle = media?.title?.takeIf { it.isNotBlank() } ?: title
-                val providers = if (isAnime) listOf(
-                    Triple("Crunchyroll", "crunchyroll.com", "https://www.google.com/search?q="),
-                    Triple("iQIYI", "iq.com", "https://www.google.com/search?q="),
-                    Triple("Bilibili", "bilibili.tv", "https://www.google.com/search?q="),
-                    Triple("YouTube", "youtube.com", "https://www.google.com/search?q=")
-                ) else listOf(
-                    Triple("Manga Plus", "mangaplus.shueisha.co.jp", "https://www.google.com/search?q="),
-                    Triple("WEBTOON", "webtoons.com", "https://www.google.com/search?q="),
-                    Triple("MangaDex", "mangadex.org", "https://www.google.com/search?q="),
-                    Triple("Tapas", "tapas.io", "https://www.google.com/search?q=")
-                )
+                val listedLinks = media?.externalLinks.orEmpty().filter { link ->
+                    if (isAnime) link.type.equals("STREAMING", ignoreCase = true)
+                    else !link.type.equals("SOCIAL", ignoreCase = true) &&
+                        !link.type.equals("VIDEO", ignoreCase = true)
+                }
+                val googleUrl = "https://www.google.com/search?q=" + URLEncoder.encode(entryTitle, "UTF-8")
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(end = 4.dp)
                 ) {
-                    items(providers + Triple("Google", "google.com", "https://www.google.com/search?q=")) { provider ->
+                    items(listedLinks) { link ->
                         ProviderSearchCard(
-                            name = provider.first,
-                            domain = provider.second,
-                            title = entryTitle,
-                            generalSearch = provider.first == "Google",
+                            name = link.site,
+                            url = link.url,
+                            modifier = Modifier.width(154.dp)
+                        )
+                    }
+                    item {
+                        ProviderSearchCard(
+                            name = "Google",
+                            url = googleUrl,
                             modifier = Modifier.width(154.dp)
                         )
                     }
@@ -320,9 +320,9 @@ fun MediaDetailsScreen(
                                 ?.takeIf { it.isNotBlank() }
                                 ?: if (loading) "Loading synopsis…" else "No synopsis available.",
                             expanded = synopsisExpanded,
-                            onExpandedChange = { synopsisExpanded = it },
-                            contentBelow = { GenreAnalyticsCard(if (isAnime) "ANIME" else "MANGA") }
+                            onExpandedChange = { synopsisExpanded = it }
                         )
+                        GenreAnalyticsCard(if (isAnime) "ANIME" else "MANGA")
                         DetailsInfoCard("Information", listOf(
                             "Format" to (media?.format ?: "—"),
                             "Release year" to (media?.year ?: "—"),
@@ -483,14 +483,11 @@ private fun DetailsInfoCard(title: String, lines: List<Pair<String, String>>) {
 @Composable
 private fun ProviderSearchCard(
     name: String,
-    domain: String,
-    title: String,
-    generalSearch: Boolean = false,
+    url: String,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val query = if (generalSearch) title else "site:$domain $title"
-    val url = "https://www.google.com/search?q=" + URLEncoder.encode(query, "UTF-8")
+    val domain = Uri.parse(url).host.orEmpty()
     Card(
         onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) },
         modifier = modifier,
@@ -520,7 +517,6 @@ private fun ExpandableInfoCard(
     text: String,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
-    contentBelow: @Composable () -> Unit = {},
 ) {
     val canExpand = text.length > 320
     val displayedText = if (expanded || !canExpand) text else text.take(320).trimEnd() + "…"
@@ -544,7 +540,6 @@ private fun ExpandableInfoCard(
                     Text(if (expanded) "Show less" else "Read full synopsis")
                 }
             }
-            contentBelow()
         }
     }
 }
