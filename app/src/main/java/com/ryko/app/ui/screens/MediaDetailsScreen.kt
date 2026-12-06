@@ -320,7 +320,8 @@ fun MediaDetailsScreen(
                                 ?.takeIf { it.isNotBlank() }
                                 ?: if (loading) "Loading synopsis…" else "No synopsis available.",
                             expanded = synopsisExpanded,
-                            onExpandedChange = { synopsisExpanded = it }
+                            onExpandedChange = { synopsisExpanded = it },
+                            contentBelow = { GenreAnalyticsCard(if (isAnime) "ANIME" else "MANGA") }
                         )
                         DetailsInfoCard("Information", listOf(
                             "Format" to (media?.format ?: "—"),
@@ -519,6 +520,7 @@ private fun ExpandableInfoCard(
     text: String,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
+    contentBelow: @Composable () -> Unit = {},
 ) {
     val canExpand = text.length > 320
     val displayedText = if (expanded || !canExpand) text else text.take(320).trimEnd() + "…"
@@ -542,6 +544,7 @@ private fun ExpandableInfoCard(
                     Text(if (expanded) "Show less" else "Read full synopsis")
                 }
             }
+            contentBelow()
         }
     }
 }
