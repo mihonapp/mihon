@@ -74,17 +74,20 @@ fun GenreAnalyticsCard(initialType: String) {
     var showAll by remember { mutableStateOf(false) }
     var selectedGenre by remember { mutableStateOf<String?>(null) }
     var retryKey by remember { mutableIntStateOf(0) }
+    var forceRefreshNext by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(true) }
     var progressPage by remember { mutableIntStateOf(0) }
     var totalPages by remember { mutableIntStateOf(1) }
     var result by remember { mutableStateOf<GenreStatisticsLoad?>(null) }
 
     LaunchedEffect(selectedType, retryKey) {
+        val shouldForceRefresh = forceRefreshNext
+        forceRefreshNext = false
         loading = true
         progressPage = 0
         totalPages = 1
         result = null
-        val loaded = GenreStatisticsRepository.load(selectedType, forceRefresh = retryKey > 0) { page, total ->
+        val loaded = GenreStatisticsRepository.load(selectedType, forceRefresh = shouldForceRefresh) { page, total ->
             progressPage = page
             totalPages = total
         }
@@ -124,7 +127,7 @@ fun GenreAnalyticsCard(initialType: String) {
                     Text("Catalogue-wide genre statistics", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                IconButton(onClick = { retryKey++ }, enabled = !loading) {
+                IconButton(onClick = { forceRefreshNext = true; retryKey++ }, enabled = !loading) {
                     Icon(Icons.Filled.Refresh, contentDescription = "Refresh genre statistics")
                 }
             }
