@@ -286,16 +286,16 @@ class RykoNewsRepository(context: Context) {
         return articles.distinctBy { it.url }
     }
 
-    private fun normalizeImageUrl(value: String): String {
-        val candidate = value.trim().let { if (it.startsWith("//")) "https:$it" else it }
-        val resolved = runCatching {
-            if (candidate.startsWith("https://", ignoreCase = true)) candidate
-            else URI("https://invalid.local/").resolve(candidate).toString()
-        }.getOrDefault(candidate)
+    private fun normalizeImageUrl(value: String, baseUrl: String? = null): String {
+        val candidate = value.trim()
+            .let { if (it.startsWith("//")) "https:$it" else it }
+        val resolved = when {
+            candidate.startsWith("https://", ignoreCase = true) -> candidate
+            baseUrl != null -> runCatching { URI(baseUrl).resolve(candidate).toString() }.getOrDefault("")
+            else -> ""
+        }
         return resolved.takeIf {
-            it.startsWith("https://", ignoreCase = true) &&
-                !it.startsWith("https://invalid.local/") &&
-                it.length <= 2048
+            it.startsWith("https://", ignoreCase = true) && it.length <= 2048
         }.orEmpty()
     }
 
