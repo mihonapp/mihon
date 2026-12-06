@@ -16,21 +16,18 @@ data class AniMedia(
     val status: String, val score: String, val episodes: String, val chapters: String,
     val genres: List<String>, val year: String
 )
-
 data class AniCharacter(
     val id: Int, val name: String, val nativeName: String, val image: String,
     val role: String, val description: String, val gender: String, val age: String
 )
-
 data class AniRelation(val id: Int, val type: String, val title: String, val cover: String, val relation: String)
 
 object AniListClient {
     private const val ENDPOINT = "https://graphql.anilist.co"
+    private const val D = "@D"
     private val jsonType = "application/json; charset=utf-8".toMediaType()
-    private val http = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS)
-        .callTimeout(25, TimeUnit.SECONDS).build()
-
+    private val http = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS).callTimeout(25, TimeUnit.SECONDS).build()
     private const val MEDIA_FIELDS = """
         id type title { romaji english native } coverImage { large extraLarge } bannerImage
         description(asHtml: false) format status averageScore episodes chapters genres startDate { year }
@@ -38,12 +35,12 @@ object AniListClient {
 
     suspend fun discover(type: String, sort: String = "TRENDING_DESC", page: Int = 1): List<AniMedia> {
         val query = """
-            query($type: MediaType!, $sort: [MediaSort], $page: Int!) {
-              Page(page: $page, perPage: 18) {
-                media(type: $type, sort: $sort, isAdult: false) { $MEDIA_FIELDS }
+            query(@Dtype: MediaType!, @Dsort: [MediaSort], @Dpage: Int!) {
+              Page(page: @Dpage, perPage: 18) {
+                media(type: @Dtype, sort: @Dsort, isAdult: false) { $MEDIA_FIELDS }
               }
             }
-        """.trimIndent()
+        """.trimIndent().replace(D, "$")
         val vars = JSONObject().put("type", type).put("sort", JSONArray().put(sort)).put("page", page)
         return request(query, vars) { root ->
             val rows = root.optJSONObject("data")?.optJSONObject("Page")?.optJSONArray("media") ?: JSONArray()
@@ -53,15 +50,15 @@ object AniListClient {
 
     suspend fun search(type: String?, queryText: String, page: Int = 1): List<AniMedia> {
         if (queryText.isBlank()) return emptyList()
-        val typeDeclaration = if (type == null) "" else ", $type: MediaType!"
-        val typeArgument = if (type == null) "" else "type: $type,"
+        val typeDeclaration = if (type == null) "" else ", @Dtype: MediaType!"
+        val typeArgument = if (type == null) "" else "type: @Dtype,"
         val query = """
-            query($search: String!, $page: Int!$typeDeclaration) {
-              Page(page: $page, perPage: 24) {
-                media(search: $search, $typeArgument isAdult: false, sort: [SEARCH_MATCH]) { $MEDIA_FIELDS }
+            query(@Dsearch: String!, @Dpage: Int!$typeDeclaration) {
+              Page(page: @Dpage, perPage: 24) {
+                media(search: @Dsearch, $typeArgument isAdult: false, sort: [SEARCH_MATCH]) { $MEDIA_FIELDS }
               }
             }
-        """.trimIndent()
+        """.trimIndent().replace(D, "$")
         val vars = JSONObject().put("search", queryText).put("page", page)
         if (type != null) vars.put("type", type)
         return request(query, vars) { root ->
@@ -72,8 +69,8 @@ object AniListClient {
 
     suspend fun media(id: Int): Pair<AniMedia?, Pair<List<AniCharacter>, List<AniRelation>>> {
         val query = """
-            query($id: Int!) {
-              Media(id: $id) {
+            query(@Did: Int!) {
+              Media(id: @Did) {
                 $MEDIA_FIELDS
                 characters(sort: [ROLE, RELEVANCE], perPage: 20) {
                   edges { role node { id name { full native } image { large } description(asHtml: false) gender age } }
@@ -83,7 +80,7 @@ object AniListClient {
                 }
               }
             }
-        """.trimIndent()
+        """.trimIndent().replace(D, "$")
         return request(query, JSONObject().put("id", id)) { root ->
             val media = root.optJSONObject("data")?.optJSONObject("Media")
             val chars = mutableListOf<AniCharacter>()
@@ -92,11 +89,9 @@ object AniListClient {
                 val edge = edges.optJSONObject(i) ?: continue
                 val node = edge.optJSONObject("node") ?: continue
                 val name = node.optJSONObject("name")
-                chars += AniCharacter(
-                    node.optInt("id"), name?.optString("full").orEmpty(), name?.optString("native").orEmpty(),
-                    node.optJSONObject("image")?.optString("large").orEmpty(), edge.optString("role"),
-                    node.optString("description"), node.optString("gender"), node.optString("age")
-                )
+                chars += AniCharacter(node.optInt("id"), name?.optString("full").orEmpty(),
+                    name?.optString("native").orEmpty(), node.optJSONObject("image")?.optString("large").orEmpty(),
+                    edge.optString("role"), node.optString("description"), node.optString("gender"), node.optString("age"))
             }
             val relations = mutableListOf<AniRelation>()
             val relationEdges = media?.optJSONObject("relations")?.optJSONArray("edges") ?: JSONArray()
@@ -104,12 +99,10 @@ object AniListClient {
                 val edge = relationEdges.optJSONObject(i) ?: continue
                 val node = edge.optJSONObject("node") ?: continue
                 val title = node.optJSONObject("title")
-                relations += AniRelation(
-                    node.optInt("id"), node.optString("type"),
+                relations += AniRelation(node.optInt("id"), node.optString("type"),
                     title?.optString("english").takeUnless { it.isNullOrBlank() } ?: title?.optString("romaji").orEmpty(),
                     node.optJSONObject("coverImage")?.optString("large").orEmpty(),
-                    edge.optString("relationType").replace('_', ' ').lowercase()
-                )
+                    edge.optString("relationType").replace('_', ' ').lowercase())
             }
             media?.toMedia() to (chars to relations)
         }
@@ -118,8 +111,8 @@ object AniListClient {
     private suspend fun <T> request(query: String, variables: JSONObject, parse: (JSONObject) -> T): T =
         withContext(Dispatchers.IO) {
             val payload = JSONObject().put("query", query).put("variables", variables)
-            val body = payload.toString().toRequestBody(jsonType)
-            val request = Request.Builder().url(ENDPOINT).post(body)
+            val request = Request.Builder().url(ENDPOINT)
+                .post(payload.toString().toRequestBody(jsonType))
                 .header("Accept", "application/json").header("User-Agent", "Ryko-Android/1.0").build()
             http.newCall(request).execute().use { response ->
                 if (response.code == 429) throw IllegalStateException("AniList is busy. Please wait a moment and try again.")
@@ -137,8 +130,7 @@ object AniListClient {
         val title = optJSONObject("title")
         val cover = optJSONObject("coverImage")
         val scoreValue = optInt("averageScore")
-        return AniMedia(
-            optInt("id"), optString("type", "ANIME"),
+        return AniMedia(optInt("id"), optString("type", "ANIME"),
             title?.optString("english").takeUnless { it.isNullOrBlank() } ?: title?.optString("romaji").orEmpty(),
             title?.optString("native").orEmpty(),
             cover?.optString("extraLarge").takeUnless { it.isNullOrBlank() } ?: cover?.optString("large").orEmpty(),
@@ -148,7 +140,6 @@ object AniListClient {
             optInt("episodes").takeIf { it > 0 }?.toString() ?: "—",
             optInt("chapters").takeIf { it > 0 }?.toString() ?: "—",
             optJSONArray("genres").let { a -> if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) } },
-            optJSONObject("startDate")?.optInt("year")?.takeIf { it > 0 }?.toString() ?: "—"
-        )
+            optJSONObject("startDate")?.optInt("year")?.takeIf { it > 0 }?.toString() ?: "—")
     }
 }
