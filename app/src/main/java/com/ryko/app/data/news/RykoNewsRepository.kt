@@ -222,6 +222,7 @@ class RykoNewsRepository(context: Context) {
                             "thumbnail", "content", "enclosure" -> {
                                 val candidate = parser.getAttributeValue(null, "url")
                                     ?: parser.getAttributeValue(null, "href")
+                                    ?: parser.getAttributeValue(null, "src")
                                 val mediaType = parser.getAttributeValue(null, "type").orEmpty()
                                 if (imageUrl.isBlank() && !candidate.isNullOrBlank() &&
                                     (tag == "thumbnail" ||
@@ -300,8 +301,8 @@ class RykoNewsRepository(context: Context) {
     }
 
     private fun extractEmbeddedImage(html: String, articleUrl: String): String {
-        val imageTags = Regex("""<img\\b[^>]*>""", RegexOption.IGNORE_CASE)
-        val attributePattern = Regex("""([a-zA-Z_:][-a-zA-Z0-9_:.]*)\\s*=\\s*["']([^"']*)["']""")
+        val imageTags = Regex("""<img\b[^>]*>""", RegexOption.IGNORE_CASE)
+        val attributePattern = Regex("""([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*["']([^"']*)["']""")
         val preferredAttributes = listOf(
             "data-src",
             "data-lazy-src",
