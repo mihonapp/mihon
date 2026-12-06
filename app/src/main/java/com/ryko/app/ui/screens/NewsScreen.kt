@@ -323,6 +323,7 @@ fun NewsScreen() {
                                     scope.launch { repository.setBookmarked(article.url, article.url !in bookmarks) }
                                 },
                                 onLegal = { legalArticle = article },
+                                resolveImage = index < 3 && article.imageUrl.isNullOrBlank(),
                                 onResolveImage = { item -> scope.launch { repository.resolveArticleImage(item) } }
                             )
                         }
@@ -441,10 +442,13 @@ private fun RykoNewsArticleCard(
     onOpen: () -> Unit,
     onSave: () -> Unit,
     onLegal: () -> Unit,
+    resolveImage: Boolean,
     onResolveImage: (NewsArticleEntity) -> Unit
 ) {
     val context = LocalContext.current
-    LaunchedEffect(article.url) { onResolveImage(article) }
+    LaunchedEffect(article.url, article.imageUrl, resolveImage) {
+        if (resolveImage && article.imageUrl.isNullOrBlank()) onResolveImage(article)
+    }
     var imageFailed by remember(article.url, article.imageUrl) { mutableStateOf(false) }
     Card(
         onClick = onOpen,
