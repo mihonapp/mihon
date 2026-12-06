@@ -101,7 +101,9 @@ private fun AniListHomeFeed(type: String, listState: LazyListState, onBrowseClic
         }
         item { HomeHeroCarousel(type, onBrowseClick) }
         if (loading && sections.isEmpty()) item {
-            Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                LoadingIndicator()
+            }
         }
         if (error != null && sections.isEmpty()) item {
             Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally,
