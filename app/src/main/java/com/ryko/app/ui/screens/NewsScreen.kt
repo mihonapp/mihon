@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.ryko.app.data.news.NewsArticleEntity
 import com.ryko.app.data.news.RykoNewsRepository
 import kotlinx.coroutines.CancellationException
@@ -321,7 +322,8 @@ fun NewsScreen() {
                                 onSave = {
                                     scope.launch { repository.setBookmarked(article.url, article.url !in bookmarks) }
                                 },
-                                onLegal = { legalArticle = article }
+                                onLegal = { legalArticle = article },
+                                onResolveImage = { item -> scope.launch { repository.resolveArticleImage(item) } }
                             )
                         }
                     }
@@ -438,9 +440,11 @@ private fun RykoNewsArticleCard(
     saved: Boolean,
     onOpen: () -> Unit,
     onSave: () -> Unit,
-    onLegal: () -> Unit
+    onLegal: () -> Unit,
+    onResolveImage: (NewsArticleEntity) -> Unit
 ) {
     val context = LocalContext.current
+    LaunchedEffect(article.url) { onResolveImage(article) }
     var imageFailed by remember(article.url, article.imageUrl) { mutableStateOf(false) }
     Card(
         onClick = onOpen,
