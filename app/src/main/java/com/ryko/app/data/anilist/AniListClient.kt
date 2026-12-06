@@ -32,7 +32,7 @@ data class AniCharacter(
 )
 data class AniRelation(val id: Int, val type: String, val title: String, val cover: String, val relation: String)
 data class AniExternalLink(val site: String, val url: String, val type: String)
-data class AniTag(val name: String, val rank: Int, val isGeneral: Boolean)
+data class AniTag(val name: String, val rank: Int)
 
 data class AniCharacterProfile(
     val id: Int, val name: String, val nativeName: String, val aliases: List<String>,
@@ -104,7 +104,7 @@ object AniListClient {
               Media(id: @Did) {
                 $MEDIA_FIELDS
                 externalLinks { site url type }
-                tags { name rank isGeneral }
+                tags { name rank }
                 characters(sort: [ROLE, RELEVANCE], perPage: 20) {
                   edges { role node { id name { full native } image { large } description(asHtml: false) gender age } }
                 }
@@ -272,7 +272,7 @@ object AniListClient {
                 (0 until tagArray.length()).mapNotNull { index ->
                     val tag = tagArray.optJSONObject(index) ?: return@mapNotNull null
                     val name = tag.optString("name").trim()
-                    if (name.isBlank()) null else AniTag(name, tag.optInt("rank").coerceIn(0, 100), tag.optBoolean("isGeneral", true))
+                    if (name.isBlank()) null else AniTag(name, tag.optInt("rank").coerceIn(0, 100))
                 }
             }.orEmpty())
     }
