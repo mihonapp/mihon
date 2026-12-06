@@ -22,13 +22,15 @@ data class AniMedia(
     val cover: String, val banner: String, val description: String, val format: String,
     val status: String, val score: String, val episodes: String, val chapters: String,
     val genres: List<String>, val year: String,
-    val airingAt: Long?, val airingEpisode: Int?, val trailerUrl: String?
+    val airingAt: Long?, val airingEpisode: Int?, val trailerUrl: String?,
+    val externalLinks: List<AniExternalLink> = emptyList()
 )
 data class AniCharacter(
     val id: Int, val name: String, val nativeName: String, val image: String,
     val role: String, val description: String, val gender: String, val age: String
 )
 data class AniRelation(val id: Int, val type: String, val title: String, val cover: String, val relation: String)
+data class AniExternalLink(val site: String, val url: String, val type: String)
 data class GenreMediaRecord(val id: Int, val genres: List<String>)
 data class GenreCataloguePage(val hasNextPage: Boolean, val lastPage: Int, val records: List<GenreMediaRecord>)
 
@@ -59,6 +61,7 @@ object AniListClient {
         id type title { romaji english native } coverImage { large extraLarge } bannerImage
         description(asHtml: false) format status averageScore episodes chapters genres startDate { year }
         trailer { id site } nextAiringEpisode { airingAt episode }
+        externalLinks { site url type }
     """
 
     suspend fun discover(type: String, sort: String = "TRENDING_DESC", page: Int = 1, forceRefresh: Boolean = false): List<AniMedia> {
@@ -330,6 +333,15 @@ object AniListClient {
                     "dailymotion" -> "https://www.dailymotion.com/video/$id"
                     else -> null
                 }
-            })
+            },
+            optJSONArray("externalLinks")?.let { links ->
+                (0 until links.length()).mapNotNull { index ->
+                    val link = links.optJSONObject(index) ?: return@mapNotNull null
+                    val site = link.optString("site").trim()
+                    val url = link.optString("url").trim()
+                    if (site.isBlank() || url.isBlank() || !url.startsWith("https://")) null
+                    else AniExternalLink(site, url, link.optString("type"))
+                }
+            }.orEmpty())
     }
 }
