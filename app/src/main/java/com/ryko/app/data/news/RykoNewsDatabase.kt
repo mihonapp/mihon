@@ -122,9 +122,29 @@ interface RykoNewsDao {
     @Query("DELETE FROM news_articles WHERE url NOT IN (SELECT url FROM news_bookmarks) AND fetchedAt < :cutoff")
     suspend fun deleteOldUnbookmarked(cutoff: Long)
 
+    @Query("SELECT * FROM anilist_cache WHERE cacheKey = :key LIMIT 1")
+    suspend fun getAniListCache(key: String): AniListCacheEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveAniListCache(entry: AniListCacheEntity)
+
+    @Query("DELETE FROM anilist_cache WHERE expiresAt <= :now")
+    suspend fun deleteExpiredAniListCache(now: Long)
+
+    @Query("DELETE FROM anilist_cache WHERE cacheKey = :key")
+    suspend fun deleteAniListCache(key: String)
+
     @Query("SELECT COUNT(*) FROM news_articles")
     suspend fun articleCount(): Int
 }
+
+@Entity(tableName = "anilist_cache")
+data class AniListCacheEntity(
+    @PrimaryKey val cacheKey: String,
+    val payload: String,
+    val cachedAt: Long,
+    val expiresAt: Long
+)
 
 @Entity(tableName = "news_bookmarks")
 data class NewsBookmarkEntity(
@@ -133,8 +153,8 @@ data class NewsBookmarkEntity(
 )
 
 @Database(
-    entities = [NewsArticleEntity::class, NewsFeedStateEntity::class, NewsBookmarkEntity::class],
-    version = 2,
+    entities = [NewsArticleEntity::class, NewsFeedStateEntity::class, NewsBookmarkEntity::class, AniListCacheEntity::class],
+    version = 3,
     exportSchema = false
 )
 abstract class RykoNewsDatabase : RoomDatabase() {
@@ -147,6 +167,12 @@ abstract class RykoNewsDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS anilist_cache (cacheKey TEXT NOT NULL PRIMARY KEY, payload TEXT NOT NULL, cachedAt INTEGER NOT NULL, expiresAt INTEGER NOT NULL)")
+            }
+        }
+
         @Volatile private var INSTANCE: RykoNewsDatabase? = null
 
         fun get(context: Context): RykoNewsDatabase =
@@ -155,7 +181,7 @@ abstract class RykoNewsDatabase : RoomDatabase() {
                     context.applicationContext,
                     RykoNewsDatabase::class.java,
                     "ryko-news.db"
-                ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
             }
     }
 }
