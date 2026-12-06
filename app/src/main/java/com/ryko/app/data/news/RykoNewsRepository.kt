@@ -2,6 +2,9 @@ package com.ryko.app.data.news
 
 import android.content.Context
 import android.util.Xml
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -12,6 +15,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.Flow
 import okhttp3.Cache
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -55,6 +59,28 @@ class RykoNewsRepository(context: Context) {
 
     fun observeLatest(limit: Int = 200) = dao.observeLatest(limit)
 
+    fun pagedArticles(category: String, query: String): Flow<PagingData<NewsArticleEntity>> =
+        Pager(
+            config = PagingConfig(
+                pageSize = 12,
+                initialLoadSize = 12,
+                prefetchDistance = 4,
+                enablePlaceholders = false
+            ),
+            pagingSourceFactory = { dao.pagingArticles(category, query) }
+        ).flow
+
+    fun pagedBookmarkedArticles(category: String, query: String): Flow<PagingData<NewsArticleEntity>> =
+        Pager(
+            config = PagingConfig(
+                pageSize = 12,
+                initialLoadSize = 12,
+                prefetchDistance = 4,
+                enablePlaceholders = false
+            ),
+            pagingSourceFactory = { dao.pagingBookmarkedArticles(category, query) }
+        ).flow
+
     fun observeBookmarks() = dao.observeBookmarks()
 
     fun observeBookmarkedArticles() = dao.observeBookmarkedArticles()
@@ -80,6 +106,12 @@ class RykoNewsRepository(context: Context) {
 
     suspend fun refreshRemaining(force: Boolean = false): NewsRefreshReport =
         refreshProviders(providers.drop(2), force)
+
+    suspend fun refreshProviderAt(index: Int, force: Boolean = false): NewsRefreshReport {
+        val provider = providers.getOrNull(index)
+            ?: return NewsRefreshReport(checked = 0, updated = 0, unchanged = 0, failed = 0)
+        return refreshProviders(listOf(provider), force)
+    }
 
     suspend fun refreshAll(force: Boolean = false): NewsRefreshReport {
         val first = refreshPriority(force)
@@ -204,6 +236,9 @@ class RykoNewsRepository(context: Context) {
         var summary = ""
         var imageMarkup = ""
         val nestedImageCandidates = mutableListOf<String>()
+        var mediaContentImage = ""
+        var mediaThumbnailImage = ""
+        var enclosureImage = ""
         var imageUrl = ""
         var date = ""
         var event = parser.eventType
@@ -219,20 +254,39 @@ class RykoNewsRepository(context: Context) {
                         summary = ""
                         imageMarkup = ""
                         nestedImageCandidates.clear()
+                        mediaContentImage = ""
+                        mediaThumbnailImage = ""
+                        enclosureImage = ""
                         imageUrl = ""
                         date = ""
                     } else if (insideItem) {
                         when (tag) {
-                            "thumbnail", "content", "enclosure" -> {
+                            "thumbnail" -> {
+                                mediaThumbnailImage = mediaThumbnailImage.ifBlank {
+                                    parser.getAttributeValue(null, "url")
+                                        ?: parser.getAttributeValue(null, "href")
+                                        ?: parser.getAttributeValue(null, "src")
+                                        ?: ""
+                                }
+                            }
+                            "content" -> {
                                 val candidate = parser.getAttributeValue(null, "url")
                                     ?: parser.getAttributeValue(null, "href")
                                     ?: parser.getAttributeValue(null, "src")
                                 val mediaType = parser.getAttributeValue(null, "type").orEmpty()
-                                if (imageUrl.isBlank() && !candidate.isNullOrBlank() &&
-                                    (tag == "thumbnail" ||
-                                        (tag == "enclosure" && mediaType.startsWith("image")) ||
-                                        (tag == "content" && (mediaType.startsWith("image") || mediaType.isBlank())))
-                                ) imageUrl = normalizeImageUrl(candidate)
+                                val medium = parser.getAttributeValue(null, "medium").orEmpty()
+                                if (!candidate.isNullOrBlank() &&
+                                    (medium.equals("image", ignoreCase = true) ||
+                                        mediaType.startsWith("image", ignoreCase = true))
+                                ) mediaContentImage = candidate
+                            }
+                            "enclosure" -> {
+                                val candidate = parser.getAttributeValue(null, "url")
+                                    ?: parser.getAttributeValue(null, "href")
+                                val mediaType = parser.getAttributeValue(null, "type").orEmpty()
+                                if (!candidate.isNullOrBlank() && mediaType.startsWith("image", ignoreCase = true)) {
+                                    enclosureImage = candidate
+                                }
                             }
                             "title" -> if (title.isBlank()) title = readElementText(parser).trim()
                             "link" -> {
@@ -259,9 +313,14 @@ class RykoNewsRepository(context: Context) {
                     if (tag == "item" || tag == "entry") {
                         val cleanUrl = link.trim()
                         if (title.isNotBlank() && cleanUrl.startsWith("http")) {
-                            // Publisher feeds frequently contain lazy-loaded HTML images:
-                            // src may be a transparent data URI while the real image is in
-                            // data-src/data-lazy-src/data-original or srcset.
+                            // Prefer the full media:content image over media:thumbnail.
+                            // Some feeds list the small thumbnail first; selecting the first
+                            // media URL can choose a tiny/invalid preview.
+                            imageUrl = normalizeImageUrl(mediaContentImage, cleanUrl)
+                                .ifBlank { normalizeImageUrl(mediaThumbnailImage, cleanUrl) }
+                                .ifBlank { normalizeImageUrl(enclosureImage, cleanUrl) }
+
+                            // Some publishers put the real image in lazy-load attributes or srcset.
                             if (imageUrl.isBlank()) {
                                 imageUrl = nestedImageCandidates.firstNotNullOfOrNull { candidate ->
                                     normalizeImageUrl(candidate, cleanUrl).takeIf { it.isNotBlank() }
@@ -301,17 +360,49 @@ class RykoNewsRepository(context: Context) {
     }
 
     private fun normalizeImageUrl(value: String, baseUrl: String? = null): String {
-        val candidate = value.trim()
-            .let { if (it.startsWith("//")) "https:$it" else it }
-        val resolved = when {
-            candidate.startsWith("https://", ignoreCase = true) -> candidate
-            candidate.startsWith("http://", ignoreCase = true) -> "https://" + candidate.removePrefix("http://")
-            baseUrl != null -> runCatching { URI(baseUrl).resolve(candidate).toString() }.getOrDefault("")
+        val raw = firstSrcsetUrl(value)
+            .trim()
+            .replace("&amp;", "&")
+            .replace("&#38;", "&")
+            .trim('"', '\'')
+
+        if (raw.isBlank() || raw.startsWith("data:", ignoreCase = true)) return ""
+
+        val candidate = when {
+            raw.startsWith("//") -> "https:$raw"
+            raw.startsWith("https://", ignoreCase = true) -> raw
+            raw.startsWith("http://", ignoreCase = true) ->
+                "https://" + raw.substringAfter("://")
+            baseUrl != null -> runCatching { URI(baseUrl).resolve(raw).toString() }.getOrDefault("")
             else -> ""
         }
-        return resolved.takeIf {
-            it.startsWith("https://", ignoreCase = true) && it.length <= 2048
+
+        return candidate.takeIf {
+            (it.startsWith("https://", ignoreCase = true) ||
+                it.startsWith("http://", ignoreCase = true)) &&
+                it.length <= 2048 &&
+                !it.any(Char::isWhitespace)
         }.orEmpty()
+    }
+
+    private fun firstSrcsetUrl(value: String): String {
+        val raw = value.trim()
+        if (!raw.contains(',') || raw.startsWith("data:", ignoreCase = true)) {
+            return raw.replace(Regex("""\\s+\\d+(?:\\.\\d+)?[wx]$"""), "").trim()
+        }
+        return raw.split(',')
+            .mapNotNull { candidate ->
+                val parts = candidate.trim().split(Regex("""\\s+"""), limit = 2)
+                val url = parts.firstOrNull()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val descriptor = parts.getOrNull(1).orEmpty()
+                val width = descriptor.removeSuffix("w").toIntOrNull()
+                    ?: descriptor.removeSuffix("x").toDoubleOrNull()?.times(1000)?.toInt()
+                    ?: 0
+                url to width
+            }
+            .maxByOrNull { it.second }
+            ?.first
+            .orEmpty()
     }
 
     private fun extractEmbeddedImage(html: String, articleUrl: String): String {
@@ -334,10 +425,7 @@ class RykoNewsRepository(context: Context) {
             for (name in preferredAttributes) {
                 val raw = attributes[name].orEmpty()
                 if (raw.isBlank()) continue
-                val candidate = if (name.endsWith("srcset")) {
-                    raw.substringBefore(',').trim().substringBefore(' ').trim()
-                } else raw
-                val normalized = normalizeImageUrl(candidate, articleUrl)
+                val normalized = normalizeImageUrl(raw, articleUrl)
                 if (normalized.isNotBlank()) return normalized
             }
         }
@@ -354,10 +442,18 @@ class RykoNewsRepository(context: Context) {
             when (parser.next()) {
                 XmlPullParser.START_TAG -> {
                     if (parser.name.equals("img", ignoreCase = true)) {
-                        listOf("data-src", "data-lazy-src", "data-original", "srcset", "src")
-                            .firstNotNullOfOrNull { attribute ->
-                                parser.getAttributeValue(null, attribute)?.takeIf { it.isNotBlank() }
-                            }?.let(onImageCandidate)
+                        listOf(
+                            "data-src",
+                            "data-lazy-src",
+                            "data-original",
+                            "data-srcset",
+                            "srcset",
+                            "src"
+                        ).forEach { attribute ->
+                            parser.getAttributeValue(null, attribute)
+                                ?.takeIf { it.isNotBlank() }
+                                ?.let(onImageCandidate)
+                        }
                     }
                     depth++
                 }
