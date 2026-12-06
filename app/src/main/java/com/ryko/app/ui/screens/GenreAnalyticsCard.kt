@@ -33,10 +33,10 @@ import kotlin.math.sqrt
 
 private enum class EntryChartMode { Donut, Bar }
 private val categoryColors = listOf(
-    Color(0xFF8B72E8), Color(0xFF35B9E8), Color(0xFFF078A5), Color(0xFF32B995),
-    Color(0xFFE9A34A), Color(0xFF648CEB), Color(0xFFC18BCF), Color(0xFF45A6A0),
-    Color(0xFFD4775D), Color(0xFF8C9E55), Color(0xFFB07CE0), Color(0xFF5B9DCB),
-    Color(0xFFCE8C58), Color(0xFF7B9EAA), Color(0xFFD06F8B)
+    Color(0xFFFF4D6D), Color(0xFF00C2FF), Color(0xFFFF9F1C), Color(0xFF00D6A3),
+    Color(0xFFB45CFF), Color(0xFFFF5ACD), Color(0xFF4D7CFE), Color(0xFFE7D000),
+    Color(0xFFFF7043), Color(0xFF26C6DA), Color(0xFF9CCC00), Color(0xFFFF4081),
+    Color(0xFF7C4DFF), Color(0xFF00BFA5), Color(0xFFFFAB00)
 )
 private val categoryOrder = listOf("action", "adventure", "fantasy", "romance", "comedy", "drama",
     "sci-fi", "mystery", "horror", "supernatural", "slice-of-life", "sports", "thriller", "music", "magical-girl")
@@ -121,20 +121,23 @@ fun GenreAnalyticsCard(media: AniMedia) {
 @Composable
 private fun EntryDonut(categories: List<EntryGenreCategory>, total: Float, selectedId: String?, onSelect: (String) -> Unit) {
     val selected = categories.firstOrNull { it.id == selectedId } ?: categories.firstOrNull()
-    Box(Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(204.dp).pointerInput(categories, total) {
+    val latestOnSelect by rememberUpdatedState(onSelect)
+    Box(Modifier.fillMaxWidth().height(230.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(212.dp).pointerInput(categories, total) {
             detectTapGestures { point ->
                 val center = Offset(size.width / 2f, size.height / 2f)
                 val dx = point.x - center.x
                 val dy = point.y - center.y
                 val radius = sqrt(dx * dx + dy * dy)
-                if (radius >= minOf(size.width, size.height).toFloat() * 0.25f && radius <= minOf(size.width, size.height).toFloat() * 0.49f) {
+                val outerRadius = minOf(size.width, size.height) * 0.49f
+                val innerRadius = minOf(size.width, size.height) * 0.29f
+                if (radius in innerRadius..outerRadius) {
                     val angle = ((atan2(dy, dx) * 180f / PI.toFloat()) + 450f) % 360f
                     var start = 0f
                     categories.forEach { category ->
                         val sweep = category.score / total * 360f
                         if (angle >= start && angle < start + sweep) {
-                            onSelect(category.id)
+                            latestOnSelect(category.id)
                             return@detectTapGestures
                         }
                         start += sweep
@@ -145,16 +148,25 @@ private fun EntryDonut(categories: List<EntryGenreCategory>, total: Float, selec
             var start = -90f
             categories.forEach { category ->
                 val sweep = category.score / total * 360f
-                drawArc(colorFor(category), start, (sweep - 1.4f).coerceAtLeast(0.5f), false,
-                    style = Stroke(27.dp.toPx(), cap = StrokeCap.Butt))
+                val isSelected = category.id == selected?.id
+                val color = colorFor(category).copy(alpha = if (selected == null || isSelected) 1f else 0.48f)
+                drawArc(
+                    color = color,
+                    startAngle = start,
+                    sweepAngle = (sweep - 1.8f).coerceAtLeast(0.8f),
+                    useCenter = false,
+                    style = Stroke(width = (if (isSelected) 34.dp else 25.dp).toPx(), cap = StrokeCap.Round)
+                )
                 start += sweep
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(selected?.label ?: "Genres", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(selected?.label ?: "Genres", style = MaterialTheme.typography.labelMedium,
+                color = selected?.let { colorFor(it) } ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Bold)
             Text(selected?.let { String.format("%.0f%%", it.score / total * 100f) } ?: "0%",
                 style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
-            Text("relative match", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("tap a segment", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
