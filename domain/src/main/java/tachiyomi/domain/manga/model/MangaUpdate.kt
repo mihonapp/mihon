@@ -12,6 +12,12 @@ class MangaUpdate(val id: Long, block: MangaUpdate.() -> Unit) : PartialUpdate()
     var chapterFlags: Long? by field(null)
     var coverLastModified: Instant? by field(null)
     var notes: String? by field(null)
+    var customTitle: String? by field(null)
+    var customAuthor: String? by field(null)
+    var customArtist: String? by field(null)
+    var customDescription: String? by field(null)
+    var customGenre: List<String>? by field(null)
+    var customStatus: Long? by field(null)
 
     init {
         block()
