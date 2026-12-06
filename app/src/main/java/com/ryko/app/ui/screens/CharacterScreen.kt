@@ -229,7 +229,7 @@ private fun biographyMarkdownToHtml(source: String): String {
         .replace("&", "&amp;")
         .replace("<", "&lt;")
         .replace(">", "&gt;")
-        .replace("\\r\\n", "\\n")
+        .replace("\r\n", "\n")
     value = Regex("\\[([^\\]]+)]\\((https?://[^)]+)\\)").replace(value) { match ->
         val label = match.groupValues[1]
         val url = match.groupValues[2].replace("&amp;", "&")
@@ -239,6 +239,6 @@ private fun biographyMarkdownToHtml(source: String): String {
     value = Regex("\\*\\*(.+?)\\*\\*").replace(value, "<b>$1</b>")
     value = Regex("~!(.+?)!~", RegexOption.DOT_MATCHES_ALL).replace(value, "<del>$1</del>")
     value = value.replace(Regex("(?m)^\\s*[-*]\\s+"), "• ")
-    value = value.replace("\\n\\n", "<br/><br/>").replace("\\n", "<br/>")
+    value = value.replace("\n\n", "<br/><br/>").replace("\n", "<br/>")
     return value
 }
