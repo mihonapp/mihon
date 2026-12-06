@@ -79,7 +79,6 @@ fun NewsScreen() {
     var savedOnly by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
     var initialLoading by remember { mutableStateOf(true) }
-    var priorityFinished by remember { mutableStateOf(false) }
     var nextProviderIndex by remember { mutableIntStateOf(2) }
     var loadingAdditionalFeeds by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Checking publisher feeds…") }
@@ -116,12 +115,9 @@ fun NewsScreen() {
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
+        } catch (_: Exception) {
             status = "Showing saved news. Refresh when you're online."
         } finally {
-            priorityFinished = true
             initialLoading = false
         }
     }
@@ -134,8 +130,8 @@ fun NewsScreen() {
             refreshing = true
             status = "Refreshing news publishers…"
             try {
-                val report = repository.refreshAll(force = true)
-                nextProviderIndex = repository.providers.size
+                val report = repository.refreshPriority(force = true)
+                nextProviderIndex = 2
                 pagedArticles.refresh()
                 status = when {
                     report.failed == report.checked && report.checked > 0 -> "Refresh failed. Your cached stories are safe."
@@ -362,7 +358,9 @@ fun NewsScreen() {
                                         val index = nextProviderIndex
                                         try {
                                             val report = repository.refreshProviderAt(index, force = false)
-                                            nextProviderIndex = (index + 1).coerceAtMost(repository.providers.size)
+                                            if (report.failed == 0) {
+                                                nextProviderIndex = (index + 1).coerceAtMost(repository.providers.size)
+                                            }
                                             pagedArticles.refresh()
                                             status = when {
                                                 report.failed > 0 -> "That publisher could not be refreshed. Try again later."
