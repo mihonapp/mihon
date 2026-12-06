@@ -27,8 +27,7 @@ data class NewsArticleEntity(
     val feedUrl: String,
     val publishedAt: Long,
     val publishedLabel: String,
-    val fetchedAt: Long,
-    val isBookmarked: Boolean = false
+    val fetchedAt: Long
 )
 
 @Entity(tableName = "news_feeds")
@@ -58,8 +57,17 @@ interface RykoNewsDao {
     @Upsert
     suspend fun upsertArticles(articles: List<NewsArticleEntity>)
 
-    @Query("UPDATE news_articles SET isBookmarked = :saved WHERE url = :url")
-    suspend fun setBookmarked(url: String, saved: Boolean)
+    @Query("UPDATE news_articles SET fetchedAt = fetchedAt WHERE url = :url")
+    suspend fun touchArticle(url: String)
+
+    @Query("SELECT url FROM news_bookmarks ORDER BY savedAt DESC")
+    fun observeBookmarks(): Flow<List<String>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveBookmark(bookmark: NewsBookmarkEntity)
+
+    @Query("DELETE FROM news_bookmarks WHERE url = :url")
+    suspend fun deleteBookmark(url: String)
 
     @Query("SELECT * FROM news_feeds WHERE feedUrl = :feedUrl LIMIT 1")
     suspend fun getFeedState(feedUrl: String): NewsFeedStateEntity?
@@ -74,8 +82,14 @@ interface RykoNewsDao {
     suspend fun articleCount(): Int
 }
 
+@Entity(tableName = "news_bookmarks")
+data class NewsBookmarkEntity(
+    @PrimaryKey val url: String,
+    val savedAt: Long
+)
+
 @Database(
-    entities = [NewsArticleEntity::class, NewsFeedStateEntity::class],
+    entities = [NewsArticleEntity::class, NewsFeedStateEntity::class, NewsBookmarkEntity::class],
     version = 1,
     exportSchema = false
 )
