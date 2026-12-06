@@ -53,6 +53,7 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(libs.rome)
     implementation(libs.rome.modules)
+    implementation(libs.jsoup)
     ksp(libs.androidx.room.compiler)
     implementation(libs.hilt.android)
     implementation(libs.hilt.navigation.compose)
