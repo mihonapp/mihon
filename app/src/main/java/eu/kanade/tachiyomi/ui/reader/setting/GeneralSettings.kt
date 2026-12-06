@@ -16,8 +16,15 @@ data class GeneralSettings(
     val volumeKeysEnabled: Boolean,
     val volumeKeysInverted: Boolean,
     val alwaysShowChapterTransition: Boolean,
+    val chapterJoinMode: ReaderPreferences.ChapterJoinMode,
+    val continuousChapterGapDp: Int,
+    val continuousJoinBufferBack: Int,
+    val continuousJoinBufferForward: Int,
     val navigationOverlayOnStart: Boolean,
 ) {
     val automaticBackground: Boolean
         get() = theme == ReaderPreferences.ReaderTheme.AUTOMATIC
+
+    val showsChapterTransitionPages: Boolean
+        get() = chapterJoinMode == ReaderPreferences.ChapterJoinMode.DEFAULT && alwaysShowChapterTransition
 }

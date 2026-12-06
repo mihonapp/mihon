@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.components.BaseSourceItem
+import eu.kanade.presentation.browse.components.LibraryTitleMark
 import eu.kanade.tachiyomi.ui.browse.source.SourcesViewModel
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel.Listing
 import eu.kanade.tachiyomi.util.system.LocaleHelper
@@ -150,7 +151,10 @@ private fun SourceItem(
                     )
                 }
                 if (library != null && library.titleCount > 0) {
-                    SourceLibraryMark(library)
+                    LibraryTitleMark(
+                        titleCount = library.titleCount,
+                        errorCount = library.errorCount,
+                    )
                 }
             }
         },
@@ -196,44 +200,6 @@ private fun SourcePinButton(
     }
 }
 
-@Composable
-private fun SourceLibraryMark(info: SourcesViewModel.SourceLibraryInfo) {
-    Row(
-        modifier = Modifier.padding(top = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Text(
-            text = info.titleCount.toString(),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Icon(
-            imageVector = MaterialSymbols.Rounded.Book,
-            contentDescription = null,
-            modifier = Modifier.size(14.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (info.errorCount > 0) {
-            Text(
-                text = "/",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = info.errorCount.toString(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
-            Icon(
-                imageVector = MaterialSymbols.RoundedFilled.Warning,
-                contentDescription = null,
-                modifier = Modifier.size(14.dp),
-                tint = MaterialTheme.colorScheme.error,
-            )
-        }
-    }
-}
 
 @Composable
 fun SourceOptionsDialog(

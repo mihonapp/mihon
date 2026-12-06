@@ -6,6 +6,7 @@ import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.InsertPage
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
+import eu.kanade.tachiyomi.ui.reader.viewer.ViewerChapterJoin
 import eu.kanade.tachiyomi.util.system.createReaderThemeContext
 import eu.kanade.tachiyomi.widget.ViewPagerAdapter
 import tachiyomi.core.common.util.system.logcat
@@ -35,8 +36,8 @@ class PagerViewerAdapter(
      * next/previous chapter to allow seamless transitions and inverting the pages if the viewer
      * has R2L direction.
      */
-    fun setChapters(chapters: ViewerChapters, forceTransition: Boolean) {
-        val update = pagerItems.setChapters(chapters, forceTransition, viewer.pager.currentItem)
+    fun setChapters(chapters: ViewerChapters, forceTransition: Boolean, join: ViewerChapterJoin) {
+        val update = pagerItems.setChapters(chapters, forceTransition, join, viewer.pager.currentItem)
         notifyDataSetChanged()
 
         update.position?.let { viewer.pager.setCurrentItem(it, false) }

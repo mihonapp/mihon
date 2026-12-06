@@ -56,6 +56,8 @@ internal fun ColumnScope.ReadingModePage(viewModel: ReaderSettingsViewModel) {
         }
     }
 
+    ChapterJoinSettings(viewModel)
+
     val resolvedReadingMode by viewModel.readingMode.collectAsState()
     if (resolvedReadingMode.type is ReadingMode.ViewerType.Webtoon) {
         WebtoonViewerSettings(viewModel)

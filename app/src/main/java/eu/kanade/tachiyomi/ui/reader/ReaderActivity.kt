@@ -860,6 +860,9 @@ class ReaderActivity : BaseActivity() {
      * should be automatically shown.
      */
     private fun loadNextChapter() {
+        if (viewModel.isChapterJoinContinuous() && viewer?.moveToJoinedAdjacentChapter(forward = true) == true) {
+            return
+        }
         lifecycleScope.launch {
             viewModel.loadNextChapter()
             moveToPageIndex(0)
@@ -871,6 +874,9 @@ class ReaderActivity : BaseActivity() {
      * should be automatically shown.
      */
     private fun loadPreviousChapter() {
+        if (viewModel.isChapterJoinContinuous() && viewer?.moveToJoinedAdjacentChapter(forward = false) == true) {
+            return
+        }
         lifecycleScope.launch {
             viewModel.loadPreviousChapter()
             moveToPageIndex(0)

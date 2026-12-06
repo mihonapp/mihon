@@ -629,7 +629,7 @@ open class WebGpuViewer(
                         preloadChapterThenRetry(prevChapter)
                     }
 
-                    if (general.alwaysShowChapterTransition) {
+                    if (general.showsChapterTransitionPages) {
                         getPage(prevChapter, page.chapter, currentPage)
                     } else {
                         prevChapter.pages?.lastOrNull()?.let { getPage(it, currentPage) }
@@ -646,7 +646,7 @@ open class WebGpuViewer(
                         preloadChapterThenRetry(nextChapter)
                     }
 
-                    if (general.alwaysShowChapterTransition) {
+                    if (general.showsChapterTransitionPages) {
                         getPage(page.chapter, nextChapter, currentPage)
                     } else {
                         nextChapter.pages?.firstOrNull()?.let { getPage(it, currentPage) }
@@ -828,6 +828,12 @@ open class WebGpuViewer(
         settingsViewModel.general.collectChanges(scope) { old, new ->
             if (old != null && old.theme != new.theme) {
                 onPageSettingsChanged()
+            }
+            if (old != null &&
+                isContinuous &&
+                (old.chapterJoinMode != new.chapterJoinMode || old.continuousChapterGapDp != new.continuousChapterGapDp)
+            ) {
+                activity.viewModel.reloadViewerChapters()
             }
         }
         settingsViewModel.webgpuPaged.collectChanges(scope) { old, new ->

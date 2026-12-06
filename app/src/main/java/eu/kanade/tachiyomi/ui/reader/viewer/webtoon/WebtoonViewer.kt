@@ -16,14 +16,17 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.WebtoonLayoutManager
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
+import eu.kanade.tachiyomi.ui.reader.ContinuousJoinScroll
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
 import eu.kanade.tachiyomi.ui.reader.setting.GeneralSettings
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.viewer.LocalPageColorFilter
 import eu.kanade.tachiyomi.ui.reader.viewer.LongStripSettings
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
+import eu.kanade.tachiyomi.ui.reader.viewer.ViewerChapterJoin
 import eu.kanade.tachiyomi.ui.reader.viewer.collectChanges
 import eu.kanade.tachiyomi.ui.reader.viewer.mouseWheelInput
 import kotlinx.coroutines.MainScope
@@ -111,12 +114,56 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
         recycler.addOnScrollListener(
             object : RecyclerView.OnScrollListener() {
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                    onScrolled()
+                    val joined = activity.viewModel.state.value.viewerChapters?.joinedChapters.orEmpty()
+                    val continuousStrip = activity.viewModel.isChapterJoinContinuous() && joined.size > 1
+                    val firstVisible = if (continuousStrip) {
+                        topReaderPageAdapterPosition()
+                    } else {
+                        layoutManager.findFirstVisibleItemPosition()
+                    }
+                    val lastEndVisible = layoutManager.findLastEndVisibleItemPosition()
+                    val reportPosition = if (continuousStrip) {
+                        firstVisible
+                    } else {
+                        lastEndVisible
+                    }
+                    onScrolled(pos = reportPosition)
+                    if (!activity.viewModel.isContinuousJoinScrollSuppressed()) {
+                        rememberStripPlace()
+                    }
                     tracker.onScrolledBy(
                         dy = dy.toFloat(),
-                        firstVisible = layoutManager.findFirstVisibleItemPosition(),
-                        lastEndVisible = layoutManager.findLastEndVisibleItemPosition(),
+                        firstVisible = firstVisible,
+                        lastEndVisible = lastEndVisible,
                     )
+                    activity.viewModel.onContinuousJoinScroll(
+                        firstVisible = firstVisible,
+                        lastVisible = lastEndVisible,
+                        items = adapter.items,
+                    )
+                }
+
+                override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                    if (newState == RecyclerView.SCROLL_STATE_IDLE) {
+                        val joined = activity.viewModel.state.value.viewerChapters?.joinedChapters.orEmpty()
+                        val firstVisible = if (
+                            activity.viewModel.isChapterJoinContinuous() &&
+                            joined.size > 1
+                        ) {
+                            topReaderPageAdapterPosition()
+                        } else {
+                            layoutManager.findFirstVisibleItemPosition()
+                        }
+                        val lastEndVisible = layoutManager.findLastEndVisibleItemPosition()
+                        activity.viewModel.onContinuousJoinScrollIdle(
+                            firstVisible = firstVisible,
+                            lastVisible = lastEndVisible,
+                            itemCount = adapter.itemCount,
+                            items = adapter.items,
+                        )
+                    } else {
+                        activity.viewModel.onContinuousJoinScrollActive()
+                    }
                 }
             },
         )
@@ -149,6 +196,16 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
         settingsViewModel.general.collectChanges(scope) { old, new ->
             if (old != null && old.theme != new.theme) {
                 ActivityCompat.recreate(activity)
+            }
+            if (old != null &&
+                (
+                    old.chapterJoinMode != new.chapterJoinMode ||
+                        old.continuousChapterGapDp != new.continuousChapterGapDp ||
+                        old.continuousJoinBufferBack != new.continuousJoinBufferBack ||
+                        old.continuousJoinBufferForward != new.continuousJoinBufferForward
+                    )
+            ) {
+                activity.viewModel.reloadViewerChapters()
             }
         }
         settingsViewModel.longStrip.collectChanges(scope) { old, new ->
@@ -226,8 +283,41 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
      * Tells this viewer to set the given [chapters] as active.
      */
     override fun setChapters(chapters: ViewerChapters) {
-        val forceTransition = general.alwaysShowChapterTransition || tracker.currentPage is ChapterTransition
-        adapter.setChapters(chapters, forceTransition)
+        val forceTransition = when (general.chapterJoinMode) {
+            ReaderPreferences.ChapterJoinMode.DEFAULT ->
+                general.alwaysShowChapterTransition || tracker.currentPage is ChapterTransition
+            ReaderPreferences.ChapterJoinMode.CONTINUOUS ->
+                tracker.currentPage is ChapterTransition
+        }
+        val keepStripPlace = recycler.isVisible &&
+            general.chapterJoinMode == ReaderPreferences.ChapterJoinMode.CONTINUOUS &&
+            chapters.joinedChapters.size > 1
+        // Don't sample here. A rebuild's layout reports the bottom child as the first
+        // visible one, and scrolling that page to the top throws the reader forward.
+        val relayoutEpoch = if (keepStripPlace) {
+            activity.viewModel.suppressContinuousJoinScroll()
+        } else {
+            null
+        }
+        val anchor = if (keepStripPlace) stripPlaceAnchor() else scrollAnchor()
+        if (keepStripPlace) {
+            recycler.suppressLayout(true)
+        }
+        try {
+            adapter.setChapters(chapters, forceTransition, chapterJoin())
+            restoreStripPlace(anchor)
+        } finally {
+            if (keepStripPlace) {
+                recycler.suppressLayout(false)
+            }
+        }
+        if (relayoutEpoch != null) {
+            val heldAnchor = anchor
+            recycler.post {
+                restoreStripPlace(heldAnchor)
+                recycler.post { activity.viewModel.releaseContinuousJoinScroll(relayoutEpoch) }
+            }
+        }
 
         if (recycler.isGone) {
             logcat { "Recycler first layout" }
@@ -250,6 +340,103 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
         } else {
             logcat { "Page $page not found in adapter" }
         }
+    }
+
+    override fun moveToJoinedAdjacentChapter(forward: Boolean): Boolean {
+        val viewModel = activity.viewModel
+        val viewerChapters = viewModel.state.value.viewerChapters ?: return false
+        val readingChapter = viewModel.state.value.currentChapter ?: return false
+
+        val joined = viewerChapters.joinedChapters
+        val targetChapter = if (joined.isNotEmpty()) {
+            val index = joined.indexOfFirst { it.chapter.id == readingChapter.chapter.id }
+            if (index == -1) return false
+            joined.getOrNull(index + if (forward) 1 else -1)
+        } else {
+            if (forward) viewerChapters.nextChapter else viewerChapters.prevChapter
+        } ?: return false
+
+        val targetPage = if (forward) {
+            targetChapter.pages?.firstOrNull()
+        } else {
+            targetChapter.pages?.lastOrNull()
+        } ?: return false
+        moveToPage(targetPage)
+        return true
+    }
+
+    /** Page at the top of the continuous strip, and how far its view sits from the top. */
+    private var stripPlacePage: ReaderPage? = null
+    private var stripPlaceOffset: Int = 0
+
+    /**
+     * Page crossing the top of the screen, by view coordinates.
+     * Child order after a scroll toward the start starts at the bottom of the viewport, so the
+     * layout manager's first-visible position is a later chapter and must not be used as the anchor.
+     */
+    private fun topReaderPageOnScreen(): Pair<ReaderPage, Int>? {
+        var pageAtTop: ReaderPage? = null
+        var topOfPage = Int.MAX_VALUE
+        var positionAtTop = RecyclerView.NO_POSITION
+        for (index in 0 until recycler.childCount) {
+            val child = recycler.getChildAt(index) ?: continue
+            if (child.bottom <= 0 || child.top >= recycler.height) continue
+            val position = recycler.getChildAdapterPosition(child)
+            if (position == RecyclerView.NO_POSITION) continue
+            if (child.height <= 0) continue
+            val page = adapter.items.getOrNull(position) as? ReaderPage ?: continue
+            if (child.top < topOfPage) {
+                topOfPage = child.top
+                pageAtTop = page
+                positionAtTop = position
+            } else if (child.top == topOfPage) {
+                // Two pages with the same top means the layout pass has not placed them yet.
+                pageAtTop = null
+                break
+            }
+        }
+        val page = pageAtTop ?: return null
+        if (positionAtTop == RecyclerView.NO_POSITION) return null
+        return page to topOfPage
+    }
+
+    private fun topReaderPageAdapterPosition(): Int {
+        val placed = topReaderPageOnScreen() ?: return layoutManager.findFirstVisibleItemPosition()
+        return adapter.items.indexOfFirst { it === placed.first }
+            .takeIf { it != -1 }
+            ?: layoutManager.findFirstVisibleItemPosition()
+    }
+
+    private fun rememberStripPlace() {
+        if (!activity.viewModel.isChapterJoinContinuous()) return
+        val placed = topReaderPageOnScreen() ?: return
+        stripPlacePage = placed.first
+        stripPlaceOffset = placed.second
+    }
+
+    private fun restoreStripPlace(anchor: Pair<ReaderPage, Int>?) {
+        val (page, offset) = anchor ?: return
+        val position = adapter.items.indexOfFirst { it === page }
+        if (position == -1) return
+        layoutManager.scrollToPositionWithOffset(position, offset)
+    }
+
+    private fun stripPlaceAnchor(): Pair<ReaderPage, Int>? {
+        val page = stripPlacePage ?: return null
+        return page to stripPlaceOffset
+    }
+
+    private fun scrollAnchor(): Pair<ReaderPage, Int>? {
+        if (recycler.isGone) {
+            return null
+        }
+        val page = tracker.currentPage as? ReaderPage ?: return null
+        val position = adapter.items.indexOfFirst { it === page }
+        if (position == -1) {
+            return null
+        }
+        val offset = layoutManager.findViewByPosition(position)?.top ?: return null
+        return page to offset
     }
 
     private fun onScrolled(pos: Int? = null) {
@@ -276,6 +463,18 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
         } else {
             recycler.scrollBy(0, scrollDistance)
         }
+    }
+
+    private fun chapterJoin(): ViewerChapterJoin {
+        val gapPx = (general.continuousChapterGapDp * activity.resources.displayMetrics.density).toInt()
+        val readerState = activity.viewModel.state.value
+        return ViewerChapterJoin(
+            mode = general.chapterJoinMode,
+            gapPx = gapPx,
+            insertGapItems = true,
+            loadingEarlierChapter = readerState.continuousJoinLoadingEarlier,
+            loadingLaterChapter = readerState.continuousJoinLoadingLater,
+        )
     }
 
     /**

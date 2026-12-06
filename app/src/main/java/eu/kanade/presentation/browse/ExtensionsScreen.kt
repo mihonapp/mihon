@@ -42,6 +42,7 @@ import androidx.compose.ui.window.DialogProperties
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.browse.components.BaseBrowseItem
 import eu.kanade.presentation.browse.components.ExtensionIcon
+import eu.kanade.presentation.browse.components.LibraryTitleMark
 import eu.kanade.presentation.browse.components.ExtensionPill
 import eu.kanade.presentation.browse.components.label
 import eu.kanade.presentation.components.WarningBanner
@@ -50,6 +51,7 @@ import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.extension.model.InstallStep
 import eu.kanade.tachiyomi.ui.browse.extension.ExtensionUiModel
 import eu.kanade.tachiyomi.ui.browse.extension.ExtensionsViewModel
+import eu.kanade.tachiyomi.ui.browse.source.SourcesViewModel
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.launchRequestPackageInstallsPermission
@@ -216,6 +218,7 @@ private fun ExtensionContent(
                 ExtensionItem(
                     modifier = Modifier.animateItem(),
                     item = item,
+                    libraryInfo = ExtensionsViewModel.libraryInfoForExtension(item.extension, state.library),
                     onClickItem = {
                         when (it) {
                             is Extension.Available -> onInstallExtension(it)
@@ -289,6 +292,7 @@ private fun ExtensionContent(
 @Composable
 private fun ExtensionItem(
     item: ExtensionUiModel.Item,
+    libraryInfo: SourcesViewModel.SourceLibraryInfo?,
     onClickItem: (Extension) -> Unit,
     onLongClickItem: (Extension) -> Unit,
     onClickItemCancel: (Extension) -> Unit,
@@ -323,6 +327,7 @@ private fun ExtensionItem(
             extension = extension,
             installStep = installStep,
             store = store,
+            libraryInfo = libraryInfo,
             modifier = Modifier.weight(1f),
         )
     }
@@ -333,6 +338,7 @@ private fun ExtensionItemContent(
     extension: Extension,
     installStep: InstallStep,
     store: ExtensionStore?,
+    libraryInfo: SourcesViewModel.SourceLibraryInfo?,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -356,6 +362,13 @@ private fun ExtensionItemContent(
         }
 
         ExtensionItemMetadata(extension = extension, installStep = installStep)
+
+        if (libraryInfo != null && libraryInfo.titleCount > 0) {
+            LibraryTitleMark(
+                titleCount = libraryInfo.titleCount,
+                errorCount = libraryInfo.errorCount,
+            )
+        }
     }
 }
 

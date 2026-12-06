@@ -13,10 +13,12 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.extension.interactor.GetExtensionsByType
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.tachiyomi.data.library.LibraryUpdateErrors
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.extension.model.InstallStep
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.ui.browse.source.SourcesViewModel
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -36,6 +38,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.i18n.MR
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -48,6 +51,8 @@ class ExtensionsViewModel(
     basePreferences: BasePreferences,
     private val extensionManager: ExtensionManager,
     private val getExtensions: GetExtensionsByType,
+    getLibraryManga: GetLibraryManga,
+    private val libraryUpdateErrors: LibraryUpdateErrors,
     private val context: Context,
 ) : ViewModel() {
 
@@ -108,20 +113,46 @@ class ExtensionsViewModel(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
 
+    private val libraryBySource = combine(
+        getLibraryManga.subscribe(),
+        libraryUpdateErrors.errors.changes(),
+    ) { library, rawErrors ->
+        val errorIds = libraryUpdateErrors.ids(rawErrors)
+        library.groupBy { it.manga.source }.mapValues { (_, items) ->
+            val mangaIds = items.map { it.manga.id }
+            SourcesViewModel.SourceLibraryInfo(
+                mangaIds = mangaIds,
+                errorCount = mangaIds.count { it in errorIds },
+            )
+        }
+    }
+
     val state: StateFlow<State> = combine(
-        items,
-        searchQuery,
-        isRefreshing,
-        preferences.extensionUpdatesCount.changes(),
-        basePreferences.extensionInstaller.changes(),
-    ) { items, searchQuery, isRefreshing, updates, installer ->
+        combine(
+            items,
+            searchQuery,
+            isRefreshing,
+            preferences.extensionUpdatesCount.changes(),
+            basePreferences.extensionInstaller.changes(),
+        ) { items, searchQuery, isRefreshing, updates, installer ->
+            ExtensionListInputs(
+                items = items,
+                searchQuery = searchQuery,
+                isRefreshing = isRefreshing,
+                updates = updates,
+                installer = installer,
+            )
+        },
+        libraryBySource,
+    ) { inputs, library ->
         State(
-            isLoading = items == null,
-            isRefreshing = isRefreshing,
-            items = items.orEmpty(),
-            updates = updates,
-            installer = installer,
-            searchQuery = searchQuery,
+            isLoading = inputs.items == null,
+            isRefreshing = inputs.isRefreshing,
+            items = inputs.items.orEmpty(),
+            updates = inputs.updates,
+            installer = inputs.installer,
+            searchQuery = inputs.searchQuery,
+            library = library,
         )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
@@ -236,8 +267,39 @@ class ExtensionsViewModel(
         val updates: Int = 0,
         val installer: BasePreferences.ExtensionInstaller? = null,
         val searchQuery: String? = null,
+        val library: Map<Long, SourcesViewModel.SourceLibraryInfo> = emptyMap(),
     ) {
         val isEmpty = items.isEmpty()
+    }
+
+    private data class ExtensionListInputs(
+        val items: ItemGroups?,
+        val searchQuery: String?,
+        val isRefreshing: Boolean,
+        val updates: Int,
+        val installer: BasePreferences.ExtensionInstaller?,
+    )
+
+    companion object {
+        fun libraryInfoForExtension(
+            extension: Extension,
+            library: Map<Long, SourcesViewModel.SourceLibraryInfo>,
+        ): SourcesViewModel.SourceLibraryInfo? {
+            val sourceIds = when (extension) {
+                is Extension.Loaded -> extension.sources.map { it.id }
+                is Extension.Available -> extension.sources.map { it.id }
+                else -> emptyList()
+            }
+            if (sourceIds.isEmpty()) return null
+            val parts = sourceIds.mapNotNull { library[it] }
+            if (parts.isEmpty()) return null
+            val mangaIds = parts.flatMap { it.mangaIds }.distinct()
+            if (mangaIds.isEmpty()) return null
+            return SourcesViewModel.SourceLibraryInfo(
+                mangaIds = mangaIds,
+                errorCount = parts.sumOf { it.errorCount },
+            )
+        }
     }
 }
 
