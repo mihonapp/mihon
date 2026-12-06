@@ -11,6 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -32,6 +33,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +60,7 @@ fun NewsScreen() {
     val scope = rememberCoroutineScope()
     val articles by repository.observeLatest(200).collectAsState(initial = emptyList())
     val bookmarks by repository.observeBookmarks().collectAsState(initial = emptyList())
+    val savedArticles by repository.observeBookmarkedArticles().collectAsState(initial = emptyList())
     val listState = rememberLazyListState()
     val pullState = rememberPullToRefreshState()
 
@@ -90,8 +93,9 @@ fun NewsScreen() {
     }
 
     val categories = listOf("For You", "Anime", "Manga", "Manhwa", "Industry", "Movies", "Games")
-    val visible = remember(articles, bookmarks, category, query, savedOnly) {
-        articles.filter { article ->
+    val sourceArticles = if (savedOnly) savedArticles else articles
+    val visible = remember(sourceArticles, category, query) {
+        sourceArticles.filter { article ->
             val categoryMatches = category == "For You" ||
                 article.category.equals(category, ignoreCase = true) ||
                 (category == "Manhwa" && article.category == "Manga") ||
@@ -99,16 +103,18 @@ fun NewsScreen() {
             val queryMatches = article.title.contains(query, true) ||
                 article.summary.contains(query, true) ||
                 article.source.contains(query, true)
-            categoryMatches && queryMatches && (!savedOnly || article.url in bookmarks)
+            categoryMatches && queryMatches
         }
     }
 
-    LaunchedEffect(listState, visible.size, savedOnly, priorityFinished, additionalFeedsRequested) {
-        if (!priorityFinished || savedOnly || additionalFeedsRequested) return@LaunchedEffect
+    val latestVisibleCount by rememberUpdatedState(visible.size)
+    val latestAdditionalRequested by rememberUpdatedState(additionalFeedsRequested)
+    LaunchedEffect(listState, savedOnly, priorityFinished) {
+        if (!priorityFinished || savedOnly) return@LaunchedEffect
         snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
             .collect { lastVisible ->
-                val nearEnd = visible.isNotEmpty() && lastVisible >= visible.size
-                if (nearEnd && !additionalFeedsRequested) {
+                val nearEnd = latestVisibleCount > 0 && lastVisible >= latestVisibleCount
+                if (nearEnd && !latestAdditionalRequested) {
                     additionalFeedsRequested = true
                     loadingAdditionalFeeds = true
                     try {
@@ -222,7 +228,7 @@ fun NewsScreen() {
             }
 
             item(key = "news-categories") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     categories.forEach { name ->
                         FilterChip(
                             selected = category == name,
