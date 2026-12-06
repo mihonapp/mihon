@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -577,6 +578,17 @@ private fun EmbeddedTrailerPlayer(trailerUrl: String) {
         Text("This trailer format cannot be embedded.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
+    val html = """
+        <!doctype html><html><head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+        <style>html,body{margin:0;padding:0;background:#000;width:100%;height:100%;overflow:hidden}
+        iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style>
+        </head><body>
+        <iframe src="$playableUrl" title="Trailer"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        </body></html>
+    """.trimIndent()
     AndroidView(
         modifier = Modifier.fillMaxWidth().height(220.dp).clip(MaterialTheme.shapes.large),
         factory = { viewContext ->
@@ -594,13 +606,13 @@ private fun EmbeddedTrailerPlayer(trailerUrl: String) {
                 setBackgroundColor(android.graphics.Color.BLACK)
                 setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
                 tag = playableUrl
-                loadUrl(playableUrl)
+                loadDataWithBaseURL("https://www.youtube.com/", html, "text/html", "UTF-8", null)
             }
         },
         update = { webView ->
             if (webView.tag != playableUrl) {
                 webView.tag = playableUrl
-                webView.loadUrl(playableUrl)
+                webView.loadDataWithBaseURL("https://www.youtube.com/", html, "text/html", "UTF-8", null)
             }
         }
     )
