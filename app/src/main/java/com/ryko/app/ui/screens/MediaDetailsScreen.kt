@@ -148,7 +148,7 @@ fun MediaDetailsScreen(title: String, mediaType: String, onBack: () -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { isSaved = !isSaved }, modifier = Modifier.weight(1f)) {
                         AnimatedContent(targetState = isSaved, transitionSpec = {
-                            (fadeIn(tween(160)) + scaleIn(tween(180))) togetherWith fadeOut(tween(100))
+                            ((fadeIn(tween(160)) + scaleIn(tween(180))) togetherWith fadeOut(tween(100)))
                                 .using(SizeTransform(clip = false))
                         }, label = "library-button-content") { saved ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
