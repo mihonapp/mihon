@@ -353,6 +353,8 @@
     <string name="ext_copy_stacktrace">Copy stack trace</string>
     <string name="ext_filtered_message">This extension\'s content warning isn\'t one you chose to load, so its sources aren\'t available.</string>
     <string name="ext_unsigned_message">This extension isn\'t signed, so there\'s no signature to check it against.</string>
+    <string name="ext_unsupported">Unsupported extension</string>
+    <string name="ext_unsupported_install_message">This extension was built for a version of the extension library this app version doesn\'t support, so it isn\'t available for install.\n\nUpdating the app may help. Otherwise, wait for a newer version of the extension.</string>
     <string name="ext_unsupported_message">This extension was built for a version of the extension library this app version can\'t load. Updating the app or the extension may help.</string>
     <string name="ext_malformed_message">This extension is missing information the app needs to load it.</string>
     <string name="ext_load_failed_message">This extension threw an error while loading, so none of its sources are available.</string>
