@@ -666,15 +666,16 @@ private fun RykoNewsLegalSheet(
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             "IMPORTANT — PLEASE READ",
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.tertiary,
-                            fontWeight = FontWeight.ExtraBold
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.8.sp
                         )
                         Text(
                             "A publisher feed makes a story discoverable; it does not grant Ryko permission to reuse its images or article content. Credit and a source link do not replace permission. Ryko has not yet recorded a provider-specific reuse-permission review for this feed.",
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 26.sp, letterSpacing = 0.1.sp),
                             color = MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Normal
                         )
                     }
                 }
@@ -747,7 +748,7 @@ private fun LegalInfoSection(title: String, body: String) {
         )
         Text(
             body,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
