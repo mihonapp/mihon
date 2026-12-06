@@ -98,39 +98,54 @@ fun CharacterScreen(characterId: String, onBack: () -> Unit) {
             Text(error.orEmpty(), Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.error)
         }
         item {
-            Card(Modifier.padding(horizontal = 16.dp).fillMaxWidth(), shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+            Card(
+                Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+                shape = MaterialTheme.shapes.extraLarge,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+            ) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                        CharacterFact("Gender", profile?.gender?.ifBlank { "Not specified" } ?: "—")
-                        CharacterFact("Age", profile?.age?.ifBlank { "Not specified" } ?: "—")
+                    Text("Character details", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CharacterFact("Gender", profile?.gender?.ifBlank { "Not specified" } ?: "—", Modifier.weight(1f))
+                        CharacterFact("Age", profile?.age?.ifBlank { "Not specified" } ?: "—", Modifier.weight(1f))
                     }
                     CharacterFact("Birthday", profile?.birthday?.ifBlank { "Not specified" } ?: "—")
+                    if (profile?.aliases.orEmpty().isNotEmpty()) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Text("Also known as", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        profile?.aliases.orEmpty().forEach { alias ->
+                            Text(alias, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                 }
             }
         }
         item {
-            Card(Modifier.padding(horizontal = 16.dp).fillMaxWidth(), shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Names and aliases", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    (profile?.aliases ?: emptyList()).forEach { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    if (profile?.aliases.isNullOrEmpty()) Text("No alternate names listed.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
-        item {
-            Card(Modifier.padding(horizontal = 16.dp).fillMaxWidth(), shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+            val bio = profile?.description
+                ?.replace(Regex("<[^>]*>"), "")
+                ?.replace("&quot;", "\"")
+                ?.replace("&amp;", "&")
+                ?.replace("&lt;", "<")
+                ?.replace("&gt;", ">")
+                ?.trim()
+                .orEmpty()
+            Card(
+                Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+                shape = MaterialTheme.shapes.extraLarge,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+            ) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("BIOGRAPHY", style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    val bio = profile?.description?.replace(Regex("<[^>]*>"), "")?.replace("&quot;", "\"") ?: ""
-                    Text(if (expanded) bio else bio.take(260) + if (bio.length > 260) "…" else "",
-                        style = MaterialTheme.typography.bodyLarge)
-                    if (bio.length > 260) TextButton(onClick = { expanded = !expanded }) {
-                        Text(if (expanded) "Read less" else "Read more")
+                    Text("Biography", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (expanded) bio else bio.take(420).trimEnd() + if (bio.length > 420) "…" else "",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (bio.length > 420) TextButton(onClick = { expanded = !expanded }) {
+                        Text(if (expanded) "Show less" else "Read full biography")
+                    }
+                    if (bio.isBlank() && !loading) {
+                        Text("No biography available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -183,8 +198,8 @@ fun CharacterScreen(characterId: String, onBack: () -> Unit) {
 }
 
 @Composable
-private fun CharacterFact(label: String, value: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun CharacterFact(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     }
