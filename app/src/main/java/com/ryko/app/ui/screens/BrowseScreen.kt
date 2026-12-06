@@ -8,6 +8,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -47,10 +49,10 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
             val apiType = when (selectedType) { "Anime" -> "ANIME"; "All" -> null; else -> "MANGA" }
             results = if (query.isBlank()) {
                 if (apiType == null) {
-                    (AniListClient.discover("ANIME", "TRENDING_DESC") +
-                        AniListClient.discover("MANGA", "TRENDING_DESC")).distinctBy { media -> media.id }
-                } else AniListClient.discover(apiType, "TRENDING_DESC")
-            } else AniListClient.search(apiType, query)
+                    (AniListClient.discover("ANIME", "TRENDING_DESC", forceRefresh = retry > 0) +
+                        AniListClient.discover("MANGA", "TRENDING_DESC", forceRefresh = retry > 0)).distinctBy { media -> media.id }
+                } else AniListClient.discover(apiType, "TRENDING_DESC", forceRefresh = retry > 0)
+            } else AniListClient.search(apiType, query, forceRefresh = retry > 0)
         } catch (e: Exception) {
             error = e.message ?: "Unable to search AniList."
             results = emptyList()
@@ -59,7 +61,10 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
 
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Explore", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text("Explore", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            IconButton(onClick = { retry++ }) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh catalogue") }
+        }
         OutlinedTextField(value = query, onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
             shape = RoundedCornerShape(22.dp), placeholder = { Text("Search anime, manga, manhwa…") },
