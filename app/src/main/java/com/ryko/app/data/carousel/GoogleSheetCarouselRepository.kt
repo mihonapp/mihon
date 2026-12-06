@@ -124,7 +124,6 @@ object GoogleSheetCarouselRepository {
                 val title = if (titleIndex >= 0) cells.getOrNull(titleIndex)?.trim().orEmpty() else ""
                 SheetRow(title, banner, id)
             }.distinctBy { it.id }
-        }
     }
 
     private fun parseCsv(input: String): List<List<String>> {

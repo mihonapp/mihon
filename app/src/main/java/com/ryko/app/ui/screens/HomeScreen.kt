@@ -174,11 +174,22 @@ private fun HomeHeroCarousel(type: String, onBrowseClick: (String) -> Unit,
                                 }
                             }
                         )
-                        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
-                            androidx.compose.ui.graphics.Color.Transparent,
-                            androidx.compose.ui.graphics.Color(0xCC000000),
-                            androidx.compose.ui.graphics.Color(0xEE000000)
-                        ))))
+                        if (item.title.isNotBlank()) {
+                            val fade = if (item.custom) {
+                                listOf(
+                                    androidx.compose.ui.graphics.Color.Transparent,
+                                    androidx.compose.ui.graphics.Color(0x55000000),
+                                    androidx.compose.ui.graphics.Color(0x88000000)
+                                )
+                            } else {
+                                listOf(
+                                    androidx.compose.ui.graphics.Color.Transparent,
+                                    androidx.compose.ui.graphics.Color(0x44000000),
+                                    androidx.compose.ui.graphics.Color(0x77000000)
+                                )
+                            }
+                            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(fade)))
+                        }
                         Column(
                             Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(20.dp),
                             verticalArrangement = Arrangement.spacedBy(7.dp)
