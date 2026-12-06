@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Button
@@ -84,12 +85,13 @@ fun MediaDetailsScreen(
     var relations by remember { mutableStateOf<List<AniRelation>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(mediaId) {
+    var refreshKey by remember { mutableIntStateOf(0) }
+    LaunchedEffect(mediaId, refreshKey) {
         loading = true
         loadError = null
         try {
             if (mediaId <= 0) throw IllegalArgumentException("Invalid AniList title ID.")
-            val result = AniListClient.media(mediaId)
+            val result = AniListClient.media(mediaId, forceRefresh = refreshKey > 0)
             media = result.first
             characters = result.second.first
             relations = result.second.second
@@ -124,6 +126,7 @@ fun MediaDetailsScreen(
                 ) {
                     IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back") }
                     Row {
+                        IconButton(onClick = { refreshKey++ }) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh title information") }
                         AnimatedActionIcon(
                             active = isFavourite,
                             inactiveIcon = Icons.Outlined.FavoriteBorder,
@@ -169,10 +172,10 @@ fun MediaDetailsScreen(
                             Text(typeLabel, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                 style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                         }
-                        Text(media?.title ?: title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                        Text(media?.title ?: title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White,
                             maxLines = 3, overflow = TextOverflow.Ellipsis)
                         Text(media?.format?.takeIf { it.isNotBlank() } ?: "Loading catalogue information…",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.88f),
                             maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
