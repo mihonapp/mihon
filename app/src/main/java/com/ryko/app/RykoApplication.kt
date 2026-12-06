@@ -9,5 +9,6 @@ class RykoApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         RykoNewsScheduler.schedule(this)
+        RykoNewsScheduler.watchConnectivity(this)
     }
 }
