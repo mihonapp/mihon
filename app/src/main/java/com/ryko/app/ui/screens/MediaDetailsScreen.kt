@@ -98,6 +98,7 @@ fun MediaDetailsScreen(
     var loadError by remember { mutableStateOf<String?>(null) }
     var refreshKey by remember { mutableIntStateOf(0) }
     var countdownText by remember { mutableStateOf<String?>(null) }
+    var synopsisExpanded by remember { mutableStateOf(false) }
     LaunchedEffect(media?.airingAt) {
         val airingAt = media?.airingAt ?: return@LaunchedEffect
         while (true) {
@@ -268,23 +269,25 @@ fun MediaDetailsScreen(
                     Triple("MangaDex", "mangadex.org", "https://www.google.com/search?q="),
                     Triple("Tapas", "tapas.io", "https://www.google.com/search?q=")
                 )
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                ) {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth().padding(14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(9.dp),
-                        verticalArrangement = Arrangement.spacedBy(9.dp)
-                    ) {
-                        providers.forEach { provider ->
-                            ProviderSearchChip(provider.first, provider.second, entryTitle)
+                (providers + Triple("Google", "google.com", "https://www.google.com/search?q="))
+                    .chunked(2)
+                    .forEach { providerRow ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            providerRow.forEach { provider ->
+                                ProviderSearchCard(
+                                    name = provider.first,
+                                    domain = provider.second,
+                                    title = entryTitle,
+                                    generalSearch = provider.first == "Google",
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            if (providerRow.size == 1) Spacer(Modifier.weight(1f))
                         }
-                        ProviderSearchChip("Google", "google.com", entryTitle, generalSearch = true)
                     }
-                }
             }
         }
         item {
@@ -307,8 +310,20 @@ fun MediaDetailsScreen(
             Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (selectedTab) {
                     0 -> {
-                        DetailsInfoCard("Overview", listOf(
-                            "Synopsis" to (media?.description?.replace(Regex("<[^>]*>"), "") ?: if (loading) "Loading synopsis…" else "No synopsis available."),
+                        ExpandableInfoCard(
+                            title = "Synopsis",
+                            text = media?.description?.replace(Regex("<[^>]*>"), "")
+                                ?.replace("&quot;", "\"")
+                                ?.replace("&amp;", "&")
+                                ?.replace("&lt;", "<")
+                                ?.replace("&gt;", ">")
+                                ?.trim()
+                                ?.takeIf { it.isNotBlank() }
+                                ?: if (loading) "Loading synopsis…" else "No synopsis available.",
+                            expanded = synopsisExpanded,
+                            onExpandedChange = { synopsisExpanded = it }
+                        )
+                        DetailsInfoCard("Information", listOf(
                             "Format" to (media?.format ?: "—"),
                             "Release year" to (media?.year ?: "—"),
                             "Status" to (media?.status ?: "—"),
@@ -466,25 +481,74 @@ private fun DetailsInfoCard(title: String, lines: List<Pair<String, String>>) {
 
 
 @Composable
-private fun ProviderSearchChip(name: String, domain: String, title: String, generalSearch: Boolean = false) {
+private fun ProviderSearchCard(
+    name: String,
+    domain: String,
+    title: String,
+    generalSearch: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val query = if (generalSearch) title else "site:$domain $title"
     val url = "https://www.google.com/search?q=" + URLEncoder.encode(query, "UTF-8")
-    Surface(
+    Card(
         onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) },
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        modifier = modifier,
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Row(Modifier.padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
             AsyncImage(
                 model = "https://www.google.com/s2/favicons?domain=$domain&sz=64",
                 contentDescription = "$name logo",
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(26.dp)
             )
-            Text(name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (generalSearch) "Search title" else "Find on $name",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExpandableInfoCard(
+    title: String,
+    text: String,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+) {
+    val canExpand = text.length > 320
+    val displayedText = if (expanded || !canExpand) text else text.take(320).trimEnd() + "…"
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(
+                displayedText,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (canExpand) {
+                androidx.compose.material3.TextButton(onClick = { onExpandedChange(!expanded) }) {
+                    Text(if (expanded) "Show less" else "Read full synopsis")
+                }
+            }
         }
     }
 }
