@@ -28,8 +28,8 @@ class GenreStatisticsCalculatorTest {
                 GenreMediaRecord(2, listOf("Action"))
             )
         )
-        assertEquals(100f, result.statistics.first { it.colorKey == "action" }.percentage)
-        assertEquals(50f, result.statistics.first { it.colorKey == "fantasy" }.percentage)
+        assertEquals(100f, result.statistics.first { it.colorKey == "action" }.percentage, 0.01f)
+        assertEquals(50f, result.statistics.first { it.colorKey == "fantasy" }.percentage, 0.01f)
         assertEquals(150f, result.statistics.sumOf { it.percentage.toDouble() }.toFloat(), 0.01f)
     }
 
