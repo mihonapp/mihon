@@ -19,21 +19,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.DonutLarge
-import androidx.compose.material.icons.filled.LibraryBooks
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Style
-import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,16 +56,14 @@ import kotlin.math.atan2
 import kotlin.math.sqrt
 
 private enum class GenreChartMode { Donut, Bar }
-private enum class GenreSortMode { Popularity, Alphabetical }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun GenreAnalyticsCard(initialType: String) {
-    var selectedType by remember { mutableStateOf(if (initialType.equals("ANIME", true)) "ANIME" else "MANGA") }
+    val mediaType = remember(initialType) {
+        if (initialType.equals("ANIME", true)) "ANIME" else "MANGA"
+    }
     var chartMode by remember { mutableStateOf(GenreChartMode.Donut) }
-    var sortMode by remember { mutableStateOf(GenreSortMode.Popularity) }
-    var search by remember { mutableStateOf("") }
-    var showAll by remember { mutableStateOf(false) }
     var selectedGenre by remember { mutableStateOf<String?>(null) }
     var retryKey by remember { mutableIntStateOf(0) }
     var forceRefreshNext by remember { mutableStateOf(false) }
@@ -80,34 +72,38 @@ fun GenreAnalyticsCard(initialType: String) {
     var totalPages by remember { mutableIntStateOf(1) }
     var result by remember { mutableStateOf<GenreStatisticsLoad?>(null) }
 
-    LaunchedEffect(selectedType, retryKey) {
+    LaunchedEffect(mediaType, retryKey) {
         val shouldForceRefresh = forceRefreshNext
         forceRefreshNext = false
         loading = true
         progressPage = 0
         totalPages = 1
-        result = null
-        val loaded = GenreStatisticsRepository.load(selectedType, forceRefresh = shouldForceRefresh) { page, total ->
-            progressPage = page
-            totalPages = total
-        }
+        if (shouldForceRefresh) result = null
+        val loaded = GenreStatisticsRepository.load(
+            type = mediaType,
+            forceRefresh = shouldForceRefresh,
+            onProgress = { page, total ->
+                progressPage = page
+                totalPages = total.coerceAtLeast(1)
+            },
+            onPartial = { partial ->
+                result = partial
+                if (selectedGenre == null) {
+                    selectedGenre = partial.statistics.statistics.firstOrNull()?.colorKey
+                }
+            }
+        )
         result = loaded
-        selectedGenre = loaded.statistics.statistics.firstOrNull()?.colorKey
+        selectedGenre = selectedGenre?.takeIf { key ->
+            loaded.statistics.statistics.any { it.colorKey == key }
+        } ?: loaded.statistics.statistics.firstOrNull()?.colorKey
         loading = false
     }
 
-    val statistics = result?.statistics
-    val allGenres = statistics?.statistics.orEmpty()
-    val filtered = allGenres.filter {
-        search.isBlank() || it.genreName.contains(search.trim(), ignoreCase = true)
-    }.let { list ->
-        when (sortMode) {
-            GenreSortMode.Popularity -> list.sortedWith(compareByDescending<GenreStatistic> { it.titleCount }.thenBy { it.genreName })
-            GenreSortMode.Alphabetical -> list.sortedBy { it.genreName.lowercase() }
-        }
-    }
-    val visibleGenres = if (showAll) filtered else filtered.take(6)
-    val selected = allGenres.firstOrNull { it.colorKey == selectedGenre } ?: allGenres.firstOrNull()
+    val stats = result?.statistics
+    val genres = stats?.statistics.orEmpty()
+    val selected = genres.firstOrNull { it.colorKey == selectedGenre } ?: genres.firstOrNull()
+    val progress = if (totalPages > 0) (progressPage.toFloat() / totalPages).coerceIn(0f, 1f) else 0f
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -116,163 +112,88 @@ fun GenreAnalyticsCard(initialType: String) {
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                    Icon(Icons.Filled.Style, null, Modifier.padding(9.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                }
-                Column(Modifier.weight(1f)) {
-                    Text("Genre Analytics", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("Catalogue-wide genre statistics", style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                IconButton(onClick = { forceRefreshNext = true; retryKey++ }, enabled = !loading) {
-                    Icon(Icons.Filled.Refresh, contentDescription = "Refresh genre statistics")
-                }
-            }
+            Text("Genre Statistics", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(
+                if (mediaType == "ANIME") "Anime catalogue" else "Manga catalogue",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = selectedType == "ANIME", onClick = {
-                    if (selectedType != "ANIME") { selectedType = "ANIME"; showAll = false; search = "" }
-                }, label = { Text("Anime") })
-                FilterChip(selected = selectedType == "MANGA", onClick = {
-                    if (selectedType != "MANGA") { selectedType = "MANGA"; showAll = false; search = "" }
-                }, label = { Text("Manga") })
-            }
-
-            if (loading && statistics == null) {
-                Column(Modifier.fillMaxWidth().padding(vertical = 22.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    LoadingIndicator()
-                    Text(
-                        if (progressPage == 0) "Loading catalogue genres…"
-                        else "Analysing page " + progressPage + " of " + totalPages,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Text("The first full scan may take a while. Downloaded pages are cached.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                }
-            } else if (statistics == null || statistics.totalTitles == 0) {
-                Text(result?.error ?: "No catalogue data is available yet.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Button(onClick = { retryKey++ }, enabled = !loading) { Text("Try again") }
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SummaryTile("Titles", statistics.totalTitles.toString(), Icons.Filled.LibraryBooks,
-                        Color(0xFF42C8F5), Modifier.weight(1f))
-                    SummaryTile("Genres", statistics.totalGenres.toString(), Icons.Filled.Style,
-                        Color(0xFFB69CFF), Modifier.weight(1f))
-                    SummaryTile("Top genre", statistics.topGenre ?: "—", Icons.Filled.EmojiEvents,
-                        Color(0xFFFFA36B), Modifier.weight(1f))
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Genre distribution", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        FilterChip(
-                            selected = chartMode == GenreChartMode.Donut,
-                            onClick = { chartMode = GenreChartMode.Donut },
-                            label = { Icon(Icons.Filled.DonutLarge, "Donut chart", Modifier.size(16.dp)) }
-                        )
-                        FilterChip(
-                            selected = chartMode == GenreChartMode.Bar,
-                            onClick = { chartMode = GenreChartMode.Bar },
-                            label = { Icon(Icons.Filled.BarChart, "Bar chart", Modifier.size(16.dp)) }
-                        )
-                    }
-                }
-
-                if (chartMode == GenreChartMode.Donut) {
-                    DonutGenreChart(
-                        genres = allGenres,
-                        selectedKey = selected?.colorKey,
-                        onSelect = { selectedGenre = it }
-                    )
-                    Text(
-                        "Each title can have multiple genres. Percentages show the share of titles tagged with each genre, so they can add up to more than 100%. Donut slices show each genre's share of all genre assignments.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
-                    Text("Bars compare unique titles tagged with each genre.",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                selected?.let { GenreSelectionSummary(it) }
-
-                OutlinedTextField(
-                    value = search,
-                    onValueChange = { search = it; showAll = false },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    leadingIcon = { Icon(Icons.Filled.Search, null) },
-                    placeholder = { Text("Search genres") }
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = sortMode == GenreSortMode.Popularity,
-                        onClick = { sortMode = GenreSortMode.Popularity }, label = { Text("Popular") })
-                    FilterChip(selected = sortMode == GenreSortMode.Alphabetical,
-                        onClick = { sortMode = GenreSortMode.Alphabetical }, label = { Text("A–Z") })
-                }
-
-                visibleGenres.forEach { genre ->
-                    GenreListRow(
-                        genre = genre,
-                        maxCount = (allGenres.maxOfOrNull { it.titleCount } ?: 1).coerceAtLeast(1),
-                        selected = genre.colorKey == selected?.colorKey,
-                        onClick = { selectedGenre = genre.colorKey }
-                    )
-                }
-                if (filtered.size > 6) {
-                    Text(
-                        if (showAll) "Show less" else "Show all " + filtered.size + " genres",
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                            .clickable { showAll = !showAll }.padding(10.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-                if (result?.isComplete == false) {
-                    Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(16.dp)) {
-                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Partial catalogue statistics", fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer)
-                            Text(
-                                "Loaded " + result?.pagesLoaded + " of " + result?.totalPages + " pages. " +
-                                    (result?.error ?: "The catalogue scan did not finish."),
-                                color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            Button(onClick = { retryKey++ }) { Text("Retry full scan") }
+            if (loading) {
+                if (genres.isEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        LoadingIndicator()
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("Loading catalogue genres…", fontWeight = FontWeight.Medium)
+                            Text("Cached pages are reused automatically.", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 } else {
-                    Text("Complete AniList catalogue scan • " + statistics.totalTitles + " unique titles",
+                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                    Text("Updating catalogue · page $progressPage of $totalPages",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-        }
-    }
-}
 
-@Composable
-private fun SummaryTile(
-    label: String,
-    value: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    accent: Color,
-    modifier: Modifier = Modifier
-) {
-    Surface(modifier = modifier, shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(icon, null, tint = accent, modifier = Modifier.size(20.dp))
-            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (genres.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FilterChip(
+                        selected = chartMode == GenreChartMode.Donut,
+                        onClick = { chartMode = GenreChartMode.Donut },
+                        label = { Text("Donut") },
+                        leadingIcon = { Icon(Icons.Filled.DonutLarge, null, Modifier.size(17.dp)) }
+                    )
+                    FilterChip(
+                        selected = chartMode == GenreChartMode.Bar,
+                        onClick = { chartMode = GenreChartMode.Bar },
+                        label = { Text("Bar") },
+                        leadingIcon = { Icon(Icons.Filled.BarChart, null, Modifier.size(17.dp)) }
+                    )
+                }
+
+                if (chartMode == GenreChartMode.Donut) {
+                    DonutGenreChart(genres, selected?.colorKey) { selectedGenre = it }
+                } else {
+                    GenreBarChart(genres, selected?.colorKey) { selectedGenre = it }
+                }
+
+                selected?.let { GenreSelectionSummary(it) }
+
+                Text(
+                    if (result?.isComplete == true) {
+                        "${stats?.totalTitles ?: 0} unique titles analysed"
+                    } else {
+                        "Partial results · ${stats?.totalTitles ?: 0} titles analysed so far"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                if (!loading && result?.isComplete == false) {
+                    Text(
+                        result?.error ?: "The catalogue scan was interrupted. Cached pages are saved.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    Button(onClick = { retryKey++ }) { Text("Resume scan") }
+                }
+            } else if (!loading) {
+                Text(result?.error ?: "No catalogue data is available.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Button(onClick = { retryKey++ }) { Text("Try again") }
+            }
         }
     }
 }
@@ -345,10 +266,53 @@ private fun DonutGenreChart(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(selected?.genreName ?: "Genres", style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            Text(selected?.titleCount?.toString() ?: genres.size.toString(),
+            Text(selected?.titleCount?.toString() ?: "0",
                 style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
-            Text(if (selected == null) "categories" else "titles",
-                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("titles", style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun GenreBarChart(
+    genres: List<GenreStatistic>,
+    selectedKey: String?,
+    onSelect: (String) -> Unit
+) {
+    val maxCount = (genres.maxOfOrNull { it.titleCount } ?: 1).coerceAtLeast(1)
+    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        genres.forEach { genre ->
+            val selected = genre.colorKey == selectedKey
+            val animated by animateFloatAsState(
+                targetValue = genre.titleCount.toFloat() / maxCount,
+                animationSpec = spring(),
+                label = "genre-bar-${genre.colorKey}"
+            )
+            Surface(
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                    .clickable { onSelect(genre.colorKey) },
+                color = if (selected) genreColor(genre.colorKey).copy(alpha = 0.13f)
+                    else MaterialTheme.colorScheme.surfaceContainer
+            ) {
+                Column(Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(9.dp).background(genreColor(genre.colorKey), CircleShape))
+                        Text(genre.genreName, modifier = Modifier.weight(1f).padding(start = 8.dp),
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${genre.titleCount} · %.1f%%".format(genre.percentage),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)) {
+                        Box(Modifier.fillMaxWidth(animated).height(8.dp).clip(CircleShape)
+                            .background(genreColor(genre.colorKey)))
+                    }
+                }
+            }
         }
     }
 }
@@ -356,49 +320,15 @@ private fun DonutGenreChart(
 @Composable
 private fun GenreSelectionSummary(genre: GenreStatistic) {
     Surface(color = genreColor(genre.colorKey).copy(alpha = 0.14f), shape = RoundedCornerShape(18.dp)) {
-        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
+        Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
-                Text(genre.genreName, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                Text(genre.titleCount.toString() + " unique titles", style = MaterialTheme.typography.bodySmall,
+                Text(genre.genreName, fontWeight = FontWeight.Bold)
+                Text("${genre.titleCount} unique titles", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text("%.1f%%".format(genre.percentage), style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.ExtraBold, color = genreColor(genre.colorKey))
-        }
-    }
-}
-
-@Composable
-private fun GenreListRow(
-    genre: GenreStatistic,
-    maxCount: Int,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    val target = genre.titleCount.toFloat() / maxCount
-    val animated by animateFloatAsState(targetValue = target, animationSpec = spring(), label = "genre-bar")
-    Surface(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick),
-        color = if (selected) genreColor(genre.colorKey).copy(alpha = 0.12f)
-            else MaterialTheme.colorScheme.surfaceContainer
-    ) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.size(10.dp).background(genreColor(genre.colorKey), CircleShape))
-                    Text(genre.genreName, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Text(genre.titleCount.toString() + " · " + "%.1f%%".format(genre.percentage),
-                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Box(Modifier.fillMaxWidth().height(9.dp).clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)) {
-                Box(Modifier.fillMaxWidth(animated).height(9.dp).clip(CircleShape)
-                    .background(genreColor(genre.colorKey)))
-            }
         }
     }
 }
