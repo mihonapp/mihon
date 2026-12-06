@@ -117,6 +117,25 @@ object AniListClient {
         database?.newsDao()?.saveAniListCache(entry)
     }
 
+    suspend fun isGenreCataloguePageCached(type: String, page: Int): Boolean = withContext(Dispatchers.IO) {
+        val query = """
+            query(@Dtype: MediaType!, @Dpage: Int!) {
+              Page(page: @Dpage, perPage: 50) {
+                pageInfo { hasNextPage lastPage }
+                media(type: @Dtype, isAdult: false, sort: POPULARITY_DESC) { id genres }
+              }
+            }
+        """.trimIndent().replace(D, "$")
+        val variables = JSONObject().put("type", type).put("page", page)
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val key = MessageDigest.getInstance("SHA-256")
+            .digest(payload.toString().toByteArray())
+            .joinToString("") { byte -> "%02x".format(byte) }
+        val now = System.currentTimeMillis()
+        val cached = memoryCache[key] ?: database?.newsDao()?.getAniListCache(key)?.also { memoryCache[key] = it }
+        cached != null && cached.expiresAt > now
+    }
+
     suspend fun genreCataloguePage(type: String, page: Int, forceRefresh: Boolean = false): GenreCataloguePage {
         val query = """
             query(@Dtype: MediaType!, @Dpage: Int!) {
