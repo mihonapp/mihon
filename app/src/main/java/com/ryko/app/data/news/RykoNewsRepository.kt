@@ -245,7 +245,7 @@ class RykoNewsRepository(context: Context) {
             val descriptionHtml = entry.description?.value.orEmpty()
             val contentHtml = entry.contents
                 .mapNotNull { it.value?.takeIf(String::isNotBlank) }
-                .joinToString("\\n")
+                .joinToString("\n")
             val imageUrl = findMediaImage(entry, articleUrl)
                 .ifBlank { extractEmbeddedImage(contentHtml, articleUrl) }
                 .ifBlank { extractEmbeddedImage(descriptionHtml, articleUrl) }
