@@ -9,6 +9,8 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Explore
@@ -57,9 +59,9 @@ fun RykoApp() {
     )
 
     Scaffold(
-        contentWindowInsets = WindowInsets.safeDrawing,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            NavigationBar {
+            NavigationBar(modifier = Modifier.navigationBarsPadding()) {
                 destinations.forEach { destination ->
                     val selected = currentDestination?.hierarchy?.any {
                         it.route?.startsWith(destination.route) == true
@@ -95,7 +97,7 @@ fun RykoApp() {
         NavHost(
             navController = navController,
             startDestination = "home",
-            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
+            modifier = Modifier.statusBarsPadding().padding(innerPadding).consumeWindowInsets(innerPadding),
             enterTransition = { fadeIn(tween(220)) + slideInHorizontally(tween(260)) { it / 14 } },
             exitTransition = { fadeOut(tween(160)) + slideOutHorizontally(tween(180)) { -it / 24 } },
             popEnterTransition = { fadeIn(tween(220)) + slideInHorizontally(tween(240)) { -it / 14 } },
