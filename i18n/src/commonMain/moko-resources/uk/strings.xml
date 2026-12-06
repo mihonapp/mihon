@@ -19,7 +19,6 @@
     <string name="action_filter">Фільтр</string>
     <string name="action_filter_bookmarked">В закладках</string>
     <string name="action_filter_unread">Непрочитане</string>
-    <string name="action_filter_empty">Видалити фільтр</string>
     <string name="action_sort_alpha">В алфавітному порядку</string>
     <string name="action_sort_total">За кількістю розділів</string>
     <string name="action_sort_last_read">Остання прочитана</string>
@@ -59,8 +58,6 @@
     <string name="action_share">Поділитись</string>
     <string name="action_save">Зберегти</string>
     <string name="action_reset">Скинути</string>
-    <string name="action_undo">Скасувати</string>
-    <string name="action_open_log">Відкрити лог</string>
     <string name="action_restore">Відновити</string>
     <string name="loading">Завантаження…</string>
     <string name="app_not_available">Застосунок не відповідає</string>
@@ -71,7 +68,6 @@
     <string name="pref_category_advanced">Додатково</string>
     <string name="pref_category_about">Інформація</string>
     <string name="pref_library_columns">Елементів у рядку</string>
-    <string name="portrait">Портретна</string>
     <string name="landscape">Альбомна</string>
     <string name="pref_library_update_interval">Автоматичне оновлення</string>
     <string name="update_never">Вимкнути</string>
@@ -152,13 +148,10 @@
     <string name="pref_download_new">Завантажувати нові розділи</string>
     <string name="services">Трекери</string>
     <string name="pref_create_backup">Створити резервну копію</string>
-    <string name="pref_create_backup_summ">Можна використовувати для відновлення поточної бібліотеки</string>
     <string name="pref_restore_backup">Відновити резервну копію</string>
-    <string name="pref_restore_backup_summ">Відновити бібліотеку з резервної копії</string>
     <string name="pref_backup_interval">Частота автоматичних бекапів</string>
     <string name="backup_created">Резервна копія створена</string>
     <string name="restore_completed">Відновлення завершено</string>
-    <string name="backup_choice">Що ви хочете зберегти до резервної копії?</string>
     <string name="restoring_backup">Відновлення резервної копії</string>
     <string name="creating_backup">Створення резервної копії</string>
     <string name="pref_clear_chapter_cache">Очистити кеш розділів</string>
@@ -171,8 +164,6 @@
     <string name="pref_clear_database_summary">Видалити історію для записів, котрі не знаходяться в вашій бібліотеці</string>
     <string name="clear_database_completed">Дані видалено</string>
     <string name="version">Версія</string>
-    <string name="pref_enable_acra">Надсилати звіти про падіння</string>
-    <string name="pref_acra_summary">Допомагає виправляти будь-які баги. Особисті дані не передаються</string>
     <string name="login_title">Авторизація до %1$s</string>
     <string name="username">Ім\'я користувача</string>
     <string name="password">Пароль</string>
@@ -180,7 +171,6 @@
     <string name="login_success">Вхід успішний</string>
     <string name="unknown_error">Невідома помилка</string>
     <string name="updating_category">Оновлення категорії</string>
-    <string name="no_more_results">Більше немає результатів</string>
     <string name="local_source">Локальне джерело</string>
     <string name="other_source">Інші</string>
     <string name="action_global_search_hint">Глобальний пошук…</string>
@@ -189,9 +179,6 @@
     <string name="ongoing">Онгоінг</string>
     <string name="unknown">Невідомо</string>
     <string name="licensed">Ліцензовано</string>
-    <string name="remove_from_library">Видалити з бібліотеки</string>
-    <string name="manga_added_library">Додати до бібліотеки</string>
-    <string name="manga_removed_library">Видалено з бібліотеки</string>
     <string name="delete_downloads_for_manga">Видаляти завантажені розділи?</string>
     <string name="copied_to_clipboard">Скопійовано до буферу \n%1$s</string>
     <string name="source_not_installed">Джерело не встановлено: %1$s</string>
@@ -219,7 +206,6 @@
     <string name="track_status">Статус</string>
     <string name="track_type">Тип</string>
     <string name="error_category_exists">Категорія з таким іменем вже існує!</string>
-    <string name="snack_categories_deleted">Категорію видалено</string>
     <string name="dialog_with_checkbox_remove_description">Ця дія видалить дату прочитання розділу. Ви впевнені?</string>
     <string name="dialog_with_checkbox_reset">Скинути всіх розділи для цього запису</string>
     <string name="snack_add_to_library">Додати до бібліотеки?</string>
@@ -242,12 +228,9 @@
     <string name="migration_dialog_what_to_include">Виберіть включені дані</string>
     <string name="migrate">Мігрувати</string>
     <string name="copy">Копіювати</string>
-    <string name="download_queue_error">Не вдалося завантажити розділи. Ви можете повторити спробу в розділі завантажень</string>
     <string name="notification_new_chapters">Знайдено нові розділи</string>
     <string name="notification_cover_update_failed">Не вдалось оновити обкладинку</string>
     <string name="notification_first_add_to_library">Будь ласка, додайте запис до своєї бібліотеки перед тим як робити це</string>
-    <string name="file_select_cover">Вибрати обкладинку</string>
-    <string name="file_select_backup">Виберіть файл резервної копії</string>
     <string name="update_check_confirm">Завантажити</string>
     <string name="update_check_no_new_updates">Оновлень не виявлено</string>
     <string name="update_check_notification_update_available">Доступна нова версія!</string>
@@ -362,7 +345,6 @@
     <string name="backup_in_progress">Резервне копіювання вже виконується</string>
     <string name="restore_duration">%1$02d хв, %2$02d сек</string>
     <string name="backup_restore_missing_sources">Відсутні джерела:</string>
-    <string name="invalid_backup_file_missing_manga">Бекап не містить жодних записів бібліотеки.</string>
     <string name="invalid_backup_file">Невірний файл резервної копії:</string>
     <string name="tracking_info">Одностороння синхронізація для оновлення прогресу розділу у зовнішніх сервісах стеження. Налаштуйте відстеження окремих записів за допомогою кнопки відстеження.</string>
     <string name="action_display_show_tabs">Показувати вкладки категорій</string>
@@ -383,7 +365,6 @@
     <string name="tapping_inverted_horizontal">Горизонтально</string>
     <string name="tapping_inverted_none">Нічого</string>
     <string name="pref_read_with_tapping_inverted">Інвертувати зони тицяння</string>
-    <string name="unknown_status">Невідомий стан</string>
     <string name="unknown_author">Невідомий автор</string>
     <string name="requires_app_restart">Потрібен перезапуск застосунку, щоб зміни вступили в дію</string>
     <string name="label_network">Мережа</string>
@@ -393,7 +374,6 @@
     <string name="pref_category_reading_mode">Режим читання</string>
     <string name="pref_category_theme">Тема</string>
     <string name="action_sort_date_added">Дата додавання</string>
-    <string name="no_pinned_sources">У вас немає закріплених джерел</string>
     <string name="channel_errors">Помилки</string>
     <string name="channel_complete">Завершено</string>
     <string name="channel_progress">Прогрес</string>
@@ -419,7 +399,6 @@
     <string name="spen_previous_page">Попередня сторінка</string>
     <string name="migration_help_guide">Гайд по міграції джерел</string>
     <string name="file_picker_error">Застосунок вибору файлів не знайдено</string>
-    <string name="myanimelist_relogin">Будь ласка, увійдіть в MAL знову</string>
     <string name="track_finished_reading_date">Дата закінчення</string>
     <string name="track_started_reading_date">Дата початку</string>
     <string name="pref_dump_crash_logs_summary">Зберігає логи помилок до файлу для надсилання розробникам</string>
@@ -467,7 +446,6 @@
     <string name="automatic_background">Авто</string>
     <string name="cancel_all_for_series">Скасувати для усієї серії</string>
     <string name="error_no_match">Збігів не знайдено</string>
-    <string name="source_unsupported">Джерело не підтримується</string>
     <string name="unread">Не прочитане</string>
     <string name="error_sharing_cover">Помилка відправлення обкладинки</string>
     <string name="error_saving_cover">Помилка при збереженні обкладинки</string>
@@ -513,7 +491,6 @@
     <string name="action_track">Стежити</string>
     <string name="getting_started_guide">Посібник з початку роботи</string>
     <string name="pref_tablet_ui_mode">Планшетний інтерфейс</string>
-    <string name="help_translate">Допомогти з перекладом</string>
     <string name="ext_installer_pref">Встановлювач</string>
     <string name="ext_installer_shizuku_stopped">Shizuku не запущений</string>
     <string name="pref_remove_exclude_categories">Виключені категорії</string>
@@ -552,8 +529,6 @@
     <string name="skipped_reason_not_caught_up">Пропущено через те, що є непрочитані розділи</string>
     <string name="skipped_reason_not_started">Пропущено, оскільки серія не почата</string>
     <string name="empty_backup_error">Немає елементів у бібліотеці для резервування</string>
-    <string name="download_notifier_split_page_not_found">Сторінку %d не знайдено, при розділенні</string>
-    <string name="split_tall_images_summary">Покращує продуктивність читалки</string>
     <string name="webview_data_deleted">Дані WebView очищені</string>
     <string name="pref_clear_webview_data">Очистити дані WebView</string>
     <string name="reading_list">Читаю</string>
@@ -577,12 +552,9 @@
     <string name="source_filter_empty_screen">Встановлених джерел не знайдено</string>
     <string name="source_empty_screen">Джерел не знайдено</string>
     <string name="disabled_nav">Вимкнено</string>
-    <string name="learn_more">Тицьніть задля подробиць</string>
-    <string name="cant_open_last_read_chapter">Не вдається відкрити останній прочитаний розділ</string>
     <string name="pref_app_language">Мова застосунку</string>
     <string name="ext_info_version">Версія</string>
     <string name="ext_info_language">Мова</string>
-    <string name="download_notifier_split_page_path_not_found">Не вдалось знайти шлях сторінки %d</string>
     <string name="pref_navigate_pan">Панорамування широких зображень</string>
     <string name="pref_landscape_zoom">Автоматичне масштабування широких зображень</string>
     <string name="action_close">Закрити</string>
@@ -597,14 +569,12 @@
     <string name="pref_reset_user_agent_string">Скинути типовий user agent</string>
     <string name="multi_lang">Багатомовне</string>
     <string name="updates_last_update_info">Останнє оновлення бібліотеки: %s</string>
-    <string name="missing_storage_permission">Доступ до файлової системи не надано</string>
     <string name="download_ahead">Завантажувати наперед</string>
     <string name="download_ahead_info">Працює, якщо поточний розділ + наступний вже завантажені.</string>
     <string name="remove_manga">Ви збираєтесь видалити \"%s\" з вашої бібліотеки</string>
     <string name="theme_tidalwave">Приливна Хвиля</string>
     <string name="are_you_sure">Ви впевнені?</string>
     <string name="update_already_running">Оновлення вже розпочато</string>
-    <string name="error_user_agent_string_blank">Рядок User agent не може бути пустим</string>
     <string name="popular">Популярне</string>
     <string name="auto_download_while_reading">Автоматичне завантаження під час читання</string>
     <string name="crash_screen_description">%s зіткнулися з неочікуваною помилкою. Ми пропонуємо вам поділитися журналами збоїв у нашому каналі підтримки на Discord.</string>
@@ -628,7 +598,6 @@
     <string name="action_open_random_manga">Відкрити випадковий запис</string>
     <string name="information_no_entries_found">В цій категорії немає записів</string>
     <string name="download_notifier_cache_renewal">Перевірка завантажень</string>
-    <string name="fdroid_warning">Збірки F-Droid офіційно не підтримуються. \nТицьніть для того, щоб дізнатись більше.</string>
     <string name="pref_invalidate_download_cache_summary">Змусити застосунок повторно перевірити завантажені розділи</string>
     <string name="action_display_show_continue_reading_button">Кнопка \"Продовжити читання\"</string>
     <string name="track_remove_date_conf_title">Видалити дату?</string>
@@ -658,7 +627,6 @@
     <string name="action_not_now">Не зараз</string>
     <string name="pref_library_update_show_tab_badge">Відображення кількості непрочитаних на значку \"Нове\"</string>
     <string name="information_no_manga_category">Категорія порожня</string>
-    <string name="copied_to_clipboard_plain">Скопійовано в буфер обміну</string>
     <string name="enhanced_services_not_installed">Доступно, але джерело не встановлене: %s</string>
     <string name="pref_skip_dupe_chapters">Пропуск повторюваних розділів</string>
     <string name="track_error">%1$s помилка: %2$s</string>
@@ -666,7 +634,6 @@
     <string name="pref_hide_in_library_items">Приховати записи, які вже є в бібліотеці</string>
     <string name="action_copy_to_clipboard">Копіювати в буфер обміну</string>
     <string name="action_update_category">Оновити категорію</string>
-    <string name="split_tall_images">Розділяти довгі зображення</string>
     <string name="overlay_header">Оверлей</string>
     <string name="pref_page_rotate">Повернути широкі сторінки за розміром</string>
     <string name="pref_page_rotate_invert">Перевернути орієнтацію обернутих широких сторінок</string>
@@ -674,13 +641,8 @@
     <string name="pref_chapter_swipe_end">Розділ при проведені пальцем вправоруч</string>
     <string name="pref_chapter_swipe_start">Розділ при проведені пальцем ліворуч</string>
     <string name="pref_double_tap_zoom">Двічі торкніться, щоб збільшити</string>
-    <string name="action_set_interval">Встановити інтервал</string>
-    <string name="manga_display_interval_title">Оцініть кожну</string>
     <string name="action_filter_interval_custom">Налаштувати інтервал оновленнь</string>
     <string name="pref_update_only_in_release_period">Передбачити наступний випуск</string>
-    <string name="action_sort_next_updated">Наступне очікуване оновлення</string>
-    <string name="intervals_header">Інтервали</string>
-    <string name="manga_display_modified_interval_title">Налаштовано на оновлення кожної</string>
     <string name="skipped_reason_not_in_release_period">Пропущено, оскільки сьогодні не очікується жодного релізу</string>
     <string name="action_ok">ОК</string>
     <string name="track_delete_remote_text">Також видалити з %s</string>
@@ -726,7 +688,6 @@
     <string name="private_settings">Включати конфіденційні налаштування (наприклад, токени для входу в трекери)</string>
     <string name="available_disk_space_info">Доступні: %1$s / Усього: %2$s</string>
     <string name="onboarding_permission_ignore_battery_opts">Використання батареї на фоні</string>
-    <string name="onboarding_storage_selection_required">Потрібно обрати папку</string>
     <string name="onboarding_permission_notifications">Дозвіл на сповіщення</string>
     <string name="onboarding_permission_notifications_description">Отримувати сповіщення про оновлення бібліотек та інше.</string>
     <string name="pref_library_update_smart_update">Розумні оновлення</string>
@@ -750,7 +711,6 @@
     <string name="onboarding_storage_action_select">Оберіть папку</string>
     <string name="onboarding_heading">Вітаємо!</string>
     <string name="onboarding_action_next">Далі</string>
-    <string name="onboarding_action_skip">Пропустити</string>
     <string name="onboarding_storage_info">Оберіть папку де %1$s буде зберігати збережені розділи, бекапи, та інше. \n \nРекомендуємо обрати окрему папку. \n \nОбрана папка: %2$s</string>
     <string name="onboarding_action_finish">Почнемо</string>
     <string name="onboarding_description">Давайте для початку налаштуємо дещо. Ви завжди зможете змінити ці налаштування потім.</string>
@@ -758,7 +718,6 @@
     <string name="action_add_anyway">Додати у будь-якому разі</string>
     <string name="action_view_upcoming">Переглянути майбутні оновлення</string>
     <string name="upcoming_calendar_prev">Попередній місяць</string>
-    <string name="pref_display_profile">Власний профіль відображення</string>
     <string name="pref_webtoon_disable_zoom_out">Вимкнути зменшення масштабу</string>
     <string name="label_upcoming">Незабаром</string>
     <string name="upcoming_calendar_next">Наступний місяць</string>
@@ -774,9 +733,6 @@
     <string name="onboarding_permission_analytics_description">Надсилати анонімну інформацію про використання для покращення застосунку.</string>
     <string name="pref_security">Безпека</string>
     <string name="firebase_summary">Надсилання звітів про помилки та аналітику дозволить нам ідентифікувати та виправити недоліки, покращити працездатність та зробити майбутні оновлення більш актуальними для ваших потреб</string>
-    <string name="ext_confirm_remove">Видалити Розширення?</string>
-    <string name="ext_remove">Видалити</string>
-    <string name="remove_private_extension_message">Дійсно видалити \"%s\"?</string>
     <string name="pref_download_new_unread_chapters_only">Пропустити завантаження копій прочитаних розділів</string>
     <string name="label_auto">Автоматичний</string>
     <string name="theme_monochrome">Монохромний режим</string>
