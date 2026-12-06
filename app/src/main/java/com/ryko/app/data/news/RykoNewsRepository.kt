@@ -1,0 +1,286 @@
+package com.ryko.app.data.news
+
+import android.content.Context
+import android.util.Xml
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
+import okhttp3.Cache
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.xmlpull.v1.XmlPullParser
+import java.io.IOException
+import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import java.util.concurrent.TimeUnit
+
+data class RykoNewsProvider(
+    val name: String,
+    val url: String,
+    val category: String
+)
+
+data class NewsRefreshReport(
+    val checked: Int,
+    val updated: Int,
+    val unchanged: Int,
+    val failed: Int
+)
+
+class RykoNewsRepository(context: Context) {
+    private val appContext = context.applicationContext
+    private val dao = RykoNewsDatabase.get(appContext).newsDao()
+    private val refreshMutex = Mutex()
+    private val client: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .cache(Cache(appContext.cacheDir.resolve("ryko-http-news"), 20L * 1024L * 1024L))
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(12, TimeUnit.SECONDS)
+            .callTimeout(18, TimeUnit.SECONDS)
+            .build()
+    }
+
+    val providers = listOf(
+        RykoNewsProvider("Anime News Network", "https://www.animenewsnetwork.com/news/rss.xml?ann-edition=us", "Anime"),
+        RykoNewsProvider("Crunchyroll News", "https://cr-news-api-service.prd.crunchyrollsvc.com/v1/en-US/rss", "Anime"),
+        RykoNewsProvider("Anime Corner", "https://animecorner.me/feed/", "Anime"),
+        RykoNewsProvider("MyAnimeList", "https://myanimelist.net/rss/news.xml", "Anime"),
+        RykoNewsProvider("Manga Mogura", "https://mangamogura.com/feed/", "Manga")
+    )
+
+    fun observeLatest(limit: Int = 200) = dao.observeLatest(limit)
+
+    suspend fun getPage(limit: Int, offset: Int) = withContext(Dispatchers.IO) {
+        dao.getPage(limit.coerceIn(1, 30), offset.coerceAtLeast(0))
+    }
+
+    suspend fun setBookmarked(url: String, saved: Boolean) = withContext(Dispatchers.IO) {
+        dao.setBookmarked(url, saved)
+    }
+
+    suspend fun refreshPriority(force: Boolean = false): NewsRefreshReport =
+        refreshProviders(providers.take(2), force)
+
+    suspend fun refreshRemaining(force: Boolean = false): NewsRefreshReport =
+        refreshProviders(providers.drop(2), force)
+
+    suspend fun refreshAll(force: Boolean = false): NewsRefreshReport {
+        val first = refreshPriority(force)
+        val second = refreshRemaining(force)
+        return NewsRefreshReport(
+            checked = first.checked + second.checked,
+            updated = first.updated + second.updated,
+            unchanged = first.unchanged + second.unchanged,
+            failed = first.failed + second.failed
+        )
+    }
+
+    private suspend fun refreshProviders(
+        selected: List<RykoNewsProvider>,
+        force: Boolean
+    ): NewsRefreshReport = refreshMutex.withLock {
+        val semaphore = Semaphore(2)
+        val results = coroutineScope {
+            selected.map { provider ->
+                async(Dispatchers.IO) {
+                    semaphore.withPermit { refreshOne(provider, force) }
+                }
+            }.awaitAll()
+        }
+        withContext(Dispatchers.IO) {
+            dao.deleteOldUnbookmarked(System.currentTimeMillis() - RETENTION_MS)
+        }
+        NewsRefreshReport(
+            checked = results.size,
+            updated = results.count { it == FeedResult.UPDATED },
+            unchanged = results.count { it == FeedResult.UNCHANGED },
+            failed = results.count { it == FeedResult.FAILED }
+        )
+    }
+
+    private suspend fun refreshOne(provider: RykoNewsProvider, force: Boolean): FeedResult {
+        val now = System.currentTimeMillis()
+        val previous = dao.getFeedState(provider.url)
+        if (!force && previous != null) {
+            if (now < previous.nextRefreshAt) return FeedResult.SKIPPED
+            if (previous.lastSuccessAt > 0L && now - previous.lastSuccessAt < FOREGROUND_FRESH_MS) {
+                return FeedResult.SKIPPED
+            }
+        }
+
+        val attempted = (previous ?: NewsFeedStateEntity(provider.url, provider.name)).copy(
+            lastAttemptAt = now,
+            lastError = null
+        )
+        dao.upsertFeedState(attempted)
+
+        return try {
+            val requestBuilder = Request.Builder()
+                .url(provider.url)
+                .header("User-Agent", "RykoAndroid/1.0 (RSS reader)")
+                .header("Accept", "application/rss+xml, application/atom+xml, application/xml, text/xml, */*")
+            previous?.etag?.takeIf { it.isNotBlank() }?.let { requestBuilder.header("If-None-Match", it) }
+            previous?.lastModified?.takeIf { it.isNotBlank() }?.let { requestBuilder.header("If-Modified-Since", it) }
+
+            client.newCall(requestBuilder.build()).execute().use { response ->
+                val etag = response.header("ETag") ?: previous?.etag
+                val modified = response.header("Last-Modified") ?: previous?.lastModified
+                if (response.code == 304) {
+                    dao.upsertFeedState(attempted.copy(
+                        etag = etag,
+                        lastModified = modified,
+                        lastSuccessAt = now,
+                        nextRefreshAt = now + FOREGROUND_FRESH_MS,
+                        consecutiveFailures = 0,
+                        lastError = null
+                    ))
+                    FeedResult.UNCHANGED
+                } else {
+                    if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
+                    val xml = response.body?.string().orEmpty()
+                    if (xml.isBlank()) throw IOException("Empty feed response")
+                    val parsed = parseFeed(provider, xml, now)
+                    if (parsed.isEmpty()) throw IOException("Feed contained no readable articles")
+                    val merged = parsed.map { article ->
+                        val existing = dao.findArticle(article.url)
+                        article.copy(isBookmarked = existing?.isBookmarked ?: false)
+                    }
+                    dao.upsertArticles(merged)
+                    dao.upsertFeedState(attempted.copy(
+                        etag = etag,
+                        lastModified = modified,
+                        lastSuccessAt = now,
+                        nextRefreshAt = now + FOREGROUND_FRESH_MS,
+                        consecutiveFailures = 0,
+                        lastError = null
+                    ))
+                    FeedResult.UPDATED
+                }
+            }
+        } catch (error: Exception) {
+            val failures = (previous?.consecutiveFailures ?: 0) + 1
+            val backoff = (FOREGROUND_FRESH_MS * (1L shl (failures - 1).coerceIn(0, 5)))
+                .coerceAtMost(BACKGROUND_REFRESH_MS)
+            dao.upsertFeedState(attempted.copy(
+                consecutiveFailures = failures,
+                nextRefreshAt = now + backoff,
+                lastError = error.message?.take(180) ?: error.javaClass.simpleName
+            ))
+            FeedResult.FAILED
+        }
+    }
+
+    private fun parseFeed(
+        provider: RykoNewsProvider,
+        xml: String,
+        fetchedAt: Long
+    ): List<NewsArticleEntity> {
+        val parser = Xml.newPullParser()
+        parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
+        parser.setInput(xml.reader())
+        val articles = mutableListOf<NewsArticleEntity>()
+        var insideItem = false
+        var title = ""
+        var link = ""
+        var summary = ""
+        var date = ""
+        var event = parser.eventType
+
+        while (event != XmlPullParser.END_DOCUMENT) {
+            when (event) {
+                XmlPullParser.START_TAG -> {
+                    val tag = parser.name.substringAfter(':').lowercase(Locale.ROOT)
+                    if (tag == "item" || tag == "entry") {
+                        insideItem = true
+                        title = ""
+                        link = ""
+                        summary = ""
+                        date = ""
+                    } else if (insideItem) {
+                        when (tag) {
+                            "title" -> if (title.isBlank()) title = parser.nextText().trim()
+                            "link" -> {
+                                val href = parser.getAttributeValue(null, "href")
+                                    ?: parser.getAttributeValue("http://www.w3.org/1999/xlink", "href")
+                                if (!href.isNullOrBlank()) link = href
+                                else if (link.isBlank()) link = parser.nextText().trim()
+                            }
+                            "description", "summary", "content", "encoded" -> {
+                                if (summary.isBlank()) summary = parser.nextText().trim()
+                            }
+                            "pubdate", "published", "updated", "date" -> {
+                                if (date.isBlank()) date = parser.nextText().trim()
+                            }
+                        }
+                    }
+                }
+                XmlPullParser.END_TAG -> {
+                    val tag = parser.name.substringAfter(':').lowercase(Locale.ROOT)
+                    if (tag == "item" || tag == "entry") {
+                        val cleanUrl = link.trim()
+                        if (title.isNotBlank() && cleanUrl.startsWith("http")) {
+                            val cleanSummary = summary
+                                .replace(Regex("<[^>]*>"), " ")
+                                .replace("&nbsp;", " ")
+                                .replace("&amp;", "&")
+                                .replace(Regex("\\s+"), " ")
+                                .trim()
+                                .take(240)
+                            val published = parsePublishedAt(date, fetchedAt)
+                            articles += NewsArticleEntity(
+                                url = cleanUrl,
+                                title = title.replace(Regex("\\s+"), " ").take(240),
+                                summary = cleanSummary,
+                                source = provider.name,
+                                category = provider.category,
+                                feedUrl = provider.url,
+                                publishedAt = published,
+                                publishedLabel = date.take(80),
+                                fetchedAt = fetchedAt
+                            )
+                        }
+                        insideItem = false
+                    }
+                }
+            }
+            event = parser.next()
+        }
+        return articles.distinctBy { it.url }
+    }
+
+    private fun parsePublishedAt(value: String, fallback: Long): Long {
+        if (value.isBlank()) return fallback
+        runCatching { Instant.parse(value).toEpochMilli() }.getOrNull()?.let { return it }
+        runCatching { OffsetDateTime.parse(value).toInstant().toEpochMilli() }.getOrNull()?.let { return it }
+        val patterns = listOf(
+            "EEE, dd MMM yyyy HH:mm:ss Z",
+            "EEE, dd MMM yyyy HH:mm:ss z",
+            "yyyy-MM-dd'T'HH:mm:ssZ",
+            "yyyy-MM-dd HH:mm:ss"
+        )
+        for (pattern in patterns) {
+            runCatching {
+                SimpleDateFormat(pattern, Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }.parse(value)?.time
+            }.getOrNull()?.let { return it }
+        }
+        return fallback
+    }
+
+    private enum class FeedResult { UPDATED, UNCHANGED, SKIPPED, FAILED }
+
+    companion object {
+        const val FOREGROUND_FRESH_MS = 15L * 60L * 1000L
+        const val BACKGROUND_REFRESH_MS = 6L * 60L * 60L * 1000L
+        private const val RETENTION_MS = 30L * 24L * 60L * 60L * 1000L
+    }
+}
