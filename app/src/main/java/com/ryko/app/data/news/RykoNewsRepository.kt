@@ -53,7 +53,7 @@ class RykoNewsRepository(context: Context) {
     private val refreshMutex get() = sharedRefreshMutex
     private val client get() = sharedHttpClient(appContext)
     private val imageResolver = NewsImageResolver()
-    private val imageResolveSemaphore = Semaphore(2)
+    private val imageResolveSemaphore = Semaphore(3)
 
     val providers = listOf(
         RykoNewsProvider("Anime News Network", "https://www.animenewsnetwork.com/news/rss.xml?ann-edition=us", "Anime"),
@@ -68,9 +68,9 @@ class RykoNewsRepository(context: Context) {
     fun pagedArticles(category: String, query: String): Flow<PagingData<NewsArticleEntity>> =
         Pager(
             config = PagingConfig(
-                pageSize = 12,
-                initialLoadSize = 12,
-                prefetchDistance = 4,
+                pageSize = 18,
+                initialLoadSize = 18,
+                prefetchDistance = 8,
                 enablePlaceholders = false
             ),
             pagingSourceFactory = { dao.pagingArticles(category, query) }
@@ -95,9 +95,6 @@ class RykoNewsRepository(context: Context) {
     ): String? = imageResolveSemaphore.withPermit {
         withContext(Dispatchers.IO) {
             val resolved = imageResolver.resolve(article.url, article.imageUrl, failedImageUrl)
-            if (!resolved.isNullOrBlank() && resolved != article.imageUrl) {
-                dao.updateArticleImage(article.url, resolved)
-            }
             resolved
         }
     }
