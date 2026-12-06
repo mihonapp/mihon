@@ -5,6 +5,9 @@ import android.net.Uri
 import java.net.URLEncoder
 import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import android.webkit.WebView
+import android.webkit.WebViewClient
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -17,9 +20,8 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -266,14 +268,22 @@ fun MediaDetailsScreen(
                     Triple("MangaDex", "mangadex.org", "https://www.google.com/search?q="),
                     Triple("Tapas", "tapas.io", "https://www.google.com/search?q=")
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
-                    providers.forEach { provider ->
-                        ProviderSearchChip(provider.first, provider.second, entryTitle)
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        providers.forEach { provider ->
+                            ProviderSearchChip(provider.first, provider.second, entryTitle)
+                        }
+                        ProviderSearchChip("Google", "google.com", entryTitle, generalSearch = true)
                     }
-                    ProviderSearchChip("Google", "google.com", entryTitle, generalSearch = true)
                 }
             }
         }
@@ -305,16 +315,14 @@ fun MediaDetailsScreen(
                             "Score" to (media?.score ?: "—"),
                         ))
                         if (isAnime && !media?.trailerUrl.isNullOrBlank()) {
-                            Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.extraLarge,
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+                            ) {
                                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Text("Trailer", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                    OutlinedButton(onClick = {
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(media?.trailerUrl)))
-                                    }, modifier = Modifier.fillMaxWidth()) {
-                                        Icon(Icons.Filled.Refresh, contentDescription = null)
-                                        Spacer(Modifier.size(8.dp))
-                                        Text("Watch trailer")
-                                    }
+                                    EmbeddedTrailerPlayer(media?.trailerUrl.orEmpty())
                                 }
                             }
                         }
@@ -479,4 +487,54 @@ private fun ProviderSearchChip(name: String, domain: String, title: String, gene
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
+}
+
+
+@Composable
+private fun EmbeddedTrailerPlayer(trailerUrl: String) {
+    val uri = Uri.parse(trailerUrl)
+    val host = uri.host.orEmpty().lowercase()
+    val videoId = when {
+        host.contains("youtube.com") -> uri.getQueryParameter("v") ?: uri.lastPathSegment.orEmpty()
+        host.contains("youtu.be") -> uri.lastPathSegment.orEmpty()
+        host.contains("dailymotion.com") -> uri.lastPathSegment.orEmpty()
+        else -> ""
+    }
+    val embedUrl = when {
+        videoId.isBlank() -> null
+        host.contains("youtube") || host.contains("youtu.be") -> "https://www.youtube-nocookie.com/embed/$videoId"
+        host.contains("dailymotion.com") -> "https://www.dailymotion.com/embed/video/$videoId"
+        else -> null
+    }
+    if (embedUrl == null) {
+        Text("This trailer format cannot be embedded.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        return
+    }
+    val html = """
+        <!doctype html><html><head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+        <style>html,body{margin:0;padding:0;background:#000;width:100%;height:100%;overflow:hidden}
+        iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style>
+        </head><body>
+        <iframe src="$embedUrl" title="Trailer" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+        </body></html>
+    """.trimIndent()
+    AndroidView(
+        modifier = Modifier.fillMaxWidth().height(220.dp).clip(MaterialTheme.shapes.large),
+        factory = { viewContext ->
+            WebView(viewContext).apply {
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                webViewClient = WebViewClient()
+                setBackgroundColor(android.graphics.Color.BLACK)
+                loadDataWithBaseURL("https://www.youtube-nocookie.com", html, "text/html", "UTF-8", null)
+            }
+        },
+        update = { webView ->
+            if (webView.tag != embedUrl) {
+                webView.tag = embedUrl
+                webView.loadDataWithBaseURL("https://www.youtube-nocookie.com", html, "text/html", "UTF-8", null)
+            }
+        }
+    )
 }
