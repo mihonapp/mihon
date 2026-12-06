@@ -187,7 +187,6 @@ fun GenreAnalyticsCard(initialType: String) {
                         selectedKey = selected?.colorKey,
                         onSelect = { selectedGenre = it }
                     )
-                    selected?.let { GenreSelectionSummary(it) }
                     Text(
                         "Each title can have multiple genres. Percentages show the share of titles tagged with each genre, so they can add up to more than 100%. Donut slices show each genre's share of all genre assignments.",
                         style = MaterialTheme.typography.bodySmall,
@@ -197,6 +196,7 @@ fun GenreAnalyticsCard(initialType: String) {
                     Text("Bars compare unique titles tagged with each genre.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                selected?.let { GenreSelectionSummary(it) }
 
                 OutlinedTextField(
                     value = search,
