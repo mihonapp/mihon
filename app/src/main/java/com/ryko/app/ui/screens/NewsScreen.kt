@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.*
 import coil3.compose.AsyncImage
+import coil3.network.NetworkHeaders
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -461,6 +462,19 @@ private fun RykoNewsArticleCard(
                         model = ImageRequest.Builder(context)
                             .data(article.imageUrl)
                             .size(720, 420)
+                            // Several publisher CDNs reject hotlinked images unless the
+                            // request identifies the publisher article as its referrer.
+                            .httpHeaders(
+                                NetworkHeaders.Builder()
+                                    .set(
+                                        "Referer",
+                                        Uri.parse(article.url).let { uri ->
+                                            "${uri.scheme}://${uri.host}/"
+                                        }
+                                    )
+                                    .set("User-Agent", "RykoAndroid/1.0")
+                                    .build()
+                            )
                             .crossfade(false)
                             .memoryCachePolicy(CachePolicy.ENABLED)
                             .diskCachePolicy(CachePolicy.ENABLED)
