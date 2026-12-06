@@ -1,14 +1,12 @@
 package com.ryko.app.ui.screens
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -148,8 +146,7 @@ fun MediaDetailsScreen(title: String, mediaType: String, onBack: () -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { isSaved = !isSaved }, modifier = Modifier.weight(1f)) {
                         AnimatedContent(targetState = isSaved, transitionSpec = {
-                            ((fadeIn(tween(160)) + scaleIn(tween(180))) togetherWith fadeOut(tween(100)))
-                                .using(SizeTransform(clip = false))
+                            fadeIn(tween(180)) togetherWith fadeOut(tween(120))
                         }, label = "library-button-content") { saved ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(if (saved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
