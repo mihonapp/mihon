@@ -24,6 +24,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.ryko.app.ui.screens.BrowseScreen
 import com.ryko.app.ui.screens.HomeScreen
+import com.ryko.app.ui.screens.MediaDetailsScreen
 import com.ryko.app.ui.screens.PlaceholderScreen
 
 private data class Destination(
@@ -75,9 +76,12 @@ fun RykoApp() {
             modifier = Modifier.padding(innerPadding),
         ) {
             composable("home") {
-                HomeScreen(onSearchClick = {
-                    navController.navigate("browse?focus=true") { launchSingleTop = true }
-                })
+                HomeScreen(
+                    onSearchClick = {
+                        navController.navigate("browse?focus=true") { launchSingleTop = true }
+                    },
+                    onOpenDetails = { navController.navigate("details/anime/preview") },
+                )
             }
             composable(
                 route = "browse?focus={focus}",
@@ -87,6 +91,15 @@ fun RykoApp() {
                 }),
             ) { entry ->
                 BrowseScreen(focusSearch = entry.arguments?.getBoolean("focus") == true)
+            }
+            composable("details/{mediaType}/{mediaId}") { entry ->
+                val mediaType = entry.arguments?.getString("mediaType") ?: "anime"
+                val mediaId = entry.arguments?.getString("mediaId") ?: "preview"
+                MediaDetailsScreen(
+                    title = if (mediaId == "preview") "Your next favourite story" else mediaId,
+                    mediaType = mediaType,
+                    onBack = { navController.popBackStack() },
+                )
             }
             composable("library") { PlaceholderScreen("Library", "Your anime and manga collection will live here.") }
             composable("news") { PlaceholderScreen("News", "Anime and manga news will appear here.") }

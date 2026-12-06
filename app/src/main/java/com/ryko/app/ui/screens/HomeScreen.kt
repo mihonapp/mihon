@@ -17,7 +17,7 @@ import com.ryko.app.ui.components.RykoSearchSurface
 import com.ryko.app.ui.components.RykoSectionHeader
 
 @Composable
-fun HomeScreen(onSearchClick: () -> Unit) {
+fun HomeScreen(onSearchClick: () -> Unit, onOpenDetails: () -> Unit) {
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
@@ -39,6 +39,14 @@ fun HomeScreen(onSearchClick: () -> Unit) {
             }
         }
         item { RykoSearchSurface(onClick = onSearchClick) }
+        item {
+            androidx.compose.material3.OutlinedButton(
+                onClick = onOpenDetails,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Preview anime / manga details page")
+            }
+        }
         item {
             RykoFeaturedCard(
                 eyebrow = "Your anime & manga space",
