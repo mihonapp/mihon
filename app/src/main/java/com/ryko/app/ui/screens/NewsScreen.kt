@@ -323,8 +323,10 @@ fun NewsScreen() {
                                     scope.launch { repository.setBookmarked(article.url, article.url !in bookmarks) }
                                 },
                                 onLegal = { legalArticle = article },
-                                resolveImage = index < 3 && article.imageUrl.isNullOrBlank(),
-                                onResolveImage = { item -> scope.launch { repository.resolveArticleImage(item) } }
+                                resolveImage = article.imageUrl.isNullOrBlank(),
+                                onResolveImage = { item, failedUrl ->
+                                    scope.launch { repository.resolveArticleImage(item, failedUrl) }
+                                }
                             )
                         }
                     }
@@ -443,11 +445,11 @@ private fun RykoNewsArticleCard(
     onSave: () -> Unit,
     onLegal: () -> Unit,
     resolveImage: Boolean,
-    onResolveImage: (NewsArticleEntity) -> Unit
+    onResolveImage: (NewsArticleEntity, String?) -> Unit
 ) {
     val context = LocalContext.current
     LaunchedEffect(article.url, article.imageUrl, resolveImage) {
-        if (resolveImage && article.imageUrl.isNullOrBlank()) onResolveImage(article)
+        if (resolveImage && article.imageUrl.isNullOrBlank()) onResolveImage(article, null)
     }
     var imageFailed by remember(article.url, article.imageUrl) { mutableStateOf(false) }
     Card(
@@ -496,7 +498,10 @@ private fun RykoNewsArticleCard(
                         contentDescription = "Article image from ${article.source}",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                        onError = { imageFailed = true }
+                        onError = {
+                            imageFailed = true
+                            onResolveImage(article, article.imageUrl)
+                        }
                     )
                 }
                 if (article.imageUrl.isNullOrBlank() || imageFailed) {
