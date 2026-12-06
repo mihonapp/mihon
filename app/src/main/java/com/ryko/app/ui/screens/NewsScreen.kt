@@ -298,6 +298,7 @@ private fun RykoNewsLegalSheet(
     onDismiss: () -> Unit,
     onReport: () -> Unit,
 ) {
+    val context = LocalContext.current
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
@@ -320,7 +321,7 @@ private fun RykoNewsLegalSheet(
             Text("CREDIT & ORIGINAL REPORTING", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             Text("Originally published by ${article.source}. Open the original publisher page for the complete article, context, corrections and updates.")
             OutlinedButton(
-                onClick = { openRykoArticle(LocalContext.current, article.url) },
+                onClick = { openRykoArticle(context, article.url) },
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Icon(Icons.Filled.OpenInNew, contentDescription = null)
