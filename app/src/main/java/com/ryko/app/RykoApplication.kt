@@ -6,7 +6,7 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
-import coil3.util.toOkioPath
+import okio.Path.Companion.toPath
 import com.ryko.app.data.anilist.AniListClient
 import com.ryko.app.data.news.RykoNewsScheduler
 import dagger.hilt.android.HiltAndroidApp
@@ -29,7 +29,7 @@ class RykoApplication : Application(), SingletonImageLoader.Factory {
             }
             .diskCache {
                 DiskCache.Builder()
-                    .directory(context.cacheDir.resolve("ryko_image_cache").toOkioPath())
+                    .directory(context.cacheDir.resolve("ryko_image_cache").absolutePath.toPath())
                     .maxSizeBytes(256L * 1024L * 1024L)
                     .build()
             }
