@@ -101,7 +101,7 @@ private fun AniListHomeFeed(type: String, listState: LazyListState, onBrowseClic
                 IconButton(onClick = { forceRefreshNext = true; refresh++ }) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh catalogue") }
             }
         }
-        item { HomeHeroCarousel(type, onBrowseClick) }
+        item { HomeHeroCarousel(type, onBrowseClick, onMediaClick, refresh) }
         if (loading && sections.isEmpty()) item {
             Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                 LoadingIndicator()
@@ -135,35 +135,91 @@ private fun AniListHomeFeed(type: String, listState: LazyListState, onBrowseClic
 }
 
 @Composable
-private fun HomeHeroCarousel(type: String, onBrowseClick: (String) -> Unit) {
-    val slides = listOf("Discover your next favourite" to "Explore trending titles from AniList.",
-        "Stories worth your time" to "Find popular titles and new discoveries.",
-        "Your anime and manga hub" to "Browse a growing catalogue of stories.")
+private fun HomeHeroCarousel(type: String, onBrowseClick: (String) -> Unit,
+                                onMediaClick: (String, String) -> Unit, refreshKey: Int) {
+    var slides by remember(type) { mutableStateOf<List<com.ryko.app.data.carousel.CarouselMedia>>(emptyList()) }
+    var loading by remember(type) { mutableStateOf(true) }
+    LaunchedEffect(type, refreshKey) {
+        loading = true
+        slides = try {
+            com.ryko.app.data.carousel.GoogleSheetCarouselRepository.load(type, forceRefresh = refreshKey > 0)
+        } catch (_: Exception) {
+            emptyList()
+        }
+        loading = false
+    }
     val pager = rememberPagerState(pageCount = { slides.size })
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        HorizontalPager(state = pager, contentPadding = PaddingValues(horizontal = 18.dp), pageSpacing = 12.dp) { page ->
-            Card(onClick = { onBrowseClick(if (type == "ANIME") "Anime" else "Manga") },
-                modifier = Modifier.fillMaxWidth().height(205.dp), shape = RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-                Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer,
-                    MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.surfaceVariant))).padding(22.dp),
-                    contentAlignment = Alignment.CenterStart) {
-                    Column(Modifier.fillMaxWidth(0.88f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("RYKO DISCOVERY", style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                        Text(slides[page].first, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
-                        Text(slides[page].second, style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Button(onClick = { onBrowseClick(if (type == "ANIME") "Anime" else "Manga") }) { Text("Explore now") }
+        if (slides.isNotEmpty()) {
+            HorizontalPager(state = pager, contentPadding = PaddingValues(horizontal = 18.dp), pageSpacing = 12.dp) { page ->
+                val item = slides[page]
+                Card(onClick = { onMediaClick(if (type == "ANIME") "anime" else "manga", item.id.toString()) },
+                    modifier = Modifier.fillMaxWidth().height(218.dp), shape = RoundedCornerShape(28.dp)) {
+                    Box(Modifier.fillMaxSize()) {
+                        AsyncImage(
+                            model = item.bannerUrl,
+                            contentDescription = item.title,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
+                            androidx.compose.ui.graphics.Color.Transparent,
+                            androidx.compose.ui.graphics.Color(0xCC000000),
+                            androidx.compose.ui.graphics.Color(0xEE000000)
+                        ))))
+                        Column(
+                            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Text(
+                                if (item.custom) "FEATURED • RYKO PICKS" else "TRENDING ON ANILIST",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = androidx.compose.ui.graphics.Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                item.title,
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = androidx.compose.ui.graphics.Color.White,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text("Tap to explore details", style = MaterialTheme.typography.labelMedium,
+                                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.82f))
+                        }
                     }
                 }
             }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            repeat(slides.size) { index ->
-                Box(Modifier.padding(horizontal = 3.dp).size(if (pager.currentPage == index) 18.dp else 6.dp, 6.dp)
-                    .clip(CircleShape).background(if (pager.currentPage == index) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.outlineVariant))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                repeat(slides.size) { index ->
+                    Box(Modifier.padding(horizontal = 3.dp)
+                        .size(if (pager.currentPage == index) 18.dp else 6.dp, 6.dp)
+                        .clip(CircleShape)
+                        .background(if (pager.currentPage == index) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.outlineVariant))
+                }
+            }
+        } else {
+            Card(
+                onClick = { onBrowseClick(if (type == "ANIME") "Anime" else "Manga") },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(190.dp),
+                shape = RoundedCornerShape(28.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+            ) {
+                Box(Modifier.fillMaxSize().padding(22.dp), contentAlignment = Alignment.CenterStart) {
+                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Text(if (loading) "LOADING DISCOVER" else "RYKO DISCOVERY",
+                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold)
+                        Text("Discover your next favourite", style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.ExtraBold)
+                        Text("Explore trending titles from AniList.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Button(onClick = { onBrowseClick(if (type == "ANIME") "Anime" else "Manga") }) {
+                            Text("Explore now")
+                        }
+                    }
+                }
             }
         }
     }
