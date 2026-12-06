@@ -108,10 +108,7 @@ fun RykoApp() {
             composable("home") {
                 HomeScreen(
                     onSearchClick = { navController.navigate("browse?focus=true") { launchSingleTop = true } },
-                    onOpenDetails = { mediaType, title ->
-                        val slug = title.lowercase().replace(" ", "-")
-                        navController.navigate("details/$mediaType/$slug")
-                    },
+                    onBrowseClick = { navController.navigate("browse?focus=false") { launchSingleTop = true } },
                 )
             }
             composable(
