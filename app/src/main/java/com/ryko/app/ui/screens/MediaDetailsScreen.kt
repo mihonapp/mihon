@@ -58,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
@@ -86,6 +87,7 @@ fun MediaDetailsScreen(
         loading = true
         loadError = null
         try {
+            if (mediaId <= 0) throw IllegalArgumentException("Invalid AniList title ID.")
             val result = AniListClient.media(mediaId)
             media = result.first
             characters = result.second.first
@@ -110,7 +112,11 @@ fun MediaDetailsScreen(
                             MaterialTheme.colorScheme.surface,
                         )),
                     ),
-                )
+                ) {
+                    if (!media?.banner.isNullOrBlank()) {
+                        AsyncImage(media?.banner, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    }
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -146,8 +152,12 @@ fun MediaDetailsScreen(
                         color = MaterialTheme.colorScheme.surfaceContainerHighest,
                         tonalElevation = 4.dp,
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text("RYKO", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+                        if (!media?.cover.isNullOrBlank()) {
+                            AsyncImage(media?.cover, media?.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        } else {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text("RYKO", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+                            }
                         }
                     }
                     Column(
