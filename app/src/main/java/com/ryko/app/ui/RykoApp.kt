@@ -77,7 +77,7 @@ fun RykoApp() {
                     NavigationBarItem(
                         selected = selected,
                         onClick = {
-                            val route = if (destination.route == "browse") "browse?focus=false" else destination.route
+                            val route = if (destination.route == "browse") "browse?focus=false&type=All" else destination.route
                             navController.navigate(route) {
                                 popUpTo(navController.graph.startDestinationId) { saveState = true }
                                 launchSingleTop = true
@@ -108,17 +108,21 @@ fun RykoApp() {
         ) {
             composable("home") {
                 HomeScreen(
-                    onSearchClick = { navController.navigate("browse?focus=true") { launchSingleTop = true } },
-                    onBrowseClick = { navController.navigate("browse?focus=false") { launchSingleTop = true } },
+                    onSearchClick = { navController.navigate("browse?focus=true&type=All") { launchSingleTop = true } },
+                    onBrowseClick = { type -> navController.navigate("browse?focus=false&type=$type") { launchSingleTop = true } },
                     onMediaClick = { type, id -> navController.navigate("details/$type/$id") },
                 )
             }
             composable(
-                route = "browse?focus={focus}",
-                arguments = listOf(navArgument("focus") { type = NavType.BoolType; defaultValue = false }),
+                route = "browse?focus={focus}&type={type}",
+                arguments = listOf(
+                    navArgument("focus") { type = NavType.BoolType; defaultValue = false },
+                    navArgument("type") { type = NavType.StringType; defaultValue = "All" },
+                ),
             ) { entry ->
                 BrowseScreen(
                     focusSearch = entry.arguments?.getBoolean("focus") == true,
+                    initialType = entry.arguments?.getString("type") ?: "All",
                     onMediaClick = { type, id -> navController.navigate("details/$type/$id") },
                 )
             }
