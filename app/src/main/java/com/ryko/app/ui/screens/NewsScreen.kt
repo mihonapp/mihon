@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ryko.app.data.news.NewsArticleEntity
 import com.ryko.app.data.news.RykoNewsRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -85,6 +86,8 @@ fun NewsScreen() {
                 report.failed > 0 -> "Some priority feeds could not be refreshed. Cached stories are kept."
                 else -> "Latest publisher feeds checked."
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             status = "Showing saved news. Refresh when you're online."
         } finally {
