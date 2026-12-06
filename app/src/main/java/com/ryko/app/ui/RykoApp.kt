@@ -38,6 +38,7 @@ import com.ryko.app.ui.screens.BrowseScreen
 import com.ryko.app.ui.screens.HomeScreen
 import com.ryko.app.ui.screens.MediaDetailsScreen
 import com.ryko.app.ui.screens.PlaceholderScreen
+import com.ryko.app.ui.screens.ProfileScreen
 
 private data class Destination(
     val route: String,
@@ -136,7 +137,7 @@ fun RykoApp() {
             }
             composable("library") { PlaceholderScreen("Library", "Your anime and manga collection will live here.") }
             composable("news") { PlaceholderScreen("News", "Anime and manga news will appear here.") }
-            composable("profile") { PlaceholderScreen("Profile", "Connect your AniList account in a later step.") }
+            composable("profile") { ProfileScreen() }
         }
     }
 }
