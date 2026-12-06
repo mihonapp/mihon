@@ -1,7 +1,6 @@
 package com.ryko.app.data.news
 
 import android.content.Context
-import android.content.SharedPreferences
 import android.util.Xml
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -62,6 +61,8 @@ class RykoNewsRepository(context: Context) {
     fun observeLatest(limit: Int = 200) = dao.observeLatest(limit)
 
     fun observeBookmarks() = dao.observeBookmarks()
+
+    fun observeBookmarkedArticles() = dao.observeBookmarkedArticles()
 
     suspend fun migrateLegacyBookmarks() = withContext(Dispatchers.IO) {
         val preferences = appContext.getSharedPreferences("ryko_news", Context.MODE_PRIVATE)
@@ -215,18 +216,18 @@ class RykoNewsRepository(context: Context) {
                         date = ""
                     } else if (insideItem) {
                         when (tag) {
-                            "title" -> if (title.isBlank()) title = parser.nextText().trim()
+                            "title" -> if (title.isBlank()) title = readElementText(parser).trim()
                             "link" -> {
                                 val href = parser.getAttributeValue(null, "href")
                                     ?: parser.getAttributeValue("http://www.w3.org/1999/xlink", "href")
                                 if (!href.isNullOrBlank()) link = href
-                                else if (link.isBlank()) link = parser.nextText().trim()
+                                else if (link.isBlank()) link = readElementText(parser).trim()
                             }
                             "description", "summary", "content", "encoded" -> {
-                                if (summary.isBlank()) summary = parser.nextText().trim()
+                                if (summary.isBlank()) summary = readElementText(parser).trim()
                             }
                             "pubdate", "published", "updated", "date" -> {
-                                if (date.isBlank()) date = parser.nextText().trim()
+                                if (date.isBlank()) date = readElementText(parser).trim()
                             }
                         }
                     }
@@ -263,6 +264,21 @@ class RykoNewsRepository(context: Context) {
             event = parser.next()
         }
         return articles.distinctBy { it.url }
+    }
+
+    private fun readElementText(parser: XmlPullParser): String {
+        val result = StringBuilder()
+        var depth = 1
+        while (depth > 0) {
+            when (parser.next()) {
+                XmlPullParser.START_TAG -> depth++
+                XmlPullParser.END_TAG -> depth--
+                XmlPullParser.TEXT, XmlPullParser.CDSECT, XmlPullParser.ENTITY_REF -> {
+                    parser.text?.let { result.append(it) }
+                }
+            }
+        }
+        return result.toString()
     }
 
     private fun parsePublishedAt(value: String, fallback: Long): Long {
