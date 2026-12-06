@@ -72,6 +72,9 @@ fun NewsScreen() {
     val scope = rememberCoroutineScope()
     val bookmarks by repository.observeBookmarks().collectAsState(initial = emptyList())
     val listState = rememberLazyListState()
+    // Keep scraped thumbnails in screen state instead of updating Room for every image.
+    // Room invalidates PagingSource on row updates, which can shift the reader's scroll.
+    val resolvedImages = remember { mutableStateMapOf<String, String>() }
     val pullState = rememberPullToRefreshState()
 
     var category by remember { mutableStateOf("For You") }
@@ -323,9 +326,14 @@ fun NewsScreen() {
                                     scope.launch { repository.setBookmarked(article.url, article.url !in bookmarks) }
                                 },
                                 onLegal = { legalArticle = article },
-                                resolveImage = article.imageUrl.isNullOrBlank(),
+                                resolvedImageUrl = resolvedImages[article.url],
+                                resolveImage = article.imageUrl.isNullOrBlank() && resolvedImages[article.url].isNullOrBlank(),
                                 onResolveImage = { item, failedUrl ->
-                                    scope.launch { repository.resolveArticleImage(item, failedUrl) }
+                                    scope.launch {
+                                        repository.resolveArticleImage(item, failedUrl)?.let { imageUrl ->
+                                            resolvedImages[item.url] = imageUrl
+                                        }
+                                    }
                                 }
                             )
                         }
@@ -444,14 +452,16 @@ private fun RykoNewsArticleCard(
     onOpen: () -> Unit,
     onSave: () -> Unit,
     onLegal: () -> Unit,
+    resolvedImageUrl: String?,
     resolveImage: Boolean,
     onResolveImage: (NewsArticleEntity, String?) -> Unit
 ) {
     val context = LocalContext.current
+    val displayImageUrl = resolvedImageUrl ?: article.imageUrl
     LaunchedEffect(article.url, article.imageUrl, resolveImage) {
         if (resolveImage && article.imageUrl.isNullOrBlank()) onResolveImage(article, null)
     }
-    var imageFailed by remember(article.url, article.imageUrl) { mutableStateOf(false) }
+    var imageFailed by remember(article.url, displayImageUrl) { mutableStateOf(false) }
     Card(
         onClick = onOpen,
         shape = RoundedCornerShape(26.dp),
@@ -471,10 +481,10 @@ private fun RykoNewsArticleCard(
                 ),
                 contentAlignment = Alignment.Center
             ) {
-                if (!article.imageUrl.isNullOrBlank() && !imageFailed) {
+                if (!displayImageUrl.isNullOrBlank() && !imageFailed) {
                     AsyncImage(
                         model = ImageRequest.Builder(context)
-                            .data(article.imageUrl)
+                            .data(displayImageUrl)
                             .size(720, 420)
                             // Several publisher CDNs reject hotlinked images unless the
                             // request identifies the publisher article as its referrer.
@@ -500,11 +510,11 @@ private fun RykoNewsArticleCard(
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                         onError = {
                             imageFailed = true
-                            onResolveImage(article, article.imageUrl)
+                            onResolveImage(article, displayImageUrl)
                         }
                     )
                 }
-                if (article.imageUrl.isNullOrBlank() || imageFailed) {
+                if (displayImageUrl.isNullOrBlank() || imageFailed) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp)
