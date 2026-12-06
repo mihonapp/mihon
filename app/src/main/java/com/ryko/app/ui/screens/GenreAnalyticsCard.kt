@@ -309,7 +309,8 @@ private fun DonutGenreChart(
                     val dx = point.x - center.x
                     val dy = point.y - center.y
                     val radius = sqrt(dx * dx + dy * dy)
-                    if (radius >= size.minDimension * 0.25f && radius <= size.minDimension * 0.49f) {
+                    val minDimension = minOf(size.width, size.height).toFloat()
+                    if (radius >= minDimension * 0.25f && radius <= minDimension * 0.49f) {
                         val angle = ((atan2(dy, dx) * 180f / PI.toFloat()) + 450f) % 360f
                         var accumulated = 0f
                         genres.forEach { genre ->
