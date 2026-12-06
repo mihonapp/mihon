@@ -44,7 +44,10 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
         try {
             val apiType = when (selectedType) { "Anime" -> "ANIME"; "All" -> null; else -> "MANGA" }
             results = if (query.isBlank()) {
-                AniListClient.discover(apiType ?: "ANIME", "TRENDING_DESC")
+                if (apiType == null) {
+                    (AniListClient.discover("ANIME", "TRENDING_DESC") +
+                        AniListClient.discover("MANGA", "TRENDING_DESC")).distinctBy { it.id }
+                } else AniListClient.discover(apiType, "TRENDING_DESC")
             } else AniListClient.search(apiType, query)
         } catch (e: Exception) {
             error = e.message ?: "Unable to search AniList."
