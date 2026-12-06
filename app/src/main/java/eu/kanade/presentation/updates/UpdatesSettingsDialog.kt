@@ -38,7 +38,7 @@ import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.collectAsState
 
 @Composable
-fun UpdatesFilterDialog(
+fun UpdatesSettingsDialog(
     onDismissRequest: () -> Unit,
     viewModel: UpdatesSettingsViewModel,
 ) {
@@ -47,7 +47,9 @@ fun UpdatesFilterDialog(
         tabTitles = listOf(
             stringResource(MR.strings.action_filter),
             stringResource(MR.strings.categories),
+            stringResource(MR.strings.action_display),
         ),
+        animateContentSize = false,
     ) { page ->
         Column(
             modifier = Modifier
@@ -55,15 +57,16 @@ fun UpdatesFilterDialog(
                 .verticalScroll(rememberScrollState()),
         ) {
             when (page) {
-                0 -> FilterSheet(viewModel = viewModel)
-                1 -> CategoryFilterSheet(viewModel = viewModel)
+                0 -> FilterPage(viewModel = viewModel)
+                1 -> CategoryFilterPage(viewModel = viewModel)
+                2 -> DisplayPage(viewModel = viewModel)
             }
         }
     }
 }
 
 @Composable
-private fun ColumnScope.FilterSheet(
+private fun ColumnScope.FilterPage(
     viewModel: UpdatesSettingsViewModel,
 ) {
     val filterDownloaded by viewModel.updatesPreferences.filterDownloaded.collectAsState()
@@ -122,7 +125,7 @@ private fun ColumnScope.FilterSheet(
 }
 
 @Composable
-private fun ColumnScope.CategoryFilterSheet(
+private fun ColumnScope.CategoryFilterPage(
     viewModel: UpdatesSettingsViewModel,
 ) {
     Text(
@@ -170,5 +173,69 @@ private fun ColumnScope.CategoryFilterSheet(
                 },
             )
         }
+    }
+}
+
+@Composable
+private fun ColumnScope.DisplayPage(
+    viewModel: UpdatesSettingsViewModel,
+) {
+    val groupChapters by viewModel.updatesPreferences.groupChapters.collectAsState()
+    val compactUpdates by viewModel.updatesPreferences.compactUpdates.collectAsState()
+    val showUpdateTime by viewModel.updatesPreferences.showUpdateTime.collectAsState()
+    val sortByTime by viewModel.updatesPreferences.sortByTime.collectAsState()
+    val collapseGroupedChapters by viewModel.updatesPreferences.collapseGroupedChapters.collectAsState()
+
+    DisplaySwitchRow(
+        label = stringResource(MR.strings.action_group_chapter_updates),
+        checked = groupChapters,
+        onToggle = { viewModel.updatesPreferences.groupChapters.getAndSet { !it } },
+    )
+    DisplaySwitchRow(
+        label = stringResource(MR.strings.action_compact_updates),
+        checked = compactUpdates,
+        onToggle = { viewModel.updatesPreferences.compactUpdates.getAndSet { !it } },
+    )
+    DisplaySwitchRow(
+        label = stringResource(MR.strings.action_show_update_time),
+        checked = showUpdateTime,
+        onToggle = { viewModel.updatesPreferences.showUpdateTime.getAndSet { !it } },
+    )
+    DisplaySwitchRow(
+        label = stringResource(MR.strings.action_sort_by_time),
+        checked = sortByTime,
+        onToggle = { viewModel.updatesPreferences.sortByTime.getAndSet { !it } },
+    )
+    DisplaySwitchRow(
+        label = stringResource(MR.strings.action_collapse_grouped_chapters),
+        checked = collapseGroupedChapters,
+        onToggle = { viewModel.updatesPreferences.collapseGroupedChapters.getAndSet { !it } },
+    )
+}
+
+@Composable
+private fun DisplaySwitchRow(
+    label: String,
+    checked: Boolean,
+    onToggle: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .clickable { onToggle() }
+            .fillMaxWidth()
+            .padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = label,
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+
+        Switch(
+            checked = checked,
+            onCheckedChange = { onToggle() },
+        )
     }
 }
