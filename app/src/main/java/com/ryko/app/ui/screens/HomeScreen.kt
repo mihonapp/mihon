@@ -26,10 +26,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalContext
 import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.network.NetworkHeaders
+import kotlinx.coroutines.delay
 import com.ryko.app.data.anilist.AniListClient
 import com.ryko.app.data.anilist.AniMedia
 
@@ -152,6 +150,17 @@ private fun HomeHeroCarousel(type: String, onBrowseClick: (String) -> Unit,
         loading = false
     }
     val pager = rememberPagerState(pageCount = { slides.size })
+    LaunchedEffect(pager, slides.size) {
+        if (slides.size > 1) {
+            while (true) {
+                delay(3_000)
+                if (!pager.isScrollInProgress) {
+                    val nextPage = (pager.currentPage + 1) % slides.size
+                    pager.animateScrollToPage(nextPage)
+                }
+            }
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (slides.isNotEmpty()) {
             HorizontalPager(state = pager, contentPadding = PaddingValues(horizontal = 18.dp), pageSpacing = 12.dp) { page ->
@@ -162,23 +171,11 @@ private fun HomeHeroCarousel(type: String, onBrowseClick: (String) -> Unit,
                 } else {
                     item.bannerUrl
                 }
-                val context = LocalContext.current
-                val imageRequest = remember(displayedBanner) {
-                    ImageRequest.Builder(context)
-                        .data(displayedBanner)
-                        .httpHeaders(
-                            NetworkHeaders.Builder()
-                                .set("User-Agent", "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36")
-                                .set("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
-                                .build()
-                        )
-                        .build()
-                }
                 Card(onClick = { onMediaClick(if (type == "ANIME") "anime" else "manga", item.id.toString()) },
                     modifier = Modifier.fillMaxWidth().height(218.dp), shape = RoundedCornerShape(28.dp)) {
                     Box(Modifier.fillMaxSize()) {
                         AsyncImage(
-                            model = imageRequest,
+                            model = displayedBanner,
                             contentDescription = item.title,
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop,
