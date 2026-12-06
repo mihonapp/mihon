@@ -39,6 +39,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
+    implementation(libs.androidx.room.paging)
+    implementation(libs.androidx.paging.compose)
     implementation(libs.androidx.work.runtime)
     implementation(libs.okhttp)
     implementation(libs.coil.compose)
