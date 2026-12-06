@@ -53,6 +53,7 @@ class RykoNewsRepository(context: Context) {
     private val refreshMutex get() = sharedRefreshMutex
     private val client get() = sharedHttpClient(appContext)
     private val imageResolver = NewsImageResolver()
+    private val imageResolveSemaphore = Semaphore(2)
 
     val providers = listOf(
         RykoNewsProvider("Anime News Network", "https://www.animenewsnetwork.com/news/rss.xml?ann-edition=us", "Anime"),
@@ -88,13 +89,16 @@ class RykoNewsRepository(context: Context) {
 
     fun observeBookmarks() = dao.observeBookmarks()
 
-    suspend fun resolveArticleImage(article: NewsArticleEntity): String? = withContext(Dispatchers.IO) {
-        val resolved = imageResolver.resolve(article.url, article.imageUrl)
-        if (!resolved.isNullOrBlank() && resolved != article.imageUrl) {
-            dao.updateArticleImage(article.url, resolved)
+    suspend fun resolveArticleImage(article: NewsArticleEntity): String? =
+        imageResolveSemaphore.withPermit {
+            withContext(Dispatchers.IO) {
+                val resolved = imageResolver.resolve(article.url, article.imageUrl)
+                if (!resolved.isNullOrBlank() && resolved != article.imageUrl) {
+                    dao.updateArticleImage(article.url, resolved)
+                }
+                resolved
+            }
         }
-        resolved
-    }
 
     fun observeBookmarkedArticles() = dao.observeBookmarkedArticles()
 
@@ -441,9 +445,9 @@ class RykoNewsRepository(context: Context) {
             sharedClient ?: synchronized(this) {
                 sharedClient ?: OkHttpClient.Builder()
                     .cache(Cache(context.cacheDir.resolve("ryko-http-news"), 20L * 1024L * 1024L))
-                    .connectTimeout(10, TimeUnit.SECONDS)
-                    .readTimeout(12, TimeUnit.SECONDS)
-                    .callTimeout(18, TimeUnit.SECONDS)
+                    .connectTimeout(5, TimeUnit.SECONDS)
+                    .readTimeout(8, TimeUnit.SECONDS)
+                    .callTimeout(10, TimeUnit.SECONDS)
                     .build()
                     .also { sharedClient = it }
             }
