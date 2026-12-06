@@ -120,11 +120,11 @@ internal class NewsImageResolver {
         val raw = value.trim()
         if (raw.isBlank()) return ""
         if (!raw.contains(',') || raw.startsWith("data:", true)) {
-            return raw.replace(Regex("""\\s+\\d+(?:\\.\\d+)?[wx]$"""), "").trim()
+            return raw.replace(Regex("""\s+\d+(?:\.\d+)?[wx]$"""), "").trim()
         }
         return raw.split(',')
             .mapNotNull { candidate ->
-                val parts = candidate.trim().split(Regex("""\\s+"""), limit = 2)
+                val parts = candidate.trim().split(Regex("""\s+"""), limit = 2)
                 val url = parts.firstOrNull()?.takeIf(String::isNotBlank) ?: return@mapNotNull null
                 val descriptor = parts.getOrNull(1).orEmpty()
                 val width = descriptor.removeSuffix("w").toIntOrNull()
