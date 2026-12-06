@@ -88,7 +88,9 @@ fun NewsScreen() {
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
             status = "Showing saved news. Refresh when you're online."
         } finally {
             priorityFinished = true
@@ -133,7 +135,9 @@ fun NewsScreen() {
                             } else {
                                 "More publisher feeds checked."
                             }
-                        } catch (_: Exception) {
+                        } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
                             status = "Couldn't load additional publishers. Try again later."
                         } finally {
                             loadingAdditionalFeeds = false
@@ -156,6 +160,8 @@ fun NewsScreen() {
                     report.failed > 0 -> "News refreshed with some publisher errors."
                     else -> "News updated just now."
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 status = "Refresh failed. Your cached stories are safe."
             } finally {
@@ -349,7 +355,9 @@ fun NewsScreen() {
                                             try {
                                                 repository.refreshRemaining(force = false)
                                                 status = "Additional publisher feeds checked."
-                                            } catch (_: Exception) {
+                                            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
                                                 status = "Couldn't load additional publishers."
                                             } finally {
                                                 loadingAdditionalFeeds = false
