@@ -62,7 +62,8 @@ object GenreStatisticsRepository {
     suspend fun load(
         type: String,
         forceRefresh: Boolean = false,
-        onProgress: (Int, Int) -> Unit
+        onProgress: (Int, Int) -> Unit,
+        onPartial: (GenreStatisticsLoad) -> Unit = {}
     ): GenreStatisticsLoad {
         if (!forceRefresh) {
             AniListClient.readGenreStatisticsCache(type)?.let { cached ->
@@ -70,6 +71,9 @@ object GenreStatisticsRepository {
             }
         }
 
+        // Every catalogue page is cached independently by AniListClient.request().
+        // Replaying cached pages is fast; the first uncached page is where a resumed
+        // scan continues after an interruption or process death.
         val records = linkedMapOf<Int, GenreMediaRecord>()
         var page = 1
         var pagesLoaded = 0
@@ -84,11 +88,26 @@ object GenreStatisticsRepository {
                 response.records.forEach { records.putIfAbsent(it.id, it) }
                 pagesLoaded++
                 totalPages = response.lastPage.coerceAtLeast(page)
+
+                val partialStatistics = withContext(Dispatchers.Default) {
+                    GenreStatisticsCalculator.calculateGenreStatistics(records.values.toList())
+                }
                 onProgress(page, totalPages)
+                onPartial(
+                    GenreStatisticsLoad(
+                        statistics = partialStatistics,
+                        isComplete = false,
+                        pagesLoaded = pagesLoaded,
+                        totalPages = totalPages
+                    )
+                )
+
                 if (!response.hasNextPage) {
                     complete = true
                     break
                 }
+                // Do not wait between cached pages. Keep a conservative pause only
+                // when the next page was not already stored locally.
                 if (!wasCached) delay(1_100)
                 page++
             }
@@ -101,6 +120,7 @@ object GenreStatisticsRepository {
         }
         val load = GenreStatisticsLoad(calculated, complete, pagesLoaded, totalPages, error)
         if (complete) AniListClient.writeGenreStatisticsCache(type, encodeCached(load))
+        onPartial(load)
         return load
     }
 
