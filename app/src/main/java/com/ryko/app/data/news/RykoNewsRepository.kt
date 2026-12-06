@@ -202,6 +202,7 @@ class RykoNewsRepository(context: Context) {
         var title = ""
         var link = ""
         var summary = ""
+        var imageMarkup = ""
         var imageUrl = ""
         var date = ""
         var event = parser.eventType
@@ -215,6 +216,7 @@ class RykoNewsRepository(context: Context) {
                         title = ""
                         link = ""
                         summary = ""
+                        imageMarkup = ""
                         imageUrl = ""
                         date = ""
                     } else if (insideItem) {
@@ -238,7 +240,9 @@ class RykoNewsRepository(context: Context) {
                                 else if (link.isBlank()) link = readElementText(parser).trim()
                             }
                             "description", "summary", "content", "encoded" -> {
-                                if (summary.isBlank()) summary = readElementText(parser).trim()
+                                val elementContent = readElementText(parser).trim()
+                                if (summary.isBlank()) summary = elementContent
+                                if (elementContent.isNotBlank()) imageMarkup += "\n" + elementContent
                             }
                             "pubdate", "published", "updated", "date" -> {
                                 if (date.isBlank()) date = readElementText(parser).trim()
@@ -255,7 +259,7 @@ class RykoNewsRepository(context: Context) {
                             // src may be a transparent data URI while the real image is in
                             // data-src/data-lazy-src/data-original or srcset.
                             if (imageUrl.isBlank()) {
-                                imageUrl = extractEmbeddedImage(summary, cleanUrl)
+                                imageUrl = extractEmbeddedImage(imageMarkup, cleanUrl)
                             }
                             val cleanSummary = summary
                                 .replace(Regex("<[^>]*>"), " ")
@@ -292,6 +296,7 @@ class RykoNewsRepository(context: Context) {
             .let { if (it.startsWith("//")) "https:$it" else it }
         val resolved = when {
             candidate.startsWith("https://", ignoreCase = true) -> candidate
+            candidate.startsWith("http://", ignoreCase = true) -> "https://" + candidate.removePrefix("http://")
             baseUrl != null -> runCatching { URI(baseUrl).resolve(candidate).toString() }.getOrDefault("")
             else -> ""
         }
