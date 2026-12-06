@@ -144,7 +144,6 @@ fun NewsScreen() {
                 status = "Refresh failed. Your cached stories are safe."
             } finally {
                 refreshing = false
-                priorityFinished = true
                 initialLoading = false
             }
         }
@@ -473,9 +472,7 @@ private fun RykoNewsArticleCard(
                                 NetworkHeaders.Builder()
                                     .set(
                                         "Referer",
-                                        Uri.parse(article.url).let { uri ->
-                                            article.url
-                                        }
+                                        article.url
                                     )
                                     .set(
                                         "User-Agent",
