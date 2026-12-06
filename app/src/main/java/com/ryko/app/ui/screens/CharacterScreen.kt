@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,8 +30,9 @@ fun CharacterScreen(characterId: String, onBack: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var expanded by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableIntStateOf(0) }
+    var refreshKey by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(characterId) {
+    LaunchedEffect(characterId, refreshKey) {
         val id = characterId.toIntOrNull()
         if (id == null) {
             error = "This sample character is not an AniList record."
@@ -38,7 +40,7 @@ fun CharacterScreen(characterId: String, onBack: () -> Unit) {
         } else {
             loading = true
             error = null
-            try { profile = AniListClient.character(id) }
+            try { profile = AniListClient.character(id, forceRefresh = refreshKey > 0) }
             catch (e: Exception) { error = e.message ?: "Unable to load character." }
             finally { loading = false }
         }
@@ -55,10 +57,16 @@ fun CharacterScreen(characterId: String, onBack: () -> Unit) {
                 if (!profile?.image.isNullOrBlank()) {
                     AsyncImage(profile?.image, null, Modifier.fillMaxWidth().height(270.dp), contentScale = ContentScale.Crop)
                 }
+                Box(Modifier.fillMaxWidth().height(270.dp).background(Brush.verticalGradient(
+                    colors = listOf(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.08f),
+                        androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.42f),
+                        androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.88f))
+                )))
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween) {
                     IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back") }
                     Row {
+                        IconButton(onClick = { refreshKey++ }) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh character profile") }
                         IconButton(onClick = {}) { Icon(Icons.Filled.FavoriteBorder, contentDescription = "Favourite character") }
                         IconButton(onClick = {}) { Icon(Icons.Filled.Share, contentDescription = "Share character") }
                     }
@@ -75,13 +83,13 @@ fun CharacterScreen(characterId: String, onBack: () -> Unit) {
                         Text(if (loading) "LOADING CHARACTER" else "CHARACTER PROFILE",
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         Text(profile?.name ?: "Character unavailable", style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.ExtraBold)
+                            color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.ExtraBold)
                         Text(profile?.nativeName.orEmpty(), style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.86f))
                         Text((profile?.appearances?.size ?: 0).toString() + " appearances",
-                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            style = MaterialTheme.typography.labelMedium, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.88f))
                         Text("♡ " + (profile?.favourites ?: 0).toString() + " favourites",
-                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                            style = MaterialTheme.typography.bodyMedium, color = androidx.compose.ui.graphics.Color.White)
                     }
                 }
             }
