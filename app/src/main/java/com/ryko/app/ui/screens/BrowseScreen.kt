@@ -34,6 +34,7 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var retry by remember { mutableIntStateOf(0) }
+    var forceRefreshNext by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val types = listOf("All", "Anime", "Manga", "Manhwa", "Manhua")
@@ -42,6 +43,8 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
         if (focusSearch) { focusRequester.requestFocus(); keyboard?.show() }
     }
     LaunchedEffect(query, selectedType, retry) {
+        val shouldForceRefresh = forceRefreshNext
+        forceRefreshNext = false
         delay(if (query.isBlank()) 0 else 450)
         loading = true
         error = null
@@ -49,7 +52,7 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
             val apiType = when (selectedType) { "Anime" -> "ANIME"; "All" -> null; else -> "MANGA" }
             results = if (query.isBlank()) {
                 if (apiType == null) {
-                    (AniListClient.discover("ANIME", "TRENDING_DESC", forceRefresh = retry > 0) +
+                    (AniListClient.discover("ANIME", "TRENDING_DESC", forceRefresh = shouldForceRefresh) +
                         AniListClient.discover("MANGA", "TRENDING_DESC", forceRefresh = retry > 0)).distinctBy { media -> media.id }
                 } else AniListClient.discover(apiType, "TRENDING_DESC", forceRefresh = retry > 0)
             } else AniListClient.search(apiType, query, forceRefresh = retry > 0)
@@ -63,7 +66,7 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text("Explore", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            IconButton(onClick = { retry++ }) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh catalogue") }
+            IconButton(onClick = { forceRefreshNext = true; retry++ }) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh catalogue") }
         }
         OutlinedTextField(value = query, onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
