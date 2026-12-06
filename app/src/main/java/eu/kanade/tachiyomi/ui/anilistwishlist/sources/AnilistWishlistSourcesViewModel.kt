@@ -26,6 +26,7 @@ import kotlinx.coroutines.withContext
 import tachiyomi.domain.source.model.Source
 import tachiyomi.domain.source.repository.SourceRepository
 import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.source.local.isLocal
 
 @AssistedInject
 class AnilistWishlistSourcesViewModel(
@@ -57,10 +58,10 @@ class AnilistWishlistSourcesViewModel(
     init {
         viewModelScope.launch {
             combine(
-                sourceRepository.getOnlineSources(),
+                sourceRepository.getSources(),
                 sourcePreferences.enabledLanguages.changes(),
             ) { sources, enabledLanguages ->
-                sources.filter { it.lang in enabledLanguages }
+                sources.filter { !it.isLocal() && it.lang in enabledLanguages }
             }
                 .catch { error ->
                     _state.update {

@@ -55,7 +55,7 @@ class Anilist(
     init {
         // If the preference is an int from APIv1, logout user to force using APIv2
         try {
-            scorePreference.get()
+            val _ = scorePreference.get()
         } catch (_: ClassCastException) {
             logout()
             scorePreference.delete()
