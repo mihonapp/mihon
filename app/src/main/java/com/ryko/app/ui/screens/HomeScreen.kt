@@ -153,14 +153,26 @@ private fun HomeHeroCarousel(type: String, onBrowseClick: (String) -> Unit,
         if (slides.isNotEmpty()) {
             HorizontalPager(state = pager, contentPadding = PaddingValues(horizontal = 18.dp), pageSpacing = 12.dp) { page ->
                 val item = slides[page]
+                var useFallbackBanner by remember(item.id, item.bannerUrl) { mutableStateOf(false) }
+                val displayedBanner = if (useFallbackBanner && item.fallbackBannerUrl.isNotBlank()) {
+                    item.fallbackBannerUrl
+                } else {
+                    item.bannerUrl
+                }
                 Card(onClick = { onMediaClick(if (type == "ANIME") "anime" else "manga", item.id.toString()) },
                     modifier = Modifier.fillMaxWidth().height(218.dp), shape = RoundedCornerShape(28.dp)) {
                     Box(Modifier.fillMaxSize()) {
                         AsyncImage(
-                            model = item.bannerUrl,
+                            model = displayedBanner,
                             contentDescription = item.title,
                             modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
+                            contentScale = ContentScale.Crop,
+                            onError = {
+                                if (!useFallbackBanner && item.fallbackBannerUrl.isNotBlank() &&
+                                    item.fallbackBannerUrl != item.bannerUrl) {
+                                    useFallbackBanner = true
+                                }
+                            }
                         )
                         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
                             androidx.compose.ui.graphics.Color.Transparent,
@@ -171,17 +183,16 @@ private fun HomeHeroCarousel(type: String, onBrowseClick: (String) -> Unit,
                             Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(20.dp),
                             verticalArrangement = Arrangement.spacedBy(7.dp)
                         ) {
-                            Text(
-                                                item.title.takeIf { it.isNotBlank() }?.let { title ->
-                                    Text(
-                                        title,
-                                        style = MaterialTheme.typography.headlineSmall,
-                                        color = androidx.compose.ui.graphics.Color.White,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
+                            item.title.takeIf { it.isNotBlank() }?.let { title ->
+                                Text(
+                                    title,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = androidx.compose.ui.graphics.Color.White,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                 }
