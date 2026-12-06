@@ -37,7 +37,7 @@ object RykoNewsScheduler {
             6, TimeUnit.HOURS
         )
             .setConstraints(constraints)
-            .setInitialDelay(30, TimeUnit.MINUTES)
+            .setInitialDelay(6, TimeUnit.HOURS)
             .setBackoffCriteria(
                 androidx.work.BackoffPolicy.EXPONENTIAL,
                 30,
