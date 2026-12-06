@@ -26,6 +26,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -244,7 +246,7 @@ private fun RykoFeaturedNewsCard(article: RykoNewsArticle, saved: Boolean, onOpe
             Box(Modifier.fillMaxWidth().height(150.dp).background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.secondaryContainer))), contentAlignment = Alignment.Center) {
                 Icon(Icons.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(36.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Surface(modifier = Modifier.align(Alignment.TopEnd).padding(10.dp), shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)) {
-                    IconButton(onClick = onLegal, modifier = Modifier.size(38.dp)) { Icon(Icons.Filled.Info, contentDescription = "Content and legal information") }
+                    IconButton(onClick = onLegal, modifier = Modifier.size(38.dp)) { Text("!", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { contentDescription = "Content and legal information" }) }
                 }
             }
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -273,7 +275,7 @@ private fun RykoNewsRow(article: RykoNewsArticle, saved: Boolean, onOpen: () -> 
                 Text(article.source + " · " + article.date.ifBlank { "Latest" }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                IconButton(onClick = onLegal) { Icon(Icons.Filled.Info, contentDescription = "Content and legal information") }
+                IconButton(onClick = onLegal) { Text("!", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { contentDescription = "Content and legal information" }) }
                 IconButton(onClick = onSave) { Icon(if (saved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder, contentDescription = "Save article") }
                 IconButton(onClick = onOpen) { Icon(Icons.Filled.OpenInNew, contentDescription = "Open publisher") }
             }
