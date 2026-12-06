@@ -1,43 +1,31 @@
 package com.ryko.app.data.anilist
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class GenreStatisticsCalculatorTest {
+class EntryGenreClassifierTest {
     @Test
-    fun removesDuplicateIdsAndNormalizesGenreNames() {
-        val result = GenreStatisticsCalculator.calculateGenreStatistics(
-            listOf(
-                GenreMediaRecord(1, listOf("Action", " fantasy ")),
-                GenreMediaRecord(1, listOf("ACTION")),
-                GenreMediaRecord(2, listOf(" action ", "Fantasy"))
-            )
+    fun groupsGenresAndTagsIntoBroadCategories() {
+        val result = EntryGenreClassifier.classify(
+            listOf("Action", "Fantasy"),
+            listOf(AniTag("Swordplay", 90, true), AniTag("Magic", 85, true), AniTag("Dragons", 80, true))
         )
-        assertEquals(2, result.totalTitles)
-        assertEquals(2, result.totalGenres)
-        assertEquals(2, result.statistics.first { it.colorKey == "action" }.titleCount)
-        assertEquals(2, result.statistics.first { it.colorKey == "fantasy" }.titleCount)
+        assertTrue(result.any { it.id == "action" })
+        assertTrue(result.any { it.id == "fantasy" })
     }
 
     @Test
-    fun percentagesUseUniqueTitleCountAndAllowOverlappingGenres() {
-        val result = GenreStatisticsCalculator.calculateGenreStatistics(
-            listOf(
-                GenreMediaRecord(1, listOf("Action", "Fantasy")),
-                GenreMediaRecord(2, listOf("Action"))
-            )
-        )
-        assertEquals(100f, result.statistics.first { it.colorKey == "action" }.percentage, 0.01f)
-        assertEquals(50f, result.statistics.first { it.colorKey == "fantasy" }.percentage, 0.01f)
-        assertEquals(150f, result.statistics.sumOf { it.percentage.toDouble() }.toFloat(), 0.01f)
+    fun ignoresUnknownTagsInsteadOfInventingCategories() {
+        val result = EntryGenreClassifier.classify(emptyList(), listOf(AniTag("Unknown metadata", 99, true)))
+        assertTrue(result.isEmpty())
     }
 
     @Test
-    fun emptyCatalogueReturnsEmptyStatistics() {
-        val result = GenreStatisticsCalculator.calculateGenreStatistics(emptyList())
-        assertEquals(0, result.totalTitles)
-        assertEquals(0, result.totalGenres)
-        assertNull(result.topGenre)
+    fun duplicateTagEvidenceIsCountedOnce() {
+        val result = EntryGenreClassifier.classify(
+            emptyList(), listOf(AniTag("Magic", 90, true), AniTag(" magic ", 90, true))
+        )
+        assertEquals(1, result.first { it.id == "fantasy" }.matchedTags.size)
     }
 }

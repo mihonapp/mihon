@@ -322,7 +322,7 @@ fun MediaDetailsScreen(
                             expanded = synopsisExpanded,
                             onExpandedChange = { synopsisExpanded = it }
                         )
-                        GenreAnalyticsCard(if (isAnime) "ANIME" else "MANGA")
+                        media?.let { GenreAnalyticsCard(it) }
                         DetailsInfoCard("Information", listOf(
                             "Format" to (media?.format ?: "—"),
                             "Release year" to (media?.year ?: "—"),

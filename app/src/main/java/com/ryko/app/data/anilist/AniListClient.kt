@@ -23,7 +23,8 @@ data class AniMedia(
     val status: String, val score: String, val episodes: String, val chapters: String,
     val genres: List<String>, val year: String,
     val airingAt: Long?, val airingEpisode: Int?, val trailerUrl: String?,
-    val externalLinks: List<AniExternalLink> = emptyList()
+    val externalLinks: List<AniExternalLink> = emptyList(),
+    val tags: List<AniTag> = emptyList()
 )
 data class AniCharacter(
     val id: Int, val name: String, val nativeName: String, val image: String,
@@ -31,8 +32,7 @@ data class AniCharacter(
 )
 data class AniRelation(val id: Int, val type: String, val title: String, val cover: String, val relation: String)
 data class AniExternalLink(val site: String, val url: String, val type: String)
-data class GenreMediaRecord(val id: Int, val genres: List<String>)
-data class GenreCataloguePage(val hasNextPage: Boolean, val lastPage: Int, val records: List<GenreMediaRecord>)
+data class AniTag(val name: String, val rank: Int, val isGeneral: Boolean)
 
 data class AniCharacterProfile(
     val id: Int, val name: String, val nativeName: String, val aliases: List<String>,
@@ -98,88 +98,13 @@ object AniListClient {
     }
 
 
-    suspend fun readGenreStatisticsCache(type: String): String? = withContext(Dispatchers.IO) {
-        val key = "genre-statistics:" + type.uppercase() + ":v1"
-        val now = System.currentTimeMillis()
-        val cached = memoryCache[key] ?: database?.newsDao()?.getAniListCache(key)?.also { memoryCache[key] = it }
-        if (cached == null || cached.expiresAt <= now) {
-            if (cached != null) {
-                memoryCache.remove(key)
-                database?.newsDao()?.deleteAniListCache(key)
-            }
-            null
-        } else cached.payload
-    }
-
-    suspend fun writeGenreStatisticsCache(type: String, payload: String) = withContext(Dispatchers.IO) {
-        val key = "genre-statistics:" + type.uppercase() + ":v1"
-        val now = System.currentTimeMillis()
-        val entry = AniListCacheEntity(key, payload, now, now + DETAIL_TTL)
-        memoryCache[key] = entry
-        database?.newsDao()?.saveAniListCache(entry)
-    }
-
-    suspend fun isGenreCataloguePageCached(type: String, page: Int): Boolean = withContext(Dispatchers.IO) {
-        val query = """
-            query(@Dtype: MediaType!, @Dpage: Int!) {
-              Page(page: @Dpage, perPage: 50) {
-                pageInfo { hasNextPage lastPage }
-                media(type: @Dtype, isAdult: false, sort: POPULARITY_DESC) { id genres }
-              }
-            }
-        """.trimIndent().replace(D, "$")
-        val variables = JSONObject().put("type", type).put("page", page)
-        val payload = JSONObject().put("query", query).put("variables", variables)
-        val key = MessageDigest.getInstance("SHA-256")
-            .digest(payload.toString().toByteArray())
-            .joinToString("") { byte -> "%02x".format(byte) }
-        val now = System.currentTimeMillis()
-        val cached = memoryCache[key] ?: database?.newsDao()?.getAniListCache(key)?.also { memoryCache[key] = it }
-        cached != null && cached.expiresAt > now
-    }
-
-    suspend fun genreCataloguePage(type: String, page: Int, forceRefresh: Boolean = false): GenreCataloguePage {
-        val query = """
-            query(@Dtype: MediaType!, @Dpage: Int!) {
-              Page(page: @Dpage, perPage: 50) {
-                pageInfo { hasNextPage lastPage }
-                media(type: @Dtype, isAdult: false, sort: POPULARITY_DESC) { id genres }
-              }
-            }
-        """.trimIndent().replace(D, "$")
-        val variables = JSONObject().put("type", type).put("page", page)
-        return request(query, variables, DETAIL_TTL, forceRefresh) { root ->
-            val pageNode = root.optJSONObject("data")?.optJSONObject("Page")
-                ?: throw IllegalStateException("AniList returned an incomplete genre catalogue page.")
-            val pageInfo = pageNode.optJSONObject("pageInfo")
-                ?: throw IllegalStateException("AniList did not return catalogue pagination details.")
-            if (!pageInfo.has("hasNextPage") || !pageInfo.has("lastPage")) {
-                throw IllegalStateException("AniList returned incomplete pagination metadata.")
-            }
-            val rows = pageNode.optJSONArray("media")
-                ?: throw IllegalStateException("AniList returned no genre records for this page.")
-            val records = (0 until rows.length()).mapNotNull { index ->
-                val item = rows.optJSONObject(index) ?: return@mapNotNull null
-                val genresArray = item.optJSONArray("genres") ?: JSONArray()
-                val genres = (0 until genresArray.length()).map { genresArray.optString(it) }
-                    .filter { it.isNotBlank() }
-                val id = item.optInt("id")
-                if (id > 0) GenreMediaRecord(id, genres) else null
-            }
-            GenreCataloguePage(
-                hasNextPage = pageInfo.optBoolean("hasNextPage"),
-                lastPage = pageInfo.optInt("lastPage").coerceAtLeast(page),
-                records = records
-            )
-        }
-    }
-
     suspend fun media(id: Int, forceRefresh: Boolean = false): Pair<AniMedia?, Pair<List<AniCharacter>, List<AniRelation>>> {
         val query = """
             query(@Did: Int!) {
               Media(id: @Did) {
                 $MEDIA_FIELDS
                 externalLinks { site url type }
+                tags { name rank isGeneral }
                 characters(sort: [ROLE, RELEVANCE], perPage: 20) {
                   edges { role node { id name { full native } image { large } description(asHtml: false) gender age } }
                 }
@@ -341,6 +266,13 @@ object AniListClient {
                     val url = link.optString("url").trim()
                     if (site.isBlank() || url.isBlank() || !url.startsWith("https://")) null
                     else AniExternalLink(site, url, link.optString("type"))
+                }
+            }.orEmpty(),
+            optJSONArray("tags")?.let { tagArray ->
+                (0 until tagArray.length()).mapNotNull { index ->
+                    val tag = tagArray.optJSONObject(index) ?: return@mapNotNull null
+                    val name = tag.optString("name").trim()
+                    if (name.isBlank()) null else AniTag(name, tag.optInt("rank").coerceIn(0, 100), tag.optBoolean("isGeneral", true))
                 }
             }.orEmpty())
     }
