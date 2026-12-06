@@ -239,6 +239,7 @@ class RykoNewsRepository(context: Context) {
         var mediaContentImage = ""
         var mediaThumbnailImage = ""
         var enclosureImage = ""
+        var imageElementUrl = ""
         var imageUrl = ""
         var date = ""
         var event = parser.eventType
@@ -257,6 +258,7 @@ class RykoNewsRepository(context: Context) {
                         mediaContentImage = ""
                         mediaThumbnailImage = ""
                         enclosureImage = ""
+                        imageElementUrl = ""
                         imageUrl = ""
                         date = ""
                     } else if (insideItem) {
@@ -278,7 +280,17 @@ class RykoNewsRepository(context: Context) {
                                 if (!candidate.isNullOrBlank() &&
                                     (medium.equals("image", ignoreCase = true) ||
                                         mediaType.startsWith("image", ignoreCase = true))
-                                ) mediaContentImage = candidate
+                                ) {
+                                    mediaContentImage = candidate
+                                } else if (candidate.isNullOrBlank()) {
+                                    // Atom feeds commonly put HTML/CDATA inside <content>.
+                                    // Read its body so lazy-loaded <img> attributes can be found.
+                                    val elementContent = readElementText(parser) { imageCandidate ->
+                                        nestedImageCandidates += imageCandidate
+                                    }.trim()
+                                    if (summary.isBlank()) summary = elementContent
+                                    if (elementContent.isNotBlank()) imageMarkup += "\n" + elementContent
+                                }
                             }
                             "enclosure" -> {
                                 val candidate = parser.getAttributeValue(null, "url")
@@ -292,8 +304,30 @@ class RykoNewsRepository(context: Context) {
                             "link" -> {
                                 val href = parser.getAttributeValue(null, "href")
                                     ?: parser.getAttributeValue("http://www.w3.org/1999/xlink", "href")
-                                if (!href.isNullOrBlank()) link = href
-                                else if (link.isBlank()) link = readElementText(parser).trim()
+                                val relation = parser.getAttributeValue(null, "rel").orEmpty()
+                                val mediaType = parser.getAttributeValue(null, "type").orEmpty()
+                                if (!href.isNullOrBlank()) {
+                                    if (relation.equals("enclosure", ignoreCase = true) &&
+                                        mediaType.startsWith("image", ignoreCase = true)
+                                    ) {
+                                        enclosureImage = href
+                                    } else if (relation.isBlank() ||
+                                        relation.equals("alternate", ignoreCase = true) ||
+                                        link.isBlank()
+                                    ) {
+                                        link = href
+                                    }
+                                } else if (link.isBlank()) {
+                                    link = readElementText(parser).trim()
+                                }
+                            }
+                            "image" -> {
+                                imageElementUrl = imageElementUrl.ifBlank {
+                                    parser.getAttributeValue(null, "href")
+                                        ?: parser.getAttributeValue(null, "url")
+                                        ?: parser.getAttributeValue(null, "src")
+                                        ?: ""
+                                }
                             }
                             "description", "summary", "content", "encoded" -> {
                                 val elementContent = readElementText(parser) { candidate ->
@@ -319,6 +353,7 @@ class RykoNewsRepository(context: Context) {
                             imageUrl = normalizeImageUrl(mediaContentImage, cleanUrl)
                                 .ifBlank { normalizeImageUrl(mediaThumbnailImage, cleanUrl) }
                                 .ifBlank { normalizeImageUrl(enclosureImage, cleanUrl) }
+                                .ifBlank { normalizeImageUrl(imageElementUrl, cleanUrl) }
 
                             // Some publishers put the real image in lazy-load attributes or srcset.
                             if (imageUrl.isBlank()) {
