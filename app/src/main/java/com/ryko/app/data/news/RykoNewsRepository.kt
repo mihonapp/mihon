@@ -197,6 +197,7 @@ class RykoNewsRepository(context: Context) {
         var title = ""
         var link = ""
         var summary = ""
+        var imageUrl = ""
         var date = ""
         var event = parser.eventType
 
@@ -209,9 +210,20 @@ class RykoNewsRepository(context: Context) {
                         title = ""
                         link = ""
                         summary = ""
+                        imageUrl = ""
                         date = ""
                     } else if (insideItem) {
                         when (tag) {
+                            "thumbnail", "content", "enclosure" -> {
+                                val candidate = parser.getAttributeValue(null, "url")
+                                    ?: parser.getAttributeValue(null, "href")
+                                val mediaType = parser.getAttributeValue(null, "type").orEmpty()
+                                if (imageUrl.isBlank() && !candidate.isNullOrBlank() &&
+                                    (tag == "thumbnail" ||
+                                        (tag == "enclosure" && mediaType.startsWith("image")) ||
+                                        (tag == "content" && (mediaType.startsWith("image") || mediaType.isBlank())))
+                                ) imageUrl = normalizeImageUrl(candidate)
+                            }
                             "title" -> if (title.isBlank()) title = readElementText(parser).trim()
                             "link" -> {
                                 val href = parser.getAttributeValue(null, "href")
@@ -233,6 +245,9 @@ class RykoNewsRepository(context: Context) {
                     if (tag == "item" || tag == "entry") {
                         val cleanUrl = link.trim()
                         if (title.isNotBlank() && cleanUrl.startsWith("http")) {
+                            val embeddedImage = Regex("""<img[^>]+src=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+                                .find(summary)?.groupValues?.getOrNull(1)
+                            if (imageUrl.isBlank() && !embeddedImage.isNullOrBlank()) imageUrl = normalizeImageUrl(embeddedImage)
                             val cleanSummary = summary
                                 .replace(Regex("<[^>]*>"), " ")
                                 .replace("&nbsp;", " ")
@@ -248,6 +263,7 @@ class RykoNewsRepository(context: Context) {
                                 source = provider.name,
                                 category = provider.category,
                                 feedUrl = provider.url,
+                                imageUrl = imageUrl.takeIf { it.isNotBlank() },
                                 publishedAt = published,
                                 publishedLabel = date.take(80),
                                 fetchedAt = fetchedAt
@@ -260,6 +276,11 @@ class RykoNewsRepository(context: Context) {
             event = parser.next()
         }
         return articles.distinctBy { it.url }
+    }
+
+    private fun normalizeImageUrl(value: String): String {
+        val candidate = value.trim().let { if (it.startsWith("//")) "https:$it" else it }
+        return candidate.takeIf { it.startsWith("https://", ignoreCase = true) && it.length <= 2048 }.orEmpty()
     }
 
     private fun readElementText(parser: XmlPullParser): String {
