@@ -313,13 +313,27 @@ class RykoNewsRepository(context: Context) {
         val mediaModule = entry.getModule(MediaModule.URI) as? MediaEntryModule
         if (mediaModule != null) {
             // Prefer a full-size image in media:content before using a thumbnail.
-            val mediaContentUrl = mediaModule.mediaContents
+            // Some publishers omit medium="image" even when media:content
+            // contains a real image. Prefer explicitly labelled images, then inspect
+            // remaining media URLs for common image extensions.
+            val mediaContentUrls = mediaModule.mediaContents
                 .asSequence()
-                .filter { it.medium.equals("image", ignoreCase = true) }
+                .sortedBy { if (it.medium.equals("image", ignoreCase = true)) 0 else 1 }
                 .mapNotNull { content ->
                     (content.reference as? UrlReference)?.url?.toString()
                 }
-                .firstOrNull()
+                .toList()
+            val mediaContentUrl = mediaContentUrls.firstOrNull { candidate ->
+                val path = candidate.substringBefore('?').lowercase(Locale.ROOT)
+                path.endsWith(".jpg") || path.endsWith(".jpeg") ||
+                    path.endsWith(".png") || path.endsWith(".webp") ||
+                    path.endsWith(".avif")
+            } ?: mediaContentUrls.firstOrNull {
+                mediaModule.mediaContents.any { content ->
+                    content.medium.equals("image", ignoreCase = true) &&
+                        (content.reference as? UrlReference)?.url?.toString() == it
+                }
+            }
             normalizeImageUrl(mediaContentUrl.orEmpty(), articleUrl)
                 .takeIf(String::isNotBlank)
                 ?.let { return it }
