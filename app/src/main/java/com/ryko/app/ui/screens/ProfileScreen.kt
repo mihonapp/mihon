@@ -13,14 +13,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Activity
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Edit
@@ -30,8 +28,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tv
-import androidx.compose.material.icons.filled.Users
-import androidx.compose.material3.AssistChip
+import androidx.compose.material.icons.filled.People
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -47,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -61,8 +59,8 @@ private val profileSections = listOf(
     ProfileSection("Anime", Icons.Filled.Tv),
     ProfileSection("Manga", Icons.Filled.Book),
     ProfileSection("Statistics", Icons.Filled.BarChart),
-    ProfileSection("Activity", Icons.Filled.Activity),
-    ProfileSection("Social", Icons.Filled.Users),
+    ProfileSection("Activity", Icons.Filled.History),
+    ProfileSection("Social", Icons.Filled.People),
     ProfileSection("Favorites", Icons.Filled.Favorite),
     ProfileSection("Reviews", Icons.Filled.Star),
 )
@@ -181,7 +179,7 @@ private fun ProfileHeader(
             ) {
                 Box(
                     modifier = Modifier
-                        .padding(top = (-66).dp)
+                        .offset(y = (-66).dp)
                         .size(112.dp)
                         .clip(CircleShape)
                         .background(
