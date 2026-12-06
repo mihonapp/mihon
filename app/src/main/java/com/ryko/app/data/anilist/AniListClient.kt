@@ -61,7 +61,6 @@ object AniListClient {
         id type title { romaji english native } coverImage { large extraLarge } bannerImage
         description(asHtml: false) format status averageScore episodes chapters genres startDate { year }
         trailer { id site } nextAiringEpisode { airingAt episode }
-        externalLinks { site url type }
     """
 
     suspend fun discover(type: String, sort: String = "TRENDING_DESC", page: Int = 1, forceRefresh: Boolean = false): List<AniMedia> {
@@ -180,6 +179,7 @@ object AniListClient {
             query(@Did: Int!) {
               Media(id: @Did) {
                 $MEDIA_FIELDS
+                externalLinks { site url type }
                 characters(sort: [ROLE, RELEVANCE], perPage: 20) {
                   edges { role node { id name { full native } image { large } description(asHtml: false) gender age } }
                 }
