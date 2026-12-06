@@ -72,11 +72,14 @@ private fun AniListHomeFeed(type: String, listState: LazyListState, onBrowseClic
     var loading by remember(type) { mutableStateOf(true) }
     var error by remember(type) { mutableStateOf<String?>(null) }
     var refresh by remember(type) { mutableIntStateOf(0) }
+    var forceRefreshNext by remember(type) { mutableStateOf(false) }
     LaunchedEffect(type, refresh) {
+        val shouldForceRefresh = forceRefreshNext
+        forceRefreshNext = false
         loading = true
         error = null
         try {
-            val trending = AniListClient.discover(type, "TRENDING_DESC", forceRefresh = refresh > 0)
+            val trending = AniListClient.discover(type, "TRENDING_DESC", forceRefresh = shouldForceRefresh)
             val popular = AniListClient.discover(type, "POPULARITY_DESC", forceRefresh = refresh > 0)
             val updated = AniListClient.discover(type, "UPDATED_AT_DESC", forceRefresh = refresh > 0)
             sections = listOf(
@@ -93,7 +96,7 @@ private fun AniListHomeFeed(type: String, listState: LazyListState, onBrowseClic
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("Discover", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                IconButton(onClick = { refresh++ }) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh catalogue") }
+                IconButton(onClick = { forceRefreshNext = true; refresh++ }) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh catalogue") }
             }
         }
         item { HomeHeroCarousel(type, onBrowseClick) }
