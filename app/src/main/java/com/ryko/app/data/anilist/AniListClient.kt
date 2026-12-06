@@ -21,7 +21,8 @@ data class AniMedia(
     val id: Int, val type: String, val title: String, val nativeTitle: String,
     val cover: String, val banner: String, val description: String, val format: String,
     val status: String, val score: String, val episodes: String, val chapters: String,
-    val genres: List<String>, val year: String
+    val genres: List<String>, val year: String,
+    val airingAt: Long?, val airingEpisode: Int?, val trailerUrl: String?
 )
 data class AniCharacter(
     val id: Int, val name: String, val nativeName: String, val image: String,
@@ -54,6 +55,7 @@ object AniListClient {
     private const val MEDIA_FIELDS = """
         id type title { romaji english native } coverImage { large extraLarge } bannerImage
         description(asHtml: false) format status averageScore episodes chapters genres startDate { year }
+        trailer { id site } nextAiringEpisode { airingAt episode }
     """
 
     suspend fun discover(type: String, sort: String = "TRENDING_DESC", page: Int = 1, forceRefresh: Boolean = false): List<AniMedia> {
@@ -238,6 +240,16 @@ object AniListClient {
             optInt("episodes").takeIf { it > 0 }?.toString() ?: "—",
             optInt("chapters").takeIf { it > 0 }?.toString() ?: "—",
             optJSONArray("genres").let { a -> if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) } },
-            optJSONObject("startDate")?.optInt("year")?.takeIf { it > 0 }?.toString() ?: "—")
+            optJSONObject("startDate")?.optInt("year")?.takeIf { it > 0 }?.toString() ?: "—",
+            optJSONObject("nextAiringEpisode")?.optLong("airingAt")?.takeIf { it > 0 },
+            optJSONObject("nextAiringEpisode")?.optInt("episode")?.takeIf { it > 0 },
+            optJSONObject("trailer")?.let { trailer ->
+                val id = trailer.optString("id")
+                when (trailer.optString("site").lowercase()) {
+                    "youtube" -> "https://www.youtube.com/watch?v=$id"
+                    "dailymotion" -> "https://www.dailymotion.com/video/$id"
+                    else -> null
+                }
+            })
     }
 }
