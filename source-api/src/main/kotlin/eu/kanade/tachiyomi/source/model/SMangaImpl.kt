@@ -27,6 +27,8 @@ class SMangaImpl : SManga {
 
     override var originalLanguage: String? = null
 
+    override var contentRating: SManga.ContentRating? = null
+
     override var rating: SManga.Rating? = null
 
     override var externalLinks: List<SManga.ExternalLink> = emptyList()

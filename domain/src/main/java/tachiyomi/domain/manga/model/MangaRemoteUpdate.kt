@@ -17,6 +17,7 @@ data class MangaRemoteUpdate(
     val banner: String?,
     val language: String?,
     val originalLanguage: String?,
+    val contentRating: ContentRating?,
     val rating: MangaRating?,
     val preferredReadingMode: PreferredReadingMode?,
     val externalLinks: List<ExternalLink>,

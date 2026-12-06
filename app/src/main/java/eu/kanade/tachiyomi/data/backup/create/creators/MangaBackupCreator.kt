@@ -115,6 +115,7 @@ private fun Manga.toBackupManga() =
         altTitles = this.altTitles,
         banner = this.banner,
         language = this.language,
+        contentRating = this.contentRating?.code,
         score = rating?.score,
         votes = rating?.votes,
         originalLanguage = originalLanguage,

@@ -72,6 +72,15 @@ interface SManga : Serializable {
     var originalLanguage: String?
 
     /**
+     * Age-based content rating of the manga.
+     *
+     * `null` if unknown.
+     *
+     * @since tachiyomix 1.7
+     */
+    var contentRating: ContentRating?
+
+    /**
      * Source-provided rating of the manga.
      *
      * `null` if the source has no rating for it.
@@ -149,6 +158,7 @@ interface SManga : Serializable {
         it.banner = banner
         it.language = language
         it.originalLanguage = originalLanguage
+        it.contentRating = contentRating
         it.rating = rating
         it.externalLinks = externalLinks
         it.trackers = trackers
@@ -205,6 +215,20 @@ interface SManga : Serializable {
         Shikimori,
         AnimePlanet,
         NovelUpdates,
+    }
+
+    enum class ContentRating {
+        /** Suitable for all ages. */
+        Everyone,
+
+        /** Suitable for teens. May contain violence, suggestive themes or strong language. */
+        Teen,
+
+        /** Suitable for mature readers. May contain intense violence, gore, sexual content or strong language. */
+        Mature,
+
+        /** Suitable for adults only. */
+        Adults,
     }
 
     enum class ReadingMode {

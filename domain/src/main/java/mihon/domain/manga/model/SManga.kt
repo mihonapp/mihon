@@ -1,6 +1,7 @@
 package mihon.domain.manga.model
 
 import eu.kanade.tachiyomi.source.model.SManga
+import tachiyomi.domain.manga.model.ContentRating
 import tachiyomi.domain.manga.model.ExternalLink
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaRating
@@ -21,6 +22,7 @@ fun SManga.toDomainManga(sourceId: Long): Manga {
         banner = banner,
         language = language?.ifEmpty { null }?.lowercase(),
         originalLanguage = originalLanguage?.ifEmpty { null }?.lowercase(),
+        contentRating = contentRating?.toDomain(),
         rating = rating?.toDomain(),
         preferredReadingMode = readingMode?.toDomain(),
         externalLinks = externalLinks.toDomain(),
@@ -77,6 +79,20 @@ fun MangaTracker.toSManga(): SManga.Tracker = when (this) {
     MangaTracker.Shikimori -> SManga.Tracker.Shikimori
     MangaTracker.AnimePlanet -> SManga.Tracker.AnimePlanet
     MangaTracker.NovelUpdates -> SManga.Tracker.NovelUpdates
+}
+
+fun SManga.ContentRating.toDomain(): ContentRating = when (this) {
+    SManga.ContentRating.Everyone -> ContentRating.Everyone
+    SManga.ContentRating.Teen -> ContentRating.Teen
+    SManga.ContentRating.Mature -> ContentRating.Mature
+    SManga.ContentRating.Adults -> ContentRating.Adults
+}
+
+fun ContentRating.toSManga(): SManga.ContentRating = when (this) {
+    ContentRating.Everyone -> SManga.ContentRating.Everyone
+    ContentRating.Teen -> SManga.ContentRating.Teen
+    ContentRating.Mature -> SManga.ContentRating.Mature
+    ContentRating.Adults -> SManga.ContentRating.Adults
 }
 
 fun SManga.ReadingMode.toDomain(): PreferredReadingMode = when (this) {

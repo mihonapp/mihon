@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonObject
 import mihon.core.common.extensions.toByteArray
 import mihon.core.common.extensions.toJsonObject
 import tachiyomi.domain.chapter.model.ChapterThumbnail
+import tachiyomi.domain.manga.model.ContentRating
 import tachiyomi.domain.manga.model.ExternalLink
 import tachiyomi.domain.manga.model.MangaRating
 import tachiyomi.domain.manga.model.MangaTracker
@@ -33,6 +34,13 @@ object UpdateStrategyColumnAdapter : ColumnAdapter<UpdateStrategy, Long> {
         UpdateStrategy.entries.getOrElse(databaseValue.toInt()) { UpdateStrategy.ALWAYS_UPDATE }
 
     override fun encode(value: UpdateStrategy): Long = value.ordinal.toLong()
+}
+
+object ContentRatingColumnAdapter : ColumnAdapter<ContentRating, Long> {
+    override fun decode(databaseValue: Long): ContentRating =
+        ContentRating.fromCode(databaseValue.toInt()) ?: ContentRating.Everyone
+
+    override fun encode(value: ContentRating): Long = value.code.toLong()
 }
 
 object ExternalLinksColumnAdapter : ColumnAdapter<List<ExternalLink>, String> {

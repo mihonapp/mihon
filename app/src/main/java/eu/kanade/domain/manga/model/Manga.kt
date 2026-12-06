@@ -49,6 +49,7 @@ fun Manga.toSManga(): SManga = SManga.create().also {
     it.thumbnail_url = thumbnailUrl
     it.banner = banner
     it.language = language
+    it.contentRating = contentRating?.toSManga()
     it.rating = rating?.toSManga()
     it.originalLanguage = originalLanguage
     it.externalLinks = externalLinks.toSManga()
