@@ -129,8 +129,14 @@ object AniListClient {
         val variables = JSONObject().put("type", type).put("page", page)
         return request(query, variables, DETAIL_TTL, forceRefresh) { root ->
             val pageNode = root.optJSONObject("data")?.optJSONObject("Page")
-            val pageInfo = pageNode?.optJSONObject("pageInfo")
-            val rows = pageNode?.optJSONArray("media") ?: JSONArray()
+                ?: throw IllegalStateException("AniList returned an incomplete genre catalogue page.")
+            val pageInfo = pageNode.optJSONObject("pageInfo")
+                ?: throw IllegalStateException("AniList did not return catalogue pagination details.")
+            if (!pageInfo.has("hasNextPage") || !pageInfo.has("lastPage")) {
+                throw IllegalStateException("AniList returned incomplete pagination metadata.")
+            }
+            val rows = pageNode.optJSONArray("media")
+                ?: throw IllegalStateException("AniList returned no genre records for this page.")
             val records = (0 until rows.length()).mapNotNull { index ->
                 val item = rows.optJSONObject(index) ?: return@mapNotNull null
                 val genresArray = item.optJSONArray("genres") ?: JSONArray()
@@ -140,8 +146,8 @@ object AniListClient {
                 if (id > 0) GenreMediaRecord(id, genres) else null
             }
             GenreCataloguePage(
-                hasNextPage = pageInfo?.optBoolean("hasNextPage", false) ?: false,
-                lastPage = pageInfo?.optInt("lastPage", page) ?: page,
+                hasNextPage = pageInfo.optBoolean("hasNextPage"),
+                lastPage = pageInfo.optInt("lastPage").coerceAtLeast(page),
                 records = records
             )
         }
