@@ -3,19 +3,42 @@
 </p>
 
 <p align="center">
-  Основан на <a href="https://github.com/mihonapp/mihon">Mihon</a> — читалка манги, вебтунов и комиксов для Android 8+.<br>
-  <a href="https://mihon.app">mihon.app</a> · <a href="https://discord.gg/mihon">Discord</a> · лицензия Apache-2.0<br>
-  <sub>Официальные сборки и полное описание: <a href="https://github.com/mihonapp/mihon">mihonapp/mihon</a>.</sub>
+  Based on <a href="https://github.com/mihonapp/mihon">Mihon</a> — a manga, webtoon, and comic reader for Android 8+.<br>
+  <a href="https://mihon.app">mihon.app</a> · <a href="https://discord.gg/mihon">Discord</a> · Apache-2.0<br>
+  <sub>Official builds and the full description: <a href="https://github.com/mihonapp/mihon">mihonapp/mihon</a>.</sub>
 </p>
+
+---
+
+# Mihon fork
+
+Unofficial build on current [upstream](https://github.com/mihonapp/mihon). The changes are in [PR #4212](https://github.com/mihonapp/mihon/pull/4212).
+
+[![Download](https://img.shields.io/github/v/release/slava29r/mihon?label=Download&style=for-the-badge)](https://github.com/slava29r/mihon/releases/latest)
+[![PR](https://img.shields.io/badge/upstream-PR%20%234212-181717?style=for-the-badge&logo=github)](https://github.com/mihonapp/mihon/pull/4212)
+
+> Not an official Mihon release. Package `app.mihon.dev`. The version in the app starts with `0.21.3-custom`.
+
+## What changed
+
+| | |
+|---|---|
+| Library ratings | A source rating and vote count on the card, normalized to a 10-point scale, with sorts. |
+| Download window | New chapters download only within a few unread chapters after the furthest one you have read or started. The default is the next 5. |
+| Chapter-count search | In global search and migration, "By chapter count" asks the first 10 results of a source for their counts and re-sorts as answers arrive. |
+| Update errors | A series that failed to update is marked. The mark can be shown and sorted. |
+| Download queue | Attempt count and a short error. A chapter can start immediately, and its series can be opened. A paused queue can resume after 5–60 minutes. |
+| Sources | Each source shows how many library series come from it and how many failed to update. A long-press opens that list or migrates all of them. |
+| Extensions | Each extension shows the same library series count. |
+| Continuous reading | Chapters are one strip. The chapters behind and ahead load together, a loading gap shows at the edge while they are fetched, and the page on screen stays put. Delete-after-read waits until you leave the reader. |
+
+Download: [releases](https://github.com/slava29r/mihon/releases/latest).
 
 ---
 
 # Mihon — форк
 
 Неофициальная сборка поверх актуального [upstream](https://github.com/mihonapp/mihon). Изменения собраны в [PR #4212](https://github.com/mihonapp/mihon/pull/4212).
-
-[![Скачать](https://img.shields.io/github/v/release/slava29r/mihon?label=Скачать&style=for-the-badge)](https://github.com/slava29r/mihon/releases/latest)
-[![PR](https://img.shields.io/badge/upstream-PR%20%234212-181717?style=for-the-badge&logo=github)](https://github.com/mihonapp/mihon/pull/4212)
 
 > Не официальный релиз Mihon. Сборка `app.mihon.dev`, версия в приложении начинается с `0.21.3-custom`.
 
@@ -37,5 +60,7 @@
 ---
 
 ## Upstream
+
+Reader tools, trackers, backups, and the rest come from [Mihon](https://github.com/mihonapp/mihon). Description, build, and license: [upstream README](https://github.com/mihonapp/mihon/blob/main/README.md).
 
 Калибровки читалки, трекеры, резервные копии и остальные возможности — из [Mihon](https://github.com/mihonapp/mihon). Описание, сборка и лицензия: [README upstream](https://github.com/mihonapp/mihon/blob/main/README.md).
