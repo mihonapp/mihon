@@ -15,3 +15,6 @@ local.properties
 
 # macOS specific files
 .DS_Store
+APK
+debug-keystore-backup-custom2.keystore
+AGENTS.fork.local.md
