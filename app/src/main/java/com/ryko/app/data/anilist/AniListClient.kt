@@ -1,6 +1,11 @@
 package com.ryko.app.data.anilist
 
+import android.content.Context
+import com.ryko.app.data.news.AniListCacheEntity
+import com.ryko.app.data.news.RykoNewsDatabase
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -9,6 +14,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
+import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 
 data class AniMedia(
     val id: Int, val type: String, val title: String, val nativeTitle: String,
@@ -28,6 +35,17 @@ data class AniCharacterProfile(
 )
 
 object AniListClient {
+    private const val HOME_TTL = 30L * 60L * 1000L
+    private const val SEARCH_TTL = 15L * 60L * 1000L
+    private const val DETAIL_TTL = 24L * 60L * 60L * 1000L
+    @Volatile private var database: RykoNewsDatabase? = null
+    private val requestLocks = ConcurrentHashMap<String, Mutex>()
+    private val memoryCache = ConcurrentHashMap<String, AniListCacheEntity>()
+
+    fun initialize(context: Context) {
+        database = RykoNewsDatabase.get(context.applicationContext)
+    }
+
     private const val ENDPOINT = "https://graphql.anilist.co"
     private const val D = "@D"
     private val jsonType = "application/json; charset=utf-8".toMediaType()
@@ -38,7 +56,7 @@ object AniListClient {
         description(asHtml: false) format status averageScore episodes chapters genres startDate { year }
     """
 
-    suspend fun discover(type: String, sort: String = "TRENDING_DESC", page: Int = 1): List<AniMedia> {
+    suspend fun discover(type: String, sort: String = "TRENDING_DESC", page: Int = 1, forceRefresh: Boolean = false): List<AniMedia> {
         val query = """
             query(@Dtype: MediaType!, @Dsort: [MediaSort], @Dpage: Int!) {
               Page(page: @Dpage, perPage: 18) {
@@ -47,13 +65,13 @@ object AniListClient {
             }
         """.trimIndent().replace(D, "$")
         val vars = JSONObject().put("type", type).put("sort", JSONArray().put(sort)).put("page", page)
-        return request(query, vars) { root ->
+        return request(query, vars, HOME_TTL, forceRefresh) { root ->
             val rows = root.optJSONObject("data")?.optJSONObject("Page")?.optJSONArray("media") ?: JSONArray()
             (0 until rows.length()).mapNotNull { rows.optJSONObject(it)?.toMedia() }
         }
     }
 
-    suspend fun search(type: String?, queryText: String, page: Int = 1): List<AniMedia> {
+    suspend fun search(type: String?, queryText: String, page: Int = 1, forceRefresh: Boolean = false): List<AniMedia> {
         if (queryText.isBlank()) return emptyList()
         val typeDeclaration = if (type == null) "" else ", @Dtype: MediaType!"
         val typeArgument = if (type == null) "" else "type: @Dtype,"
@@ -66,13 +84,13 @@ object AniListClient {
         """.trimIndent().replace(D, "$")
         val vars = JSONObject().put("search", queryText).put("page", page)
         if (type != null) vars.put("type", type)
-        return request(query, vars) { root ->
+        return request(query, vars, SEARCH_TTL, forceRefresh) { root ->
             val rows = root.optJSONObject("data")?.optJSONObject("Page")?.optJSONArray("media") ?: JSONArray()
             (0 until rows.length()).mapNotNull { rows.optJSONObject(it)?.toMedia() }
         }
     }
 
-    suspend fun media(id: Int): Pair<AniMedia?, Pair<List<AniCharacter>, List<AniRelation>>> {
+    suspend fun media(id: Int, forceRefresh: Boolean = false): Pair<AniMedia?, Pair<List<AniCharacter>, List<AniRelation>>> {
         val query = """
             query(@Did: Int!) {
               Media(id: @Did) {
@@ -86,7 +104,7 @@ object AniListClient {
               }
             }
         """.trimIndent().replace(D, "$")
-        return request(query, JSONObject().put("id", id)) { root ->
+        return request(query, JSONObject().put("id", id), DETAIL_TTL, forceRefresh) { root ->
             val media = root.optJSONObject("data")?.optJSONObject("Media")
             val chars = mutableListOf<AniCharacter>()
             val edges = media?.optJSONObject("characters")?.optJSONArray("edges") ?: JSONArray()
@@ -113,7 +131,7 @@ object AniListClient {
         }
     }
 
-    suspend fun character(id: Int): AniCharacterProfile? {
+    suspend fun character(id: Int, forceRefresh: Boolean = false): AniCharacterProfile? {
         val query = """
             query(@Did: Int!) {
               Character(id: @Did) {
@@ -131,7 +149,7 @@ object AniListClient {
               }
             }
         """.trimIndent().replace(D, "$")
-        return request(query, JSONObject().put("id", id)) { root ->
+        return request(query, JSONObject().put("id", id), DETAIL_TTL, forceRefresh) { root ->
             val node = root.optJSONObject("data")?.optJSONObject("Character") ?: return@request null
             val name = node.optJSONObject("name")
             val dob = node.optJSONObject("dateOfBirth")
@@ -158,23 +176,53 @@ object AniListClient {
         }
     }
 
-    private suspend fun <T> request(query: String, variables: JSONObject, parse: (JSONObject) -> T): T =
-        withContext(Dispatchers.IO) {
-            val payload = JSONObject().put("query", query).put("variables", variables)
+    private suspend fun <T> request(
+        query: String,
+        variables: JSONObject,
+        ttlMillis: Long = DETAIL_TTL,
+        forceRefresh: Boolean = false,
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val requestPayload = JSONObject().put("query", query).put("variables", variables)
+        val cacheKey = MessageDigest.getInstance("SHA-256")
+            .digest(requestPayload.toString().toByteArray())
+            .joinToString("") { byte -> "%02x".format(byte) }
+        val lock = requestLocks.getOrPut(cacheKey) { Mutex() }
+        lock.withLock {
+            val now = System.currentTimeMillis()
+            val dao = database?.newsDao()
+            if (!forceRefresh) {
+                val cached = memoryCache[cacheKey] ?: dao?.getAniListCache(cacheKey)?.also { memoryCache[cacheKey] = it }
+                if (cached != null && cached.expiresAt > now) {
+                    return@withLock parse(JSONObject(cached.payload))
+                }
+            } else {
+                memoryCache.remove(cacheKey)
+                dao?.deleteAniListCache(cacheKey)
+            }
+
             val request = Request.Builder().url(ENDPOINT)
-                .post(payload.toString().toRequestBody(jsonType))
+                .post(requestPayload.toString().toRequestBody(jsonType))
                 .header("Accept", "application/json").header("User-Agent", "Ryko-Android/1.0").build()
             http.newCall(request).execute().use { response ->
                 if (response.code == 429) throw IllegalStateException("AniList is busy. Please wait a moment and try again.")
                 if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
-                val result = JSONObject(response.body?.string().orEmpty())
+                val body = response.body?.string().orEmpty()
+                val result = JSONObject(body)
                 if (result.has("errors")) {
                     val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
                     throw IllegalStateException(message ?: "AniList returned an error.")
                 }
+                val entry = AniListCacheEntity(cacheKey, body, now, now + ttlMillis)
+                memoryCache[cacheKey] = entry
+                dao?.saveAniListCache(entry)
+                if (memoryCache.size > 120) {
+                    memoryCache.entries.removeIf { it.value.expiresAt <= now }
+                }
                 parse(result)
             }
         }
+    }
 
     private fun JSONObject.toMedia(): AniMedia {
         val title = optJSONObject("title")
