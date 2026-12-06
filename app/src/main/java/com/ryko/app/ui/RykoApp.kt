@@ -1,5 +1,13 @@
 package com.ryko.app.ui
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
@@ -15,6 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -47,12 +57,18 @@ fun RykoApp() {
     )
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             NavigationBar {
                 destinations.forEach { destination ->
                     val selected = currentDestination?.hierarchy?.any {
                         it.route?.startsWith(destination.route) == true
                     } == true
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (selected) 1.12f else 1f,
+                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                        label = "navigation-icon-scale",
+                    )
                     NavigationBarItem(
                         selected = selected,
                         onClick = {
@@ -63,7 +79,13 @@ fun RykoApp() {
                                 restoreState = true
                             }
                         },
-                        icon = { Icon(destination.icon, contentDescription = destination.label) },
+                        icon = {
+                            Icon(
+                                destination.icon,
+                                contentDescription = destination.label,
+                                modifier = Modifier.graphicsLayer { scaleX = iconScale; scaleY = iconScale },
+                            )
+                        },
                         label = { Text(destination.label) },
                     )
                 }
@@ -73,30 +95,39 @@ fun RykoApp() {
         NavHost(
             navController = navController,
             startDestination = "home",
-            modifier = Modifier.padding(innerPadding),
+            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
+            enterTransition = { fadeIn(tween(220)) + slideInHorizontally(tween(260)) { it / 14 } },
+            exitTransition = { fadeOut(tween(160)) + slideOutHorizontally(tween(180)) { -it / 24 } },
+            popEnterTransition = { fadeIn(tween(220)) + slideInHorizontally(tween(240)) { -it / 14 } },
+            popExitTransition = { fadeOut(tween(160)) + slideOutHorizontally(tween(180)) { it / 24 } },
         ) {
             composable("home") {
                 HomeScreen(
-                    onSearchClick = {
-                        navController.navigate("browse?focus=true") { launchSingleTop = true }
+                    onSearchClick = { navController.navigate("browse?focus=true") { launchSingleTop = true } },
+                    onOpenDetails = { mediaType, title ->
+                        val slug = title.lowercase().replace(" ", "-")
+                        navController.navigate("details/$mediaType/$slug")
                     },
-                    onOpenDetails = { navController.navigate("details/anime/preview") },
                 )
             }
             composable(
                 route = "browse?focus={focus}",
-                arguments = listOf(navArgument("focus") {
-                    type = NavType.BoolType
-                    defaultValue = false
-                }),
+                arguments = listOf(navArgument("focus") { type = NavType.BoolType; defaultValue = false }),
             ) { entry ->
                 BrowseScreen(focusSearch = entry.arguments?.getBoolean("focus") == true)
             }
-            composable("details/{mediaType}/{mediaId}") { entry ->
+            composable(
+                route = "details/{mediaType}/{mediaId}",
+                arguments = listOf(
+                    navArgument("mediaType") { type = NavType.StringType },
+                    navArgument("mediaId") { type = NavType.StringType },
+                ),
+            ) { entry ->
                 val mediaType = entry.arguments?.getString("mediaType") ?: "anime"
                 val mediaId = entry.arguments?.getString("mediaId") ?: "preview"
+                val title = mediaId.replace("-", " ").replaceFirstChar { it.uppercase() }
                 MediaDetailsScreen(
-                    title = if (mediaId == "preview") "Your next favourite story" else mediaId,
+                    title = title,
                     mediaType = mediaType,
                     onBack = { navController.popBackStack() },
                 )
