@@ -119,6 +119,9 @@ fun MediaDetailsScreen(
                     if (!media?.banner.isNullOrBlank()) {
                         AsyncImage(media?.banner, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     }
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                        colors = listOf(Color.Black.copy(alpha = 0.08f), Color.Black.copy(alpha = 0.42f), Color.Black.copy(alpha = 0.88f))
+                    )))
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
