@@ -2,6 +2,7 @@ package com.ryko.app.data.news
 
 import android.content.Context
 import android.util.Xml
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -168,6 +169,8 @@ class RykoNewsRepository(context: Context) {
                     FeedResult.UPDATED
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             val failures = (previous?.consecutiveFailures ?: 0) + 1
             val backoff = (FOREGROUND_FRESH_MS * (1L shl (failures - 1).coerceIn(0, 5)))
