@@ -19,6 +19,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import android.text.Html
+import android.text.method.LinkMovementMethod
+import android.widget.TextView
+import android.view.ViewGroup
+import androidx.compose.ui.viewinterop.AndroidView
 import coil3.compose.AsyncImage
 import com.ryko.app.data.anilist.AniCharacterProfile
 import com.ryko.app.data.anilist.AniListClient
@@ -121,14 +126,7 @@ fun CharacterScreen(characterId: String, onBack: () -> Unit) {
             }
         }
         item {
-            val bio = profile?.description
-                ?.replace(Regex("<[^>]*>"), "")
-                ?.replace("&quot;", "\"")
-                ?.replace("&amp;", "&")
-                ?.replace("&lt;", "<")
-                ?.replace("&gt;", ">")
-                ?.trim()
-                .orEmpty()
+            val bio = profile?.description.orEmpty().trim()
             Card(
                 Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
                 shape = MaterialTheme.shapes.extraLarge,
@@ -136,10 +134,30 @@ fun CharacterScreen(characterId: String, onBack: () -> Unit) {
             ) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Biography", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(
-                        if (expanded) bio else bio.take(420).trimEnd() + if (bio.length > 420) "…" else "",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    val visibleBio = if (expanded || bio.length <= 420) bio else bio.take(420).trimEnd() + "…"
+                    AndroidView(
+                        modifier = Modifier.fillMaxWidth(),
+                        factory = { context ->
+                            TextView(context).apply {
+                                textSize = 16f
+                                setTextColor(android.graphics.Color.LTGRAY)
+                                setLinkTextColor(android.graphics.Color.rgb(145, 190, 255))
+                                movementMethod = LinkMovementMethod.getInstance()
+                                linksClickable = true
+                                includeFontPadding = false
+                                setLineSpacing(6f, 1.08f)
+                                layoutParams = ViewGroup.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    ViewGroup.LayoutParams.WRAP_CONTENT
+                                )
+                            }
+                        },
+                        update = { view ->
+                            view.text = Html.fromHtml(
+                                biographyMarkdownToHtml(visibleBio),
+                                Html.FROM_HTML_MODE_COMPACT
+                            )
+                        }
                     )
                     if (bio.length > 420) TextButton(onClick = { expanded = !expanded }) {
                         Text(if (expanded) "Show less" else "Read full biography")
@@ -203,4 +221,24 @@ private fun CharacterFact(label: String, value: String, modifier: Modifier = Mod
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     }
+}
+
+
+private fun biographyMarkdownToHtml(source: String): String {
+    var value = source
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\\r\\n", "\\n")
+    value = Regex("\\[([^\\]]+)]\\((https?://[^)]+)\\)").replace(value) { match ->
+        val label = match.groupValues[1]
+        val url = match.groupValues[2].replace("&amp;", "&")
+        "<a href=\"$url\">$label</a>"
+    }
+    value = Regex("__(.+?)__").replace(value, "<b>$1</b>")
+    value = Regex("\\*\\*(.+?)\\*\\*").replace(value, "<b>$1</b>")
+    value = Regex("~!(.+?)!~", RegexOption.DOT_MATCHES_ALL).replace(value, "<del>$1</del>")
+    value = value.replace(Regex("(?m)^\\s*[-*]\\s+"), "• ")
+    value = value.replace("\\n\\n", "<br/><br/>").replace("\\n", "<br/>")
+    return value
 }
