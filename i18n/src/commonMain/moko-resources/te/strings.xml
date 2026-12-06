@@ -120,6 +120,7 @@
     <string name="pref_app_theme">అనువర్తన వీక్షణము</string>
     <string name="action_order_by_upload_date">ఎగుమతి తారీఖును బట్టి</string>
     <string name="action_desc">అవరోహికము</string>
+	<string name="action_custom_title">అనుకూల శీర్షిక</string>
     <string name="action_install">ప్రతిష్ఠాపించుము</string>
     <string name="theme_monet">క్రియాశీలము</string>
     <string name="action_show_errors">తప్పిద వివరములను చూచుటకై నొక్కుము</string>
