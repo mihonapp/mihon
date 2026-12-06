@@ -1,7 +1,6 @@
 package com.ryko.app.data.news
 
 import android.content.Context
-import android.util.Xml
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -19,8 +18,8 @@ import kotlinx.coroutines.flow.Flow
 import okhttp3.Cache
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import org.xmlpull.v1.XmlPullParser
 import java.io.IOException
+import java.io.StringReader
 import java.text.SimpleDateFormat
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -29,6 +28,11 @@ import java.util.Locale
 import java.net.URI
 import java.util.TimeZone
 import java.util.concurrent.TimeUnit
+import com.rometools.modules.mediarss.MediaEntryModule
+import com.rometools.modules.mediarss.MediaModule
+import com.rometools.modules.mediarss.types.UrlReference
+import com.rometools.rome.feed.synd.SyndEntry
+import com.rometools.rome.io.SyndFeedInput
 
 data class RykoNewsProvider(
     val name: String,
@@ -226,172 +230,96 @@ class RykoNewsRepository(context: Context) {
         xml: String,
         fetchedAt: Long
     ): List<NewsArticleEntity> {
-        val parser = Xml.newPullParser()
-        parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
-        parser.setInput(xml.reader())
-        val articles = mutableListOf<NewsArticleEntity>()
-        var insideItem = false
-        var title = ""
-        var link = ""
-        var summary = ""
-        var imageMarkup = ""
-        val nestedImageCandidates = mutableListOf<String>()
-        var mediaContentImage = ""
-        var mediaThumbnailImage = ""
-        var enclosureImage = ""
-        var imageElementUrl = ""
-        var imageUrl = ""
-        var date = ""
-        var event = parser.eventType
-
-        while (event != XmlPullParser.END_DOCUMENT) {
-            when (event) {
-                XmlPullParser.START_TAG -> {
-                    val tag = parser.name.substringAfter(':').lowercase(Locale.ROOT)
-                    if (tag == "item" || tag == "entry") {
-                        insideItem = true
-                        title = ""
-                        link = ""
-                        summary = ""
-                        imageMarkup = ""
-                        nestedImageCandidates.clear()
-                        mediaContentImage = ""
-                        mediaThumbnailImage = ""
-                        enclosureImage = ""
-                        imageElementUrl = ""
-                        imageUrl = ""
-                        date = ""
-                    } else if (insideItem) {
-                        when (tag) {
-                            "thumbnail" -> {
-                                mediaThumbnailImage = mediaThumbnailImage.ifBlank {
-                                    parser.getAttributeValue(null, "url")
-                                        ?: parser.getAttributeValue(null, "href")
-                                        ?: parser.getAttributeValue(null, "src")
-                                        ?: ""
-                                }
-                            }
-                            "content" -> {
-                                val candidate = parser.getAttributeValue(null, "url")
-                                    ?: parser.getAttributeValue(null, "href")
-                                    ?: parser.getAttributeValue(null, "src")
-                                val mediaType = parser.getAttributeValue(null, "type").orEmpty()
-                                val medium = parser.getAttributeValue(null, "medium").orEmpty()
-                                if (!candidate.isNullOrBlank() &&
-                                    (medium.equals("image", ignoreCase = true) ||
-                                        mediaType.startsWith("image", ignoreCase = true))
-                                ) {
-                                    mediaContentImage = candidate
-                                } else if (candidate.isNullOrBlank()) {
-                                    // Atom feeds commonly put HTML/CDATA inside <content>.
-                                    // Read its body so lazy-loaded <img> attributes can be found.
-                                    val elementContent = readElementText(parser) { imageCandidate ->
-                                        nestedImageCandidates += imageCandidate
-                                    }.trim()
-                                    if (summary.isBlank()) summary = elementContent
-                                    if (elementContent.isNotBlank()) imageMarkup += "\n" + elementContent
-                                }
-                            }
-                            "enclosure" -> {
-                                val candidate = parser.getAttributeValue(null, "url")
-                                    ?: parser.getAttributeValue(null, "href")
-                                val mediaType = parser.getAttributeValue(null, "type").orEmpty()
-                                if (!candidate.isNullOrBlank() && mediaType.startsWith("image", ignoreCase = true)) {
-                                    enclosureImage = candidate
-                                }
-                            }
-                            "title" -> if (title.isBlank()) title = readElementText(parser).trim()
-                            "link" -> {
-                                val href = parser.getAttributeValue(null, "href")
-                                    ?: parser.getAttributeValue("http://www.w3.org/1999/xlink", "href")
-                                val relation = parser.getAttributeValue(null, "rel").orEmpty()
-                                val mediaType = parser.getAttributeValue(null, "type").orEmpty()
-                                if (!href.isNullOrBlank()) {
-                                    if (relation.equals("enclosure", ignoreCase = true) &&
-                                        mediaType.startsWith("image", ignoreCase = true)
-                                    ) {
-                                        enclosureImage = href
-                                    } else if (relation.isBlank() ||
-                                        relation.equals("alternate", ignoreCase = true) ||
-                                        link.isBlank()
-                                    ) {
-                                        link = href
-                                    }
-                                } else if (link.isBlank()) {
-                                    link = readElementText(parser).trim()
-                                }
-                            }
-                            "image" -> {
-                                imageElementUrl = imageElementUrl.ifBlank {
-                                    parser.getAttributeValue(null, "href")
-                                        ?: parser.getAttributeValue(null, "url")
-                                        ?: parser.getAttributeValue(null, "src")
-                                        ?: ""
-                                }
-                            }
-                            "description", "summary", "content", "encoded" -> {
-                                val elementContent = readElementText(parser) { candidate ->
-                                    nestedImageCandidates += candidate
-                                }.trim()
-                                if (summary.isBlank()) summary = elementContent
-                                if (elementContent.isNotBlank()) imageMarkup += "\n" + elementContent
-                            }
-                            "pubdate", "published", "updated", "date" -> {
-                                if (date.isBlank()) date = readElementText(parser).trim()
-                            }
-                        }
-                    }
-                }
-                XmlPullParser.END_TAG -> {
-                    val tag = parser.name.substringAfter(':').lowercase(Locale.ROOT)
-                    if (tag == "item" || tag == "entry") {
-                        val cleanUrl = link.trim()
-                        if (title.isNotBlank() && cleanUrl.startsWith("http")) {
-                            // Prefer the full media:content image over media:thumbnail.
-                            // Some feeds list the small thumbnail first; selecting the first
-                            // media URL can choose a tiny/invalid preview.
-                            imageUrl = normalizeImageUrl(mediaContentImage, cleanUrl)
-                                .ifBlank { normalizeImageUrl(mediaThumbnailImage, cleanUrl) }
-                                .ifBlank { normalizeImageUrl(enclosureImage, cleanUrl) }
-                                .ifBlank { normalizeImageUrl(imageElementUrl, cleanUrl) }
-
-                            // Some publishers put the real image in lazy-load attributes or srcset.
-                            if (imageUrl.isBlank()) {
-                                imageUrl = nestedImageCandidates.firstNotNullOfOrNull { candidate ->
-                                    normalizeImageUrl(candidate, cleanUrl).takeIf { it.isNotBlank() }
-                                }.orEmpty()
-                            }
-                            if (imageUrl.isBlank()) {
-                                imageUrl = extractEmbeddedImage(imageMarkup, cleanUrl)
-                            }
-                            val cleanSummary = summary
-                                .replace(Regex("<[^>]*>"), " ")
-                                .replace("&nbsp;", " ")
-                                .replace("&amp;", "&")
-                                .replace(Regex("\\s+"), " ")
-                                .trim()
-                                .take(240)
-                            val published = parsePublishedAt(date, fetchedAt)
-                            articles += NewsArticleEntity(
-                                url = cleanUrl,
-                                title = title.replace(Regex("\\s+"), " ").take(240),
-                                summary = cleanSummary,
-                                source = provider.name,
-                                category = provider.category,
-                                feedUrl = provider.url,
-                                imageUrl = imageUrl.takeIf { it.isNotBlank() },
-                                publishedAt = published,
-                                publishedLabel = date.take(80),
-                                fetchedAt = fetchedAt
-                            )
-                        }
-                        insideItem = false
-                    }
-                }
-            }
-            event = parser.next()
+        // ROME handles RSS, Atom and namespaced Media RSS consistently. It also exposes
+        // media:content, media:thumbnail and enclosure metadata as typed fields.
+        val feed = StringReader(xml).use { reader ->
+            SyndFeedInput().apply { isPreserveWireFeed = true }.build(reader)
         }
-        return articles.distinctBy { it.url }
+
+        return feed.entries.mapNotNull { entry ->
+            val rawArticleUrl = entry.link?.trim().orEmpty()
+            val articleUrl = normalizeArticleUrl(rawArticleUrl, provider.url)
+            val title = entry.title?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
+            if (title.isBlank() || articleUrl.isBlank()) return@mapNotNull null
+
+            val descriptionHtml = entry.description?.value.orEmpty()
+            val contentHtml = entry.contents
+                .mapNotNull { it.value?.takeIf(String::isNotBlank) }
+                .joinToString("\\n")
+            val imageUrl = findMediaImage(entry, articleUrl)
+                .ifBlank { extractEmbeddedImage(contentHtml, articleUrl) }
+                .ifBlank { extractEmbeddedImage(descriptionHtml, articleUrl) }
+
+            val summarySource = descriptionHtml.ifBlank { contentHtml }
+            val cleanSummary = summarySource
+                .replace(Regex("<[^>]*>"), " ")
+                .replace("&nbsp;", " ")
+                .replace("&amp;", "&")
+                .replace(Regex("\\s+"), " ")
+                .trim()
+                .take(240)
+
+            val published = entry.publishedDate ?: entry.updatedDate ?: Date(fetchedAt)
+            NewsArticleEntity(
+                url = articleUrl,
+                title = title.take(240),
+                summary = cleanSummary,
+                source = provider.name,
+                category = provider.category,
+                feedUrl = provider.url,
+                imageUrl = imageUrl.takeIf(String::isNotBlank),
+                publishedAt = published.time,
+                publishedLabel = published.toString().take(80),
+                fetchedAt = fetchedAt
+            )
+        }.distinctBy { it.url }
+    }
+
+    private fun normalizeArticleUrl(value: String, baseUrl: String): String {
+        val raw = value.trim().replace("&amp;", "&")
+        val candidate = when {
+            raw.startsWith("//") -> "https:$raw"
+            raw.startsWith("https://", ignoreCase = true) ||
+                raw.startsWith("http://", ignoreCase = true) -> raw
+            raw.isNotBlank() -> runCatching { URI(baseUrl).resolve(raw).toString() }.getOrDefault("")
+            else -> ""
+        }
+        return candidate.takeIf {
+            (it.startsWith("https://", ignoreCase = true) ||
+                it.startsWith("http://", ignoreCase = true)) && it.length <= 2048
+        }.orEmpty()
+    }
+
+    private fun findMediaImage(entry: SyndEntry, articleUrl: String): String {
+        val mediaModule = entry.getModule(MediaModule.URI) as? MediaEntryModule
+        if (mediaModule != null) {
+            // Prefer a full-size image in media:content before using a thumbnail.
+            val mediaContentUrl = mediaModule.mediaContents
+                .asSequence()
+                .filter { it.medium.equals("image", ignoreCase = true) }
+                .mapNotNull { content ->
+                    (content.reference as? UrlReference)?.url?.toString()
+                }
+                .firstOrNull()
+            normalizeImageUrl(mediaContentUrl.orEmpty(), articleUrl)
+                .takeIf(String::isNotBlank)
+                ?.let { return it }
+
+            val thumbnailUrl = buildList {
+                addAll(mediaModule.metadata.thumbnail)
+                mediaModule.mediaGroups.forEach { addAll(it.metadata.thumbnail) }
+                mediaModule.mediaContents.forEach { addAll(it.metadata.thumbnail) }
+            }.firstOrNull()?.url?.toString()
+
+            normalizeImageUrl(thumbnailUrl.orEmpty(), articleUrl)
+                .takeIf(String::isNotBlank)
+                ?.let { return it }
+        }
+
+        val enclosureUrl = entry.enclosures
+            ?.firstOrNull { it.type?.startsWith("image", ignoreCase = true) == true }
+            ?.url
+        return normalizeImageUrl(enclosureUrl.orEmpty(), articleUrl)
     }
 
     private fun normalizeImageUrl(value: String, baseUrl: String? = null): String {
@@ -465,40 +393,6 @@ class RykoNewsRepository(context: Context) {
             }
         }
         return ""
-    }
-
-    private fun readElementText(
-        parser: XmlPullParser,
-        onImageCandidate: (String) -> Unit = {}
-    ): String {
-        val result = StringBuilder()
-        var depth = 1
-        while (depth > 0) {
-            when (parser.next()) {
-                XmlPullParser.START_TAG -> {
-                    if (parser.name.equals("img", ignoreCase = true)) {
-                        listOf(
-                            "data-src",
-                            "data-lazy-src",
-                            "data-original",
-                            "data-srcset",
-                            "srcset",
-                            "src"
-                        ).forEach { attribute ->
-                            parser.getAttributeValue(null, attribute)
-                                ?.takeIf { it.isNotBlank() }
-                                ?.let(onImageCandidate)
-                        }
-                    }
-                    depth++
-                }
-                XmlPullParser.END_TAG -> depth--
-                XmlPullParser.TEXT, XmlPullParser.CDSECT, XmlPullParser.ENTITY_REF -> {
-                    parser.text?.let { result.append(it) }
-                }
-            }
-        }
-        return result.toString()
     }
 
     private fun parsePublishedAt(value: String, fallback: Long): Long {
