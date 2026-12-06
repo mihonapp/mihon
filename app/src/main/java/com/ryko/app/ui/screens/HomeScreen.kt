@@ -127,9 +127,9 @@ private fun HomeHeroCarousel(type: String, onBrowseClick: (String) -> Unit) {
     val pager = rememberPagerState(pageCount = { slides.size })
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         HorizontalPager(state = pager, contentPadding = PaddingValues(horizontal = 18.dp), pageSpacing = 12.dp) { page ->
-            Card(Modifier.fillMaxWidth().height(205.dp), shape = RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                onClick = { onBrowseClick(if (type == "ANIME") "Anime" else "Manga") }) {
+            Card(onClick = { onBrowseClick(if (type == "ANIME") "Anime" else "Manga") },
+                modifier = Modifier.fillMaxWidth().height(205.dp), shape = RoundedCornerShape(28.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                 Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer,
                     MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.surfaceVariant))).padding(22.dp),
                     contentAlignment = Alignment.CenterStart) {
