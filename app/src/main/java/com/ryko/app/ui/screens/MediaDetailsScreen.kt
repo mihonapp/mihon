@@ -72,6 +72,7 @@ fun MediaDetailsScreen(
     onBack: () -> Unit,
     onCharacterClick: (String) -> Unit,
     mediaId: Int,
+    onMediaClick: (String, String) -> Unit,
 ) {
     var isSaved by remember { mutableStateOf(false) }
     var isFavourite by remember { mutableStateOf(false) }
@@ -252,13 +253,13 @@ fun MediaDetailsScreen(
                             if (characters.isEmpty()) Text(if (loading) "Loading characters…" else "No character data available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                             characters.forEach { character -> AniCharacterCard(character) { onCharacterClick(character.id.toString()) } }
                         } else {
-                            DetailsInfoCard("Creators", listOf("Author" to "Sample creator", "Artist" to "Sample artist"))
+                            DetailsInfoCard("Creators", listOf("Author / Artist" to "Creator credits are not available in this response."))
                         }
                     }
                     else -> {
                         if (relations.isEmpty()) Text("No related titles available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         relations.forEach { relation ->
-                            Card(onClick = { /* relation navigation is added with media route wiring */ }, shape = RoundedCornerShape(18.dp),
+                            Card(onClick = { onMediaClick(if (relation.type == "ANIME") "anime" else "manga", relation.id.toString()) }, shape = RoundedCornerShape(18.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                                 Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                     if (relation.cover.isNotBlank()) AsyncImage(relation.cover, relation.title, Modifier.size(62.dp, 86.dp), contentScale = ContentScale.Crop)
