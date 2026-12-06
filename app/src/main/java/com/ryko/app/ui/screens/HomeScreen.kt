@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -75,9 +76,9 @@ private fun AniListHomeFeed(type: String, listState: LazyListState, onBrowseClic
         loading = true
         error = null
         try {
-            val trending = AniListClient.discover(type, "TRENDING_DESC")
-            val popular = AniListClient.discover(type, "POPULARITY_DESC")
-            val updated = AniListClient.discover(type, "UPDATED_AT_DESC")
+            val trending = AniListClient.discover(type, "TRENDING_DESC", forceRefresh = refresh > 0)
+            val popular = AniListClient.discover(type, "POPULARITY_DESC", forceRefresh = refresh > 0)
+            val updated = AniListClient.discover(type, "UPDATED_AT_DESC", forceRefresh = refresh > 0)
             sections = listOf(
                 HomeSectionData(if (type == "ANIME") "Trending Anime" else "Trending Manga", trending),
                 HomeSectionData(if (type == "ANIME") "Popular Anime" else "Popular Manga", popular),
@@ -88,6 +89,13 @@ private fun AniListHomeFeed(type: String, listState: LazyListState, onBrowseClic
     }
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = 16.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Discover", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                IconButton(onClick = { refresh++ }) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh catalogue") }
+            }
+        }
         item { HomeHeroCarousel(type, onBrowseClick) }
         if (loading && sections.isEmpty()) item {
             Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
