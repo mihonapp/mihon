@@ -35,7 +35,7 @@ object GoogleSheetCarouselRepository {
             val now = System.currentTimeMillis()
             if (!forceRefresh && cached != null && now - cached.first < CACHE_TTL_MS) return@withContext cached.second
 
-            val trending = AniListClient.discover(normalizedType, "TRENDING_DESC", forceRefresh)
+            val trending = AniListClient.discover(normalizedType, "TRENDING_DESC", forceRefresh = forceRefresh)
             val sheetRows = try {
                 fetchSheetRows(if (normalizedType == "ANIME") "Anime" else "Manga")
             } catch (_: Exception) {
