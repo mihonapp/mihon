@@ -89,16 +89,18 @@ class RykoNewsRepository(context: Context) {
 
     fun observeBookmarks() = dao.observeBookmarks()
 
-    suspend fun resolveArticleImage(article: NewsArticleEntity): String? =
-        imageResolveSemaphore.withPermit {
-            withContext(Dispatchers.IO) {
-                val resolved = imageResolver.resolve(article.url, article.imageUrl)
-                if (!resolved.isNullOrBlank() && resolved != article.imageUrl) {
-                    dao.updateArticleImage(article.url, resolved)
-                }
-                resolved
+    suspend fun resolveArticleImage(
+        article: NewsArticleEntity,
+        failedImageUrl: String? = null
+    ): String? = imageResolveSemaphore.withPermit {
+        withContext(Dispatchers.IO) {
+            val resolved = imageResolver.resolve(article.url, article.imageUrl, failedImageUrl)
+            if (!resolved.isNullOrBlank() && resolved != article.imageUrl) {
+                dao.updateArticleImage(article.url, resolved)
             }
+            resolved
         }
+    }
 
     fun observeBookmarkedArticles() = dao.observeBookmarkedArticles()
 
