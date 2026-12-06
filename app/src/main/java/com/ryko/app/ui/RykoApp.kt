@@ -57,7 +57,7 @@ fun RykoApp() {
     )
 
     Scaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = WindowInsets.safeDrawing,
         bottomBar = {
             NavigationBar {
                 destinations.forEach { destination ->
