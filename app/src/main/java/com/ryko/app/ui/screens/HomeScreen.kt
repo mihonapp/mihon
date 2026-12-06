@@ -99,6 +99,7 @@ private val mangaSections = listOf(
 fun HomeScreen(
     onSearchClick: () -> Unit,
     onBrowseClick: () -> Unit,
+    onMediaClick: (String, String) -> Unit,
 ) {
     var selectedMode by rememberSaveable { mutableStateOf(HomeMode.Anime) }
     val animeListState = rememberLazyListState()
@@ -119,12 +120,14 @@ fun HomeScreen(
                 sections = animeSections,
                 mediaType = "ANIME",
                 onBrowseClick = onBrowseClick,
+                onMediaClick = onMediaClick,
             )
             HomeMode.Manga -> HomeFeed(
                 listState = mangaListState,
                 sections = mangaSections,
                 mediaType = "MANGA",
                 onBrowseClick = onBrowseClick,
+                onMediaClick = onMediaClick,
             )
         }
     }
@@ -206,6 +209,7 @@ private fun HomeFeed(
     sections: List<HomeSectionData>,
     mediaType: String,
     onBrowseClick: () -> Unit,
+    onMediaClick: (String, String) -> Unit,
 ) {
     LazyColumn(
         state = listState,
@@ -252,7 +256,10 @@ private fun HomeFeed(
                         HomePosterPlaceholder(
                             title = cardTitle,
                             mediaType = mediaType,
-                            onClick = onBrowseClick,
+                            onClick = {
+                                val routeType = if (mediaType == "ANIME") "anime" else "manga"
+                                onMediaClick(routeType, cardTitle.toSlug())
+                            },
                         )
                     }
                 }
@@ -401,3 +408,8 @@ private fun HomePosterPlaceholder(
         }
     }
 }
+
+
+private fun String.toSlug(): String = lowercase()
+    .replace(Regex("[^a-z0-9]+"), "-")
+    .trim('-')
