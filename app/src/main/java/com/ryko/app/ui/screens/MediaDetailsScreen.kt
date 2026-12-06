@@ -527,6 +527,7 @@ private fun EmbeddedTrailerPlayer(trailerUrl: String) {
                 settings.domStorageEnabled = true
                 webViewClient = WebViewClient()
                 setBackgroundColor(android.graphics.Color.BLACK)
+                tag = embedUrl
                 loadDataWithBaseURL("https://www.youtube-nocookie.com", html, "text/html", "UTF-8", null)
             }
         },
