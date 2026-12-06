@@ -21,6 +21,11 @@ data class AniCharacter(
     val role: String, val description: String, val gender: String, val age: String
 )
 data class AniRelation(val id: Int, val type: String, val title: String, val cover: String, val relation: String)
+data class AniCharacterProfile(
+    val id: Int, val name: String, val nativeName: String, val aliases: List<String>,
+    val image: String, val description: String, val gender: String, val age: String,
+    val birthday: String, val favourites: Int, val appearances: List<AniRelation>
+)
 
 object AniListClient {
     private const val ENDPOINT = "https://graphql.anilist.co"
@@ -105,6 +110,51 @@ object AniListClient {
                     edge.optString("relationType").replace('_', ' ').lowercase())
             }
             media?.toMedia() to (chars to relations)
+        }
+    }
+
+    suspend fun character(id: Int): AniCharacterProfile? {
+        val query = """
+            query(@Did: Int!) {
+              Character(id: @Did) {
+                id name { full native alternative }
+                image { large }
+                description(asHtml: false)
+                gender age dateOfBirth { year month day }
+                favourites
+                media(sort: POPULARITY_DESC, perPage: 20) {
+                  edges {
+                    characterRole
+                    node { id type title { romaji english } coverImage { large } }
+                  }
+                }
+              }
+            }
+        """.trimIndent().replace(D, "$")
+        return request(query, JSONObject().put("id", id)) { root ->
+            val node = root.optJSONObject("data")?.optJSONObject("Character") ?: return@request null
+            val name = node.optJSONObject("name")
+            val dob = node.optJSONObject("dateOfBirth")
+            val birthday = listOf(dob?.optInt("month")?.takeIf { it > 0 }?.toString(),
+                dob?.optInt("day")?.takeIf { it > 0 }?.toString()).filterNotNull().joinToString("/")
+            val aliasesArray = name?.optJSONArray("alternative")
+            val aliases = if (aliasesArray == null) emptyList() else
+                (0 until aliasesArray.length()).map { aliasesArray.optString(it) }.filter { it.isNotBlank() }
+            val appearances = mutableListOf<AniRelation>()
+            val edges = node.optJSONObject("media")?.optJSONArray("edges") ?: JSONArray()
+            for (i in 0 until edges.length()) {
+                val edge = edges.optJSONObject(i) ?: continue
+                val media = edge.optJSONObject("node") ?: continue
+                val title = media.optJSONObject("title")
+                appearances += AniRelation(media.optInt("id"), media.optString("type"),
+                    title?.optString("english").takeUnless { it.isNullOrBlank() } ?: title?.optString("romaji").orEmpty(),
+                    media.optJSONObject("coverImage")?.optString("large").orEmpty(),
+                    edge.optString("characterRole").replace('_', ' ').lowercase())
+            }
+            AniCharacterProfile(node.optInt("id"), name?.optString("full").orEmpty(),
+                name?.optString("native").orEmpty(), aliases, node.optJSONObject("image")?.optString("large").orEmpty(),
+                node.optString("description"), node.optString("gender"), node.optString("age"),
+                birthday, node.optInt("favourites"), appearances)
         }
     }
 
