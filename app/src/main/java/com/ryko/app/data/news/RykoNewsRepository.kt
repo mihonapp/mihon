@@ -40,15 +40,8 @@ data class NewsRefreshReport(
 class RykoNewsRepository(context: Context) {
     private val appContext = context.applicationContext
     private val dao = RykoNewsDatabase.get(appContext).newsDao()
-    private val refreshMutex = Mutex()
-    private val client: OkHttpClient by lazy {
-        OkHttpClient.Builder()
-            .cache(Cache(appContext.cacheDir.resolve("ryko-http-news"), 20L * 1024L * 1024L))
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(12, TimeUnit.SECONDS)
-            .callTimeout(18, TimeUnit.SECONDS)
-            .build()
-    }
+    private val refreshMutex get() = sharedRefreshMutex
+    private val client get() = sharedHttpClient(appContext)
 
     val providers = listOf(
         RykoNewsProvider("Anime News Network", "https://www.animenewsnetwork.com/news/rss.xml?ann-edition=us", "Anime"),
@@ -305,5 +298,20 @@ class RykoNewsRepository(context: Context) {
         const val FOREGROUND_FRESH_MS = 15L * 60L * 1000L
         const val BACKGROUND_REFRESH_MS = 6L * 60L * 60L * 1000L
         private const val RETENTION_MS = 30L * 24L * 60L * 60L * 1000L
+        private val sharedRefreshMutex = Mutex()
+
+        @Volatile
+        private var sharedClient: OkHttpClient? = null
+
+        private fun sharedHttpClient(context: Context): OkHttpClient =
+            sharedClient ?: synchronized(this) {
+                sharedClient ?: OkHttpClient.Builder()
+                    .cache(Cache(context.cacheDir.resolve("ryko-http-news"), 20L * 1024L * 1024L))
+                    .connectTimeout(10, TimeUnit.SECONDS)
+                    .readTimeout(12, TimeUnit.SECONDS)
+                    .callTimeout(18, TimeUnit.SECONDS)
+                    .build()
+                    .also { sharedClient = it }
+            }
     }
 }
