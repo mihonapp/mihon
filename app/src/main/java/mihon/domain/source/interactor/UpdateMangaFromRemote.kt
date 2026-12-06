@@ -37,8 +37,8 @@ class UpdateMangaFromRemote(
 ) {
     suspend operator fun invoke(
         manga: Manga,
-        fetchDetails: Boolean = false,
-        fetchChapters: Boolean = false,
+        updateDetails: Boolean = false,
+        updateChapters: Boolean = false,
         manualFetch: Boolean = false,
         fetchWindow: ClosedRange<Instant>? = null,
     ): Result<RemoteMangaUpdate> {
@@ -46,17 +46,18 @@ class UpdateMangaFromRemote(
         return invoke(
             source = source,
             manga = manga,
-            fetchDetails = fetchDetails,
-            fetchChapters = fetchChapters,
+            updateDetails = updateDetails,
+            updateChapters = updateChapters,
             manualFetch = manualFetch,
+            fetchWindow = fetchWindow,
         )
     }
 
     suspend operator fun invoke(
         source: Source,
         manga: Manga,
-        fetchDetails: Boolean = false,
-        fetchChapters: Boolean = false,
+        updateDetails: Boolean = false,
+        updateChapters: Boolean = false,
         manualFetch: Boolean = false,
         fetchWindow: ClosedRange<Instant>? = null,
     ): Result<RemoteMangaUpdate> = withContext(Dispatchers.IO) {
@@ -66,10 +67,15 @@ class UpdateMangaFromRemote(
             val update = source.getMangaUpdate(
                 manga = manga.toSManga(),
                 chapters = chapters.map(Chapter::toSChapter),
-                fetchDetails = fetchDetails,
-                fetchChapters = fetchChapters,
+                fetchDetails = true,
+                fetchChapters = updateChapters,
             )
-            awaitUpdateFromSource(manga, update.manga, manualFetch)
+            val remoteManga = if (updateDetails) {
+                update.manga
+            } else {
+                manga.toSManga().apply { memo = update.manga.memo }
+            }
+            awaitUpdateFromSource(manga, remoteManga, manualFetch)
             val newChapters = syncChaptersWithSource.await(
                 rawSourceChapters = update.chapters,
                 manga = manga,
