@@ -29,7 +29,6 @@
     <string name="action_sort_last_read">Oxirgi õqilgan</string>
     <string name="action_sort_total">Umumiy bõlimlar</string>
     <string name="action_sort_alpha">Alifbo ko\'rinishida</string>
-    <string name="action_filter_empty">Filtrni o\'chirish</string>
     <string name="action_filter_unread">O\'qilmagan</string>
     <string name="action_filter_bookmarked">Xatchopda</string>
     <string name="action_filter">Filtr</string>
@@ -158,14 +157,12 @@
     <string name="action_move_to_bottom">Oxiriga</string>
     <string name="action_share">Ulashish</string>
     <string name="action_reset">Tashlash</string>
-    <string name="action_undo">Bekor qilish</string>
     <string name="pref_category_security">Xavfsizlik</string>
     <string name="pref_dark_theme_pure_black">Qop-qora qorong\'u rejim</string>
     <string name="action_open_random_manga">Tasodifiy qismni ochish</string>
     <string name="action_display_list">Ro\'yhat</string>
     <string name="action_display_cover_only_grid">Nomsiz ko\'rinish</string>
     <string name="action_display_download_badge">Yuklab olingan boblar</string>
-    <string name="action_open_log">Logni ochish</string>
     <string name="action_show_errors">Tafsilotlarni ko\'rish uchun bosing</string>
     <string name="theme_tako">Tako</string>
     <string name="pref_category_advanced">Qo\'shimcha</string>
@@ -242,7 +239,6 @@
     <string name="pref_inverted_colors">Teskari ranglar</string>
     <string name="connected_to_wifi">Faqat Wi-Fi orqali</string>
     <string name="ext_info_language">Til</string>
-    <string name="portrait">Portret</string>
     <string name="update_24hour">Har kun</string>
     <string name="pref_library_update_interval">Avtomatik yangilanish</string>
     <string name="update_never">O\'chiq</string>
