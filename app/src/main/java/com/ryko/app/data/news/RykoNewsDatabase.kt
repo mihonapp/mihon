@@ -57,10 +57,7 @@ interface RykoNewsDao {
     @Upsert
     suspend fun upsertArticles(articles: List<NewsArticleEntity>)
 
-    @Query("UPDATE news_articles SET fetchedAt = fetchedAt WHERE url = :url")
-    suspend fun touchArticle(url: String)
-
-    @Query("SELECT url FROM news_bookmarks ORDER BY savedAt DESC")
+        @Query("SELECT url FROM news_bookmarks ORDER BY savedAt DESC")
     fun observeBookmarks(): Flow<List<String>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -75,7 +72,7 @@ interface RykoNewsDao {
     @Upsert
     suspend fun upsertFeedState(state: NewsFeedStateEntity)
 
-    @Query("DELETE FROM news_articles WHERE isBookmarked = 0 AND fetchedAt < :cutoff")
+    @Query("DELETE FROM news_articles WHERE url NOT IN (SELECT url FROM news_bookmarks) AND fetchedAt < :cutoff")
     suspend fun deleteOldUnbookmarked(cutoff: Long)
 
     @Query("SELECT COUNT(*) FROM news_articles")
