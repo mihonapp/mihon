@@ -49,7 +49,7 @@ data class NewsFeedStateEntity(
 
 @Dao
 interface RykoNewsDao {
-    @Query("SELECT * FROM news_articles ORDER BY publishedAt DESC, fetchedAt DESC LIMIT :limit")
+    @Query("SELECT * FROM news_articles ORDER BY publishedAt DESC, fetchedAt DESC, url ASC LIMIT :limit")
     fun observeLatest(limit: Int = 200): Flow<List<NewsArticleEntity>>
 
     @Query("""
@@ -66,7 +66,7 @@ interface RykoNewsDao {
             summary LIKE '%' || :query || '%' COLLATE NOCASE OR
             source LIKE '%' || :query || '%' COLLATE NOCASE
         )
-        ORDER BY publishedAt DESC, fetchedAt DESC
+        ORDER BY publishedAt DESC, fetchedAt DESC, url ASC
     """)
     fun pagingArticles(category: String, query: String): PagingSource<Int, NewsArticleEntity>
 
@@ -85,14 +85,14 @@ interface RykoNewsDao {
             articles.summary LIKE '%' || :query || '%' COLLATE NOCASE OR
             articles.source LIKE '%' || :query || '%' COLLATE NOCASE
         )
-        ORDER BY bookmarks.savedAt DESC
+        ORDER BY bookmarks.savedAt DESC, articles.url ASC
     """)
     fun pagingBookmarkedArticles(category: String, query: String): PagingSource<Int, NewsArticleEntity>
 
     @Query("SELECT articles.* FROM news_articles AS articles INNER JOIN news_bookmarks AS bookmarks ON articles.url = bookmarks.url ORDER BY bookmarks.savedAt DESC")
     fun observeBookmarkedArticles(): Flow<List<NewsArticleEntity>>
 
-    @Query("SELECT * FROM news_articles ORDER BY publishedAt DESC, fetchedAt DESC LIMIT :limit OFFSET :offset")
+    @Query("SELECT * FROM news_articles ORDER BY publishedAt DESC, fetchedAt DESC, url ASC LIMIT :limit OFFSET :offset")
     suspend fun getPage(limit: Int, offset: Int): List<NewsArticleEntity>
 
     @Upsert
