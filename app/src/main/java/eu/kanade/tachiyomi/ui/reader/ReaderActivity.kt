@@ -672,7 +672,7 @@ class ReaderActivity : BaseActivity() {
 
             mangaTitle = state.manga?.title,
             chapterTitle = state.currentChapter?.chapter?.name,
-            navigateUp = onBackPressedDispatcher::onBackPressed,
+            navigateUp = ::navigateUp,
             onClickTopAppBar = ::openMangaScreen,
             bookmarked = state.bookmarked,
             onToggleBookmarked = viewModel::toggleChapterBookmark,
@@ -765,6 +765,15 @@ class ReaderActivity : BaseActivity() {
         }
 
         isLoadingViewer = true
+    }
+
+    private fun navigateUp() {
+        if (isTaskRoot) {
+            openMangaScreen()
+            finish()
+        } else {
+            onBackPressedDispatcher.onBackPressed()
+        }
     }
 
     private fun openMangaScreen() {

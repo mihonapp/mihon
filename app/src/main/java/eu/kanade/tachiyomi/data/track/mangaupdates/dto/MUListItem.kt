@@ -13,6 +13,7 @@ data class MUListItem(
     val status: MUStatus? = null,
     val priority: Int? = null,
 ) {
+    @IgnorableReturnValue
     fun copyTo(track: Track): Track {
         return track.apply {
             this.status = listId ?: READING_LIST

@@ -599,7 +599,7 @@ class LibraryViewModel(
         val selection = selectedManga
         appScope.launch {
             selection.forEach { manga ->
-                setReadStatus.await(
+                val _ = setReadStatus.await(
                     manga = manga,
                     read = read,
                 )

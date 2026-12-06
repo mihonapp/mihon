@@ -34,7 +34,7 @@ import tachiyomi.domain.source.service.SourceManager
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.fetchAndIncrement
+import kotlin.concurrent.atomics.plusAssign
 
 @OptIn(ExperimentalAtomicApi::class)
 class MetadataUpdateWorker(context: Context, workerParams: WorkerParameters) :
@@ -119,7 +119,7 @@ class MetadataUpdateWorker(context: Context, workerParams: WorkerParameters) :
                                 ) {
                                     val source = sourceManager.get(manga.source) ?: return@withUpdateNotification
                                     try {
-                                        updateMangaFromRemote(
+                                        val _ = updateMangaFromRemote(
                                             source = source,
                                             manga = manga,
                                             fetchDetails = true,
@@ -159,7 +159,7 @@ class MetadataUpdateWorker(context: Context, workerParams: WorkerParameters) :
         ensureActive()
 
         updatingManga.remove(manga)
-        completed.fetchAndIncrement()
+        completed += 1
         notifier.showProgressNotification(
             updatingManga,
             completed.load(),
@@ -173,6 +173,7 @@ class MetadataUpdateWorker(context: Context, workerParams: WorkerParameters) :
 
         private const val MANGA_PER_SOURCE_QUEUE_WARNING_THRESHOLD = 60
 
+        @IgnorableReturnValue
         suspend fun startNow(workManager: WorkManager): Boolean {
             if (workManager.isRunning(TAG)) {
                 // Already running either as a scheduled or manual job

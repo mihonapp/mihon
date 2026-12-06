@@ -79,7 +79,8 @@ class FilterChaptersForDownloadTest {
     }
 
     private fun manga(): Manga {
-        return Manga.create().copy(id = 1L, favoriteAt = kotlin.time.Instant.fromEpochMilliseconds(0), title = "Manga")    }
+        return Manga.create().copy(id = 1L, favoriteAt = kotlin.time.Instant.fromEpochMilliseconds(0), title = "Manga")
+    }
 
     private fun chapter(number: Int, read: Boolean, sourceOrder: Long): Chapter {
         return Chapter.create().copy(

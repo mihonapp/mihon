@@ -163,7 +163,7 @@ abstract class BaseTracker(
 
     private suspend fun updateRemote(track: Track): Unit = withContext(Dispatchers.IO) {
         try {
-            update(track)
+            val _ = update(track)
             track.toDomainTrack(idRequired = false)?.let {
                 upsertTrack.await(it)
             }

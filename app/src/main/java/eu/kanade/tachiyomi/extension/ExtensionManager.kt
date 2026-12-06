@@ -320,7 +320,7 @@ class ExtensionManager(
      */
     fun trust(extension: Extension.NotLoaded) {
         val reason = extension.reason as? Extension.NotLoaded.Reason.Untrusted ?: return
-        notLoadedExtensionMapFlow.value[extension.pkgName] ?: return
+        if (extension.pkgName !in notLoadedExtensionMapFlow.value) return
 
         // Loading it again is left to the reload triggered by the trust change
         trustExtension.trust(extension.pkgName, extension.versionCode, reason.signatureHash)

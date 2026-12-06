@@ -4,10 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
-import eu.kanade.presentation.browse.SourceLibraryScreen as SourceLibraryScreenContent
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
 import tachiyomi.presentation.core.screens.LoadingScreen
+import eu.kanade.presentation.browse.SourceLibraryScreen as SourceLibraryScreenContent
 
 @Composable
 fun SourceLibraryScreen(sourceId: Long) {
