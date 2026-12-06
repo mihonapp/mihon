@@ -14,6 +14,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.paging.PagingSource
 import kotlinx.coroutines.flow.Flow
 
 @Entity(
@@ -50,6 +51,43 @@ data class NewsFeedStateEntity(
 interface RykoNewsDao {
     @Query("SELECT * FROM news_articles ORDER BY publishedAt DESC, fetchedAt DESC LIMIT :limit")
     fun observeLatest(limit: Int = 200): Flow<List<NewsArticleEntity>>
+
+    @Query("""
+        SELECT * FROM news_articles
+        WHERE (
+            :category = '' OR
+            (:category = 'Industry' AND source = 'Anime News Network') OR
+            (:category = 'Manhwa' AND category = 'Manga') OR
+            category = :category
+        )
+        AND (
+            :query = '' OR
+            title LIKE '%' || :query || '%' COLLATE NOCASE OR
+            summary LIKE '%' || :query || '%' COLLATE NOCASE OR
+            source LIKE '%' || :query || '%' COLLATE NOCASE
+        )
+        ORDER BY publishedAt DESC, fetchedAt DESC
+    """)
+    fun pagingArticles(category: String, query: String): PagingSource<Int, NewsArticleEntity>
+
+    @Query("""
+        SELECT articles.* FROM news_articles AS articles
+        INNER JOIN news_bookmarks AS bookmarks ON articles.url = bookmarks.url
+        WHERE (
+            :category = '' OR
+            (:category = 'Industry' AND articles.source = 'Anime News Network') OR
+            (:category = 'Manhwa' AND articles.category = 'Manga') OR
+            articles.category = :category
+        )
+        AND (
+            :query = '' OR
+            articles.title LIKE '%' || :query || '%' COLLATE NOCASE OR
+            articles.summary LIKE '%' || :query || '%' COLLATE NOCASE OR
+            articles.source LIKE '%' || :query || '%' COLLATE NOCASE
+        )
+        ORDER BY bookmarks.savedAt DESC
+    """)
+    fun pagingBookmarkedArticles(category: String, query: String): PagingSource<Int, NewsArticleEntity>
 
     @Query("SELECT articles.* FROM news_articles AS articles INNER JOIN news_bookmarks AS bookmarks ON articles.url = bookmarks.url ORDER BY bookmarks.savedAt DESC")
     fun observeBookmarkedArticles(): Flow<List<NewsArticleEntity>>
