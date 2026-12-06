@@ -128,7 +128,7 @@ private fun EntryDonut(categories: List<EntryGenreCategory>, total: Float, selec
                 val dx = point.x - center.x
                 val dy = point.y - center.y
                 val radius = sqrt(dx * dx + dy * dy)
-                if (radius >= size.minDimension * 0.25f && radius <= size.minDimension * 0.49f) {
+                if (radius >= minOf(size.width, size.height).toFloat() * 0.25f && radius <= minOf(size.width, size.height).toFloat() * 0.49f) {
                     val angle = ((atan2(dy, dx) * 180f / PI.toFloat()) + 450f) % 360f
                     var start = 0f
                     categories.forEach { category ->
