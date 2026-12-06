@@ -30,6 +30,8 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.*
 import coil3.compose.AsyncImage
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -329,7 +331,7 @@ fun NewsScreen() {
                         }
                     }
                 } else {
-                    items(visible, key = { it.url }) { article ->
+                    items(visible, key = { it.url }, contentType = { "news-article" }) { article ->
                         RykoNewsArticleCard(
                             article = article,
                             saved = article.url in bookmarks,
@@ -433,6 +435,8 @@ private fun RykoNewsArticleCard(
     onSave: () -> Unit,
     onLegal: () -> Unit
 ) {
+    val context = LocalContext.current
+    var imageFailed by remember(article.url, article.imageUrl) { mutableStateOf(false) }
     Card(
         onClick = onOpen,
         shape = RoundedCornerShape(26.dp),
@@ -452,14 +456,22 @@ private fun RykoNewsArticleCard(
                 ),
                 contentAlignment = Alignment.Center
             ) {
-                if (!article.imageUrl.isNullOrBlank()) {
+                if (!article.imageUrl.isNullOrBlank() && !imageFailed) {
                     AsyncImage(
-                        model = article.imageUrl,
+                        model = ImageRequest.Builder(context)
+                            .data(article.imageUrl)
+                            .size(720, 420)
+                            .crossfade(false)
+                            .memoryCachePolicy(CachePolicy.ENABLED)
+                            .diskCachePolicy(CachePolicy.ENABLED)
+                            .build(),
                         contentDescription = "Article image from ${article.source}",
                         modifier = Modifier.fillMaxSize(),
-                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        onError = { imageFailed = true }
                     )
-                } else {
+                }
+                if (article.imageUrl.isNullOrBlank() || imageFailed) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp)
