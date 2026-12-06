@@ -57,8 +57,6 @@ import androidx.compose.ui.unit.dp
 import com.ryko.app.data.anilist.GenreStatistic
 import com.ryko.app.data.anilist.GenreStatisticsLoad
 import com.ryko.app.data.anilist.GenreStatisticsRepository
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.sqrt
@@ -86,11 +84,9 @@ fun GenreAnalyticsCard(initialType: String) {
         progressPage = 0
         totalPages = 1
         result = null
-        val loaded = withContext(Dispatchers.IO) {
-            GenreStatisticsRepository.load(selectedType) { page, total ->
-                progressPage = page
-                totalPages = total
-            }
+        val loaded = GenreStatisticsRepository.load(selectedType) { page, total ->
+            progressPage = page
+            totalPages = total
         }
         result = loaded
         selectedGenre = loaded.statistics.statistics.firstOrNull()?.colorKey
