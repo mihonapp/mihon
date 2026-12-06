@@ -21,6 +21,12 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
+    packaging {
+        resources {
+            // ROME core and Media RSS modules both bundle this identical utility JAR.
+            pickFirsts += "rome-utils-2.1.0.jar"
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
