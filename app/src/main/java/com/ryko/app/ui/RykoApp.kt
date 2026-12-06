@@ -141,6 +141,7 @@ fun RykoApp() {
                     mediaType = mediaType,
                     onBack = { navController.popBackStack() },
                     onCharacterClick = { id -> navController.navigate("character/$id") },
+                    mediaId = mediaId.toIntOrNull() ?: -1,
                 )
             }
             composable(
