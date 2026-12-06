@@ -79,6 +79,7 @@ object GenreStatisticsRepository {
 
         try {
             while (true) {
+                val wasCached = !forceRefresh && AniListClient.isGenreCataloguePageCached(type, page)
                 val response = AniListClient.genreCataloguePage(type, page, forceRefresh)
                 response.records.forEach { records.putIfAbsent(it.id, it) }
                 pagesLoaded++
@@ -88,8 +89,8 @@ object GenreStatisticsRepository {
                     complete = true
                     break
                 }
+                if (!wasCached) delay(1_100)
                 page++
-                delay(1_100)
             }
         } catch (exception: Exception) {
             error = exception.message ?: "Unable to finish loading catalogue statistics."
