@@ -41,18 +41,15 @@
     <string name="action_settings">Mîheng</string>
     <string name="action_menu">Menu</string>
     <string name="action_filter">Fîltre</string>
-    <string name="action_set_interval">Navberê diyar bike</string>
     <string name="action_filter_bookmarked">Nîşankirî</string>
     <string name="action_filter_tracked">Tê şopandin</string>
     <string name="action_filter_unread">Nexwendî</string>
     <string name="action_filter_interval_custom">Frekansa nûkirinê ya taybet</string>
-    <string name="action_filter_empty">Fîltreyê rake</string>
     <string name="action_sort_alpha">Alfabetî</string>
     <string name="action_sort_count">Jimara babeta</string>
     <string name="action_sort_total">Beşên giştî</string>
     <string name="action_sort_last_read">Xwendina dawî</string>
     <string name="action_sort_unread_count">Beşên nexwendî</string>
-    <string name="action_sort_next_updated">Nûkirina werê</string>
     <string name="action_sort_latest_chapter">Beşa dawî</string>
     <string name="action_sort_chapter_fetch_date">Dîroka girtina beşê</string>
     <string name="action_sort_random">Ketober</string>
@@ -132,9 +129,7 @@
     <string name="action_edit_notes">Notan serast bike</string>
     <string name="action_install">Daxîne</string>
     <string name="action_share">Parve bike</string>
-    <string name="action_undo">Vegerîne</string>
     <string name="action_close">Bigire</string>
-    <string name="action_open_log">Rojaneyan veke</string>
     <string name="action_show_errors">Ji bo hûrgulîyan bitikîne</string>
     <string name="action_restore">Vegerîne</string>
     <string name="action_webview_back">Paş</string>
@@ -146,10 +141,8 @@
     <string name="action_add_anyway">Dîsa jî têxa</string>
     <string name="onboarding_action_next">Pêşve</string>
     <string name="onboarding_action_finish">Dest pê bike</string>
-    <string name="onboarding_action_skip">Derbas bike</string>
     <string name="onboarding_storage_info">Peldankekê hilbijêre ku %1$s daxistinên beşan, yedekan û her weha li wir bihewîne.\n\nPeldankeke taybet tê pêşniyarkirin.\n\nPeldanka hilbijartî: %2$s</string>
     <string name="onboarding_storage_action_select">Peldankekê hilbijêre</string>
-    <string name="onboarding_storage_selection_required">Divê peldankek were hilbijartin</string>
     <string name="onboarding_storage_help_action">Rêbera hilanînê</string>
     <string name="onboarding_permission_install_apps">Destûra sazkirina sepanan</string>
     <string name="onboarding_permission_install_apps_description">Ji bo sazkirina pêveka.</string>
@@ -208,7 +201,6 @@
     <string name="action_sort_last_manga_update">Nûkirina dawî</string>
     <string name="action_sort_date_added">Dîroka texistinê</string>
     <string name="add_to_library">Têxa pirtûkxaneyê</string>
-    <string name="manga_added_library">Têxistî pirtûkxaneyê</string>
     <string name="snack_add_to_library">Têxa pirtûkxaneyê?</string>
     <string name="action_sort_tracker_score">Puana şopger</string>
     <string name="services">Şopger</string>
