@@ -43,6 +43,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import coil3.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+import com.ryko.app.data.anilist.AniListClient
+import com.ryko.app.data.anilist.AniMedia
+import com.ryko.app.data.anilist.AniCharacter
+import com.ryko.app.data.anilist.AniRelation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -63,12 +70,30 @@ fun MediaDetailsScreen(
     mediaType: String,
     onBack: () -> Unit,
     onCharacterClick: (String) -> Unit,
+    mediaId: Int,
 ) {
     var isSaved by remember { mutableStateOf(false) }
     var isFavourite by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableIntStateOf(0) }
     val isAnime = mediaType.equals("anime", ignoreCase = true)
     val typeLabel = if (isAnime) "ANIME" else "MANGA"
+    var media by remember { mutableStateOf<AniMedia?>(null) }
+    var characters by remember { mutableStateOf<List<AniCharacter>>(emptyList()) }
+    var relations by remember { mutableStateOf<List<AniRelation>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var loadError by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(mediaId) {
+        loading = true
+        loadError = null
+        try {
+            val result = AniListClient.media(mediaId)
+            media = result.first
+            characters = result.second.first
+            relations = result.second.second
+            if (media == null) loadError = "This title could not be found on AniList."
+        } catch (e: Exception) { loadError = e.message ?: "Unable to load title." }
+        finally { loading = false }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -133,9 +158,9 @@ fun MediaDetailsScreen(
                             Text(typeLabel, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                 style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                         }
-                        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                        Text(media?.title ?: title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                             maxLines = 3, overflow = TextOverflow.Ellipsis)
-                        Text("Sample catalogue entry • Demo data",
+                        Text(media?.format?.takeIf { it.isNotBlank() } ?: "Loading catalogue information…",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
@@ -145,9 +170,9 @@ fun MediaDetailsScreen(
         item {
             Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    MetaPill("Score —")
-                    MetaPill("Status —")
-                    MetaPill(if (isAnime) "Episodes —" else "Chapters —")
+                    MetaPill("Score ${media?.score ?: "—"}")
+                    MetaPill("Status ${media?.status ?: "—"}")
+                    MetaPill(if (isAnime) "Episodes ${media?.episodes ?: "—"}" else "Chapters ${media?.chapters ?: "—"}")
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { isSaved = !isSaved }, modifier = Modifier.weight(1f)) {
@@ -173,16 +198,25 @@ fun MediaDetailsScreen(
             Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text("Genres", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Action", "Adventure", "Fantasy").forEach { genre ->
+                    (media?.genres ?: emptyList()).forEach { genre ->
                         FilterChip(selected = false, onClick = {}, label = { Text(genre) })
                     }
                 }
             }
         }
         item {
-            TabRow(selectedTabIndex = selectedTab) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(24.dp)).padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
                 listOf("Overview", if (isAnime) "Characters" else "Creators", "Related").forEachIndexed { index, label ->
-                    Tab(selected = selectedTab == index, onClick = { selectedTab = index }, text = { Text(label) })
+                    Surface(
+                        onClick = { selectedTab = index }, modifier = Modifier.weight(1f).height(42.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        color = if (selectedTab == index) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = if (selectedTab == index) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                    ) { Box(contentAlignment = Alignment.Center) { Text(label, fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Medium) } }
                 }
             }
         }
@@ -191,34 +225,56 @@ fun MediaDetailsScreen(
                 when (selectedTab) {
                     0 -> {
                         DetailsInfoCard("Overview", listOf(
-                            "Synopsis" to "A sample story entry used to test the details experience.",
-                            "Format" to if (isAnime) "TV Series" else "Manga",
-                            "Release" to "—",
-                            "Status" to "—",
+                            "Synopsis" to (media?.description?.replace(Regex("<[^>]*>"), "") ?: if (loading) "Loading synopsis…" else "No synopsis available."),
+                            "Format" to (media?.format ?: "—"),
+                            "Release year" to (media?.year ?: "—"),
+                            "Status" to (media?.status ?: "—"),
+                            "Score" to (media?.score ?: "—"),
                         ))
-                        DetailsInfoCard("Production & information", listOf(
-                            "Studio / Publisher" to "Sample studio",
-                            "Source" to "Demo content",
-                            "Genres" to "Action, Adventure, Fantasy",
+                        DetailsInfoCard(if (isAnime) "Genres & studios" else "Genres & publication", listOf(
+                            "Genres" to (media?.genres?.joinToString() ?: "—"),
+                            "Episodes / Chapters" to if (isAnime) (media?.episodes ?: "—") else (media?.chapters ?: "—"),
                         ))
                     }
                     1 -> {
                         if (isAnime) {
                             Text("Characters", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            SampleCharacterCard(onClick = { onCharacterClick("kairo-ren") })
-                            Text("This is a clearly labelled sample character. Real character records will be loaded with catalogue integration.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (characters.isEmpty()) Text(if (loading) "Loading characters…" else "No character data available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            characters.forEach { character -> AniCharacterCard(character) { onCharacterClick(character.id.toString()) } }
                         } else {
                             DetailsInfoCard("Creators", listOf("Author" to "Sample creator", "Artist" to "Sample artist"))
                         }
                     }
-                    else -> DetailsInfoCard("Related titles", listOf(
-                        "Prequels" to "No sample entries",
-                        "Sequels" to "No sample entries",
-                        "Recommendations" to "Will be connected later",
-                    ))
+                    else -> {
+                        if (relations.isEmpty()) Text("No related titles available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        relations.forEach { relation ->
+                            Card(onClick = { /* relation navigation is added with media route wiring */ }, shape = RoundedCornerShape(18.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                                Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    if (relation.cover.isNotBlank()) AsyncImage(relation.cover, relation.title, Modifier.size(62.dp, 86.dp), contentScale = ContentScale.Crop)
+                                    Column { Text(relation.title, fontWeight = FontWeight.Bold); Text(relation.relation, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
+                                }
+                            }
+                        }
+                    }
                 }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun AniCharacterCard(character: AniCharacter, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            if (character.image.isNotBlank()) AsyncImage(character.image, character.name, Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(character.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(character.role.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                Text("Open character profile  ›", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
