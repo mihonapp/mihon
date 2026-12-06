@@ -49,10 +49,11 @@ private val browseSamples = listOf(
 @Composable
 fun BrowseScreen(
     focusSearch: Boolean,
+    initialType: String,
     onMediaClick: (String, String) -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    var selectedType by rememberSaveable { mutableStateOf("All") }
+    var selectedType by rememberSaveable(initialType) { mutableStateOf(initialType) }
     val focusRequester = androidx.compose.runtime.remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val types = listOf("All", "Anime", "Manga", "Manhwa", "Manhua")
