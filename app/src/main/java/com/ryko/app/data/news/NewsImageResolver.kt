@@ -95,7 +95,7 @@ internal class NewsImageResolver {
         val raw = value.trim()
             .replace("&amp;", "&")
             .replace("&#38;", "&")
-            .trim('"', '\\'', ' ')
+            .trim('"', 0x27.toChar(), ' ')
         if (raw.isBlank() || raw.startsWith("data:", true) || raw.startsWith("javascript:", true)) return null
         val absolute = runCatching { URI(baseUrl).resolve(raw).toString() }.getOrNull() ?: return null
         if (!absolute.startsWith("https://", true) || absolute.length > 2048 || absolute.any(Char::isWhitespace)) return null
