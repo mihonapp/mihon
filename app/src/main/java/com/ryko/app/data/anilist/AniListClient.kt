@@ -96,7 +96,28 @@ object AniListClient {
     }
 
 
-    suspend fun genreCataloguePage(type: String, page: Int): GenreCataloguePage {
+    suspend fun readGenreStatisticsCache(type: String): String? = withContext(Dispatchers.IO) {
+        val key = "genre-statistics:" + type.uppercase() + ":v1"
+        val now = System.currentTimeMillis()
+        val cached = memoryCache[key] ?: database?.newsDao()?.getAniListCache(key)?.also { memoryCache[key] = it }
+        if (cached == null || cached.expiresAt <= now) {
+            if (cached != null) {
+                memoryCache.remove(key)
+                database?.newsDao()?.deleteAniListCache(key)
+            }
+            null
+        } else cached.payload
+    }
+
+    suspend fun writeGenreStatisticsCache(type: String, payload: String) = withContext(Dispatchers.IO) {
+        val key = "genre-statistics:" + type.uppercase() + ":v1"
+        val now = System.currentTimeMillis()
+        val entry = AniListCacheEntity(key, payload, now, now + DETAIL_TTL)
+        memoryCache[key] = entry
+        database?.newsDao()?.saveAniListCache(entry)
+    }
+
+    suspend fun genreCataloguePage(type: String, page: Int, forceRefresh: Boolean = false): GenreCataloguePage {
         val query = """
             query(@Dtype: MediaType!, @Dpage: Int!) {
               Page(page: @Dpage, perPage: 50) {
@@ -106,7 +127,7 @@ object AniListClient {
             }
         """.trimIndent().replace(D, "$")
         val variables = JSONObject().put("type", type).put("page", page)
-        return request(query, variables, DETAIL_TTL) { root ->
+        return request(query, variables, DETAIL_TTL, forceRefresh) { root ->
             val pageNode = root.optJSONObject("data")?.optJSONObject("Page")
             val pageInfo = pageNode?.optJSONObject("pageInfo")
             val rows = pageNode?.optJSONArray("media") ?: JSONArray()
