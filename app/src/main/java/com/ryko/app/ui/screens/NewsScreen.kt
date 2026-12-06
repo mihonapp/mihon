@@ -474,7 +474,11 @@ private fun RykoNewsArticleCard(
                                             "${uri.scheme}://${uri.host}/"
                                         }
                                     )
-                                    .set("User-Agent", "RykoAndroid/1.0")
+                                    .set(
+                                        "User-Agent",
+                                        "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+                                    )
+                                    .set("Accept", "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8")
                                     .build()
                             )
                             .crossfade(false)
@@ -646,24 +650,64 @@ private fun RykoNewsLegalSheet(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(Icons.Filled.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Text("About this news story", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Story information", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Source details, content handling and reporting",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                    shape = RoundedCornerShape(18.dp)
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "IMPORTANT — PLEASE READ",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.tertiary,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            "A publisher feed makes a story discoverable; it does not grant Ryko permission to reuse its images or article content. Credit and a source link do not replace permission. Ryko has not yet recorded a provider-specific reuse-permission review for this feed.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                 }
                 Text(article.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("CONTENT SOURCE", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                Text("Publisher: ${article.source}")
-                Text("Category: ${article.category}")
-                Text("Publication date: ${article.publishedLabel.ifBlank { formatNewsDate(article.publishedAt) }}")
-                Text("Feed address: ${article.feedUrl}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("CONTENT CRITERIA", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                Text("This story was discovered through the publisher feed configured in Ryko. The headline and source details are taken from that feed. Any excerpt shown on the card is publisher-provided and is not represented as an independently written Ryko summary.")
-                Text("COPYRIGHT & LEGAL APPROACH", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                Text("Third-party articles, images, logos and other creative materials remain the property of their respective owners. Attribution and a source link do not by themselves grant permission to reproduce copyrighted material. Feed availability is not a reuse licence. Ryko has not yet recorded a provider-specific reuse-permission review for this feed.")
-                Text("RELEVANT INDIAN LAW", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                Text("The Copyright Act, 1957, including Section 52, contains limited exceptions such as fair dealing for reporting current events. Whether an exception applies depends on the actual use and circumstances; it is not blanket permission to republish feed content. The Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021 define a news aggregator by its role in determining, aggregating, curating and presenting news. Whether particular obligations apply to Ryko depends on how the service operates. This is general information, not legal advice.")
-                Text("DATA & REPORT PRIVACY", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                Text("Saved-story bookmarks are stored locally in Ryko's database. If you choose to report a story, Ryko opens your email app with a prefilled message; no report is sent automatically by Ryko. You must review and send it. Your email app and email provider handle the message under their own privacy practices. Loading publisher feeds also makes network requests to those providers.")
-                Text("CREDIT & ORIGINAL REPORTING", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                Text("Originally published by ${article.source}. Open the original publisher page for the complete article, context, corrections and updates.")
+                LegalInfoSection(
+                    title = "STORY DETAILS",
+                    body = "Publisher: ${article.source}\nCategory: ${article.category}\nPublication date: ${article.publishedLabel.ifBlank { formatNewsDate(article.publishedAt) }}"
+                )
+                Text(
+                    "Feed address: ${article.feedUrl}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                LegalInfoSection(
+                    title = "CONTENT CRITERIA",
+                    body = "This story was discovered through the publisher feed configured in Ryko. The headline and source details are taken from that feed. Any excerpt shown on the card is publisher-provided and is not represented as an independently written Ryko summary."
+                )
+                LegalInfoSection(
+                    title = "COPYRIGHT & REUSE",
+                    body = "Third-party articles, images, logos and other creative materials remain the property of their respective owners. Attribution and a source link do not by themselves grant permission to reproduce copyrighted material."
+                )
+                LegalInfoSection(
+                    title = "RELEVANT INDIAN LAW",
+                    body = "The Copyright Act, 1957, including Section 52, contains limited exceptions such as fair dealing for reporting current events. Whether an exception applies depends on the actual use and circumstances; it is not blanket permission to republish feed content. The Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021 define a news aggregator by its role in determining, aggregating, curating and presenting news. Whether particular obligations apply to Ryko depends on how the service operates. This is general information, not legal advice."
+                )
+                LegalInfoSection(
+                    title = "DATA & REPORT PRIVACY",
+                    body = "Saved-story bookmarks are stored locally in Ryko's database. If you choose to report a story, Ryko opens your email app with a prefilled message; no report is sent automatically by Ryko. You must review and send it. Your email app and email provider handle the message under their own privacy practices. Loading publisher feeds also makes network requests to those providers."
+                )
+                LegalInfoSection(
+                    title = "CREDIT & ORIGINAL REPORTING",
+                    body = "Originally published by ${article.source}. Open the original publisher page for the complete article, context, corrections and updates."
+                )
                 OutlinedButton(onClick = { openRykoArticle(context, article.url) }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Filled.OpenInNew, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
@@ -678,6 +722,10 @@ private fun RykoNewsLegalSheet(
             HorizontalDivider()
             Button(
                 onClick = onReport,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                ),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)
             ) {
                 Icon(Icons.Filled.Flag, contentDescription = null)
@@ -685,6 +733,23 @@ private fun RykoNewsLegalSheet(
                 Text("Report a concern")
             }
         }
+    }
+}
+
+@Composable
+private fun LegalInfoSection(title: String, body: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            body,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -730,7 +795,12 @@ private fun RykoNewsReportDialog(
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { onSend(selectedReason, details) }) { Text("Continue to email") } },
+        confirmButton = {
+            TextButton(
+                onClick = { onSend(selectedReason, details) },
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+            ) { Text("Continue to email") }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
