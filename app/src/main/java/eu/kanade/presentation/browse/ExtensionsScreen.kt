@@ -42,13 +42,14 @@ import androidx.compose.ui.window.DialogProperties
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.browse.components.BaseBrowseItem
 import eu.kanade.presentation.browse.components.ExtensionIcon
-import eu.kanade.presentation.browse.components.LibraryTitleMark
 import eu.kanade.presentation.browse.components.ExtensionPill
+import eu.kanade.presentation.browse.components.LibraryTitleMark
 import eu.kanade.presentation.browse.components.label
 import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.presentation.util.rememberRequestPackageInstallsPermissionState
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.extension.model.InstallStep
+import eu.kanade.tachiyomi.extension.util.ExtensionLoader
 import eu.kanade.tachiyomi.ui.browse.extension.ExtensionUiModel
 import eu.kanade.tachiyomi.ui.browse.extension.ExtensionsViewModel
 import eu.kanade.tachiyomi.ui.browse.source.SourcesViewModel
@@ -505,6 +506,9 @@ private fun ExtensionItemActions(
 
         val action = when {
             installStep == InstallStep.Error -> MaterialSymbols.Rounded.Refresh to MR.strings.action_retry
+            extension is Extension.Available && extension.libVersion !in ExtensionLoader.SUPPORTED_LIB_VERSIONS -> {
+                MaterialSymbols.Rounded.Info to MR.strings.ext_unsupported
+            }
             extension is Extension.Available -> MaterialSymbols.Rounded.Download to MR.strings.ext_install
             extension is Extension.Installed && extension.hasUpdate -> {
                 MaterialSymbols.Rounded.Download to MR.strings.ext_update
@@ -651,6 +655,26 @@ private fun ExtensionTrustDialog(
         dismissButton = {
             TextButton(onClick = onClickDismiss) {
                 Text(text = stringResource(MR.strings.ext_uninstall))
+            }
+        },
+        onDismissRequest = onDismissRequest,
+    )
+}
+
+@Composable
+fun UnsupportedExtensionDialog(
+    onDismissRequest: () -> Unit,
+) {
+    AlertDialog(
+        title = {
+            Text(text = stringResource(MR.strings.ext_unsupported))
+        },
+        text = {
+            Text(text = stringResource(MR.strings.ext_unsupported_install_message))
+        },
+        confirmButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(MR.strings.action_ok))
             }
         },
         onDismissRequest = onDismissRequest,

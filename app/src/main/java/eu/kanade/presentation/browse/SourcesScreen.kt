@@ -200,7 +200,6 @@ private fun SourcePinButton(
     }
 }
 
-
 @Composable
 fun SourceOptionsDialog(
     source: Source,

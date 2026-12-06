@@ -49,7 +49,7 @@ fun viewerItems(
             join.mode == ReaderPreferences.ChapterJoinMode.CONTINUOUS &&
             join.gapPx > 0 &&
             chapters.prevChapter != null ->
-                items.add(ChapterJoinGap(join.gapPx, chapters.prevChapter.chapter.id))
+            items.add(ChapterJoinGap(join.gapPx, chapters.prevChapter.chapter.id))
     }
 
     currentPages?.let(items::addAll)
@@ -60,7 +60,7 @@ fun viewerItems(
             join.mode == ReaderPreferences.ChapterJoinMode.CONTINUOUS &&
             join.gapPx > 0 &&
             chapters.nextChapter != null ->
-                items.add(ChapterJoinGap(join.gapPx, chapters.currChapter.chapter.id))
+            items.add(ChapterJoinGap(join.gapPx, chapters.currChapter.chapter.id))
     }
 
     chapters.nextChapter?.pages?.let(items::addAll)

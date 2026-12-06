@@ -75,7 +75,7 @@ class Navigator internal constructor(internal val backStack: NavBackStack<NavKey
     }
 
     fun popToRoot() {
-        while (pop()) Unit
+        while (pop()) continue
     }
 
     /**

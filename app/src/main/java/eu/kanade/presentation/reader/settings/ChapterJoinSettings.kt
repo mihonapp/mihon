@@ -4,12 +4,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import eu.kanade.domain.manga.model.chapterJoinMode
 import eu.kanade.domain.manga.model.continuousChapterGapDp
 import eu.kanade.domain.manga.model.continuousDownloadAheadCount
@@ -108,7 +108,8 @@ private fun ContinuousDownloadAheadSettings(viewModel: ReaderSettingsViewModel) 
         }
         SliderItem(
             value = count,
-            valueRange = ReaderPreferences.CONTINUOUS_DOWNLOAD_AHEAD_MIN..ReaderPreferences.CONTINUOUS_DOWNLOAD_AHEAD_MAX,
+            valueRange =
+            ReaderPreferences.CONTINUOUS_DOWNLOAD_AHEAD_MIN..ReaderPreferences.CONTINUOUS_DOWNLOAD_AHEAD_MAX,
             label = stringResource(MR.strings.pref_continuous_download_ahead_count),
             valueString = stringResource(MR.strings.pref_continuous_join_buffer_value, count),
             onChange = { viewModel.setContinuousDownloadAheadCount(it) },
