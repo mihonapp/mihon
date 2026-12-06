@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -65,6 +66,7 @@ fun HomeScreen(onSearchClick: () -> Unit, onBrowseClick: (String) -> Unit, onMed
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AniListHomeFeed(type: String, listState: LazyListState, onBrowseClick: (String) -> Unit,
                             onMediaClick: (String, String) -> Unit) {
