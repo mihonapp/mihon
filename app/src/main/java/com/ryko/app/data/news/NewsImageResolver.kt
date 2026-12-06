@@ -13,9 +13,9 @@ import java.util.concurrent.TimeUnit
  */
 internal class NewsImageResolver {
     private val client = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(12, TimeUnit.SECONDS)
-        .callTimeout(16, TimeUnit.SECONDS)
+        .connectTimeout(4, TimeUnit.SECONDS)
+        .readTimeout(5, TimeUnit.SECONDS)
+        .callTimeout(7, TimeUnit.SECONDS)
         .followRedirects(true)
         .followSslRedirects(true)
         .build()
@@ -39,7 +39,10 @@ internal class NewsImageResolver {
                 if (!response.isSuccessful) return@use null
                 val body = response.body ?: return@use null
                 if (body.contentLength() > MAX_HTML_BYTES) return@use null
-                val html = body.string().take(MAX_HTML_BYTES)
+                // Bound the read even when the publisher does not send Content-Length.
+                val bytes = body.byteStream().readNBytes(MAX_HTML_BYTES + 1)
+                if (bytes.size > MAX_HTML_BYTES) return@use null
+                val html = bytes.toString(Charsets.UTF_8)
                 extractImage(html, response.request.url.toString())
             }
         }.getOrNull()
