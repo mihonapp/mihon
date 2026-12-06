@@ -277,11 +277,21 @@ private fun SummaryTile(
 private val genrePalette = listOf(
     Color(0xFF9B7BFF), Color(0xFF35C5F4), Color(0xFFFF718F), Color(0xFF28C9A0),
     Color(0xFFFFA45B), Color(0xFF5D8DFF), Color(0xFFC0D94A), Color(0xFFEA79D5),
-    Color(0xFF38B9B0), Color(0xFFFFD166), Color(0xFF8C9EFF), Color(0xFFFF8A65)
+    Color(0xFF38B9B0), Color(0xFFFFD166), Color(0xFF8C9EFF), Color(0xFFFF8A65),
+    Color(0xFFB08D57), Color(0xFF55A7A0), Color(0xFFD17BAA), Color(0xFF7B9E3C),
+    Color(0xFFCC6B4A), Color(0xFF6F7FDB), Color(0xFFB85C9E), Color(0xFF4C9DCA)
+)
+private val knownGenreOrder = listOf(
+    "action", "adventure", "comedy", "drama", "ecchi", "fantasy", "horror",
+    "mahou shoujo", "mecha", "music", "mystery", "psychological", "romance",
+    "sci-fi", "slice of life", "sports", "supernatural", "thriller"
 )
 
-private fun genreColor(key: String): Color =
-    genrePalette[(key.hashCode() and Int.MAX_VALUE) % genrePalette.size]
+private fun genreColor(key: String): Color {
+    val knownIndex = knownGenreOrder.indexOf(key)
+    val index = if (knownIndex >= 0) knownIndex else (key.hashCode() and Int.MAX_VALUE) % genrePalette.size
+    return genrePalette[index]
+}
 
 @Composable
 private fun DonutGenreChart(
