@@ -98,6 +98,12 @@ interface RykoNewsDao {
     @Upsert
     suspend fun upsertArticles(articles: List<NewsArticleEntity>)
 
+    @Query("SELECT * FROM news_articles WHERE url = :url LIMIT 1")
+    suspend fun getArticleByUrl(url: String): NewsArticleEntity?
+
+    @Query("UPDATE news_articles SET imageUrl = :imageUrl WHERE url = :url")
+    suspend fun updateArticleImage(url: String, imageUrl: String)
+
         @Query("SELECT url FROM news_bookmarks ORDER BY savedAt DESC")
     fun observeBookmarks(): Flow<List<String>>
 
