@@ -172,21 +172,16 @@ private fun HomeHeroCarousel(type: String, onBrowseClick: (String) -> Unit,
                             verticalArrangement = Arrangement.spacedBy(7.dp)
                         ) {
                             Text(
-                                if (item.custom) "FEATURED • RYKO PICKS" else "TRENDING ON ANILIST",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = androidx.compose.ui.graphics.Color.White,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                item.title,
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = androidx.compose.ui.graphics.Color.White,
-                                fontWeight = FontWeight.ExtraBold,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text("Tap to explore details", style = MaterialTheme.typography.labelMedium,
-                                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.82f))
+                                                item.title.takeIf { it.isNotBlank() }?.let { title ->
+                                    Text(
+                                        title,
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        color = androidx.compose.ui.graphics.Color.White,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                         }
                     }
                 }

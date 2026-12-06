@@ -78,6 +78,36 @@ object AniListClient {
         }
     }
 
+    suspend fun mediaBanners(type: String, ids: List<Int>): Map<Int, String> {
+        val uniqueIds = ids.distinct().filter { it > 0 }.take(50)
+        if (uniqueIds.isEmpty()) return emptyMap()
+        val query = """
+            query(@Dids: [Int!]!, @Dtype: MediaType!) {
+              Page(page: 1, perPage: 50) {
+                media(id_in: @Dids, type: @Dtype, isAdult: false) {
+                  id
+                  bannerImage
+                  coverImage { extraLarge large }
+                }
+              }
+            }
+        """.trimIndent().replace(D, "$")
+        val variables = JSONObject().put("ids", JSONArray(uniqueIds)).put("type", type)
+        return request(query, variables, HOME_TTL) { root ->
+            val rows = root.optJSONObject("data")?.optJSONObject("Page")?.optJSONArray("media") ?: JSONArray()
+            buildMap {
+                for (index in 0 until rows.length()) {
+                    val row = rows.optJSONObject(index) ?: continue
+                    val cover = row.optJSONObject("coverImage")
+                    val banner = row.optString("bannerImage").takeIf { it.startsWith("https://") }
+                        ?: cover?.optString("extraLarge")?.takeIf { it.startsWith("https://") }
+                        ?: cover?.optString("large")?.takeIf { it.startsWith("https://") }
+                    if (!banner.isNullOrBlank()) put(row.optInt("id"), banner)
+                }
+            }
+        }
+    }
+
     suspend fun mediaTitles(type: String, ids: List<Int>): Map<Int, String> {
         if (ids.isEmpty()) return emptyMap()
         val uniqueIds = ids.distinct().filter { it > 0 }.take(50)
