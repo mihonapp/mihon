@@ -60,6 +60,7 @@ object GenreStatisticsRepository {
     suspend fun load(type: String, onProgress: (Int, Int) -> Unit): GenreStatisticsLoad {
         val records = linkedMapOf<Int, GenreMediaRecord>()
         var page = 1
+        var pagesLoaded = 0
         var totalPages = 1
         var complete = false
         var error: String? = null
@@ -67,6 +68,7 @@ object GenreStatisticsRepository {
             while (true) {
                 val response = AniListClient.genreCataloguePage(type, page)
                 response.records.forEach { records.putIfAbsent(it.id, it) }
+                pagesLoaded++
                 totalPages = response.lastPage.coerceAtLeast(page)
                 onProgress(page, totalPages)
                 if (!response.hasNextPage) {
@@ -85,7 +87,7 @@ object GenreStatisticsRepository {
         return GenreStatisticsLoad(
             statistics = calculated,
             isComplete = complete,
-            pagesLoaded = page.coerceAtMost(totalPages),
+            pagesLoaded = pagesLoaded,
             totalPages = totalPages,
             error = error
         )
