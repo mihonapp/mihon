@@ -29,6 +29,9 @@ data class AniCharacter(
     val role: String, val description: String, val gender: String, val age: String
 )
 data class AniRelation(val id: Int, val type: String, val title: String, val cover: String, val relation: String)
+data class GenreMediaRecord(val id: Int, val genres: List<String>)
+data class GenreCataloguePage(val hasNextPage: Boolean, val lastPage: Int, val records: List<GenreMediaRecord>)
+
 data class AniCharacterProfile(
     val id: Int, val name: String, val nativeName: String, val aliases: List<String>,
     val image: String, val description: String, val gender: String, val age: String,
@@ -89,6 +92,37 @@ object AniListClient {
         return request(query, vars, SEARCH_TTL, forceRefresh) { root ->
             val rows = root.optJSONObject("data")?.optJSONObject("Page")?.optJSONArray("media") ?: JSONArray()
             (0 until rows.length()).mapNotNull { rows.optJSONObject(it)?.toMedia() }
+        }
+    }
+
+
+    suspend fun genreCataloguePage(type: String, page: Int): GenreCataloguePage {
+        val query = """
+            query(@Dtype: MediaType!, @Dpage: Int!) {
+              Page(page: @Dpage, perPage: 50) {
+                pageInfo { hasNextPage lastPage }
+                media(type: @Dtype, isAdult: false, sort: POPULARITY_DESC) { id genres }
+              }
+            }
+        """.trimIndent().replace(D, "$")
+        val variables = JSONObject().put("type", type).put("page", page)
+        return request(query, variables, DETAIL_TTL) { root ->
+            val pageNode = root.optJSONObject("data")?.optJSONObject("Page")
+            val pageInfo = pageNode?.optJSONObject("pageInfo")
+            val rows = pageNode?.optJSONArray("media") ?: JSONArray()
+            val records = (0 until rows.length()).mapNotNull { index ->
+                val item = rows.optJSONObject(index) ?: return@mapNotNull null
+                val genresArray = item.optJSONArray("genres") ?: JSONArray()
+                val genres = (0 until genresArray.length()).map { genresArray.optString(it) }
+                    .filter { it.isNotBlank() }
+                val id = item.optInt("id")
+                if (id > 0) GenreMediaRecord(id, genres) else null
+            }
+            GenreCataloguePage(
+                hasNextPage = pageInfo?.optBoolean("hasNextPage", false) ?: false,
+                lastPage = pageInfo?.optInt("lastPage", page) ?: page,
+                records = records
+            )
         }
     }
 
