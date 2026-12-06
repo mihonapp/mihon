@@ -1,5 +1,11 @@
 package com.ryko.app.ui.screens
 
+import android.content.Intent
+import android.net.Uri
+import java.net.URLEncoder
+import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalContext
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -75,6 +81,7 @@ fun MediaDetailsScreen(
     mediaId: Int,
     onMediaClick: (String, String) -> Unit,
 ) {
+    val context = LocalContext.current
     var isSaved by remember { mutableStateOf(false) }
     var isFavourite by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -86,6 +93,24 @@ fun MediaDetailsScreen(
     var loading by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var refreshKey by remember { mutableIntStateOf(0) }
+    var countdownText by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(media?.airingAt) {
+        val airingAt = media?.airingAt ?: return@LaunchedEffect
+        while (true) {
+            val remaining = airingAt - System.currentTimeMillis() / 1000L
+            if (remaining <= 0L) {
+                countdownText = "Episode released"
+                break
+            }
+            val days = remaining / 86400
+            val hours = (remaining % 86400) / 3600
+            val minutes = (remaining % 3600) / 60
+            val seconds = remaining % 60
+            countdownText = if (days > 0) "%dd %02d:%02d:%02d".format(days, hours, minutes, seconds)
+                else "%02d:%02d:%02d".format(hours, minutes, seconds)
+            delay(1000)
+        }
+    }
     LaunchedEffect(mediaId, refreshKey) {
         loading = true
         loadError = null
@@ -212,12 +237,38 @@ fun MediaDetailsScreen(
             }
         }
         item {
-            Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Text("Genres", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    (media?.genres ?: emptyList()).forEach { genre ->
-                        FilterChip(selected = false, onClick = {}, label = { Text(genre) })
+            Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (isAnime && media?.airingAt != null && countdownText != null) {
+                    Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Icon(Icons.Filled.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Column {
+                                Text("Next episode • Episode ${media?.airingEpisode ?: "—"}", fontWeight = FontWeight.SemiBold)
+                                Text(countdownText ?: "", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
                     }
+                }
+                Text(if (isAnime) "Watch On" else "Read On", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                val entryTitle = media?.title?.takeIf { it.isNotBlank() } ?: title
+                val providers = if (isAnime) listOf(
+                    Triple("Crunchyroll", "crunchyroll.com", "https://www.google.com/search?q="),
+                    Triple("iQIYI", "iq.com", "https://www.google.com/search?q="),
+                    Triple("Bilibili", "bilibili.tv", "https://www.google.com/search?q="),
+                    Triple("YouTube", "youtube.com", "https://www.google.com/search?q=")
+                ) else listOf(
+                    Triple("Manga Plus", "mangaplus.shueisha.co.jp", "https://www.google.com/search?q="),
+                    Triple("WEBTOON", "webtoons.com", "https://www.google.com/search?q="),
+                    Triple("MangaDex", "mangadex.org", "https://www.google.com/search?q="),
+                    Triple("Tapas", "tapas.io", "https://www.google.com/search?q=")
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    providers.forEach { provider ->
+                        ProviderSearchChip(provider.first, provider.second, entryTitle)
+                    }
+                    ProviderSearchChip("Google", "google.com", entryTitle, generalSearch = true)
                 }
             }
         }
@@ -248,10 +299,20 @@ fun MediaDetailsScreen(
                             "Status" to (media?.status ?: "—"),
                             "Score" to (media?.score ?: "—"),
                         ))
-                        DetailsInfoCard(if (isAnime) "Genres & studios" else "Genres & publication", listOf(
-                            "Genres" to (media?.genres?.joinToString() ?: "—"),
-                            "Episodes / Chapters" to if (isAnime) (media?.episodes ?: "—") else (media?.chapters ?: "—"),
-                        ))
+                        if (isAnime && !media?.trailerUrl.isNullOrBlank()) {
+                            Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text("Trailer", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    OutlinedButton(onClick = {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(media?.trailerUrl)))
+                                    }, modifier = Modifier.fillMaxWidth()) {
+                                        Icon(Icons.Filled.Refresh, contentDescription = null)
+                                        Spacer(Modifier.size(8.dp))
+                                        Text("Watch trailer")
+                                    }
+                                }
+                            }
+                        }
                     }
                     1 -> {
                         if (isAnime) {
@@ -386,6 +447,31 @@ private fun DetailsInfoCard(title: String, lines: List<Pair<String, String>>) {
                     Text(value, fontWeight = FontWeight.Medium)
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+private fun ProviderSearchChip(name: String, domain: String, title: String, generalSearch: Boolean = false) {
+    val context = LocalContext.current
+    val query = if (generalSearch) title else "site:$domain $title"
+    val url = "https://www.google.com/search?q=" + URLEncoder.encode(query, "UTF-8")
+    Surface(
+        onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) },
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            AsyncImage(
+                model = "https://www.google.com/s2/favicons?domain=$domain&sz=64",
+                contentDescription = "$name logo",
+                modifier = Modifier.size(20.dp)
+            )
+            Text(name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
