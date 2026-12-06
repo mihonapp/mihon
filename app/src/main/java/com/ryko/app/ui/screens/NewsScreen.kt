@@ -58,7 +58,8 @@ fun NewsScreen() {
     val context = LocalContext.current
     val repository = remember(context) { RykoNewsRepository(context.applicationContext) }
     val scope = rememberCoroutineScope()
-    val articles by repository.observeLatest(200).collectAsState(initial = emptyList())
+    var articleLimit by remember { mutableIntStateOf(10) }
+    val articles by repository.observeLatest(articleLimit).collectAsState(initial = emptyList())
     val bookmarks by repository.observeBookmarks().collectAsState(initial = emptyList())
     val savedArticles by repository.observeBookmarkedArticles().collectAsState(initial = emptyList())
     val listState = rememberLazyListState()
@@ -108,6 +109,8 @@ fun NewsScreen() {
     }
 
     val latestVisibleCount by rememberUpdatedState(visible.size)
+    val latestLoadedCount by rememberUpdatedState(articles.size)
+    val latestArticleLimit by rememberUpdatedState(articleLimit)
     val latestAdditionalRequested by rememberUpdatedState(additionalFeedsRequested)
     LaunchedEffect(listState, savedOnly, priorityFinished) {
         if (!priorityFinished || savedOnly) return@LaunchedEffect
@@ -115,19 +118,23 @@ fun NewsScreen() {
             .collect { lastVisible ->
                 val nearEnd = latestVisibleCount > 0 && lastVisible >= latestVisibleCount
                 if (nearEnd && !latestAdditionalRequested) {
-                    additionalFeedsRequested = true
-                    loadingAdditionalFeeds = true
-                    try {
-                        val report = repository.refreshRemaining(force = false)
-                        status = if (report.failed > 0) {
-                            "Some additional publishers are unavailable. Existing stories are still available."
-                        } else {
-                            "More publisher feeds checked."
+                    if (latestLoadedCount >= latestArticleLimit) {
+                        articleLimit = latestArticleLimit + 10
+                    } else {
+                        additionalFeedsRequested = true
+                        loadingAdditionalFeeds = true
+                        try {
+                            val report = repository.refreshRemaining(force = false)
+                            status = if (report.failed > 0) {
+                                "Some additional publishers are unavailable. Existing stories are still available."
+                            } else {
+                                "More publisher feeds checked."
+                            }
+                        } catch (_: Exception) {
+                            status = "Couldn't load additional publishers. Try again later."
+                        } finally {
+                            loadingAdditionalFeeds = false
                         }
-                    } catch (_: Exception) {
-                        status = "Couldn't load additional publishers. Try again later."
-                    } finally {
-                        loadingAdditionalFeeds = false
                     }
                 }
             }
@@ -330,16 +337,20 @@ fun NewsScreen() {
                         OutlinedButton(
                             onClick = {
                                 if (!additionalFeedsRequested) {
-                                    additionalFeedsRequested = true
-                                    loadingAdditionalFeeds = true
-                                    scope.launch {
-                                        try {
-                                            repository.refreshRemaining(force = false)
-                                            status = "Additional publisher feeds checked."
-                                        } catch (_: Exception) {
-                                            status = "Couldn't load additional publishers."
-                                        } finally {
-                                            loadingAdditionalFeeds = false
+                                    if (articles.size >= articleLimit) {
+                                        articleLimit += 10
+                                    } else {
+                                        additionalFeedsRequested = true
+                                        loadingAdditionalFeeds = true
+                                        scope.launch {
+                                            try {
+                                                repository.refreshRemaining(force = false)
+                                                status = "Additional publisher feeds checked."
+                                            } catch (_: Exception) {
+                                                status = "Couldn't load additional publishers."
+                                            } finally {
+                                                loadingAdditionalFeeds = false
+                                            }
                                         }
                                     }
                                 }
