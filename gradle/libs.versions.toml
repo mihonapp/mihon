@@ -15,6 +15,7 @@ okhttp = "4.12.0"
 coil = "3.3.0"
 paging = "3.5.3"
 rome = "2.1.0"
+jsoup = "1.21.2"
 
 [libraries]
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
@@ -38,6 +39,7 @@ androidx-room-paging = { group = "androidx.room", name = "room-paging", version.
 androidx-paging-compose = { group = "androidx.paging", name = "paging-compose", version.ref = "paging" }
 rome = { group = "com.rometools", name = "rome", version.ref = "rome" }
 rome-modules = { group = "com.rometools", name = "rome-modules", version.ref = "rome" }
+jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
 androidx-work-runtime = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
