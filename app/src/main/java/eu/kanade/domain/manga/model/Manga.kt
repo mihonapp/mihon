@@ -78,7 +78,7 @@ fun getComicInfo(
         summary = manga.description?.let { ComicInfo.Summary(it) },
         writer = manga.author?.let { ComicInfo.Writer(it) },
         penciller = manga.artist?.let { ComicInfo.Penciller(it) },
-        translator = chapter.scanlator?.let { ComicInfo.Translator(it) },
+        translator = chapter.scanlator?.takeIf { it.isNotEmpty() }?.let { ComicInfo.Translator(it) },
         genre = manga.genre?.let { ComicInfo.Genre(it.joinToString()) },
         publishingStatus = ComicInfo.PublishingStatusTachiyomi(
             ComicInfoPublishingStatus.toComicInfoValue(manga.status),
