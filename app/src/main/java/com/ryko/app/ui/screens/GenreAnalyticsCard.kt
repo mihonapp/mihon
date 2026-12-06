@@ -84,7 +84,7 @@ fun GenreAnalyticsCard(initialType: String) {
         progressPage = 0
         totalPages = 1
         result = null
-        val loaded = GenreStatisticsRepository.load(selectedType) { page, total ->
+        val loaded = GenreStatisticsRepository.load(selectedType, forceRefresh = retryKey > 0) { page, total ->
             progressPage = page
             totalPages = total
         }
