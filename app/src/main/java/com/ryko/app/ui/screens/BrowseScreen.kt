@@ -29,6 +29,7 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
     var results by remember { mutableStateOf<List<AniMedia>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+    var retry by remember { mutableIntStateOf(0) }
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val types = listOf("All", "Anime", "Manga", "Manhwa", "Manhua")
@@ -36,7 +37,7 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
     LaunchedEffect(focusSearch) {
         if (focusSearch) { focusRequester.requestFocus(); keyboard?.show() }
     }
-    LaunchedEffect(query, selectedType) {
+    LaunchedEffect(query, selectedType, retry) {
         delay(if (query.isBlank()) 0 else 450)
         loading = true
         error = null
@@ -72,7 +73,7 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("AniList catalogue unavailable", style = MaterialTheme.typography.titleMedium)
                 Text(error.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Button(onClick = { query = query }) { Text("Retry") }
+                Button(onClick = { retry++ }) { Text("Retry") }
             }
             results.isEmpty() -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = androidx.compose.ui.Alignment.Center) {
                 Text("No titles found.", color = MaterialTheme.colorScheme.onSurfaceVariant)
