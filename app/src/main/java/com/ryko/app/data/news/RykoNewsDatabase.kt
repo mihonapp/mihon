@@ -10,6 +10,8 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
@@ -25,6 +27,7 @@ data class NewsArticleEntity(
     val source: String,
     val category: String,
     val feedUrl: String,
+    val imageUrl: String? = null,
     val publishedAt: Long,
     val publishedLabel: String,
     val fetchedAt: Long
@@ -87,13 +90,19 @@ data class NewsBookmarkEntity(
 
 @Database(
     entities = [NewsArticleEntity::class, NewsFeedStateEntity::class, NewsBookmarkEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class RykoNewsDatabase : RoomDatabase() {
     abstract fun newsDao(): RykoNewsDao
 
     companion object {
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE news_articles ADD COLUMN imageUrl TEXT")
+            }
+        }
+
         @Volatile private var INSTANCE: RykoNewsDatabase? = null
 
         fun get(context: Context): RykoNewsDatabase =
@@ -102,7 +111,7 @@ abstract class RykoNewsDatabase : RoomDatabase() {
                     context.applicationContext,
                     RykoNewsDatabase::class.java,
                     "ryko-news.db"
-                ).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
             }
     }
 }
