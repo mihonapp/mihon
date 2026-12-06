@@ -1,6 +1,8 @@
 package com.ryko.app.data.anilist
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 data class GenreStatistic(
     val genreName: String,
@@ -77,8 +79,11 @@ object GenreStatisticsRepository {
         } catch (exception: Exception) {
             error = exception.message ?: "Unable to finish loading catalogue statistics."
         }
+        val calculated = withContext(Dispatchers.Default) {
+            GenreStatisticsCalculator.calculateGenreStatistics(records.values.toList())
+        }
         return GenreStatisticsLoad(
-            statistics = GenreStatisticsCalculator.calculateGenreStatistics(records.values.toList()),
+            statistics = calculated,
             isComplete = complete,
             pagesLoaded = page.coerceAtMost(totalPages),
             totalPages = totalPages,
