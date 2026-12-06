@@ -203,6 +203,7 @@ class RykoNewsRepository(context: Context) {
         var link = ""
         var summary = ""
         var imageMarkup = ""
+        val nestedImageCandidates = mutableListOf<String>()
         var imageUrl = ""
         var date = ""
         var event = parser.eventType
@@ -217,6 +218,7 @@ class RykoNewsRepository(context: Context) {
                         link = ""
                         summary = ""
                         imageMarkup = ""
+                        nestedImageCandidates.clear()
                         imageUrl = ""
                         date = ""
                     } else if (insideItem) {
@@ -240,7 +242,9 @@ class RykoNewsRepository(context: Context) {
                                 else if (link.isBlank()) link = readElementText(parser).trim()
                             }
                             "description", "summary", "content", "encoded" -> {
-                                val elementContent = readElementText(parser).trim()
+                                val elementContent = readElementText(parser) { candidate ->
+                                    nestedImageCandidates += candidate
+                                }.trim()
                                 if (summary.isBlank()) summary = elementContent
                                 if (elementContent.isNotBlank()) imageMarkup += "\n" + elementContent
                             }
@@ -258,6 +262,11 @@ class RykoNewsRepository(context: Context) {
                             // Publisher feeds frequently contain lazy-loaded HTML images:
                             // src may be a transparent data URI while the real image is in
                             // data-src/data-lazy-src/data-original or srcset.
+                            if (imageUrl.isBlank()) {
+                                imageUrl = nestedImageCandidates.firstNotNullOfOrNull { candidate ->
+                                    normalizeImageUrl(candidate, cleanUrl).takeIf { it.isNotBlank() }
+                                }.orEmpty()
+                            }
                             if (imageUrl.isBlank()) {
                                 imageUrl = extractEmbeddedImage(imageMarkup, cleanUrl)
                             }
@@ -335,12 +344,23 @@ class RykoNewsRepository(context: Context) {
         return ""
     }
 
-    private fun readElementText(parser: XmlPullParser): String {
+    private fun readElementText(
+        parser: XmlPullParser,
+        onImageCandidate: (String) -> Unit = {}
+    ): String {
         val result = StringBuilder()
         var depth = 1
         while (depth > 0) {
             when (parser.next()) {
-                XmlPullParser.START_TAG -> depth++
+                XmlPullParser.START_TAG -> {
+                    if (parser.name.equals("img", ignoreCase = true)) {
+                        listOf("data-src", "data-lazy-src", "data-original", "srcset", "src")
+                            .firstNotNullOfOrNull { attribute ->
+                                parser.getAttributeValue(null, attribute)?.takeIf { it.isNotBlank() }
+                            }?.let(onImageCandidate)
+                    }
+                    depth++
+                }
                 XmlPullParser.END_TAG -> depth--
                 XmlPullParser.TEXT, XmlPullParser.CDSECT, XmlPullParser.ENTITY_REF -> {
                     parser.text?.let { result.append(it) }
