@@ -22,6 +22,7 @@ import java.time.Instant
 import java.time.OffsetDateTime
 import java.util.Date
 import java.util.Locale
+import java.net.URI
 import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 
@@ -249,9 +250,12 @@ class RykoNewsRepository(context: Context) {
                     if (tag == "item" || tag == "entry") {
                         val cleanUrl = link.trim()
                         if (title.isNotBlank() && cleanUrl.startsWith("http")) {
-                            val embeddedImage = Regex("""<img[^>]+src=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
-                                .find(summary)?.groupValues?.getOrNull(1)
-                            if (imageUrl.isBlank() && !embeddedImage.isNullOrBlank()) imageUrl = normalizeImageUrl(embeddedImage)
+                            // Publisher feeds frequently contain lazy-loaded HTML images:
+                            // src may be a transparent data URI while the real image is in
+                            // data-src/data-lazy-src/data-original or srcset.
+                            if (imageUrl.isBlank()) {
+                                imageUrl = extractEmbeddedImage(summary, cleanUrl)
+                            }
                             val cleanSummary = summary
                                 .replace(Regex("<[^>]*>"), " ")
                                 .replace("&nbsp;", " ")
@@ -284,7 +288,45 @@ class RykoNewsRepository(context: Context) {
 
     private fun normalizeImageUrl(value: String): String {
         val candidate = value.trim().let { if (it.startsWith("//")) "https:$it" else it }
-        return candidate.takeIf { it.startsWith("https://", ignoreCase = true) && it.length <= 2048 }.orEmpty()
+        val resolved = runCatching {
+            if (candidate.startsWith("https://", ignoreCase = true)) candidate
+            else URI("https://invalid.local/").resolve(candidate).toString()
+        }.getOrDefault(candidate)
+        return resolved.takeIf {
+            it.startsWith("https://", ignoreCase = true) &&
+                !it.startsWith("https://invalid.local/") &&
+                it.length <= 2048
+        }.orEmpty()
+    }
+
+    private fun extractEmbeddedImage(html: String, articleUrl: String): String {
+        val imageTags = Regex("""<img\\b[^>]*>""", RegexOption.IGNORE_CASE)
+        val attributePattern = Regex("""([a-zA-Z_:][-a-zA-Z0-9_:.]*)\\s*=\\s*["']([^"']*)["']""")
+        val preferredAttributes = listOf(
+            "data-src",
+            "data-lazy-src",
+            "data-original",
+            "data-original-src",
+            "data-srcset",
+            "srcset",
+            "src"
+        )
+
+        for (tag in imageTags.findAll(html)) {
+            val attributes = attributePattern.findAll(tag.value).associate {
+                it.groupValues[1].lowercase(Locale.ROOT) to it.groupValues[2].trim()
+            }
+            for (name in preferredAttributes) {
+                val raw = attributes[name].orEmpty()
+                if (raw.isBlank()) continue
+                val candidate = if (name.endsWith("srcset")) {
+                    raw.substringBefore(',').trim().substringBefore(' ').trim()
+                } else raw
+                val normalized = normalizeImageUrl(candidate, articleUrl)
+                if (normalized.isNotBlank()) return normalized
+            }
+        }
+        return ""
     }
 
     private fun readElementText(parser: XmlPullParser): String {
