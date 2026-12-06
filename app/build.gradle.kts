@@ -7,7 +7,11 @@ plugins {
 
 android {
     namespace = "com.ryko.app"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
     defaultConfig {
         applicationId = "com.ryko.app"
         minSdk = 26
