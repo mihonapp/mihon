@@ -41,8 +41,9 @@ object EntryGenreClassifier {
         }
         tags.distinctBy { normalize(it.name) }.forEach { tag ->
             val key = normalize(tag.name)
-            val rule = rules.firstOrNull { it.id.let { id -> directGenres.values.contains(id) && rules.first { r -> r.id == id }.label.let(::normalize) == key } || normalize(it.label) == key || it.aliases.any { alias -> normalize(alias) == key } }
-                ?: return@forEach
+            val rule = rules.firstOrNull { rule ->
+                normalize(rule.label) == key || rule.aliases.any { alias -> normalize(alias) == key }
+            } ?: return@forEach
             val weight = (tag.rank.coerceIn(0, 100) / 100f).coerceIn(0.15f, 1f)
             evidence.getOrPut(rule.id) { mutableListOf() }.add(tag.name to weight)
         }
