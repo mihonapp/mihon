@@ -16,37 +16,25 @@ import com.ryko.app.ui.components.RykoPosterCard
 import com.ryko.app.ui.components.RykoSearchSurface
 import com.ryko.app.ui.components.RykoSectionHeader
 
+private data class PreviewTitle(val name: String, val type: String)
+
 @Composable
-fun HomeScreen(onSearchClick: () -> Unit, onOpenDetails: () -> Unit) {
+fun HomeScreen(
+    onSearchClick: () -> Unit,
+    onOpenDetails: (mediaType: String, title: String) -> Unit,
+) {
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         item {
-            androidx.compose.foundation.layout.Column(
-                verticalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                Text(
-                    "RYKO",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    "Find your next favourite.",
-                    style = MaterialTheme.typography.headlineMedium,
-                )
+            androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("RYKO", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text("Find your next favourite.", style = MaterialTheme.typography.headlineMedium)
             }
         }
         item { RykoSearchSurface(onClick = onSearchClick) }
-        item {
-            androidx.compose.material3.OutlinedButton(
-                onClick = onOpenDetails,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("Preview anime / manga details page")
-            }
-        }
         item {
             RykoFeaturedCard(
                 eyebrow = "Your anime & manga space",
@@ -54,39 +42,32 @@ fun HomeScreen(onSearchClick: () -> Unit, onOpenDetails: () -> Unit) {
                 description = "Discover anime, manga, manhwa and manhua in one place.",
             )
         }
-        item {
-            RykoSectionHeader(
-                title = "Trending anime",
-                supportingText = "Your next watch could be here",
-            )
-        }
+        item { RykoSectionHeader(title = "Trending anime", supportingText = "Your next watch could be here") }
         item {
             PreviewPosterRow(
-                titles = listOf("Anime catalogue", "Seasonal picks", "Popular series"),
-                subtitle = "AniList catalogue coming in Step 3",
+                titles = listOf(
+                    PreviewTitle("Anime catalogue", "anime"),
+                    PreviewTitle("Seasonal picks", "anime"),
+                    PreviewTitle("Popular series", "anime"),
+                ),
+                onOpenDetails = onOpenDetails,
             )
         }
-        item {
-            RykoSectionHeader(
-                title = "Trending manga",
-                supportingText = "Manga, manhwa and manhua",
-            )
-        }
+        item { RykoSectionHeader(title = "Trending manga", supportingText = "Manga, manhwa and manhua") }
         item {
             PreviewPosterRow(
-                titles = listOf("Manga catalogue", "Manhwa picks", "Reader favourites"),
-                subtitle = "Live catalogue coming soon",
+                titles = listOf(
+                    PreviewTitle("Manga catalogue", "manga"),
+                    PreviewTitle("Manhwa picks", "manga"),
+                    PreviewTitle("Reader favourites", "manga"),
+                ),
+                onOpenDetails = onOpenDetails,
             )
         }
-        item {
-            RykoSectionHeader(
-                title = "Explore Ryko",
-                supportingText = "A unified home for your stories",
-            )
-        }
+        item { RykoSectionHeader(title = "Explore Ryko", supportingText = "A unified home for your stories") }
         item {
             Text(
-                "The cards above are design previews. Real titles, covers and rankings will load after the AniList integration.",
+                "These are preview cards. Real titles, covers and rankings will load after AniList integration.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -95,13 +76,17 @@ fun HomeScreen(onSearchClick: () -> Unit, onOpenDetails: () -> Unit) {
 }
 
 @Composable
-private fun PreviewPosterRow(titles: List<String>, subtitle: String) {
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        contentPadding = PaddingValues(end = 8.dp),
-    ) {
-        items(titles) { title ->
-            RykoPosterCard(title = title, subtitle = subtitle)
+private fun PreviewPosterRow(
+    titles: List<PreviewTitle>,
+    onOpenDetails: (mediaType: String, title: String) -> Unit,
+) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(end = 8.dp)) {
+        items(titles, key = { "${it.type}-${it.name}" }) { item ->
+            RykoPosterCard(
+                title = item.name,
+                subtitle = "Open preview details",
+                onClick = { onOpenDetails(item.type, item.name) },
+            )
         }
     }
 }
