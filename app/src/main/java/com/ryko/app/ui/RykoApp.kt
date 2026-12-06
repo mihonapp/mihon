@@ -37,6 +37,7 @@ import androidx.navigation.navArgument
 import com.ryko.app.ui.screens.BrowseScreen
 import com.ryko.app.ui.screens.HomeScreen
 import com.ryko.app.ui.screens.MediaDetailsScreen
+import com.ryko.app.ui.screens.NewsScreen
 import com.ryko.app.ui.screens.PlaceholderScreen
 import com.ryko.app.ui.screens.ProfileScreen
 
@@ -136,7 +137,7 @@ fun RykoApp() {
                 )
             }
             composable("library") { PlaceholderScreen("Library", "Your anime and manga collection will live here.") }
-            composable("news") { PlaceholderScreen("News", "Anime and manga news will appear here.") }
+            composable("news") { NewsScreen() }
             composable("profile") { ProfileScreen() }
         }
     }
