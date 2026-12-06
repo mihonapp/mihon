@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,7 +58,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun MediaDetailsScreen(title: String, mediaType: String, onBack: () -> Unit) {
+fun MediaDetailsScreen(
+    title: String,
+    mediaType: String,
+    onBack: () -> Unit,
+    onCharacterClick: (String) -> Unit,
+) {
     var isSaved by remember { mutableStateOf(false) }
     var isFavourite by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -105,8 +111,7 @@ fun MediaDetailsScreen(title: String, mediaType: String, onBack: () -> Unit) {
                     }
                 }
                 Row(
-                    modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                    modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalAlignment = Alignment.Bottom,
                 ) {
@@ -130,7 +135,7 @@ fun MediaDetailsScreen(title: String, mediaType: String, onBack: () -> Unit) {
                         }
                         Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                             maxLines = 3, overflow = TextOverflow.Ellipsis)
-                        Text("Preview • Catalogue data will be connected later",
+                        Text("Sample catalogue entry • Demo data",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
@@ -176,7 +181,7 @@ fun MediaDetailsScreen(title: String, mediaType: String, onBack: () -> Unit) {
         }
         item {
             TabRow(selectedTabIndex = selectedTab) {
-                listOf("Overview", if (isAnime) "Characters" else "Staff", "Related").forEachIndexed { index, label ->
+                listOf("Overview", if (isAnime) "Characters" else "Creators", "Related").forEachIndexed { index, label ->
                     Tab(selected = selectedTab == index, onClick = { selectedTab = index }, text = { Text(label) })
                 }
             }
@@ -185,27 +190,72 @@ fun MediaDetailsScreen(title: String, mediaType: String, onBack: () -> Unit) {
             Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (selectedTab) {
                     0 -> {
-                        Text("Synopsis", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                        Text("The synopsis, release information, genres, format, season and other catalogue details will appear here after the AniList connection is added.",
-                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        DetailsInfoCard("Information", listOf(
-                            "Format" to if (isAnime) "TV / Movie / OVA" else "Manga / Manhwa / Manhua",
-                            "Release" to "—", "Status" to "—",
-                            "Studios" to if (isAnime) "—" else "Not applicable",
-                            "Source" to "AniList",
+                        DetailsInfoCard("Overview", listOf(
+                            "Synopsis" to "A sample story entry used to test the details experience.",
+                            "Format" to if (isAnime) "TV Series" else "Manga",
+                            "Release" to "—",
+                            "Status" to "—",
+                        ))
+                        DetailsInfoCard("Production & information", listOf(
+                            "Studio / Publisher" to "Sample studio",
+                            "Source" to "Demo content",
+                            "Genres" to "Action, Adventure, Fantasy",
                         ))
                     }
-                    1 -> DetailsInfoCard(if (isAnime) "Main characters" else "Creators",
-                        listOf("Catalogue data" to "Will load from AniList"))
-                    else -> DetailsInfoCard("Related titles",
-                        listOf("Prequels, sequels and recommendations" to "Coming with catalogue integration"))
+                    1 -> {
+                        if (isAnime) {
+                            Text("Characters", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            SampleCharacterCard(onClick = { onCharacterClick("kairo-ren") })
+                            Text("This is a clearly labelled sample character. Real character records will be loaded with catalogue integration.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            DetailsInfoCard("Creators", listOf("Author" to "Sample creator", "Artist" to "Sample artist"))
+                        }
+                    }
+                    else -> DetailsInfoCard("Related titles", listOf(
+                        "Prequels" to "No sample entries",
+                        "Sequels" to "No sample entries",
+                        "Recommendations" to "Will be connected later",
+                    ))
                 }
             }
         }
-        item {
-            Text("This is a layout preview. Real scores, artwork, synopsis, characters, relations and progress will be populated from AniList.",
-                modifier = Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun SampleCharacterCard(onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier.size(76.dp).background(
+                    Brush.linearGradient(listOf(
+                        MaterialTheme.colorScheme.primaryContainer,
+                        MaterialTheme.colorScheme.tertiaryContainer,
+                    )),
+                    RoundedCornerShape(18.dp),
+                ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("KR", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Kairo Ren", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("Sample character • Main role", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Tap to open character page  ›", style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary)
+            }
         }
     }
 }
