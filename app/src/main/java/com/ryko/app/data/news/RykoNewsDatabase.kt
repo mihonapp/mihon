@@ -48,11 +48,11 @@ interface RykoNewsDao {
     @Query("SELECT * FROM news_articles ORDER BY publishedAt DESC, fetchedAt DESC LIMIT :limit")
     fun observeLatest(limit: Int = 200): Flow<List<NewsArticleEntity>>
 
+    @Query("SELECT articles.* FROM news_articles AS articles INNER JOIN news_bookmarks AS bookmarks ON articles.url = bookmarks.url ORDER BY bookmarks.savedAt DESC")
+    fun observeBookmarkedArticles(): Flow<List<NewsArticleEntity>>
+
     @Query("SELECT * FROM news_articles ORDER BY publishedAt DESC, fetchedAt DESC LIMIT :limit OFFSET :offset")
     suspend fun getPage(limit: Int, offset: Int): List<NewsArticleEntity>
-
-    @Query("SELECT * FROM news_articles WHERE url = :url LIMIT 1")
-    suspend fun findArticle(url: String): NewsArticleEntity?
 
     @Upsert
     suspend fun upsertArticles(articles: List<NewsArticleEntity>)
