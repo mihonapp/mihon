@@ -3,11 +3,13 @@ package com.ryko.app.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -46,7 +48,7 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
             results = if (query.isBlank()) {
                 if (apiType == null) {
                     (AniListClient.discover("ANIME", "TRENDING_DESC") +
-                        AniListClient.discover("MANGA", "TRENDING_DESC")).distinctBy { it.id }
+                        AniListClient.discover("MANGA", "TRENDING_DESC")).distinctBy { media -> media.id }
                 } else AniListClient.discover(apiType, "TRENDING_DESC")
             } else AniListClient.search(apiType, query)
         } catch (e: Exception) {
@@ -62,7 +64,7 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
             modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
             shape = RoundedCornerShape(22.dp), placeholder = { Text("Search anime, manga, manhwa…") },
             singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search))
-        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(types.size) { index ->
                 val type = types[index]
                 FilterChip(selected = selectedType == type, onClick = { selectedType = type }, label = { Text(type) })
@@ -83,7 +85,7 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
             }
             else -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(results, key = { it.id }) { media ->
+                items(items = results, key = { media -> media.id }) { media ->
                     Card(onClick = { onMediaClick(if (media.type == "ANIME") "anime" else "manga", media.id.toString()) },
                         modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
