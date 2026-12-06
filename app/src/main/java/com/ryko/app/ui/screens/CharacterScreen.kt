@@ -81,7 +81,7 @@ fun CharacterScreen(characterId: String, onBack: () -> Unit) {
                     }
                     Column(Modifier.weight(1f).padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text(if (loading) "LOADING CHARACTER" else "CHARACTER PROFILE",
-                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.labelSmall, color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold)
                         Text(profile?.name ?: "Character unavailable", style = MaterialTheme.typography.headlineSmall,
                             color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.ExtraBold)
                         Text(profile?.nativeName.orEmpty(), style = MaterialTheme.typography.bodyMedium,
