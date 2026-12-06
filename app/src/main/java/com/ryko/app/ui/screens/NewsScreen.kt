@@ -15,6 +15,11 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.paging.LoadState
+import androidx.paging.cachedIn
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemContentType
+import androidx.paging.compose.itemKey
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -39,8 +44,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -55,6 +58,7 @@ import com.ryko.app.data.news.NewsArticleEntity
 import com.ryko.app.data.news.RykoNewsRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -65,24 +69,42 @@ fun NewsScreen() {
     val context = LocalContext.current
     val repository = remember(context) { RykoNewsRepository(context.applicationContext) }
     val scope = rememberCoroutineScope()
-    var articleLimit by remember { mutableIntStateOf(10) }
-    val articles by repository.observeLatest(articleLimit).collectAsState(initial = emptyList())
     val bookmarks by repository.observeBookmarks().collectAsState(initial = emptyList())
-    val savedArticles by repository.observeBookmarkedArticles().collectAsState(initial = emptyList())
     val listState = rememberLazyListState()
     val pullState = rememberPullToRefreshState()
 
     var category by remember { mutableStateOf("For You") }
     var query by remember { mutableStateOf("") }
+    var debouncedQuery by remember { mutableStateOf("") }
     var savedOnly by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
     var initialLoading by remember { mutableStateOf(true) }
     var priorityFinished by remember { mutableStateOf(false) }
-    var additionalFeedsRequested by remember { mutableStateOf(false) }
+    var nextProviderIndex by remember { mutableIntStateOf(2) }
     var loadingAdditionalFeeds by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Checking publisher feeds…") }
     var legalArticle by remember { mutableStateOf<NewsArticleEntity?>(null) }
     var reportArticle by remember { mutableStateOf<NewsArticleEntity?>(null) }
+
+    LaunchedEffect(query) {
+        delay(250)
+        debouncedQuery = query.trim()
+    }
+
+    val selectedCategory = if (category == "For You") "" else category
+    val pagingFlow = remember(repository, selectedCategory, debouncedQuery, savedOnly, scope) {
+        val source = if (savedOnly) {
+            repository.pagedBookmarkedArticles(selectedCategory, debouncedQuery)
+        } else {
+            repository.pagedArticles(selectedCategory, debouncedQuery)
+        }
+        source.cachedIn(scope)
+    }
+    val pagedArticles = pagingFlow.collectAsLazyPagingItems()
+
+    LaunchedEffect(category, debouncedQuery, savedOnly) {
+        listState.scrollToItem(0)
+    }
 
     LaunchedEffect(repository) {
         repository.migrateLegacyBookmarks()
@@ -105,53 +127,6 @@ fun NewsScreen() {
     }
 
     val categories = listOf("For You", "Anime", "Manga", "Manhwa", "Industry", "Movies", "Games")
-    val sourceArticles = if (savedOnly) savedArticles else articles
-    val visible = remember(sourceArticles, category, query) {
-        sourceArticles.filter { article ->
-            val categoryMatches = category == "For You" ||
-                article.category.equals(category, ignoreCase = true) ||
-                (category == "Manhwa" && article.category == "Manga") ||
-                (category == "Industry" && article.source == "Anime News Network")
-            val queryMatches = article.title.contains(query, true) ||
-                article.summary.contains(query, true) ||
-                article.source.contains(query, true)
-            categoryMatches && queryMatches
-        }
-    }
-
-    val latestVisibleCount by rememberUpdatedState(visible.size)
-    val latestLoadedCount by rememberUpdatedState(articles.size)
-    val latestArticleLimit by rememberUpdatedState(articleLimit)
-    val latestAdditionalRequested by rememberUpdatedState(additionalFeedsRequested)
-    LaunchedEffect(listState, savedOnly, priorityFinished) {
-        if (!priorityFinished || savedOnly) return@LaunchedEffect
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
-            .collect { lastVisible ->
-                val nearEnd = latestVisibleCount > 0 && lastVisible >= latestVisibleCount
-                if (nearEnd && !latestAdditionalRequested) {
-                    if (latestLoadedCount >= latestArticleLimit) {
-                        articleLimit = latestArticleLimit + 10
-                    } else {
-                        additionalFeedsRequested = true
-                        loadingAdditionalFeeds = true
-                        try {
-                            val report = repository.refreshRemaining(force = false)
-                            status = if (report.failed > 0) {
-                                "Some additional publishers are unavailable. Existing stories are still available."
-                            } else {
-                                "More publisher feeds checked."
-                            }
-                        } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                            status = "Couldn't load additional publishers. Try again later."
-                        } finally {
-                            loadingAdditionalFeeds = false
-                        }
-                    }
-                }
-            }
-    }
 
     fun refreshNews() {
         if (refreshing) return
@@ -160,7 +135,8 @@ fun NewsScreen() {
             status = "Refreshing news publishers…"
             try {
                 val report = repository.refreshAll(force = true)
-                additionalFeedsRequested = true
+                nextProviderIndex = repository.providers.size
+                pagedArticles.refresh()
                 status = when {
                     report.failed == report.checked && report.checked > 0 -> "Refresh failed. Your cached stories are safe."
                     report.failed > 0 -> "News refreshed with some publisher errors."
@@ -261,7 +237,7 @@ fun NewsScreen() {
                 }
             }
 
-            if (initialLoading && articles.isEmpty()) {
+            if (initialLoading && pagedArticles.itemCount == 0) {
                 item(key = "news-skeleton-heading") {
                     Text("Latest News", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 }
@@ -289,7 +265,7 @@ fun NewsScreen() {
                         Column {
                             Text(if (savedOnly) "Saved Articles" else "Latest News", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Text(
-                                if (savedOnly) "${visible.size} saved stories" else "${visible.size} stories available",
+                                if (savedOnly) "${pagedArticles.itemCount} saved stories loaded" else "${pagedArticles.itemCount} stories loaded",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -300,7 +276,7 @@ fun NewsScreen() {
                     }
                 }
 
-                if (visible.isEmpty()) {
+                if (pagedArticles.itemCount == 0 && pagedArticles.loadState.refresh !is LoadState.Loading) {
                     item(key = "news-empty") {
                         Card(
                             shape = RoundedCornerShape(22.dp),
@@ -334,55 +310,84 @@ fun NewsScreen() {
                         }
                     }
                 } else {
-                    items(visible, key = { it.url }, contentType = { "news-article" }) { article ->
-                        RykoNewsArticleCard(
-                            article = article,
-                            saved = article.url in bookmarks,
-                            onOpen = { openRykoArticle(context, article.url) },
-                            onSave = {
-                                scope.launch { repository.setBookmarked(article.url, article.url !in bookmarks) }
-                            },
-                            onLegal = { legalArticle = article }
-                        )
+                    items(
+                        count = pagedArticles.itemCount,
+                        key = pagedArticles.itemKey { it.url },
+                        contentType = pagedArticles.itemContentType { "news-article" }
+                    ) { index ->
+                        val article = pagedArticles[index]
+                        if (article == null) {
+                            NewsArticleSkeleton()
+                        } else {
+                            RykoNewsArticleCard(
+                                article = article,
+                                saved = article.url in bookmarks,
+                                onOpen = { openRykoArticle(context, article.url) },
+                                onSave = {
+                                    scope.launch { repository.setBookmarked(article.url, article.url !in bookmarks) }
+                                },
+                                onLegal = { legalArticle = article }
+                            )
+                        }
                     }
                 }
 
-                if (!savedOnly && !additionalFeedsRequested && !loadingAdditionalFeeds) {
-                    item(key = "news-load-more") {
+                when (val appendState = pagedArticles.loadState.append) {
+                    is LoadState.Loading -> item(key = "news-page-loading") {
+                        Row(
+                            Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            LoadingIndicator(modifier = Modifier.size(28.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Text("Loading more stories…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    is LoadState.Error -> item(key = "news-page-error") {
+                        OutlinedButton(onClick = { pagedArticles.retry() }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Retry loading stories")
+                        }
+                    }
+                    else -> Unit
+                }
+
+                if (!savedOnly && nextProviderIndex < repository.providers.size && !loadingAdditionalFeeds) {
+                    item(key = "news-load-next-source") {
                         OutlinedButton(
                             onClick = {
-                                if (!additionalFeedsRequested) {
-                                    if (articles.size >= articleLimit) {
-                                        articleLimit += 10
-                                    } else {
-                                        additionalFeedsRequested = true
+                                if (!loadingAdditionalFeeds && nextProviderIndex < repository.providers.size) {
+                                    scope.launch {
                                         loadingAdditionalFeeds = true
-                                        scope.launch {
-                                            try {
-                                                repository.refreshRemaining(force = false)
-                                                status = "Additional publisher feeds checked."
-                                            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                                                status = "Couldn't load additional publishers."
-                                            } finally {
-                                                loadingAdditionalFeeds = false
+                                        val index = nextProviderIndex
+                                        try {
+                                            val report = repository.refreshProviderAt(index, force = false)
+                                            nextProviderIndex = (index + 1).coerceAtMost(repository.providers.size)
+                                            pagedArticles.refresh()
+                                            status = when {
+                                                report.failed > 0 -> "That publisher could not be refreshed. Try again later."
+                                                report.updated > 0 -> "Loaded stories from ${repository.providers[index].name}."
+                                                else -> "Checked ${repository.providers[index].name}. No new stories were found."
                                             }
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (_: Exception) {
+                                            status = "Couldn't load the next publisher."
+                                        } finally {
+                                            loadingAdditionalFeeds = false
                                         }
                                     }
                                 }
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Load more publishers")
+                            Text("Load next source · ${repository.providers.size - nextProviderIndex} left")
                         }
                     }
                 }
 
                 if (loadingAdditionalFeeds) {
-                    item(key = "news-more-skeleton") {
-                        NewsArticleSkeleton()
-                    }
+                    item(key = "news-more-skeleton") { NewsArticleSkeleton() }
                 }
             }
 
@@ -471,7 +476,7 @@ private fun RykoNewsArticleCard(
                                     .set(
                                         "Referer",
                                         Uri.parse(article.url).let { uri ->
-                                            "${uri.scheme}://${uri.host}/"
+                                            article.url
                                         }
                                     )
                                     .set(
