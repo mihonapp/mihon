@@ -16,6 +16,7 @@ class ShouldUpdateDbChapter {
             dbChapter.contentAccess != sourceChapter.contentAccess ||
             dbChapter.note != sourceChapter.note ||
             dbChapter.thumbnail != sourceChapter.thumbnail ||
+            dbChapter.stats != sourceChapter.stats ||
             dbChapter.sourceOrder != sourceChapter.sourceOrder ||
             dbChapter.memo != sourceChapter.memo
     }

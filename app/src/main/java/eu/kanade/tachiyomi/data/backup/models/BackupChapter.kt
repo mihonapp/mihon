@@ -8,6 +8,7 @@ import mihon.core.common.extensions.toEpochMillisOrZero
 import mihon.core.common.extensions.toInstantOrNull
 import mihon.core.common.extensions.toJsonObject
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.model.ChapterStats
 import tachiyomi.domain.chapter.model.ChapterThumbnail
 import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.chapter.service.ChapterRecognition
@@ -41,6 +42,8 @@ class BackupChapter(
     @ProtoNumber(20) var unlockAt: Long? = null,
     @ProtoNumber(21) var thumbnailUrl: String? = null,
     @ProtoNumber(22) var thumbnailAspectRatio: Double = 1.0,
+    @ProtoNumber(23) var views: Long? = null,
+    @ProtoNumber(24) var likes: Long? = null,
 ) {
     fun toChapterImpl(): Chapter {
         return Chapter.create().copy(
@@ -60,6 +63,10 @@ class BackupChapter(
             ),
             note = this@BackupChapter.note,
             thumbnail = ChapterThumbnail.of(this@BackupChapter.thumbnailUrl, this@BackupChapter.thumbnailAspectRatio),
+            stats = ChapterStats(
+                views = this@BackupChapter.views?.takeIf { it >= 0 },
+                likes = this@BackupChapter.likes?.takeIf { it >= 0 },
+            ),
             read = this@BackupChapter.read,
             bookmark = this@BackupChapter.bookmark,
             // Only untrusted source of this value, and a truncating narrow can land negative
@@ -86,6 +93,8 @@ fun Chapter.toBackupChapter() = BackupChapter(
     note = note,
     thumbnailUrl = thumbnail?.url,
     thumbnailAspectRatio = thumbnail?.aspectRatio ?: 1.0,
+    views = stats.views,
+    likes = stats.likes,
     read = read,
     bookmark = bookmark,
     lastPageRead = lastPageRead.toLong(),

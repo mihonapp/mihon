@@ -53,6 +53,8 @@ class SChapterImpl : SChapter {
 
     override var note: String? = null
 
+    override var stats: SChapter.Stats = SChapter.Stats()
+
     override var memo: JsonObject = JsonObject.EMPTY
 
     override var thumbnail: SChapter.Thumbnail? = null

@@ -4,6 +4,7 @@ import eu.kanade.tachiyomi.source.model.SChapter
 import mihon.core.common.extensions.toEpochMillisOrZero
 import mihon.core.common.extensions.toInstantOrNull
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.model.ChapterStats
 import tachiyomi.domain.chapter.model.ChapterThumbnail
 import tachiyomi.domain.chapter.model.ContentAccess
 import kotlin.time.Instant
@@ -20,6 +21,7 @@ fun Chapter.toSChapter(): SChapter {
         it.contentAccess = contentAccess.toSChapter()
         it.note = note
         it.thumbnail = thumbnail?.toSChapter()
+        it.stats = SChapter.Stats(stats.views, stats.likes)
         it.memo = memo
     }
 }
@@ -36,6 +38,10 @@ fun Chapter.copyFromSChapter(sChapter: SChapter): Chapter {
         contentAccess = sChapter.contentAccess.toDomain(),
         note = sChapter.note,
         thumbnail = sChapter.thumbnail?.let { ChapterThumbnail.of(it.url, it.aspectRatio) },
+        stats = ChapterStats(
+            views = sChapter.stats.views?.takeIf { it >= 0 },
+            likes = sChapter.stats.likes?.takeIf { it >= 0 },
+        ),
         memo = sChapter.memo,
     )
 }

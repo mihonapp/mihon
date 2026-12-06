@@ -90,6 +90,7 @@ class RestoreRepositoryImpl(
             originalLanguage = details.originalLanguage,
             externalLinks = details.externalLinks,
             trackers = details.trackers,
+            stats = details.stats,
             updateStrategy = details.updateStrategy,
             initialized = dbManga.initialized || manga.initialized,
             // Merge both backup and local data with local winning
@@ -126,6 +127,7 @@ class RestoreRepositoryImpl(
             remoteOriginalLanguage = manga.originalLanguage,
             remoteExternalLinks = manga.externalLinks,
             remoteTrackers = manga.trackers,
+            remoteStats = manga.stats,
         )
         return manga
     }
@@ -161,6 +163,7 @@ class RestoreRepositoryImpl(
             remoteOriginalLanguage = manga.originalLanguage,
             remoteExternalLinks = manga.externalLinks,
             remoteTrackers = manga.trackers,
+            remoteStats = manga.stats,
         )
             .awaitAsOne()
     }
@@ -220,6 +223,7 @@ class RestoreRepositoryImpl(
                 remoteUnlockAt = (chapter.contentAccess as? ContentAccess.Scheduled)?.unlockAt,
                 remoteNote = chapter.note,
                 remoteThumbnail = chapter.thumbnail,
+                remoteStats = chapter.stats,
                 userRead = chapter.read,
                 userBookmark = chapter.bookmark,
                 userLastPageRead = chapter.lastPageRead,

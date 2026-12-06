@@ -35,6 +35,8 @@ class SMangaImpl : SManga {
 
     override var trackers: Map<SManga.Tracker, String> = emptyMap()
 
+    override var stats: SManga.Stats = SManga.Stats()
+
     override var description: String? = null
 
     @Deprecated("Provide SManga.genres instead")

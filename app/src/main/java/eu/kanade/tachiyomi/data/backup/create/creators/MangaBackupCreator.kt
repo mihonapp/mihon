@@ -121,5 +121,8 @@ private fun Manga.toBackupManga() =
         originalLanguage = originalLanguage,
         externalLinks = externalLinks.map { BackupExternalLink(it.label, it.url, it.language) },
         trackers = trackers.mapKeys { it.key.key },
+        views = stats.views,
+        likes = stats.likes,
+        followers = stats.followers,
         readingMode = this.preferredReadingMode?.code,
     )

@@ -6,10 +6,12 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import mihon.core.common.extensions.toByteArray
 import mihon.core.common.extensions.toJsonObject
+import tachiyomi.domain.chapter.model.ChapterStats
 import tachiyomi.domain.chapter.model.ChapterThumbnail
 import tachiyomi.domain.manga.model.ContentRating
 import tachiyomi.domain.manga.model.ExternalLink
 import tachiyomi.domain.manga.model.MangaRating
+import tachiyomi.domain.manga.model.MangaStats
 import tachiyomi.domain.manga.model.MangaTracker
 import kotlin.time.Instant
 
@@ -55,6 +57,16 @@ object MangaTrackersColumnAdapter : ColumnAdapter<Map<MangaTracker, String>, Str
             .toMap()
 
     override fun encode(value: Map<MangaTracker, String>): String = json.encodeToString(value.mapKeys { it.key.key })
+}
+
+object MangaStatsColumnAdapter : ColumnAdapter<MangaStats, String> {
+    override fun decode(databaseValue: String): MangaStats = json.decodeFromString(databaseValue)
+    override fun encode(value: MangaStats): String = json.encodeToString(value)
+}
+
+object ChapterStatsColumnAdapter : ColumnAdapter<ChapterStats, String> {
+    override fun decode(databaseValue: String): ChapterStats = json.decodeFromString(databaseValue)
+    override fun encode(value: ChapterStats): String = json.encodeToString(value)
 }
 
 object MangaRatingColumnAdapter : ColumnAdapter<MangaRating, String> {

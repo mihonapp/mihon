@@ -5,6 +5,7 @@ import tachiyomi.domain.manga.model.ContentRating
 import tachiyomi.domain.manga.model.ExternalLink
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaRating
+import tachiyomi.domain.manga.model.MangaStats
 import tachiyomi.domain.manga.model.MangaTracker
 import tachiyomi.domain.manga.model.PreferredReadingMode
 
@@ -27,6 +28,7 @@ fun SManga.toDomainManga(sourceId: Long): Manga {
         preferredReadingMode = readingMode?.toDomain(),
         externalLinks = externalLinks.toDomain(),
         trackers = trackers.toDomain(),
+        stats = stats.toDomain(),
         updateStrategy = update_strategy,
         initialized = initialized,
         memo = memo,
@@ -106,3 +108,11 @@ fun PreferredReadingMode.toSManga(): SManga.ReadingMode = when (this) {
     PreferredReadingMode.LeftToRight -> SManga.ReadingMode.LeftToRight
     PreferredReadingMode.LongStrip -> SManga.ReadingMode.LongStrip
 }
+
+fun SManga.Stats.toDomain(): MangaStats = MangaStats(
+    views = views?.takeIf { it >= 0 },
+    likes = likes?.takeIf { it >= 0 },
+    followers = followers?.takeIf { it >= 0 },
+)
+
+fun MangaStats.toSManga(): SManga.Stats = SManga.Stats(views, likes, followers)

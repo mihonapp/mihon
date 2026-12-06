@@ -227,6 +227,7 @@ class MangaRepositoryImpl(
                     remoteOriginalLanguage = it.originalLanguage,
                     remoteExternalLinks = it.externalLinks,
                     remoteTrackers = it.trackers,
+                    remoteStats = it.stats,
                     updateTitle = it.title.isNotBlank(),
                     updateCover = !it.thumbnailUrl.isNullOrBlank(),
                     updateDetails = it.initialized,
@@ -260,6 +261,7 @@ class MangaRepositoryImpl(
                 remoteOriginalLanguage = update.originalLanguage,
                 remoteExternalLinks = update.externalLinks,
                 remoteTrackers = update.trackers,
+                remoteStats = update.stats,
                 id = update.id,
             )
             true
