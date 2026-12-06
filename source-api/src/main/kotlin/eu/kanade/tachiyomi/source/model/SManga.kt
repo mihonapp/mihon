@@ -59,6 +59,23 @@ interface SManga : Serializable {
         it.memo = memo
     }
 
+    enum class SexualContent {
+        /** No sexual themes, nudity or innuendo. */
+        Safe,
+
+        /** Innuendo, fanservice or swimwear, with intimacy only implied. */
+        Suggestive,
+
+        /** Partial nudity and obscured sex scenes. */
+        Sensual,
+
+        /** Full nudity and graphic sex scenes, short of showing penetration. */
+        Erotic,
+
+        /** Explicit sex acts made mainly for arousal. */
+        Pornographic,
+    }
+
     companion object {
         const val UNKNOWN = 0
         const val ONGOING = 1
