@@ -52,6 +52,7 @@ class RykoNewsRepository(context: Context) {
     private val dao = RykoNewsDatabase.get(appContext).newsDao()
     private val refreshMutex get() = sharedRefreshMutex
     private val client get() = sharedHttpClient(appContext)
+    private val imageResolver = NewsImageResolver()
 
     val providers = listOf(
         RykoNewsProvider("Anime News Network", "https://www.animenewsnetwork.com/news/rss.xml?ann-edition=us", "Anime"),
@@ -86,6 +87,14 @@ class RykoNewsRepository(context: Context) {
         ).flow
 
     fun observeBookmarks() = dao.observeBookmarks()
+
+    suspend fun resolveArticleImage(article: NewsArticleEntity): String? = withContext(Dispatchers.IO) {
+        val resolved = imageResolver.resolve(article.url, article.imageUrl)
+        if (!resolved.isNullOrBlank() && resolved != article.imageUrl) {
+            dao.updateArticleImage(article.url, resolved)
+        }
+        resolved
+    }
 
     fun observeBookmarkedArticles() = dao.observeBookmarkedArticles()
 
@@ -198,7 +207,11 @@ class RykoNewsRepository(context: Context) {
                     if (xml.isBlank()) throw IOException("Empty feed response")
                     val parsed = parseFeed(provider, xml, now)
                     if (parsed.isEmpty()) throw IOException("Feed contained no readable articles")
-                    dao.upsertArticles(parsed)
+                    val articlesWithCachedImages = parsed.map { article ->
+                        if (!article.imageUrl.isNullOrBlank()) article
+                        else article.copy(imageUrl = dao.getArticleByUrl(article.url)?.imageUrl)
+                    }
+                    dao.upsertArticles(articlesWithCachedImages)
                     dao.upsertFeedState(attempted.copy(
                         etag = etag,
                         lastModified = modified,
