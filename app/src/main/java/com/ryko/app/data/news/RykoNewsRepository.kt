@@ -135,8 +135,12 @@ class RykoNewsRepository(context: Context) {
                 .url(provider.url)
                 .header("User-Agent", "RykoAndroid/1.0 (RSS reader)")
                 .header("Accept", "application/rss+xml, application/atom+xml, application/xml, text/xml, */*")
-            previous?.etag?.takeIf { it.isNotBlank() }?.let { requestBuilder.header("If-None-Match", it) }
-            previous?.lastModified?.takeIf { it.isNotBlank() }?.let { requestBuilder.header("If-Modified-Since", it) }
+            // A user-requested refresh must download the feed again so newly supported
+            // metadata (especially article thumbnails) is backfilled into existing rows.
+            if (!force) {
+                previous?.etag?.takeIf { it.isNotBlank() }?.let { requestBuilder.header("If-None-Match", it) }
+                previous?.lastModified?.takeIf { it.isNotBlank() }?.let { requestBuilder.header("If-Modified-Since", it) }
+            }
 
             client.newCall(requestBuilder.build()).execute().use { response ->
                 val etag = response.header("ETag") ?: previous?.etag
