@@ -54,10 +54,55 @@ object GenreStatisticsCalculator {
 
         return GenreStatistics(total, statistics.size, statistics.firstOrNull()?.genreName, statistics)
     }
+
+    private fun encodeCached(load: GenreStatisticsLoad): String {
+        val root = org.json.JSONObject()
+            .put("totalTitles", load.statistics.totalTitles)
+            .put("totalGenres", load.statistics.totalGenres)
+            .put("topGenre", load.statistics.topGenre ?: org.json.JSONObject.NULL)
+            .put("pagesLoaded", load.pagesLoaded)
+            .put("totalPages", load.totalPages)
+        val rows = org.json.JSONArray()
+        load.statistics.statistics.forEach { genre ->
+            rows.put(org.json.JSONObject()
+                .put("name", genre.genreName)
+                .put("count", genre.titleCount)
+                .put("percentage", genre.percentage.toDouble())
+                .put("colorKey", genre.colorKey))
+        }
+        return root.put("statistics", rows).toString()
+    }
+
+    private fun decodeCached(payload: String): GenreStatisticsLoad {
+        val root = org.json.JSONObject(payload)
+        val rows = root.optJSONArray("statistics") ?: org.json.JSONArray()
+        val statistics = (0 until rows.length()).mapNotNull { index ->
+            val item = rows.optJSONObject(index) ?: return@mapNotNull null
+            GenreStatistic(
+                genreName = item.optString("name"),
+                titleCount = item.optInt("count"),
+                percentage = item.optDouble("percentage").toFloat(),
+                colorKey = item.optString("colorKey")
+            )
+        }
+        val stats = GenreStatistics(
+            totalTitles = root.optInt("totalTitles"),
+            totalGenres = root.optInt("totalGenres"),
+            topGenre = root.optString("topGenre").takeIf { it.isNotBlank() && it != "null" },
+            statistics = statistics
+        )
+        return GenreStatisticsLoad(stats, true, root.optInt("pagesLoaded"), root.optInt("totalPages"))
+    }
+
 }
 
 object GenreStatisticsRepository {
-    suspend fun load(type: String, onProgress: (Int, Int) -> Unit): GenreStatisticsLoad {
+    suspend fun load(type: String, forceRefresh: Boolean = false, onProgress: (Int, Int) -> Unit): GenreStatisticsLoad {
+        if (!forceRefresh) {
+            AniListClient.readGenreStatisticsCache(type)?.let { cached ->
+                return decodeCached(cached)
+            }
+        }
         val records = linkedMapOf<Int, GenreMediaRecord>()
         var page = 1
         var pagesLoaded = 0
@@ -66,7 +111,7 @@ object GenreStatisticsRepository {
         var error: String? = null
         try {
             while (true) {
-                val response = AniListClient.genreCataloguePage(type, page)
+                val response = AniListClient.genreCataloguePage(type, page, forceRefresh)
                 response.records.forEach { records.putIfAbsent(it.id, it) }
                 pagesLoaded++
                 totalPages = response.lastPage.coerceAtLeast(page)
@@ -84,12 +129,14 @@ object GenreStatisticsRepository {
         val calculated = withContext(Dispatchers.Default) {
             GenreStatisticsCalculator.calculateGenreStatistics(records.values.toList())
         }
-        return GenreStatisticsLoad(
+        val load = GenreStatisticsLoad(
             statistics = calculated,
             isComplete = complete,
             pagesLoaded = pagesLoaded,
             totalPages = totalPages,
             error = error
         )
+        if (complete) AniListClient.writeGenreStatisticsCache(type, encodeCached(load))
+        return load
     }
 }
