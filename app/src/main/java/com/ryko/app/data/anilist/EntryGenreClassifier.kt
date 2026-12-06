@@ -37,19 +37,23 @@ object EntryGenreClassifier {
         val evidence = linkedMapOf<String, MutableList<Pair<String, Float>>>()
         genres.distinctBy(::normalize).forEach { genre ->
             val id = directGenres[normalize(genre)] ?: return@forEach
-            evidence.getOrPut(id) { mutableListOf() }.add(genre to 1f)
+            evidence.getOrPut(id) { mutableListOf() }.add(genre to 1.5f)
         }
         tags.distinctBy { normalize(it.name) }.forEach { tag ->
             val key = normalize(tag.name)
             val rule = rules.firstOrNull { rule ->
                 normalize(rule.label) == key || rule.aliases.any { alias -> normalize(alias) == key }
             } ?: return@forEach
-            val weight = (tag.rank.coerceIn(0, 100) / 100f).coerceIn(0.15f, 1f)
+            // Keep tag rank proportional. The previous noisy-OR formula saturated categories
+            // near 100%, making unrelated slices look almost evenly sized.
+            val weight = (tag.rank.coerceIn(0, 100) / 100f).coerceIn(0.2f, 1f)
             evidence.getOrPut(rule.id) { mutableListOf() }.add(tag.name to weight)
         }
         return evidence.mapNotNull { (id, matches) ->
             val rule = rules.firstOrNull { it.id == id } ?: return@mapNotNull null
-            val score = 1f - matches.fold(1f) { remaining, match -> remaining * (1f - match.second) }
+            // Add weighted evidence instead of noisy-OR saturation so categories with
+            // more and higher-ranked matching metadata receive proportionally larger slices.
+            val score = matches.sumOf { it.second.toDouble() }.toFloat()
             EntryGenreCategory(id, rule.label, score, matches.map { it.first }.distinct())
         }.sortedWith(compareByDescending<EntryGenreCategory> { it.score }.thenBy { it.label })
     }
