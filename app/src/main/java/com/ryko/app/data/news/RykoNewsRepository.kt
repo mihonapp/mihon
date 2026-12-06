@@ -1,6 +1,7 @@
 package com.ryko.app.data.news
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.util.Xml
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -60,12 +61,22 @@ class RykoNewsRepository(context: Context) {
 
     fun observeLatest(limit: Int = 200) = dao.observeLatest(limit)
 
+    fun observeBookmarks() = dao.observeBookmarks()
+
+    suspend fun migrateLegacyBookmarks() = withContext(Dispatchers.IO) {
+        val preferences = appContext.getSharedPreferences("ryko_news", Context.MODE_PRIVATE)
+        val legacy = preferences.getStringSet("bookmarks", emptySet()).orEmpty().toSet()
+        legacy.forEach { dao.saveBookmark(NewsBookmarkEntity(it, System.currentTimeMillis())) }
+        if (legacy.isNotEmpty()) preferences.edit().remove("bookmarks").apply()
+    }
+
     suspend fun getPage(limit: Int, offset: Int) = withContext(Dispatchers.IO) {
         dao.getPage(limit.coerceIn(1, 30), offset.coerceAtLeast(0))
     }
 
     suspend fun setBookmarked(url: String, saved: Boolean) = withContext(Dispatchers.IO) {
-        dao.setBookmarked(url, saved)
+        if (saved) dao.saveBookmark(NewsBookmarkEntity(url, System.currentTimeMillis()))
+        else dao.deleteBookmark(url)
     }
 
     suspend fun refreshPriority(force: Boolean = false): NewsRefreshReport =
@@ -151,11 +162,7 @@ class RykoNewsRepository(context: Context) {
                     if (xml.isBlank()) throw IOException("Empty feed response")
                     val parsed = parseFeed(provider, xml, now)
                     if (parsed.isEmpty()) throw IOException("Feed contained no readable articles")
-                    val merged = parsed.map { article ->
-                        val existing = dao.findArticle(article.url)
-                        article.copy(isBookmarked = existing?.isBookmarked ?: false)
-                    }
-                    dao.upsertArticles(merged)
+                    dao.upsertArticles(parsed)
                     dao.upsertFeedState(attempted.copy(
                         etag = etag,
                         lastModified = modified,
