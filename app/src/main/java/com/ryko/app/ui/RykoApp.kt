@@ -35,6 +35,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.ryko.app.ui.screens.BrowseScreen
+import com.ryko.app.ui.screens.CharacterScreen
 import com.ryko.app.ui.screens.HomeScreen
 import com.ryko.app.ui.screens.MediaDetailsScreen
 import com.ryko.app.ui.screens.NewsScreen
@@ -109,13 +110,17 @@ fun RykoApp() {
                 HomeScreen(
                     onSearchClick = { navController.navigate("browse?focus=true") { launchSingleTop = true } },
                     onBrowseClick = { navController.navigate("browse?focus=false") { launchSingleTop = true } },
+                    onMediaClick = { type, id -> navController.navigate("details/$type/$id") },
                 )
             }
             composable(
                 route = "browse?focus={focus}",
                 arguments = listOf(navArgument("focus") { type = NavType.BoolType; defaultValue = false }),
             ) { entry ->
-                BrowseScreen(focusSearch = entry.arguments?.getBoolean("focus") == true)
+                BrowseScreen(
+                    focusSearch = entry.arguments?.getBoolean("focus") == true,
+                    onMediaClick = { type, id -> navController.navigate("details/$type/$id") },
+                )
             }
             composable(
                 route = "details/{mediaType}/{mediaId}",
@@ -130,6 +135,16 @@ fun RykoApp() {
                 MediaDetailsScreen(
                     title = title,
                     mediaType = mediaType,
+                    onBack = { navController.popBackStack() },
+                    onCharacterClick = { id -> navController.navigate("character/$id") },
+                )
+            }
+            composable(
+                route = "character/{characterId}",
+                arguments = listOf(navArgument("characterId") { type = NavType.StringType }),
+            ) { entry ->
+                CharacterScreen(
+                    characterId = entry.arguments?.getString("characterId") ?: "kairo-ren",
                     onBack = { navController.popBackStack() },
                 )
             }
