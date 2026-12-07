@@ -6,6 +6,7 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -25,6 +26,7 @@ object AniListTokenStore {
     private const val TOKEN = "encrypted_token"
     private const val IV = "token_iv"
     private const val KEY_ALIAS = "ryko_anilist_token_key"
+    val connected = MutableStateFlow(false)
 
     @Synchronized
     fun save(context: Context, token: String) {
@@ -36,6 +38,7 @@ object AniListTokenStore {
             .putString(TOKEN, Base64.encodeToString(encrypted, Base64.NO_WRAP))
             .putString(IV, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
             .apply()
+        connected.value = true
     }
 
     @Synchronized
@@ -47,7 +50,7 @@ object AniListTokenStore {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(),
                 GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP)))
-            String(cipher.doFinal(Base64.decode(encrypted, Base64.NO_WRAP)), Charsets.UTF_8)
+            String(cipher.doFinal(Base64.decode(encrypted, Base64.NO_WRAP)), Charsets.UTF_8).also { connected.value = true }
         } catch (_: Exception) {
             clear(context)
             null
@@ -56,6 +59,7 @@ object AniListTokenStore {
 
     fun clear(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        connected.value = false
     }
 
     private fun getOrCreateKey(): SecretKey {
