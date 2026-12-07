@@ -351,7 +351,7 @@ class MangaTypeClassifier(context: Context) {
                     source = "Provider: ${provider.providerName}",
                     type = provider.type,
                     exactIdentity = true,
-                    detail = "exact official entry URL ${provider.entryUrl}; ${provider.scopeNote}"
+                    detail = "exact official entry URL ${provider.entryUrl}; ${provider.scopeNote} Source: ${provider.documentationUrl}"
                 )
             }
         val malCandidates = listOfNotNull(media.idMal, aniListIds.malId, linked?.malId).distinct()
