@@ -204,7 +204,7 @@ abstract class RykoNewsDatabase : RoomDatabase() {
 
         private val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("CREATE TABLE IF NOT EXISTS media_library (mediaId INTEGER NOT NULL PRIMARY KEY, mediaType TEXT NOT NULL, title TEXT NOT NULL, cover TEXT NOT NULL, status TEXT NOT NULL, isFavourite INTEGER NOT NULL DEFAULT 0, savedAt INTEGER NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS media_library (mediaId INTEGER NOT NULL PRIMARY KEY, mediaType TEXT NOT NULL, title TEXT NOT NULL, cover TEXT NOT NULL, status TEXT NOT NULL, isFavourite INTEGER NOT NULL, savedAt INTEGER NOT NULL)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_media_library_status ON media_library(status)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_media_library_mediaType ON media_library(mediaType)")
             }
