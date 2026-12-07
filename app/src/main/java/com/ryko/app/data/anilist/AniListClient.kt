@@ -166,7 +166,6 @@ object AniListClient {
             query(@Did: Int!) {
               Media(id: @Did) {
                 $MEDIA_FIELDS
-                externalLinks { site url type }
                 tags { name rank }
                 characters(sort: [ROLE, RELEVANCE], perPage: 20) {
                   edges { role node { id name { full native } image { large } description(asHtml: false) gender age } }
