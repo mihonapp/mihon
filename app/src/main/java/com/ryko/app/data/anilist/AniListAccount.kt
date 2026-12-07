@@ -299,9 +299,9 @@ object AniListAccountApi {
         type: String,
         page: Int
     ): List<AniListRemoteEntry> = graph(token, """
-        query(${'$'}userId: Int!, ${'$'}type: MediaType!, ${'$'}page: Int!) {
-          Page(page: ${'$'}page, perPage: 50) {
-            mediaList(userId: ${'
+        query (§userId: Int!, §type: MediaType!, §page: Int!) {
+          Page(page: §page, perPage: 50) {
+            mediaList(userId: §userId, type: §type, sort: UPDATED_TIME_DESC) {
               id status score progress progressVolumes repeat priority notes updatedAt
               private hiddenFromStatusLists customLists
               media {
@@ -311,7 +311,7 @@ object AniListAccountApi {
             }
           }
         }
-    """.trimIndent(), JSONObject().put("userId", userId).put("type", type).put("page", page)) { root ->
+    """.trimIndent().replace("§", GQL_DOLLAR), JSONObject().put("userId", userId).put("type", type).put("page", page)) { root ->
         val rows = root.optJSONObject("data")?.optJSONObject("Page")?.optJSONArray("mediaList")
             ?: return@graph emptyList()
         (0 until rows.length()).mapNotNull { index ->
@@ -344,91 +344,6 @@ object AniListAccountApi {
             )
         }
     }
-
-
-
-}userId, type: ${'
-              id status score progress progressVolumes repeat priority notes
-              private hiddenFromStatusLists customLists
-              media {
-                id type title { romaji english }
-                coverImage { large }
-              }
-            }
-          }
-        }
-    """.trimIndent(), JSONObject().put("userId", userId).put("type", type).put("page", page)) { root ->
-        val rows = root.optJSONObject("data")?.optJSONObject("Page")?.optJSONArray("mediaList")
-            ?: return@graph emptyList()
-        (0 until rows.length()).mapNotNull { index ->
-            val row = rows.optJSONObject(index) ?: return@mapNotNull null
-            val media = row.optJSONObject("media") ?: return@mapNotNull null
-            val title = media.optJSONObject("title")
-            val custom = row.optJSONArray("customLists")
-            AniListRemoteEntry(
-                entryId = row.optInt("id"),
-                mediaId = media.optInt("id"),
-                mediaType = media.optString("type"),
-                title = title?.optString("english").takeUnless { it.isNullOrBlank() }
-                    ?: title?.optString("romaji").orEmpty(),
-                cover = media.optJSONObject("coverImage")?.optString("large").orEmpty(),
-                status = row.optString("status"),
-                score = row.optDouble("score"),
-                progress = row.optInt("progress"),
-                progressVolumes = row.optInt("progressVolumes"),
-                repeat = row.optInt("repeat"),
-                priority = row.optInt("priority"),
-                notes = row.optString("notes"),
-                isPrivate = row.optBoolean("private"),
-                hiddenFromStatusLists = row.optBoolean("hiddenFromStatusLists"),
-                customLists = if (custom == null) emptyList() else
-                    (0 until custom.length()).map { custom.optString(it) }
-            )
-        }
-    }
-
-
-
-}type, sort: UPDATED_TIME_DESC) {
-              id status score progress progressVolumes repeat priority notes
-              private hiddenFromStatusLists customLists
-              media {
-                id type title { romaji english }
-                coverImage { large }
-              }
-            }
-          }
-        }
-    """.trimIndent(), JSONObject().put("userId", userId).put("type", type).put("page", page)) { root ->
-        val rows = root.optJSONObject("data")?.optJSONObject("Page")?.optJSONArray("mediaList")
-            ?: return@graph emptyList()
-        (0 until rows.length()).mapNotNull { index ->
-            val row = rows.optJSONObject(index) ?: return@mapNotNull null
-            val media = row.optJSONObject("media") ?: return@mapNotNull null
-            val title = media.optJSONObject("title")
-            val custom = row.optJSONArray("customLists")
-            AniListRemoteEntry(
-                entryId = row.optInt("id"),
-                mediaId = media.optInt("id"),
-                mediaType = media.optString("type"),
-                title = title?.optString("english").takeUnless { it.isNullOrBlank() }
-                    ?: title?.optString("romaji").orEmpty(),
-                cover = media.optJSONObject("coverImage")?.optString("large").orEmpty(),
-                status = row.optString("status"),
-                score = row.optDouble("score"),
-                progress = row.optInt("progress"),
-                progressVolumes = row.optInt("progressVolumes"),
-                repeat = row.optInt("repeat"),
-                priority = row.optInt("priority"),
-                notes = row.optString("notes"),
-                isPrivate = row.optBoolean("private"),
-                hiddenFromStatusLists = row.optBoolean("hiddenFromStatusLists"),
-                customLists = if (custom == null) emptyList() else
-                    (0 until custom.length()).map { custom.optString(it) }
-            )
-        }
-    }
-
 
 
     suspend fun findListEntryId(token: String, userId: Int, mediaId: Int): Int? =
