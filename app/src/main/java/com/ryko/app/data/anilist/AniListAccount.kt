@@ -100,7 +100,11 @@ data class AniListRemoteEntry(
     val notes: String,
     val isPrivate: Boolean,
     val hiddenFromStatusLists: Boolean,
-    val customLists: List<String>
+    val customLists: List<String>,
+    val episodes: Int = 0,
+    val chapters: Int = 0,
+    val volumes: Int = 0,
+    val updatedAt: Long = 0L
 )
 
 object AniListAccountApi {
@@ -140,7 +144,7 @@ object AniListAccountApi {
 
 
 
-    /** Fetches the authenticated AniList profile and every exposed UserStatistics category. */
+    /** Loads core profile data first; optional sections fail independently. */
     suspend fun profile(token: String): JSONObject {
         val profile = graph(token, """
             query {
@@ -177,11 +181,11 @@ object AniListAccountApi {
                   }
                 }
                 favourites {
-                  anime(page: 1, perPage: 6) { nodes { id title { userPreferred } } pageInfo { total } }
-                  manga(page: 1, perPage: 6) { nodes { id title { userPreferred } } pageInfo { total } }
-                  characters(page: 1, perPage: 6) { nodes { id name { full } } pageInfo { total } }
-                  staff(page: 1, perPage: 6) { nodes { id name { full } } pageInfo { total } }
-                  studios(page: 1, perPage: 6) { nodes { id name } pageInfo { total } }
+                  anime(page: 1, perPage: 12) { nodes { id title { userPreferred } coverImage { large } } pageInfo { total } }
+                  manga(page: 1, perPage: 12) { nodes { id title { userPreferred } coverImage { large } } pageInfo { total } }
+                  characters(page: 1, perPage: 12) { nodes { id name { full } image { large } } pageInfo { total } }
+                  staff(page: 1, perPage: 12) { nodes { id name { full } image { large } } pageInfo { total } }
+                  studios(page: 1, perPage: 12) { nodes { id name } pageInfo { total } }
                 }
               }
             }
@@ -191,50 +195,99 @@ object AniListAccountApi {
         }
 
         val userId = profile.optInt("id")
-        val followers = socialCount(token, userId, "followers")
-        val following = socialCount(token, userId, "following")
-        val activities = graph(token, """
-            query (§userId: Int!) {
-              Page(page: 1, perPage: 8) {
-                activities(userId: §userId, sort: ID_DESC) {
-                  ... on ListActivity {
-                    id status progress createdAt media { type title { userPreferred } }
+        val sectionErrors = JSONObject()
+        suspend fun <T> optional(key: String, fallback: T, request: suspend () -> T): T =
+            try { request() } catch (failure: Exception) {
+                sectionErrors.put(key, failure.message ?: "This section could not be loaded.")
+                fallback
+            }
+
+        val social = optional("social", JSONObject()) { socialData(token, userId) }
+        val activities = optional("activities", JSONArray()) {
+            graph(token, """
+                query (§userId: Int!) {
+                  Page(page: 1, perPage: 20) {
+                    activities(userId: §userId, sort: ID_DESC) {
+                      ... on ListActivity {
+                        id status progress createdAt media {
+                          id type title { userPreferred } coverImage { large }
+                        }
+                      }
+                    }
                   }
                 }
-              }
+            """.trimIndent().replace("§", GQL_DOLLAR), JSONObject().put("userId", userId)) { root ->
+                root.optJSONObject("data")?.optJSONObject("Page")?.optJSONArray("activities") ?: JSONArray()
             }
-        """.trimIndent().replace("§", GQL_DOLLAR), JSONObject().put("userId", userId)) { root ->
-            root.optJSONObject("data")?.optJSONObject("Page")?.optJSONArray("activities") ?: JSONArray()
         }
-        val reviews = graph(token, """
-            query (§userId: Int!) {
-              Page(page: 1, perPage: 8) {
-                reviews(userId: §userId, sort: ID_DESC) {
-                  id summary score media { title { userPreferred } }
+        val reviews = optional("reviews", JSONArray()) {
+            graph(token, """
+                query (§userId: Int!) {
+                  Page(page: 1, perPage: 20) {
+                    reviews(userId: §userId, sort: ID_DESC) {
+                      id summary body score createdAt media {
+                        id type title { userPreferred } coverImage { large }
+                      }
+                    }
+                  }
                 }
-              }
+            """.trimIndent().replace("§", GQL_DOLLAR), JSONObject().put("userId", userId)) { root ->
+                root.optJSONObject("data")?.optJSONObject("Page")?.optJSONArray("reviews") ?: JSONArray()
             }
-        """.trimIndent().replace("§", GQL_DOLLAR), JSONObject().put("userId", userId)) { root ->
-            root.optJSONObject("data")?.optJSONObject("Page")?.optJSONArray("reviews") ?: JSONArray()
         }
-        profile.put("followers", JSONObject().put("pageInfo", JSONObject().put("total", followers)))
-        profile.put("following", JSONObject().put("pageInfo", JSONObject().put("total", following)))
+        val animeEntries = optional("animeLibrary", JSONArray()) {
+            listPage(token, userId, "ANIME", 1).toJsonArray()
+        }
+        val mangaEntries = optional("mangaLibrary", JSONArray()) {
+            listPage(token, userId, "MANGA", 1).toJsonArray()
+        }
+
+        profile.put("followers", social.optJSONObject("followers") ?: JSONObject().put("pageInfo", JSONObject().put("total", 0)))
+        profile.put("following", social.optJSONObject("following") ?: JSONObject().put("pageInfo", JSONObject().put("total", 0)))
+        profile.put("socialUsers", social)
         profile.put("activities", JSONObject().put("nodes", activities))
         profile.put("reviews", JSONObject().put("nodes", reviews))
+        profile.put("animeEntries", animeEntries)
+        profile.put("mangaEntries", mangaEntries)
+        profile.put("sectionErrors", sectionErrors)
         return profile
     }
 
-    private suspend fun socialCount(token: String, userId: Int, field: String): Int {
-        require(field == "followers" || field == "following")
-        return graph(token, """
+    private suspend fun socialData(token: String, userId: Int): JSONObject =
+        graph(token, """
             query (§userId: Int!) {
-              Page(page: 1, perPage: 1) {
-                $field(userId: §userId) { id }
-                pageInfo { total }
+              User(id: §userId) {
+                followers(page: 1, perPage: 20) {
+                  pageInfo { total }
+                  nodes { id name avatar { medium } }
+                }
+                following(page: 1, perPage: 20) {
+                  pageInfo { total }
+                  nodes { id name avatar { medium } }
+                }
               }
             }
         """.trimIndent().replace("§", GQL_DOLLAR), JSONObject().put("userId", userId)) { root ->
-            root.optJSONObject("data")?.optJSONObject("Page")?.optJSONObject("pageInfo")?.optInt("total") ?: 0
+            root.optJSONObject("data")?.optJSONObject("User") ?: JSONObject()
+        }
+
+    private fun List<AniListRemoteEntry>.toJsonArray(): JSONArray = JSONArray().apply {
+        forEach { entry ->
+            put(JSONObject()
+                .put("id", entry.entryId)
+                .put("status", entry.status)
+                .put("score", entry.score)
+                .put("progress", entry.progress)
+                .put("progressVolumes", entry.progressVolumes)
+                .put("updatedAt", entry.updatedAt)
+                .put("media", JSONObject()
+                    .put("id", entry.mediaId)
+                    .put("type", entry.mediaType)
+                    .put("title", JSONObject().put("userPreferred", entry.title))
+                    .put("coverImage", JSONObject().put("large", entry.cover))
+                    .put("episodes", entry.episodes)
+                    .put("chapters", entry.chapters)
+                    .put("volumes", entry.volumes)))
         }
     }
 
@@ -246,7 +299,95 @@ object AniListAccountApi {
     ): List<AniListRemoteEntry> = graph(token, """
         query(${'$'}userId: Int!, ${'$'}type: MediaType!, ${'$'}page: Int!) {
           Page(page: ${'$'}page, perPage: 50) {
-            mediaList(userId: ${'$'}userId, type: ${'$'}type) {
+            mediaList(userId: ${'
+              id status score progress progressVolumes repeat priority notes updatedAt
+              private hiddenFromStatusLists customLists
+              media {
+                id type episodes chapters volumes title { romaji english userPreferred }
+                coverImage { large }
+              }
+            }
+          }
+        }
+    """.trimIndent(), JSONObject().put("userId", userId).put("type", type).put("page", page)) { root ->
+        val rows = root.optJSONObject("data")?.optJSONObject("Page")?.optJSONArray("mediaList")
+            ?: return@graph emptyList()
+        (0 until rows.length()).mapNotNull { index ->
+            val row = rows.optJSONObject(index) ?: return@mapNotNull null
+            val media = row.optJSONObject("media") ?: return@mapNotNull null
+            val title = media.optJSONObject("title")
+            val custom = row.optJSONArray("customLists")
+            AniListRemoteEntry(
+                entryId = row.optInt("id"),
+                mediaId = media.optInt("id"),
+                mediaType = media.optString("type"),
+                title = title?.optString("english").takeUnless { it.isNullOrBlank() }
+                    ?: title?.optString("romaji").orEmpty(),
+                cover = media.optJSONObject("coverImage")?.optString("large").orEmpty(),
+                status = row.optString("status"),
+                score = row.optDouble("score"),
+                progress = row.optInt("progress"),
+                progressVolumes = row.optInt("progressVolumes"),
+                repeat = row.optInt("repeat"),
+                priority = row.optInt("priority"),
+                notes = row.optString("notes"),
+                isPrivate = row.optBoolean("private"),
+                hiddenFromStatusLists = row.optBoolean("hiddenFromStatusLists"),
+                customLists = if (custom == null) emptyList() else
+                    (0 until custom.length()).map { custom.optString(it) },
+                episodes = media.optInt("episodes"),
+                chapters = media.optInt("chapters"),
+                volumes = media.optInt("volumes"),
+                updatedAt = row.optLong("updatedAt")
+            )
+        }
+    }
+
+
+
+}userId, type: ${'
+              id status score progress progressVolumes repeat priority notes
+              private hiddenFromStatusLists customLists
+              media {
+                id type title { romaji english }
+                coverImage { large }
+              }
+            }
+          }
+        }
+    """.trimIndent(), JSONObject().put("userId", userId).put("type", type).put("page", page)) { root ->
+        val rows = root.optJSONObject("data")?.optJSONObject("Page")?.optJSONArray("mediaList")
+            ?: return@graph emptyList()
+        (0 until rows.length()).mapNotNull { index ->
+            val row = rows.optJSONObject(index) ?: return@mapNotNull null
+            val media = row.optJSONObject("media") ?: return@mapNotNull null
+            val title = media.optJSONObject("title")
+            val custom = row.optJSONArray("customLists")
+            AniListRemoteEntry(
+                entryId = row.optInt("id"),
+                mediaId = media.optInt("id"),
+                mediaType = media.optString("type"),
+                title = title?.optString("english").takeUnless { it.isNullOrBlank() }
+                    ?: title?.optString("romaji").orEmpty(),
+                cover = media.optJSONObject("coverImage")?.optString("large").orEmpty(),
+                status = row.optString("status"),
+                score = row.optDouble("score"),
+                progress = row.optInt("progress"),
+                progressVolumes = row.optInt("progressVolumes"),
+                repeat = row.optInt("repeat"),
+                priority = row.optInt("priority"),
+                notes = row.optString("notes"),
+                isPrivate = row.optBoolean("private"),
+                hiddenFromStatusLists = row.optBoolean("hiddenFromStatusLists"),
+                customLists = if (custom == null) emptyList() else
+                    (0 until custom.length()).map { custom.optString(it) }
+            )
+        }
+    }
+
+
+
+}type, sort: UPDATED_TIME_DESC) {
               id status score progress progressVolumes repeat priority notes
               private hiddenFromStatusLists customLists
               media {
