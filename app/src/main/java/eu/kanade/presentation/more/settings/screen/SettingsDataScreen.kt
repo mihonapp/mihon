@@ -144,13 +144,17 @@ data object SettingsDataScreen : SearchableSettings {
             storageCheckJob = uri?.let { selectedUri ->
                 scope.launch {
                     try {
-                        val canWrite = withContext(Dispatchers.IO) {
-                            storageManager.canWriteTo(selectedUri)
+                        val directory = withContext(Dispatchers.IO) {
+                            UniFile.fromUri(context, selectedUri)?.takeIf(storageManager::canWriteTo)
                         }
 
-                        if (!canWrite || !persistStorageLocation(context, storageDirPref, selectedUri)) {
+                        if (directory == null) {
                             showStorageUnavailableDialog = true
+                            return@launch
                         }
+
+                        takeStoragePermission(context, selectedUri)
+                        storageDirPref.set(directory.uri.toString())
                     } catch (e: Exception) {
                         if (e is CancellationException) throw e
                         logcat(LogPriority.ERROR, e)
@@ -161,12 +165,7 @@ data object SettingsDataScreen : SearchableSettings {
         }
     }
 
-    private fun persistStorageLocation(
-        context: Context,
-        storageDirPref: tachiyomi.core.common.preference.Preference<String>,
-        uri: Uri,
-    ): Boolean {
-        val directory = UniFile.fromUri(context, uri) ?: return false
+    private fun takeStoragePermission(context: Context, uri: Uri) {
         val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
             Intent.FLAG_GRANT_WRITE_URI_PERMISSION
 
@@ -177,9 +176,6 @@ data object SettingsDataScreen : SearchableSettings {
             logcat(LogPriority.ERROR, e)
             context.toast(MR.strings.file_picker_uri_permission_unsupported)
         }
-
-        storageDirPref.set(directory.uri.toString())
-        return true
     }
 
     @Composable

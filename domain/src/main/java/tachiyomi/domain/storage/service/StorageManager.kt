@@ -1,7 +1,7 @@
 package tachiyomi.domain.storage.service
 
 import android.content.Context
-import android.net.Uri
+import android.os.ParcelFileDescriptor
 import androidx.core.net.toUri
 import com.hippo.unifile.UniFile
 import dev.zacsweers.metro.AppScope
@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.shareIn
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import tachiyomi.core.common.util.system.logcat
+import java.io.FileOutputStream
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -68,75 +69,104 @@ class StorageManager(
             .takeIf { it?.exists() == true }
     }
 
-    fun canWriteTo(uri: Uri): Boolean {
-        var testDir: UniFile? = null
-        var cleanupSuccessful = false
-
+    fun canWriteTo(directory: UniFile): Boolean {
         return try {
-            val baseDir = UniFile.fromUri(context, uri)
-                ?.takeIf { it.exists() && it.isDirectory }
-                ?: return false
+            if (!directory.exists() || !directory.isDirectory) return false
 
-            for (path in listOf(AUTOMATIC_BACKUPS_PATH, DOWNLOADS_PATH, LOCAL_SOURCE_PATH)) {
-                if (baseDir.findFile(path)?.isDirectory == false) return false
+            val downloads = directory.findFile(DOWNLOADS_PATH)
+            val backups = directory.findFile(AUTOMATIC_BACKUPS_PATH)
+            if (downloads?.isDirectory == false || backups?.isDirectory == false ||
+                directory.findFile(LOCAL_SOURCE_PATH)?.isDirectory == false
+            ) {
+                return false
             }
 
-            val createdTestDir = baseDir.createDirectory("$STORAGE_TEST_DIR_PREFIX${UUID.randomUUID()}") ?: return false
-            testDir = createdTestDir
+            val testName = "$STORAGE_TEST_PREFIX${UUID.randomUUID()}"
+            checkAndDeleteTestEntry(directory.createDirectory(testName)) { testRoot ->
+                if (directory.findFile(testName)?.uri != testRoot.uri) return@checkAndDeleteTestEntry false
 
-            val downloadsDir = createdTestDir.createDirectory(DOWNLOADS_PATH) ?: return false
-            if (createdTestDir.createDirectory(DOWNLOADS_PATH) == null) return false
+                val backupDir = backups ?: testRoot.createDirectory(AUTOMATIC_BACKUPS_PATH)
+                val backupFile = backupDir?.createFile("$testName.tachibk")
+                if (!checkAndDeleteTestEntry(backupFile, ::checkBackup)) return@checkAndDeleteTestEntry false
 
-            val sourceDir = downloadsDir.createDirectory(STORAGE_TEST_SOURCE_DIR) ?: return false
-            if (downloadsDir.createDirectory(STORAGE_TEST_SOURCE_DIR) == null) return false
-
-            val mangaDir = sourceDir.createDirectory(STORAGE_TEST_MANGA_DIR) ?: return false
-            if (sourceDir.createDirectory(STORAGE_TEST_MANGA_DIR) == null) return false
-
-            var chapterDir = mangaDir.createDirectory(STORAGE_TEST_CHAPTER_DIR_TMP) ?: return false
-            var pageFile = chapterDir.createFile(STORAGE_TEST_PAGE_FILE_TMP) ?: return false
-
-            pageFile.openOutputStream().use { output ->
-                output.write(STORAGE_TEST_CONTENT)
+                if (downloads == null) {
+                    val testDownloads = testRoot.createAndReopenDirectory(DOWNLOADS_PATH)
+                    testDownloads != null && checkChapterDownload(testDownloads)
+                } else {
+                    checkAndDeleteTestEntry(downloads.createDirectory(testName)) { testDownloads ->
+                        downloads.findFile(testName)?.uri == testDownloads.uri && checkChapterDownload(testDownloads)
+                    }
+                }
             }
-
-            if (!pageFile.renameTo(STORAGE_TEST_PAGE_FILE)) return false
-            pageFile = chapterDir.findFile(STORAGE_TEST_PAGE_FILE) ?: return false
-            pageFile.openInputStream().use { input ->
-                if (input.read() != STORAGE_TEST_CONTENT.first().toInt()) return false
-            }
-            if (chapterDir.listFiles().orEmpty().none { it.name == STORAGE_TEST_PAGE_FILE }) return false
-
-            val comicInfoFile = chapterDir.createFile(STORAGE_TEST_COMIC_INFO_FILE) ?: return false
-            comicInfoFile.openOutputStream().use { output ->
-                output.write(STORAGE_TEST_COMIC_INFO_CONTENT)
-            }
-
-            val archiveFile = mangaDir.createFile(STORAGE_TEST_ARCHIVE_FILE_TMP) ?: return false
-            archiveFile.openOutputStream().use { output ->
-                output.write(STORAGE_TEST_CONTENT)
-            }
-            if (!archiveFile.renameTo(STORAGE_TEST_ARCHIVE_FILE)) return false
-            if (mangaDir.findFile(STORAGE_TEST_ARCHIVE_FILE) == null) return false
-
-            if (!chapterDir.renameTo(STORAGE_TEST_CHAPTER_DIR)) return false
-            chapterDir = mangaDir.findFile(STORAGE_TEST_CHAPTER_DIR) ?: return false
-            pageFile = chapterDir.findFile(STORAGE_TEST_PAGE_FILE) ?: return false
-            if (chapterDir.findFile(STORAGE_TEST_COMIC_INFO_FILE) == null) return false
-            if (chapterDir.listFiles().orEmpty().none { it.name == pageFile.name }) return false
-
-            DiskUtil.createNoMediaFile(chapterDir, context)
-
-            cleanupSuccessful = createdTestDir.delete()
-            cleanupSuccessful
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             logcat(LogPriority.ERROR, e)
             false
+        }
+    }
+
+    private fun checkBackup(file: UniFile): Boolean {
+        file.openOutputStream().use { output ->
+            (output as? FileOutputStream)?.channel?.truncate(0)
+            output.write(STORAGE_TEST_BYTE)
+        }
+        return context.contentResolver.openInputStream(file.uri)?.use { it.read() == STORAGE_TEST_BYTE } == true
+    }
+
+    private fun checkChapterDownload(downloadsDir: UniFile): Boolean {
+        val sourceDir = downloadsDir.createAndReopenDirectory(STORAGE_TEST_SOURCE_DIR) ?: return false
+        val mangaDir = sourceDir.createAndReopenDirectory(STORAGE_TEST_MANGA_DIR) ?: return false
+
+        var chapterDir = mangaDir.createDirectory(STORAGE_TEST_CHAPTER_DIR_TMP) ?: return false
+        var pageFile = chapterDir.createFile(STORAGE_TEST_PAGE_FILE_TMP) ?: return false
+
+        pageFile.openOutputStream().use { output ->
+            output.write(STORAGE_TEST_BYTE)
+        }
+
+        if (!pageFile.renameTo(STORAGE_TEST_PAGE_FILE)) return false
+        pageFile = chapterDir.findFile(STORAGE_TEST_PAGE_FILE) ?: return false
+        pageFile.openInputStream().use { input ->
+            if (input.read() != STORAGE_TEST_BYTE) return false
+        }
+        if (chapterDir.listFiles().orEmpty().none { it.name == STORAGE_TEST_PAGE_FILE }) return false
+
+        val comicInfoFile = chapterDir.createFile(STORAGE_TEST_COMIC_INFO_FILE) ?: return false
+        comicInfoFile.openOutputStream().use { output ->
+            output.write(STORAGE_TEST_COMIC_INFO_CONTENT)
+        }
+
+        val archiveFile = mangaDir.createFile(STORAGE_TEST_ARCHIVE_FILE_TMP) ?: return false
+        val descriptor = context.contentResolver.openFileDescriptor(archiveFile.uri, "wt") ?: return false
+        ParcelFileDescriptor.AutoCloseOutputStream(descriptor).use { output ->
+            output.write(STORAGE_TEST_BYTE)
+        }
+        if (!archiveFile.renameTo(STORAGE_TEST_ARCHIVE_FILE)) return false
+        if (mangaDir.findFile(STORAGE_TEST_ARCHIVE_FILE) == null) return false
+
+        if (!chapterDir.renameTo(STORAGE_TEST_CHAPTER_DIR)) return false
+        chapterDir = mangaDir.findFile(STORAGE_TEST_CHAPTER_DIR) ?: return false
+        pageFile = chapterDir.findFile(STORAGE_TEST_PAGE_FILE) ?: return false
+        if (chapterDir.findFile(STORAGE_TEST_COMIC_INFO_FILE) == null) return false
+        if (chapterDir.listFiles().orEmpty().none { it.name == pageFile.name }) return false
+
+        DiskUtil.createNoMediaFile(chapterDir, context)
+        return true
+    }
+
+    private fun UniFile.createAndReopenDirectory(name: String): UniFile? {
+        val created = createDirectory(name) ?: return null
+        return created.takeIf { createDirectory(name)?.uri == it.uri }
+    }
+
+    private fun checkAndDeleteTestEntry(entry: UniFile?, check: (UniFile) -> Boolean): Boolean {
+        if (entry == null) return false
+        var deleted = false
+        try {
+            deleted = check(entry) && entry.delete()
+            return deleted
         } finally {
-            if (!cleanupSuccessful) {
-                testDir?.let(::deleteStorageTestFile)
-            }
+            if (!deleted) deleteStorageTestFile(entry)
         }
     }
 
@@ -182,7 +212,7 @@ class StorageManager(
 private const val AUTOMATIC_BACKUPS_PATH = "autobackup"
 private const val DOWNLOADS_PATH = "downloads"
 private const val LOCAL_SOURCE_PATH = "local"
-private const val STORAGE_TEST_DIR_PREFIX = "mihon_storage_test_"
+private const val STORAGE_TEST_PREFIX = "mihon_storage_test_"
 private const val STORAGE_TEST_SOURCE_DIR = "source"
 private const val STORAGE_TEST_MANGA_DIR = "manga"
 private const val STORAGE_TEST_CHAPTER_DIR_TMP = "chapter_tmp"
@@ -192,5 +222,5 @@ private const val STORAGE_TEST_PAGE_FILE = "001.jpg"
 private const val STORAGE_TEST_COMIC_INFO_FILE = "ComicInfo.xml"
 private const val STORAGE_TEST_ARCHIVE_FILE_TMP = "chapter.cbz_tmp"
 private const val STORAGE_TEST_ARCHIVE_FILE = "chapter.cbz"
-private val STORAGE_TEST_CONTENT = byteArrayOf(0)
+private const val STORAGE_TEST_BYTE = 0
 private val STORAGE_TEST_COMIC_INFO_CONTENT = "<ComicInfo />".toByteArray()
