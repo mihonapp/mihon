@@ -231,6 +231,9 @@ fun RykoApp(
                     title = entry.arguments?.getString("title") ?: "Video",
                     subtitle = entry.arguments?.getString("subtitle").orEmpty(),
                     onBack = { navController.popBackStack() },
+                    onVideoClick = { id, nextTitle, nextSubtitle ->
+                        navController.navigate("video/player/$id?title=${Uri.encode(nextTitle)}&subtitle=${Uri.encode(nextSubtitle)}")
+                    },
                 )
             }
             composable("news") { NewsScreen() }
