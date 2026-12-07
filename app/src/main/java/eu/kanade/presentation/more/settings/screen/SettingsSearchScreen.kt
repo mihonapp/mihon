@@ -157,13 +157,11 @@ private fun SearchResult(
     contentPadding: PaddingValues = PaddingValues(),
     onItemClick: (SearchResultItem) -> Unit,
 ) {
-    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
-
     val index = getIndex()
     // The query is read here rather than in composition, so typing doesn't rebuild the index on every key
     val result by produceState<List<SearchResultItem>?>(initialValue = null, index) {
         snapshotFlow(searchKey).collectLatest { searchKey ->
-            value = if (searchKey.isEmpty()) null else search(index, searchKey, isLtr)
+            value = if (searchKey.isEmpty()) null else search(index, searchKey)
         }
     }
 
@@ -212,7 +210,7 @@ private fun SearchResult(
     }
 }
 
-private fun search(index: List<SettingsData>, searchKey: String, isLtr: Boolean): List<SearchResultItem> {
+private fun search(index: List<SettingsData>, searchKey: String): List<SearchResultItem> {
     return index.asSequence()
         .flatMap { settingsData ->
             fun result(title: String, categoryTitle: String?) = SearchResultItem(
@@ -221,7 +219,6 @@ private fun search(index: List<SettingsData>, searchKey: String, isLtr: Boolean)
                 breadcrumbs = getLocalizedBreadcrumb(
                     path = settingsData.title,
                     node = categoryTitle,
-                    isLtr = isLtr,
                 ),
                 highlightKey = title,
             )
@@ -272,7 +269,7 @@ private fun getIndex() = settingScreens
         )
     }
 
-private fun getLocalizedBreadcrumb(path: String, node: String?, isLtr: Boolean): String {
+private fun getLocalizedBreadcrumb(path: String, node: String?): String {
     return if (node == null) {
         path
     } else {
