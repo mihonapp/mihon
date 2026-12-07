@@ -31,7 +31,7 @@ import com.ryko.app.ui.components.RykoEmptyState
 import kotlinx.coroutines.launch
 
 @Composable
-fun LibraryScreen(onMediaClick: (String, String) -> Unit) {
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)\nfun LibraryScreen(onMediaClick: (String, String) -> Unit) {
     val context = LocalContext.current
     val repository = remember(context) { LibraryRepository(context.applicationContext) }
     val scope = rememberCoroutineScope()
@@ -85,55 +85,47 @@ fun LibraryScreen(onMediaClick: (String, String) -> Unit) {
             Icon(Icons.Filled.Bookmark, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         }
         // Material 3 Expressive connected groups: type first, status second.
-        @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-        @Composable
-        fun LibraryTypeGroup() {
-            ButtonGroup(
-                modifier = Modifier.fillMaxWidth(),
-                expandedRatio = 0f,
-                horizontalArrangement = Arrangement.spacedBy(0.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                listOf("All", "Anime", "Manga").forEach { type ->
+        ButtonGroup(
+            overflowIndicator = { menuState ->
+                ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+            },
+            modifier = Modifier.fillMaxWidth(),
+            expandedRatio = 0f,
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf("All", "Anime", "Manga").forEach { type ->
+                toggleableItem(
+                    checked = selectedType == type,
+                    label = type,
+                    onCheckedChange = { checked -> if (checked) selectedType = type },
+                    icon = {
+                        if (selectedType == type) Icon(Icons.Filled.Check, contentDescription = null)
+                    },
+                )
+            }
+        }
+        ButtonGroup(
+            overflowIndicator = { menuState ->
+                ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+            },
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            expandedRatio = 0f,
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf("All", "Watching", "Reading", "Completed", "Planning", "Paused", "Dropped", "Repeating")
+                .forEach { status ->
                     toggleableItem(
-                        checked = selectedType == type,
-                        label = type,
-                        onCheckedChange = { checked -> if (checked) selectedType = type },
+                        checked = selectedStatus == status,
+                        label = status,
+                        onCheckedChange = { checked -> if (checked) selectedStatus = status },
                         icon = {
-                            if (selectedType == type) {
-                                Icon(Icons.Filled.Check, contentDescription = null)
-                            }
+                            if (selectedStatus == status) Icon(Icons.Filled.Check, contentDescription = null)
                         },
                     )
                 }
-            }
         }
-        LibraryTypeGroup()
-        @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-        @Composable
-        fun LibraryStatusGroup() {
-            ButtonGroup(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                expandedRatio = 0f,
-                horizontalArrangement = Arrangement.spacedBy(0.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                listOf("All", "Watching", "Reading", "Completed", "Planning", "Paused", "Dropped", "Repeating")
-                    .forEach { status ->
-                        toggleableItem(
-                            checked = selectedStatus == status,
-                            label = status,
-                            onCheckedChange = { checked -> if (checked) selectedStatus = status },
-                            icon = {
-                                if (selectedStatus == status) {
-                                    Icon(Icons.Filled.Check, contentDescription = null)
-                                }
-                            },
-                        )
-                    }
-            }
-        }
-        LibraryStatusGroup()
         syncMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
         editError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         if (visible.isEmpty() && visibleRemote.isEmpty()) {
