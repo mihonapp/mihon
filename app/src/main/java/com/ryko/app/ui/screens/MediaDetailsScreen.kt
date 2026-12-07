@@ -585,9 +585,11 @@ fun MediaDetailsScreen(
                         }
                     }
                     else -> {
-                        Text("Social", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text("Following, reviews and title discussions will appear here.",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (mediaId > 0) {
+                            MediaSocialPreview(mediaId = mediaId)
+                        } else {
+                            Text("Social is unavailable for this title.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }
