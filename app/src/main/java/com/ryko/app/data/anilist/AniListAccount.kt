@@ -139,61 +139,101 @@ object AniListAccountApi {
     }
 
 
-    /** Full authenticated AniList profile, statistics, favourites, social counts, activity and reviews. */
-    suspend fun profile(token: String): JSONObject = graph(token, """
-        query {
-          Viewer {
-            id name about createdAt avatar { large } bannerImage siteUrl unreadNotificationCount
-            statistics {
-              anime {
-                count meanScore standardDeviation minutesWatched episodesWatched
-                statuses(limit: 10) { status count }
-                scores(limit: 20) { score count }
-                genres(limit: 10) { genre count meanScore }
-                tags(limit: 10) { tag { name } count meanScore }
-                lengths(limit: 10) { length count }
-                releaseYears(limit: 10) { releaseYear count }
-                startYears(limit: 10) { startYear count }
-                countries(limit: 10) { country count }
-                formats(limit: 10) { format count }
-                studios(limit: 10) { studio { name } count }
-                staff(limit: 10) { staff { name { full } } count }
-                voiceActors(limit: 10) { voiceActor { name { full } } count }
+
+    /** Fetches the authenticated AniList profile and every exposed UserStatistics category. */
+    suspend fun profile(token: String): JSONObject {
+        val profile = graph(token, """
+            query {
+              Viewer {
+                id name about createdAt avatar { large } bannerImage siteUrl unreadNotificationCount
+                statistics {
+                  anime {
+                    count meanScore standardDeviation minutesWatched episodesWatched
+                    statuses(limit: 10) { status count }
+                    scores(limit: 20) { score count }
+                    genres(limit: 10) { genre count meanScore }
+                    tags(limit: 10) { tag { name } count meanScore }
+                    lengths(limit: 10) { length count }
+                    releaseYears(limit: 10) { releaseYear count }
+                    startYears(limit: 10) { startYear count }
+                    countries(limit: 10) { country count }
+                    formats(limit: 10) { format count }
+                    studios(limit: 10) { studio { name } count }
+                    staff(limit: 10) { staff { name { full } } count }
+                    voiceActors(limit: 10) { voiceActor { name { full } } count }
+                  }
+                  manga {
+                    count meanScore standardDeviation chaptersRead volumesRead
+                    statuses(limit: 10) { status count }
+                    scores(limit: 20) { score count }
+                    genres(limit: 10) { genre count meanScore }
+                    tags(limit: 10) { tag { name } count meanScore }
+                    lengths(limit: 10) { length count }
+                    releaseYears(limit: 10) { releaseYear count }
+                    startYears(limit: 10) { startYear count }
+                    countries(limit: 10) { country count }
+                    formats(limit: 10) { format count }
+                    staff(limit: 10) { staff { name { full } } count }
+                  }
+                }
+                favourites {
+                  anime(page: 1, perPage: 6) { nodes { id title { userPreferred } } pageInfo { total } }
+                  manga(page: 1, perPage: 6) { nodes { id title { userPreferred } } pageInfo { total } }
+                  characters(page: 1, perPage: 6) { nodes { id name { full } } pageInfo { total } }
+                  staff(page: 1, perPage: 6) { nodes { id name { full } } pageInfo { total } }
+                  studios(page: 1, perPage: 6) { nodes { id name } pageInfo { total } }
+                }
               }
-              manga {
-                count meanScore standardDeviation chaptersRead volumesRead
-                statuses(limit: 10) { status count }
-                scores(limit: 20) { score count }
-                genres(limit: 10) { genre count meanScore }
-                tags(limit: 10) { tag { name } count meanScore }
-                lengths(limit: 10) { length count }
-                releaseYears(limit: 10) { releaseYear count }
-                startYears(limit: 10) { startYear count }
-                countries(limit: 10) { country count }
-                formats(limit: 10) { format count }
-                staff(limit: 10) { staff { name { full } } count }
-              }
             }
-            favourites {
-              anime(page: 1, perPage: 6) { nodes { id title { userPreferred } } pageInfo { total } }
-              manga(page: 1, perPage: 6) { nodes { id title { userPreferred } } pageInfo { total } }
-              characters(page: 1, perPage: 6) { nodes { id name { full } } pageInfo { total } }
-              staff(page: 1, perPage: 6) { nodes { id name { full } } pageInfo { total } }
-              studios(page: 1, perPage: 6) { nodes { id name } pageInfo { total } }
-            }
-            followers(page: 1, perPage: 1) { pageInfo { total } }
-            following(page: 1, perPage: 1) { pageInfo { total } }
-            activities(page: 1, perPage: 8, sort: ID_DESC) {
-              nodes { ... on ListActivity { id status progress createdAt media { type title { userPreferred } } } }
-            }
-            reviews(page: 1, perPage: 8, sort: ID_DESC) {
-              nodes { id summary score media { title { userPreferred } } }
-            }
-          }
+        """.trimIndent()) { root ->
+            root.optJSONObject("data")?.optJSONObject("Viewer")
+                ?: throw IllegalStateException("AniList did not return a profile. Please reconnect.")
         }
-    """.trimIndent()) { root ->
-        root.optJSONObject("data")?.optJSONObject("Viewer")
-            ?: throw IllegalStateException("AniList did not return a profile. Please reconnect.")
+
+        val userId = profile.optInt("id")
+        val followers = socialCount(token, userId, "followers")
+        val following = socialCount(token, userId, "following")
+        val activities = graph(token, """
+            query (§userId: Int!) {
+              Page(page: 1, perPage: 8) {
+                activities(userId: §userId, sort: ID_DESC) {
+                  ... on ListActivity {
+                    id status progress createdAt media { type title { userPreferred } }
+                  }
+                }
+              }
+            }
+        """.trimIndent().replace("§", GQL_DOLLAR), JSONObject().put("userId", userId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("Page")?.optJSONArray("activities") ?: JSONArray()
+        }
+        val reviews = graph(token, """
+            query (§userId: Int!) {
+              Review(userId: §userId, page: 1, perPage: 8, sort: ID_DESC) {
+                nodes { id summary score media { title { userPreferred } } }
+              }
+            }
+        """.trimIndent().replace("§", GQL_DOLLAR), JSONObject().put("userId", userId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("Review")?.optJSONArray("nodes") ?: JSONArray()
+        }
+        profile.put("followers", JSONObject().put("pageInfo", JSONObject().put("total", followers)))
+        profile.put("following", JSONObject().put("pageInfo", JSONObject().put("total", following)))
+        profile.put("activities", JSONObject().put("nodes", activities))
+        profile.put("reviews", JSONObject().put("nodes", reviews))
+        return profile
+    }
+
+    private suspend fun socialCount(token: String, userId: Int, field: String): Int {
+        require(field == "followers" || field == "following")
+        return graph(token, """
+            query (§userId: Int!) {
+              Page(page: 1, perPage: 1) {
+                $field(userId: §userId) { id }
+                pageInfo { total }
+              }
+            }
+        """.trimIndent().replace("§", GQL_DOLLAR), JSONObject().put("userId", userId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("Page")?.optJSONObject("pageInfo")?.optInt("total") ?: 0
+        }
     }
 
     suspend fun listPage(
