@@ -48,6 +48,7 @@ import com.ryko.app.ui.screens.PlaceholderScreen
 import com.ryko.app.ui.screens.ProfileScreen
 import com.ryko.app.ui.screens.LibraryScreen
 import com.ryko.app.ui.screens.FeedScreen
+import com.ryko.app.ui.screens.ForumThreadScreen
 import com.ryko.app.ui.screens.SettingsScreen
 import com.ryko.app.ui.theme.AppearanceSettings
 
@@ -198,7 +199,19 @@ fun RykoApp(
                 LibraryScreen(onMediaClick = { type, id -> navController.navigate("details/$type/$id") })
             }
             composable("feed") {
-                FeedScreen(onMediaClick = { type, id -> navController.navigate("details/$type/$id") })
+                FeedScreen(
+                    onMediaClick = { type, id -> navController.navigate("details/$type/$id") },
+                    onThreadClick = { id -> navController.navigate("forum/thread/$id") },
+                )
+            }
+            composable(
+                route = "forum/thread/{threadId}",
+                arguments = listOf(navArgument("threadId") { type = NavType.IntType }),
+            ) { entry ->
+                ForumThreadScreen(
+                    threadId = entry.arguments?.getInt("threadId") ?: -1,
+                    onBack = { navController.popBackStack() },
+                )
             }
             composable("news") { NewsScreen() }
             composable("profile") {
