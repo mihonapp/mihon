@@ -193,7 +193,7 @@ fun RykoApp(
             }
             composable("news") { NewsScreen() }
             composable("profile") {
-                ProfileScreen(onSettingsClick = { navController.navigate("settings") }, onAniListConnect = onAniListConnect)
+                ProfileScreen(onSettingsClick = { navController.navigate("settings") }, onAniListConnect = onAniListConnect, onMediaClick = { type, id -> navController.navigate("details/$type/$id") })
             }
             composable("settings") {
                 SettingsScreen(
