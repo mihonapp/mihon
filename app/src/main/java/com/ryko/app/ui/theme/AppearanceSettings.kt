@@ -113,9 +113,9 @@ data class AppearanceSettings(
         fun seedColor(palette: String, customHex: String = "#008F83"): Color {
             val hex = when (palette) {
                 PALETTE_PINK -> "#D96B91"
-                PALETTE_BLUE, PALETTE_OCEAN -> "#397FC5"
-                PALETTE_GREEN, PALETTE_EMERALD -> "#568A55"
-                PALETTE_PURPLE, PALETTE_VIOLET -> "#9565B5"
+                PALETTE_BLUE -> "#397FC5"
+                PALETTE_GREEN -> "#568A55"
+                PALETTE_PURPLE -> "#9565B5"
                 PALETTE_ORANGE -> "#D48635"
                 PALETTE_RED -> "#C85D55"
                 PALETTE_INDIGO -> "#626FB3"
