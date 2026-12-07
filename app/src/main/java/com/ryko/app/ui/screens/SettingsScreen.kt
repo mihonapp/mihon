@@ -268,7 +268,7 @@ fun SettingsScreen(
             SettingsHeading("Font family")
             SettingsCard {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(Icons.Filled.FontDownload, tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Filled.FontDownload, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Column(Modifier.weight(1f)) {
                         Text(settings.fontName, style = MaterialTheme.typography.titleMedium)
                         Text(if (settings.fontPath.isBlank()) "Default Android font" else "Imported font · saved on this device", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
