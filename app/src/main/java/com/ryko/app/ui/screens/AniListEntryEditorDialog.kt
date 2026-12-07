@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ryko.app.data.news.AniListAccountEntryEntity
 import kotlin.math.roundToInt
@@ -31,11 +32,16 @@ fun AniListEntryEditorDialog(
     entry: AniListAccountEntryEntity,
     onDismiss: () -> Unit,
     onSave: (AniListEntryEditValues) -> Unit,
-    saving: Boolean = false
+    saving: Boolean = false,
+    maxProgress: Int = 0,
+    onDelete: (() -> Unit)? = null
 ) {
     var status by remember(entry.mediaId, entry.entryId) { mutableStateOf(entry.status) }
     var score by remember(entry.mediaId, entry.entryId) { mutableFloatStateOf(entry.score.toFloat().coerceIn(0f, 10f)) }
-    var progress by remember(entry.mediaId, entry.entryId) { mutableStateOf(entry.progress.toString()) }
+    val progressLimit = maxProgress.takeIf { it > 0 }
+    var progress by remember(entry.mediaId, entry.entryId, progressLimit) {
+        mutableStateOf(entry.progress.coerceAtLeast(0).let { if (progressLimit != null) it.coerceAtMost(progressLimit) else it }.toString())
+    }
     var volumes by remember(entry.mediaId, entry.entryId) { mutableStateOf(entry.progressVolumes.toString()) }
     var repeat by remember(entry.mediaId, entry.entryId) { mutableStateOf(entry.repeat.toString()) }
     var priority by remember(entry.mediaId, entry.entryId) { mutableIntStateOf(entry.priority.coerceIn(0, 2)) }
@@ -50,6 +56,7 @@ fun AniListEntryEditorDialog(
     var hidden by remember(entry.mediaId, entry.entryId) { mutableStateOf(entry.hiddenFromStatusLists) }
     var more by remember { mutableStateOf(false) }
     var notesOpen by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
     val anime = entry.mediaType == "ANIME"
     val statusOptions = listOf(
         "CURRENT" to if (anime) "Watching" else "Reading",
@@ -154,9 +161,18 @@ fun AniListEntryEditorDialog(
                         Text(if (anime) "Episodes watched" else "Chapters read",
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    CounterControl(progress, { progress = it },
-                        { progress = ((progress.toIntOrNull() ?: 0) - 1).coerceAtLeast(0).toString() },
-                        { progress = ((progress.toIntOrNull() ?: 0) + 1).toString() })
+                    CounterControl(
+                        value = progress,
+                        onValue = { raw ->
+                            val parsed = raw.toIntOrNull()
+                            progress = if (parsed == null) raw.filter(Char::isDigit).take(6)
+                                else parsed.coerceAtLeast(0).let { if (progressLimit != null) it.coerceAtMost(progressLimit) else it }.toString()
+                        },
+                        onMinus = { progress = ((progress.toIntOrNull() ?: 0) - 1).coerceAtLeast(0).toString() },
+                        onPlus = { progress = ((progress.toIntOrNull() ?: 0) + 1).let { if (progressLimit != null) it.coerceAtMost(progressLimit) else it }.toString() },
+                        limit = progressLimit,
+                        label = progressLabel
+                    )
                     if (!anime) {
                         Text("VOLUMES READ", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                         CounterControl(volumes, { volumes = it },
@@ -234,6 +250,13 @@ fun AniListEntryEditorDialog(
                         }
                         if (notesOpen) OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth(),
                             label = { Text("Your notes") }, minLines = 3)
+                        if (entry.entryId > 0 && onDelete != null) {
+                            TextButton(onClick = { confirmDelete = true }, enabled = !saving) {
+                                Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Delete AniList entry", color = MaterialTheme.colorScheme.error)
+                            }
+                        }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -260,33 +283,58 @@ fun AniListEntryEditorDialog(
             }
         }
     }
-}
-
-@Composable
-private fun DatePlaceholder(label: String) {
-    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.CalendarMonth, null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(10.dp))
-            Column {
-                Text(label, style = MaterialTheme.typography.labelMedium)
-                Text("Date sync support not connected yet", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { if (!saving) confirmDelete = false },
+            title = { Text("Delete AniList entry?") },
+            text = { Text("This removes this title from your AniList library. This cannot be undone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    onDelete?.invoke()
+                }, enabled = !saving) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }, enabled = !saving) { Text("Cancel") }
             }
-        }
+        )
     }
 }
 
 @Composable
-private fun CounterControl(value: String, onValue: (String) -> Unit, onMinus: () -> Unit, onPlus: () -> Unit) {
+private fun CounterControl(
+    value: String,
+    onValue: (String) -> Unit,
+    onMinus: () -> Unit,
+    onPlus: () -> Unit,
+    limit: Int? = null,
+    label: String = "Progress"
+) {
     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            IconButton(onClick = onMinus) { Icon(Icons.Default.RemoveCircleOutline, "Decrease") }
-            OutlinedTextField(value, { onValue(it.filter(Char::isDigit).take(6)) },
-                Modifier.weight(1f), singleLine = true,
-                textStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
-            IconButton(onClick = onPlus) { Icon(Icons.Default.AddCircle, "Increase") }
+            IconButton(onClick = onMinus, enabled = (value.toIntOrNull() ?: 0) > 0) {
+                Icon(Icons.Default.RemoveCircleOutline, "Decrease $label")
+            }
+            OutlinedTextField(
+                value = value,
+                onValueChange = { raw ->
+                    val digits = raw.filter(Char::isDigit).take(6)
+                    val parsed = digits.toIntOrNull()
+                    onValue(if (parsed != null && limit != null) parsed.coerceAtMost(limit).toString() else digits)
+                },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                textStyle = MaterialTheme.typography.headlineSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+            )
+            IconButton(onClick = onPlus, enabled = limit == null || (value.toIntOrNull() ?: 0) < limit) {
+                Icon(Icons.Default.AddCircle, "Increase $label")
+            }
         }
     }
 }
