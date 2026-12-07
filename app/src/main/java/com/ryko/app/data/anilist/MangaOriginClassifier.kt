@@ -28,7 +28,7 @@ enum class MangaType {
 }
 
 enum class MangaClassificationStatus {
-    VERIFIED, SUPPORTED, REVIEW, UNKNOWN
+    VERIFIED, SUPPORTED, REVIEW, UNKNOWN, UNAVAILABLE
 }
 
 data class MangaTypeClassification(
@@ -421,7 +421,7 @@ class MangaTypeClassifier(context: Context) {
         return MangaTypeClassification(
             type = type,
             confidence = json.optDouble("confidence", 0.0).toFloat(),
-            source = json.optString("source", "MyAnimeList"),
+            source = json.optString("source", "Tenrai / MyAnimeList"),
             evidence = json.optString("evidence"),
             checkedAt = json.optLong("checkedAt"),
             status = status
