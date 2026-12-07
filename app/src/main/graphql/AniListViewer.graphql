@@ -1,0 +1,12 @@
+query AniListViewer {
+  viewer: Viewer {
+    id
+    name
+    avatar {
+      large
+      medium
+    }
+    bannerImage
+    siteUrl
+  }
+}
