@@ -208,12 +208,14 @@ object AniListAccountApi {
         }
         val reviews = graph(token, """
             query (§userId: Int!) {
-              Review(userId: §userId, page: 1, perPage: 8, sort: ID_DESC) {
-                nodes { id summary score media { title { userPreferred } } }
+              Page(page: 1, perPage: 8) {
+                reviews(userId: §userId, sort: ID_DESC) {
+                  id summary score media { title { userPreferred } }
+                }
               }
             }
         """.trimIndent().replace("§", GQL_DOLLAR), JSONObject().put("userId", userId)) { root ->
-            root.optJSONObject("data")?.optJSONObject("Review")?.optJSONArray("nodes") ?: JSONArray()
+            root.optJSONObject("data")?.optJSONObject("Page")?.optJSONArray("reviews") ?: JSONArray()
         }
         profile.put("followers", JSONObject().put("pageInfo", JSONObject().put("total", followers)))
         profile.put("following", JSONObject().put("pageInfo", JSONObject().put("total", following)))
