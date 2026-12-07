@@ -404,6 +404,16 @@ object AniListAccountApi {
                 ?: false
         }
 
+
+    suspend fun isFavourite(token: String, mediaType: String, mediaId: Int): Boolean =
+        graph(token, """
+            query ($id: Int!) {
+              Media(id: $id) { isFavourite }
+            }
+        """.trimIndent(), JSONObject().put("id", mediaId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("Media")?.optBoolean("isFavourite") ?: false
+        }
+
     /** Toggles a favourite on AniList. Exactly one media ID must be supplied. */
     suspend fun toggleFavourite(token: String, mediaType: String, mediaId: Int): Boolean {
         require(mediaType == "ANIME" || mediaType == "MANGA") { "Unsupported favourite type." }
