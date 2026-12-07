@@ -147,7 +147,6 @@ fun ProfileScreen(
                     label = "AniList profile tab transition",
                 ) { tab ->
                     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                        ProfileTabHero(tab)
                         when (tab) {
                             0 -> OverviewSection(profile!!, onMediaClick)
                             1 -> MediaLibrarySection("Anime library", profile!!, true, onMediaClick)
@@ -195,7 +194,6 @@ private fun ProfileTabButtonGroup(
             ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
         },
         modifier = Modifier
-            .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = 12.dp, vertical = 2.dp),
         expandedRatio = 0f,
@@ -313,105 +311,6 @@ private fun SocialCountDisplay(followers: Int, following: Int) {
     }
 }
 
-@Composable
-private fun ProfileTabHero(tab: Int) {
-    val title = profileTabs[tab].title
-    val subtitle = when (tab) {
-        0 -> "Your anime and manga identity"
-        1 -> "Your watchlist, progress and completed series"
-        2 -> "Your reading shelf and chapter progress"
-        3 -> "Patterns, ratings and collection insights"
-        4 -> "A timeline of what you have been watching and reading"
-        5 -> "The people connected to your AniList account"
-        6 -> "The titles and people you have chosen"
-        else -> "Your thoughts and published reviews"
-    }
-    val accent = when (tab) {
-        0 -> MaterialTheme.colorScheme.primaryContainer
-        1 -> MaterialTheme.colorScheme.tertiaryContainer
-        2 -> MaterialTheme.colorScheme.secondaryContainer
-        3 -> MaterialTheme.colorScheme.primaryContainer
-        4 -> MaterialTheme.colorScheme.surfaceContainerHigh
-        5 -> MaterialTheme.colorScheme.secondaryContainer
-        6 -> MaterialTheme.colorScheme.tertiaryContainer
-        else -> MaterialTheme.colorScheme.surfaceContainerHighest
-    }
-    val heroShape = when (tab) {
-        0 -> RoundedCornerShape(topStart = 30.dp, topEnd = 8.dp, bottomEnd = 30.dp, bottomStart = 8.dp)
-        1 -> RoundedCornerShape(28.dp, 8.dp, 28.dp, 8.dp)
-        2 -> RoundedCornerShape(8.dp, 28.dp, 8.dp, 28.dp)
-        3 -> RoundedCornerShape(34.dp)
-        4 -> RoundedCornerShape(topStart = 8.dp, topEnd = 28.dp, bottomEnd = 8.dp, bottomStart = 28.dp)
-        5 -> RoundedCornerShape(36.dp, 8.dp, 36.dp, 8.dp)
-        6 -> RoundedCornerShape(24.dp, 24.dp, 8.dp, 8.dp)
-        else -> RoundedCornerShape(8.dp, 24.dp, 24.dp, 8.dp)
-    }
-    val typography = when (tab) {
-        0 -> MaterialTheme.typography.displaySmall
-        1, 2 -> MaterialTheme.typography.headlineLarge
-        3 -> MaterialTheme.typography.displayMedium
-        4 -> MaterialTheme.typography.headlineMedium
-        5 -> MaterialTheme.typography.headlineSmall
-        6 -> MaterialTheme.typography.displaySmall
-        else -> MaterialTheme.typography.headlineLarge
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .clip(heroShape)
-            .background(accent)
-            .padding(horizontal = 20.dp, vertical = if (tab == 5) 15.dp else 20.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(
-                text = title.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.8.sp,
-            )
-            Text(
-                text = title,
-                style = typography,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Box(
-            modifier = Modifier
-                .size(if (tab == 5) 54.dp else 64.dp)
-                .clip(
-                    when (tab) {
-                        0, 6 -> CircleShape
-                        1, 3 -> RoundedCornerShape(22.dp)
-                        2, 7 -> RoundedCornerShape(8.dp, 22.dp, 8.dp, 22.dp)
-                        else -> RoundedCornerShape(18.dp)
-                    }
-                )
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = profileTabs[tab].icon,
-                contentDescription = null,
-                modifier = Modifier.size(30.dp),
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-    }
-}
 
 @Composable
 private fun ProfileAccountHeader(
@@ -556,10 +455,24 @@ private fun MediaLibrarySection(title: String, profile: JSONObject, anime: Boole
         SectionHeading("Collection status", "Distribution from AniList", Icons.Filled.DonutLarge)
         StatusDonutCard(stats?.optJSONArray("statuses"))
         SectionHeading("Your library", "${entries.size} entries loaded • sorted by last updated", Icons.Filled.ViewList)
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             statuses.forEach { status ->
-                FilterChip(statusFilter == status, { statusFilter = status },
-                    label = { Text(if (status == "ALL") "All" else status.lowercase().replaceFirstChar { it.uppercase() }) })
+                FilterChip(
+                    selected = statusFilter == status,
+                    onClick = { statusFilter = status },
+                    modifier = Modifier.widthIn(min = 108.dp),
+                    label = {
+                        Text(
+                            if (status == "ALL") "All" else status.lowercase().replaceFirstChar { it.uppercase() },
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    },
+                )
             }
         }
         if (filtered.isEmpty()) ProfileEmptyMessage(if (entries.isEmpty()) "Your AniList library is empty or has not loaded yet." else "No entries match this status.")
