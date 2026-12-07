@@ -45,6 +45,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,6 +59,10 @@ import androidx.compose.ui.unit.dp
 import com.ryko.app.ui.theme.AppearanceSettings
 import java.io.File
 import java.util.Locale
+import java.net.URL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private data class PaletteOption(val name: String, val color: Color)
 
@@ -77,6 +82,20 @@ private val paletteOptions = listOf(
 )
 
 private data class StyleOption(val id: String, val title: String, val subtitle: String)
+private data class OpenFontOption(val name: String, val url: String, val category: String)
+private val openSourceFonts = listOf(
+    OpenFontOption("Inter", "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz,wght%5D.ttf", "Modern UI"),
+    OpenFontOption("Roboto", "https://raw.githubusercontent.com/google/fonts/main/ofl/roboto/Roboto%5Bwdth,wght%5D.ttf", "Android classic"),
+    OpenFontOption("Open Sans", "https://raw.githubusercontent.com/google/fonts/main/ofl/opensans/OpenSans%5Bwdth,wght%5D.ttf", "Readable"),
+    OpenFontOption("Poppins", "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins%5Bwght%5D.ttf", "Geometric"),
+    OpenFontOption("Montserrat", "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf", "Headings"),
+    OpenFontOption("Plus Jakarta Sans", "https://raw.githubusercontent.com/google/fonts/main/ofl/plusjakartasans/PlusJakartaSans%5Bwght%5D.ttf", "Modern UI"),
+    OpenFontOption("Manrope", "https://raw.githubusercontent.com/google/fonts/main/ofl/manrope/Manrope%5Bwght%5D.ttf", "Minimal"),
+    OpenFontOption("Nunito", "https://raw.githubusercontent.com/google/fonts/main/ofl/nunito/Nunito%5Bwght%5D.ttf", "Rounded"),
+    OpenFontOption("Outfit", "https://raw.githubusercontent.com/google/fonts/main/ofl/outfit/Outfit%5Bwght%5D.ttf", "Display"),
+    OpenFontOption("IBM Plex Sans", "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsans/IBMPlexSans%5Bwdth,wght%5D.ttf", "Professional"),
+    OpenFontOption("JetBrains Mono", "https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf", "Monospace"),
+)
 
 private val styleOptions = listOf(
     StyleOption(AppearanceSettings.STYLE_TONAL_SPOT, "Tonal Spot", "Calm, balanced colours"),
@@ -102,6 +121,11 @@ fun SettingsScreen(
     var showColorDialog by remember { mutableStateOf(false) }
     var customHex by remember(settings.customColorHex) { mutableStateOf(settings.customColorHex) }
     var fontError by remember { mutableStateOf<String?>(null) }
+    var downloadingFont by remember { mutableStateOf<String?>(null) }
+    var fontStatus by remember { mutableStateOf<String?>(null) }
+    val fontScope = rememberCoroutineScope()
+    var backgroundHex by remember(settings.backgroundHex) { mutableStateOf(settings.backgroundHex) }
+    var cardHex by remember(settings.cardHex) { mutableStateOf(settings.cardHex) }
 
     val fontPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
@@ -265,6 +289,41 @@ fun SettingsScreen(
                 Text("Scales text and interface dimensions throughout Ryko. Your phone's own display and font settings still apply.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
+            SettingsHeading("Open-source font library")
+            SettingsCard {
+                Text("Official Google Fonts catalogue", style = MaterialTheme.typography.titleMedium)
+                Text("Download a font once; it is saved on this device and remains available offline.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                openSourceFonts.forEach { font ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(font.name, style = MaterialTheme.typography.titleSmall)
+                            Text(font.category, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Button(
+                            onClick = {
+                                fontScope.launch {
+                                    downloadingFont = font.name
+                                    fontStatus = null
+                                    val result = downloadOpenSourceFont(context, font)
+                                    if (result != null) {
+                                        onSettingsChange(settings.copy(fontPath = result.first, fontName = result.second))
+                                        fontStatus = "Font downloaded and applied."
+                                    } else {
+                                        fontStatus = "Download failed. Check your internet connection and retry."
+                                    }
+                                    downloadingFont = null
+                                }
+                            },
+                            enabled = downloadingFont == null,
+                        ) {
+                            Text(if (downloadingFont == font.name) "Downloading…" else if (settings.fontName == font.name) "Applied" else "Download")
+                        }
+                    }
+                }
+                fontStatus?.let { Text(it, color = if (it.startsWith("Download failed")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
+                Text("Font files are sourced from the Google Fonts open-source repository. Check each family's licence before redistribution.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+
             SettingsHeading("Font family")
             SettingsCard {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -284,6 +343,46 @@ fun SettingsScreen(
                 }
                 Text("Supports .ttf and .otf files. Imported fonts are copied into Ryko's private storage.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 fontError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+
+            SettingsHeading("Background and cards")
+            SettingsCard {
+                Text("App background HEX", style = MaterialTheme.typography.titleSmall)
+                OutlinedTextField(
+                    value = backgroundHex,
+                    onValueChange = {
+                        backgroundHex = it.uppercase(Locale.ROOT)
+                        val value = it.trim()
+                        val valid = value.isBlank() || runCatching { android.graphics.Color.parseColor(if (value.startsWith("#")) value else "#"+value) }.isSuccess
+                        if (valid) onSettingsChange(settings.copy(backgroundHex = value))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    placeholder = { Text("Automatic theme background") },
+                )
+                Text("Card / surface HEX", style = MaterialTheme.typography.titleSmall)
+                OutlinedTextField(
+                    value = cardHex,
+                    onValueChange = {
+                        cardHex = it.uppercase(Locale.ROOT)
+                        val value = it.trim()
+                        val valid = value.isBlank() || runCatching { android.graphics.Color.parseColor(if (value.startsWith("#")) value else "#"+value) }.isSuccess
+                        if (valid) onSettingsChange(settings.copy(cardHex = value))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    placeholder = { Text("Automatic surface colour") },
+                )
+                Text("Leave blank to use the selected theme colours.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+
+            SettingsHeading("Navigation appearance")
+            SettingsCard {
+                Text("Bottom navigation style", style = MaterialTheme.typography.titleMedium)
+                ChoiceRow(
+                    listOf("Default" to AppearanceSettings.NAV_DEFAULT, "Floating" to AppearanceSettings.NAV_PILL, "Minimal" to AppearanceSettings.NAV_MINIMAL),
+                    settings.navigationStyle,
+                ) { onSettingsChange(settings.copy(navigationStyle = it)) }
             }
 
             SettingsHeading("More appearance")
@@ -358,6 +457,23 @@ fun SettingsScreen(
     }
 }
 
+private suspend fun downloadOpenSourceFont(context: Context, option: OpenFontOption): Pair<String, String>? =
+    withContext(Dispatchers.IO) {
+        runCatching {
+            val connection = URL(option.url).openConnection()
+            connection.connectTimeout = 15000
+            connection.readTimeout = 30000
+            val bytes = connection.getInputStream().use { it.readBytes() }
+            if (bytes.size < 10000) return@runCatching null
+            val fontsDir = File(context.filesDir, "appearance-fonts").apply { mkdirs() }
+            val safeName = option.name.lowercase(Locale.ROOT).replace(" ", "-")
+            val target = File(fontsDir, safeName + ".ttf")
+            target.writeBytes(bytes)
+            FontFamily(Font(target))
+            target.absolutePath to option.name
+        }.getOrNull()
+    }
+
 private fun importFont(context: Context, uri: Uri): Pair<String, String>? = runCatching {
     val displayName = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
         if (cursor.moveToFirst()) cursor.getString(0) else null
@@ -365,7 +481,7 @@ private fun importFont(context: Context, uri: Uri): Pair<String, String>? = runC
     val extension = displayName.substringAfterLast('.', "").lowercase(Locale.ROOT)
     if (extension !in setOf("ttf", "otf")) return null
     val fontsDir = File(context.filesDir, "appearance-fonts").apply { mkdirs() }
-    val target = File(fontsDir, "ryko-font.$extension")
+    val target = File(fontsDir, "custom-" + System.currentTimeMillis() + ".$extension")
     context.contentResolver.openInputStream(uri)?.use { input ->
         target.outputStream().use { output -> input.copyTo(output) }
     } ?: return null
