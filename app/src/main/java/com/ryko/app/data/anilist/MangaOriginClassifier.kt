@@ -125,26 +125,22 @@ class MangaTypeClassifier(context: Context) {
         now: Long
     ): MangaTypeClassification {
         val votes = linkedMapOf<String, MangaType>()
-        val weights = linkedMapOf<String, Int>()
 
         media.idMal?.takeIf { it > 0 }?.let { malId ->
             runCatching { getMalType(malId) }.getOrNull()
                 ?.let { type -> if (type != MangaType.UNKNOWN) {
                     votes["MyAnimeList"] = type
-                    weights["MyAnimeList"] = 2
                 } }
         }
 
         runCatching { getMangaDexType(media) }.getOrNull()
             ?.let { type -> if (type != MangaType.UNKNOWN) {
                 votes["MangaDex (linked record; language corroboration)"] = type
-                weights["MangaDex"] = 1
             } }
 
         runCatching { getMangaUpdatesType(media) }.getOrNull()
             ?.let { type -> if (type != MangaType.UNKNOWN) {
                 votes["MangaUpdates"] = type
-                weights["MangaUpdates"] = 2
             } }
 
         val explicitVotes = votes.keys.count { it == "MyAnimeList" || it == "MangaUpdates" }
@@ -215,12 +211,7 @@ class MangaTypeClassifier(context: Context) {
                 val attrs = rows.optJSONObject(index)?.optJSONObject("attributes") ?: continue
                 val links = attrs.optJSONObject("links") ?: continue
                 if (links.optString("al") != media.id.toString()) continue
-                return when (attrs.optString("originalLanguage").lowercase()) {
-                    "ja" -> MangaType.MANGA
-                    "ko" -> MangaType.MANHWA
-                    "zh", "zh-hk", "zh-tw" -> MangaType.MANHUA
-                    else -> MangaType.UNKNOWN
-                }
+                return typeFromMangaDexLanguage(attrs.optString("originalLanguage"))
             }
         }
         return MangaType.UNKNOWN
@@ -313,7 +304,7 @@ class MangaTypeClassifier(context: Context) {
     ) = MangaTypeClassification(
         type = type,
         confidence = confidence,
-        source = "MangaUpdates",
+        source = "Catalogue consensus",
         evidence = evidence,
         checkedAt = checkedAt
     )
@@ -381,6 +372,14 @@ class MangaTypeClassifier(context: Context) {
 
         internal fun normalizeTitle(value: String): String =
             value.lowercase().filter(Char::isLetterOrDigit)
+
+        internal fun typeFromMangaDexLanguage(value: String?): MangaType =
+            when (value?.trim()?.lowercase()) {
+                "ja" -> MangaType.MANGA
+                "ko" -> MangaType.MANHWA
+                "zh", "zh-hk", "zh-tw" -> MangaType.MANHUA
+                else -> MangaType.UNKNOWN
+            }
 
         private fun readType(json: JSONObject): MangaType {
             val raw = json.opt("type")
