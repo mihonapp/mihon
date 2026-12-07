@@ -37,6 +37,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.TextButton
 import com.ryko.app.ui.components.RykoConnectedButtonGroup
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,6 +63,8 @@ import androidx.compose.ui.platform.LocalContext
 import com.ryko.app.data.anilist.AniListAccountApi
 import com.ryko.app.data.anilist.AniListTokenStore
 import com.ryko.app.data.anilist.AniListViewer
+import com.ryko.app.data.anilist.AniListSyncRepository
+import kotlinx.coroutines.launch
 
 private data class ProfileSection(val title: String, val icon: ImageVector)
 
@@ -144,10 +148,14 @@ private fun AniListAccountCard(onConnect: () -> Unit) {
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var connected by remember { mutableStateOf(false) }
+    val authConnected by AniListTokenStore.connected.collectAsState()
+    var syncing by remember { mutableStateOf(false) }
+    var syncMessage by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(authConnected) {
         val token = AniListTokenStore.read(context)
-        connected = token != null
+        connected = authConnected
         if (token != null) {
             loading = true
             runCatching { AniListAccountApi.viewer(token) }
@@ -182,14 +190,30 @@ private fun AniListAccountCard(onConnect: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            syncMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
             if (!connected) {
                 TextButton(onClick = onConnect) { Text("Connect AniList") }
             } else {
+                TextButton(enabled = !syncing && viewer != null, onClick = {
+                    scope.launch {
+                        syncing = true
+                        syncMessage = null
+                        val token = AniListTokenStore.read(context)
+                        runCatching {
+                            require(!token.isNullOrBlank()) { "AniList login is missing. Reconnect your account." }
+                            AniListSyncRepository(context).sync(token, viewer!!.id)
+                        }.onSuccess { result ->
+                            syncMessage = "Synced ${result.animeCount} anime and ${result.mangaCount} manga entries."
+                        }.onFailure { syncMessage = it.message ?: "AniList sync failed." }
+                        syncing = false
+                    }
+                }) { Text(if (syncing) "Syncing lists…" else "Sync anime & manga lists") }
                 TextButton(onClick = {
                     AniListTokenStore.clear(context)
                     connected = false
                     viewer = null
                     error = null
+                    syncMessage = null
                 }) { Text("Disconnect AniList") }
             }
         }
