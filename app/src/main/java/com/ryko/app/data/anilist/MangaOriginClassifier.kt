@@ -69,9 +69,13 @@ internal fun resolveMalSearchCandidates(
             candidate.type != MangaType.UNKNOWN &&
             candidate.titles.any { MangaTypeClassifier.normalizeTitle(it) in normalizedAliases }
     }.distinctBy { it.malId }
-    val narrowed = if (exact.size > 1 && year != null) {
-        exact.filter { it.year != null && kotlin.math.abs(it.year - year) <= 1 }
-    } else exact
+    val narrowed = when {
+        year == null -> exact
+        exact.size > 1 -> exact.filter { it.year != null && kotlin.math.abs(it.year - year) <= 1 }
+        exact.size == 1 && exact.single().year != null &&
+            kotlin.math.abs(exact.single().year!! - year) > 1 -> emptyList()
+        else -> exact
+    }
     if (narrowed.size != 1) {
         val reason = if (narrowed.isEmpty()) {
             "No exact MAL title/alias match was found."
@@ -409,7 +413,7 @@ class MangaTypeClassifier(context: Context) {
         return MangaTypeClassification(
             type = type,
             confidence = json.optDouble("confidence", 0.0).toFloat(),
-            source = json.optString("source", "Catalogue verification"),
+            source = json.optString("source", "MyAnimeList"),
             evidence = json.optString("evidence"),
             checkedAt = json.optLong("checkedAt"),
             status = status
@@ -437,24 +441,9 @@ class MangaTypeClassifier(context: Context) {
                 else -> MangaType.UNKNOWN
             }
 
-        internal fun explicitType(value: Any?): MangaType = when (value) {
-            is String -> typeFromApiValue(value)
-            is JSONObject -> typeFromApiValue(
-                value.optString("name").ifBlank { value.optString("title") }
-            )
-            is JSONArray -> {
-                val values = (0 until value.length()).map { index ->
-                    explicitType(value.opt(index))
-                }.filter { it != MangaType.UNKNOWN }.distinct()
-                if (values.size == 1) values.single() else MangaType.UNKNOWN
-            }
-            else -> MangaType.UNKNOWN
-        }
-
         internal fun normalizeTitle(value: String): String =
             value.lowercase().filter(Char::isLetterOrDigit)
 
-        internal fun positiveId(value: String?): Int? =
             value?.toIntOrNull()?.takeIf { it > 0 }
     }
 }
