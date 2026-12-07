@@ -14,7 +14,7 @@ import okio.source
 
 class AndroidPlatformFile(
     val uniFile: UniFile,
-    private val context: Context,
+    val context: Context,
 ) : PlatformFile {
 
     override val name: String?

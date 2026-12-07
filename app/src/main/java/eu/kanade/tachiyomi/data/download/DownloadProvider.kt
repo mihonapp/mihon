@@ -17,6 +17,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.core.common.storage.asUniFile
 import tachiyomi.core.common.storage.displayablePath
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
@@ -41,7 +42,7 @@ class DownloadProvider(
 ) {
 
     private val downloadsDir: UniFile?
-        get() = storageManager.getDownloadsDirectory()
+        get() = storageManager.getDownloadsDirectory()?.asUniFile()
 
     /**
      * Returns the download directory for a manga. For internal use only.

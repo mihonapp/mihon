@@ -24,3 +24,9 @@ interface PlatformFile {
 interface PlatformFileFactory {
     fun fromUri(uri: String): PlatformFile?
 }
+
+val PlatformFile.extension: String?
+    get() = name?.substringAfterLast('.')
+
+val PlatformFile.nameWithoutExtension: String?
+    get() = name?.substringBeforeLast('.')

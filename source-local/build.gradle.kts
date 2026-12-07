@@ -1,35 +1,48 @@
 plugins {
-    alias(mihonx.plugins.android.library)
+    alias(mihonx.plugins.kotlin.multiplatform)
     alias(mihonx.plugins.spotless)
 
     alias(libs.plugins.metro)
 }
 
-android {
-    namespace = "tachiyomi.source.local"
-}
-
 kotlin {
+    android {
+        namespace = "tachiyomi.source.local"
+
+        withHostTest { }
+    }
+
     compilerOptions {
         optIn.add("kotlinx.serialization.ExperimentalSerializationApi")
     }
-}
 
-dependencies {
-    implementation(projects.sourceApi)
-    implementation(projects.i18n)
+    sourceSets {
+        commonMain.dependencies {
+            implementation(projects.sourceApi)
+            implementation(projects.i18n)
 
-    implementation(projects.core.archive)
-    implementation(projects.core.common)
-    implementation(projects.coreMetadata)
-    implementation(projects.domain)
+            implementation(projects.core.archive)
+            implementation(projects.core.common)
+            implementation(projects.coreMetadata)
+            implementation(projects.domain)
 
-    implementation(libs.metro.runtime)
+            implementation(libs.metro.runtime)
+            implementation(libs.bundles.serialization)
+            implementation(libs.kotlinx.datetime)
+        }
 
-    implementation(libs.unifile)
-    implementation(libs.bundles.serialization)
+        jvmCommonMain.dependencies {
+            implementation(libs.jsoup)
+        }
 
-    implementation(libs.jsoup)
+        androidMain.dependencies {
+            implementation(libs.unifile)
+        }
 
-    implementation(libs.kotlinx.datetime)
+        jvmCommonTest.dependencies {
+            implementation(libs.bundles.test)
+            implementation(libs.kotlinx.coroutines.test)
+            runtimeOnly(libs.junit.platform.launcher)
+        }
+    }
 }

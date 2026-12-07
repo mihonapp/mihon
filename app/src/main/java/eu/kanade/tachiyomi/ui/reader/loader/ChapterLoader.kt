@@ -14,6 +14,7 @@ import mihon.core.archive.archiveReader
 import mihon.core.archive.epubReader
 import mihon.data.cache.ChapterCache
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.core.common.storage.asUniFile
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.model.StubSource
@@ -103,9 +104,9 @@ class ChapterLoader(
             )
             source is LocalSource -> source.getFormat(chapter.chapter.toSChapter()).let { format ->
                 when (format) {
-                    is Format.Directory -> DirectoryPageLoader(format.file)
-                    is Format.Archive -> ArchivePageLoader(format.file.archiveReader(context))
-                    is Format.Epub -> EpubPageLoader(format.file.epubReader(context))
+                    is Format.Directory -> DirectoryPageLoader(format.file.asUniFile())
+                    is Format.Archive -> ArchivePageLoader(format.file.archiveReader())
+                    is Format.Epub -> EpubPageLoader(format.file.epubReader())
                 }
             }
             source is HttpSource -> HttpPageLoader(chapter, source, chapterCache, appScope, canLoadAhead) {

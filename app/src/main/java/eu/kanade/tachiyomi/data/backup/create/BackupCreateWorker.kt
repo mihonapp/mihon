@@ -30,6 +30,7 @@ import logcat.LogPriority
 import mihon.app.di.AppGraph
 import mihon.app.di.appGraph
 import mihon.core.metro.metroGraph
+import tachiyomi.core.common.storage.asUniFile
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.storage.service.StorageManager
 import java.util.concurrent.TimeUnit
@@ -94,7 +95,7 @@ class BackupCreateWorker(private val context: Context, workerParams: WorkerParam
     }
 
     private fun getAutomaticBackupLocation(): Uri? {
-        return storageManager.getAutomaticBackupsDirectory()?.uri
+        return storageManager.getAutomaticBackupsDirectory()?.asUniFile()?.uri
     }
 
     companion object {

@@ -1,16 +1,34 @@
 plugins {
-    alias(mihonx.plugins.android.library)
+    alias(mihonx.plugins.kotlin.multiplatform)
     alias(mihonx.plugins.spotless)
 
     alias(libs.plugins.kotlin.serialization)
 }
 
-android {
-    namespace = "mihon.core.archive"
-}
+kotlin {
+    android {
+        namespace = "mihon.core.archive"
 
-dependencies {
-    implementation(libs.jsoup)
-    implementation(libs.archive)
-    implementation(libs.unifile)
+        withHostTest { }
+    }
+
+    sourceSets {
+        commonMain.dependencies {
+            implementation(projects.core.common)
+        }
+
+        jvmCommonMain.dependencies {
+            implementation(libs.jsoup)
+        }
+
+        androidMain.dependencies {
+            implementation(libs.archive)
+            implementation(libs.unifile)
+        }
+
+        jvmCommonTest.dependencies {
+            implementation(libs.bundles.test)
+            runtimeOnly(libs.junit.platform.launcher)
+        }
+    }
 }
