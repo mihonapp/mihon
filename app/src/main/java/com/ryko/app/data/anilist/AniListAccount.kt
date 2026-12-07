@@ -11,6 +11,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import org.json.JSONArray
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -178,6 +179,54 @@ object AniListAccountApi {
                     (0 until custom.length()).map { custom.optString(it) }
             )
         }
+    }
+
+
+    suspend fun saveListEntry(
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          $id: Int, $mediaId: Int, $status: MediaListStatus!,
+          $score: Float, $progress: Int, $progressVolumes: Int,
+          $repeat: Int, $priority: Int, $private: Boolean,
+          $notes: String, $hiddenFromStatusLists: Boolean, $customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: $id, mediaId: $mediaId, status: $status,
+            score: $score, progress: $progress, progressVolumes: $progressVolumes,
+            repeat: $repeat, priority: $priority, private: $private,
+            notes: $notes, hiddenFromStatusLists: $hiddenFromStatusLists,
+            customLists: $customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
     }
 
     private suspend fun <T> graph(
