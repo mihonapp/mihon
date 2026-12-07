@@ -6,27 +6,24 @@ import org.junit.Test
 class MangaOriginClassifierTest {
 
     @Test
-    fun mapsJapaneseKoreanAndChineseOrigins() {
-        assertEquals(MangaOriginType.MANGA, MangaOriginClassifier.typeFromCountry("JP"))
-        assertEquals(MangaOriginType.MANHWA, MangaOriginClassifier.typeFromCountry("KR"))
-        assertEquals(MangaOriginType.MANHUA, MangaOriginClassifier.typeFromCountry("CN"))
-        assertEquals(MangaOriginType.MANHUA, MangaOriginClassifier.typeFromCountry("TW"))
-        assertEquals(MangaOriginType.MANHUA, MangaOriginClassifier.typeFromCountry("HK"))
+    fun acceptsOnlyExplicitCatalogueTypeLabels() {
+        assertEquals(MangaType.MANGA, MangaTypeClassifier.typeFromApiValue("Manga"))
+        assertEquals(MangaType.MANHWA, MangaTypeClassifier.typeFromApiValue("Manhwa"))
+        assertEquals(MangaType.MANHUA, MangaTypeClassifier.typeFromApiValue("Manhua"))
     }
 
     @Test
-    fun mapsOriginalLanguageFallback() {
-        assertEquals(MangaOriginType.MANGA, MangaOriginClassifier.typeFromOriginalLanguage("ja"))
-        assertEquals(MangaOriginType.MANHWA, MangaOriginClassifier.typeFromOriginalLanguage("ko"))
-        assertEquals(MangaOriginType.MANHUA, MangaOriginClassifier.typeFromOriginalLanguage("zh"))
-        assertEquals(MangaOriginType.MANHUA, MangaOriginClassifier.typeFromOriginalLanguage("zh-hk"))
+    fun countryAndLanguageHintsAreNotClassificationEvidence() {
+        listOf("JP", "KR", "CN", "TW", "HK", "ja", "ko", "zh", "zh-hk", "en")
+            .forEach { hint ->
+                assertEquals(MangaType.UNKNOWN, MangaTypeClassifier.typeFromApiValue(hint))
+            }
     }
 
     @Test
-    fun doesNotGuessUnsupportedOrigins() {
-        assertEquals(MangaOriginType.UNKNOWN, MangaOriginClassifier.typeFromCountry("US"))
-        assertEquals(MangaOriginType.UNKNOWN, MangaOriginClassifier.typeFromCountry(null))
-        assertEquals(MangaOriginType.UNKNOWN, MangaOriginClassifier.typeFromOriginalLanguage("en"))
-        assertEquals(MangaOriginType.UNKNOWN, MangaOriginClassifier.typeFromOriginalLanguage(null))
+    fun platformLabelsAreNotClassificationEvidence() {
+        assertEquals(MangaType.UNKNOWN, MangaTypeClassifier.typeFromApiValue("Webtoon"))
+        assertEquals(MangaType.UNKNOWN, MangaTypeClassifier.typeFromApiValue("Digital"))
+        assertEquals(MangaType.UNKNOWN, MangaTypeClassifier.typeFromApiValue(null))
     }
 }
