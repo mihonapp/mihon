@@ -57,6 +57,7 @@ private data class Destination(
 
 @Composable
 fun RykoApp(
+    onAniListConnect: () -> Unit,
     appearanceSettings: AppearanceSettings,
     onAppearanceSettingsChange: (AppearanceSettings) -> Unit,
 ) {
@@ -191,7 +192,7 @@ fun RykoApp(
             }
             composable("news") { NewsScreen() }
             composable("profile") {
-                ProfileScreen(onSettingsClick = { navController.navigate("settings") })
+                ProfileScreen(onSettingsClick = { navController.navigate("settings") }, onAniListConnect = onAniListConnect)
             }
             composable("settings") {
                 SettingsScreen(
