@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -87,7 +88,12 @@ private data class CloudflareChallengeRequest(
 )
 
 @Composable
-fun MihonDesktopApp(container: DesktopAppContainer) {
+fun MihonDesktopApp(
+    container: DesktopAppContainer,
+    isPipMode: Boolean = false,
+    onTogglePipMode: () -> Unit = {},
+    onExitPipMode: () -> Unit = {},
+) {
     setSingletonImageLoaderFactory { context ->
         ImageLoader.Builder(context)
             .components {
@@ -141,6 +147,11 @@ fun MihonDesktopApp(container: DesktopAppContainer) {
                 snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             ) { padding ->
                 val activeOverlay = backStack.lastOrNull()
+                LaunchedEffect(activeOverlay, isPipMode) {
+                    if (activeOverlay !is OverlayRoute.Reader && isPipMode) {
+                        onExitPipMode()
+                    }
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -193,7 +204,12 @@ fun MihonDesktopApp(container: DesktopAppContainer) {
                                 container = container,
                                 mangaId = activeOverlay.mangaId,
                                 chapterId = activeOverlay.chapterId,
-                                onBack = ::popRoute,
+                                isPipMode = isPipMode,
+                                onTogglePipMode = onTogglePipMode,
+                                onBack = {
+                                    onExitPipMode()
+                                    popRoute()
+                                },
                                 onCloudflareChallenge = ::requestCloudflare,
                             )
                         }

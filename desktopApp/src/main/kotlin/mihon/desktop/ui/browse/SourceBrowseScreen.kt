@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,6 +18,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -36,8 +39,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,11 +58,20 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.SManga
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import mihon.desktop.DesktopAppContainer
+import mihon.desktop.ui.components.DesktopVerticalScrollbar
+import mihon.desktop.ui.util.ContentFilterConfig
 import mihon.desktop.ui.util.findCloudflareChallenge
+import mihon.desktop.ui.util.hideHentaiPreference
+import mihon.desktop.ui.util.hideViolencePreference
 import mihon.desktop.ui.util.toDomainManga
 
 private enum class BrowseMode {
@@ -88,6 +102,72 @@ fun SourceBrowseScreen(
     var errorMessage by remember(sourceId) { mutableStateOf<String?>(null) }
 
     val scope = rememberCoroutineScope()
+    val gridState = rememberLazyGridState()
+
+    val hideHentaiPref = remember(container) { hideHentaiPreference(container.preferenceStore) }
+    val hideViolencePref = remember(container) { hideViolencePreference(container.preferenceStore) }
+    val hideHentai by hideHentaiPref.changes().collectAsState(initial = hideHentaiPref.get())
+    val hideViolence by hideViolencePref.changes().collectAsState(initial = hideViolencePref.get())
+    val contentFilter = remember(hideHentai, hideViolence) {
+        ContentFilterConfig(hideHentai = hideHentai, hideViolence = hideViolence)
+    }
+    val enrichedMetadata = remember(sourceId) { mutableStateMapOf<String, Pair<String?, String?>>() }
+
+    LaunchedEffect(source, items, contentFilter.isActive) {
+        val targetSource = source ?: return@LaunchedEffect
+        if (!contentFilter.isActive || items.isEmpty()) return@LaunchedEffect
+        val pending = items.filter { manga ->
+            manga.genre.isNullOrBlank() && manga.url !in enrichedMetadata
+        }
+        if (pending.isEmpty()) return@LaunchedEffect
+
+        val semaphore = Semaphore(3)
+        withContext(Dispatchers.IO) {
+            pending.map { manga ->
+                async {
+                    val cachedInDb = container.mangaRepository.getMangaByUrlAndSourceId(
+                        url = manga.url,
+                        sourceId = targetSource.id,
+                    )
+                    val dbGenres = cachedInDb?.genre?.joinToString(", ")
+                    if (!dbGenres.isNullOrBlank()) {
+                        withContext(Dispatchers.Main) {
+                            enrichedMetadata[manga.url] = dbGenres to cachedInDb.description
+                        }
+                        return@async
+                    }
+                    semaphore.withPermit {
+                        val details = try {
+                            targetSource.getMangaUpdate(
+                                manga = manga,
+                                chapters = emptyList(),
+                                fetchDetails = true,
+                                fetchChapters = false,
+                            ).manga
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Throwable) {
+                            null
+                        }
+                        withContext(Dispatchers.Main) {
+                            enrichedMetadata[manga.url] = (details?.genre ?: "") to details?.description
+                        }
+                    }
+                }
+            }.awaitAll()
+        }
+    }
+
+    val visibleItems = remember(items, contentFilter, enrichedMetadata.size) {
+        items.filterNot { manga ->
+            val enriched = enrichedMetadata[manga.url]
+            contentFilter.shouldHideManga(
+                title = manga.title,
+                genre = enriched?.first?.ifBlank { null } ?: manga.genre,
+                description = enriched?.second ?: manga.description,
+            )
+        }
+    }
 
     fun loadPage(targetSource: Source, targetPage: Int, reset: Boolean) {
         scope.launch {
@@ -98,11 +178,15 @@ fun SourceBrowseScreen(
                     when (mode) {
                         BrowseMode.Popular -> targetSource.getPopularManga(targetPage)
                         BrowseMode.Latest -> targetSource.getLatestUpdates(targetPage)
-                        BrowseMode.Search -> targetSource.getSearchManga(
-                            page = targetPage,
-                            query = activeQuery,
-                            filters = targetSource.getFilterList(),
-                        )
+                        BrowseMode.Search -> {
+                            val filters = targetSource.getFilterList()
+                            contentFilter.applyToFilterList(filters)
+                            targetSource.getSearchManga(
+                                page = targetPage,
+                                query = activeQuery,
+                                filters = filters,
+                            )
+                        }
                     }
                 }
                 items = if (reset) {
@@ -170,6 +254,7 @@ fun SourceBrowseScreen(
         ) {
             val activeSource = source
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -201,6 +286,20 @@ fun SourceBrowseScreen(
                     selected = mode == BrowseMode.Search,
                     onClick = { mode = BrowseMode.Search },
                     label = { Text("Busca") },
+                )
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                FilterChip(
+                    selected = hideHentai,
+                    onClick = { hideHentaiPref.set(!hideHentai) },
+                    label = { Text("Sem Hentai") },
+                )
+
+                FilterChip(
+                    selected = hideViolence,
+                    onClick = { hideViolencePref.set(!hideViolence) },
+                    label = { Text("Sem Violência") },
                 )
             }
 
@@ -272,13 +371,17 @@ fun SourceBrowseScreen(
                     }
                 }
 
-                items.isEmpty() -> {
+                visibleItems.isEmpty() -> {
                     Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = "Nenhum resultado encontrado.",
+                            text = if (items.isEmpty()) {
+                                "Nenhum resultado encontrado."
+                            } else {
+                                "Todos os resultados foram ocultados pelos filtros de conteúdo."
+                            },
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -286,62 +389,74 @@ fun SourceBrowseScreen(
                 }
 
                 else -> {
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(150.dp),
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 24.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        items(items, key = { it.url }) { sManga ->
-                            SourceMangaCard(
-                                manga = sManga,
-                                onClick = {
-                                    scope.launch {
-                                        try {
-                                            val persisted = withContext(Dispatchers.IO) {
-                                                container.mangaRepository.getMangaByUrlAndSourceId(
-                                                    url = sManga.url,
-                                                    sourceId = sourceId,
-                                                ) ?: container.mangaRepository
-                                                    .insertNetworkManga(listOf(sManga.toDomainManga(sourceId)))
-                                                    .first()
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        LazyVerticalGrid(
+                            state = gridState,
+                            columns = GridCells.Adaptive(150.dp),
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(end = 12.dp, bottom = 24.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            items(visibleItems, key = { it.url }) { sManga ->
+                                SourceMangaCard(
+                                    manga = sManga,
+                                    onClick = {
+                                        scope.launch {
+                                            try {
+                                                val persisted = withContext(Dispatchers.IO) {
+                                                    container.mangaRepository.getMangaByUrlAndSourceId(
+                                                        url = sManga.url,
+                                                        sourceId = sourceId,
+                                                    ) ?: container.mangaRepository
+                                                        .insertNetworkManga(listOf(sManga.toDomainManga(sourceId)))
+                                                        .first()
+                                                }
+                                                onOpenManga(persisted.id)
+                                            } catch (e: Exception) {
+                                                onShowMessage(
+                                                    "Erro ao abrir mangá: ${e.message ?: e::class.simpleName}",
+                                                )
                                             }
-                                            onOpenManga(persisted.id)
-                                        } catch (e: Exception) {
-                                            onShowMessage("Erro ao abrir mangá: ${e.message ?: e::class.simpleName}")
                                         }
-                                    }
-                                },
-                            )
-                        }
+                                    },
+                                )
+                            }
 
-                        if (hasNextPage && activeSource != null) {
-                            item(span = { GridItemSpan(maxLineSpan) }) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 12.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Button(
-                                        enabled = !isLoading,
-                                        onClick = {
-                                            loadPage(activeSource, targetPage = page + 1, reset = false)
-                                        },
+                            if (hasNextPage && activeSource != null) {
+                                item(span = { GridItemSpan(maxLineSpan) }) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 12.dp),
+                                        contentAlignment = Alignment.Center,
                                     ) {
-                                        if (isLoading) {
-                                            CircularProgressIndicator(
-                                                modifier = Modifier.size(16.dp),
-                                                strokeWidth = 2.dp,
-                                            )
-                                        } else {
-                                            Text("Carregar mais")
+                                        Button(
+                                            enabled = !isLoading,
+                                            onClick = {
+                                                loadPage(activeSource, targetPage = page + 1, reset = false)
+                                            },
+                                        ) {
+                                            if (isLoading) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(16.dp),
+                                                    strokeWidth = 2.dp,
+                                                )
+                                            } else {
+                                                Text("Carregar mais")
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
+
+                        DesktopVerticalScrollbar(
+                            gridState = gridState,
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .fillMaxHeight(),
+                        )
                     }
                 }
             }

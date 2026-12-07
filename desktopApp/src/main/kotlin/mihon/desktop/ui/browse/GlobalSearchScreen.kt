@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -29,6 +31,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -71,7 +74,11 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import mihon.desktop.DesktopAppContainer
+import mihon.desktop.ui.components.DesktopVerticalScrollbar
+import mihon.desktop.ui.util.ContentFilterConfig
 import mihon.desktop.ui.util.findCloudflareChallenge
+import mihon.desktop.ui.util.hideHentaiPreference
+import mihon.desktop.ui.util.hideViolencePreference
 import mihon.desktop.ui.util.toDomainManga
 import tachiyomi.source.local.LocalSource
 
@@ -102,7 +109,16 @@ fun GlobalSearchScreen(
     var activeQuery by remember(initialQuery) { mutableStateOf(initialQuery.trim()) }
     var searchNonce by remember { mutableIntStateOf(0) }
     val results = remember { mutableStateMapOf<Long, SourceSearchState>() }
+    val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+
+    val hideHentaiPref = remember(container) { hideHentaiPreference(container.preferenceStore) }
+    val hideViolencePref = remember(container) { hideViolencePreference(container.preferenceStore) }
+    val hideHentai by hideHentaiPref.changes().collectAsState(initial = hideHentaiPref.get())
+    val hideViolence by hideViolencePref.changes().collectAsState(initial = hideViolencePref.get())
+    val contentFilter = remember(hideHentai, hideViolence) {
+        ContentFilterConfig(hideHentai = hideHentai, hideViolence = hideViolence)
+    }
 
     fun triggerSearch(newQuery: String) {
         val trimmed = newQuery.trim()
@@ -125,7 +141,9 @@ fun GlobalSearchScreen(
                 async {
                     semaphore.withPermit {
                         val state = try {
-                            val page = source.getSearchManga(1, activeQuery, FilterList())
+                            val filters = source.getFilterList()
+                            contentFilter.applyToFilterList(filters)
+                            val page = source.getSearchManga(1, activeQuery, filters)
                             SourceSearchState.Success(page.mangas)
                         } catch (e: CancellationException) {
                             throw e
@@ -151,7 +169,14 @@ fun GlobalSearchScreen(
         state != null && state !is SourceSearchState.Loading
     }
     val totalMatches = searchableSources.sumOf { source ->
-        (results[source.id] as? SourceSearchState.Success)?.mangas?.size ?: 0
+        val mangas = (results[source.id] as? SourceSearchState.Success)?.mangas.orEmpty()
+        mangas.count { manga ->
+            !contentFilter.shouldHideManga(
+                title = manga.title,
+                genre = manga.genre,
+                description = manga.description,
+            )
+        }
     }
 
     Column(
@@ -197,6 +222,22 @@ fun GlobalSearchScreen(
             }
         }
 
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FilterChip(
+                selected = hideHentai,
+                onClick = { hideHentaiPref.set(!hideHentai) },
+                label = { Text("Sem Hentai") },
+            )
+            FilterChip(
+                selected = hideViolence,
+                onClick = { hideViolencePref.set(!hideViolence) },
+                label = { Text("Sem Violência") },
+            )
+        }
+
         if (searchableSources.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -221,134 +262,157 @@ fun GlobalSearchScreen(
             return
         }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            if (allFinished && totalMatches == 0) {
-                item(key = "no_global_results") {
-                    Card(
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                        ),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(end = 12.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                if (allFinished && totalMatches == 0) {
+                    item(key = "no_global_results") {
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Text(
+                                        text = "Nenhum resultado para \"$activeQuery\" nas fontes instaladas",
+                                        style = MaterialTheme.typography.titleSmall,
+                                    )
+                                    Text(
+                                        text = "Você pode instalar novas extensões diretamente dos seus repositórios.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Button(onClick = onBrowseRepositories) {
+                                    Icon(
+                                        imageVector = Icons.Default.Extension,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Pesquisar nos repositórios")
+                                }
+                            }
+                        }
+                    }
+                }
+
+                items(searchableSources, key = { it.id }) { source ->
+                    val rawState = results[source.id] ?: SourceSearchState.Loading
+                    val filteredState = when (rawState) {
+                        is SourceSearchState.Success -> SourceSearchState.Success(
+                            rawState.mangas.filterNot { manga ->
+                                contentFilter.shouldHideManga(
+                                    title = manga.title,
+                                    genre = manga.genre,
+                                    description = manga.description,
+                                )
+                            },
+                        )
+
+                        else -> rawState
+                    }
+                    GlobalSearchSourceSection(
+                        source = source,
+                        state = filteredState,
+                        onOpenSource = { onOpenSource(source.id) },
+                        onSelectManga = { sManga ->
+                            scope.launch {
+                                try {
+                                    val mangaId = withContext(Dispatchers.IO) {
+                                        val existing = container.mangaRepository.getMangaByUrlAndSourceId(
+                                            url = sManga.url,
+                                            sourceId = source.id,
+                                        )
+                                        if (existing != null) {
+                                            existing.id
+                                        } else {
+                                            container.mangaRepository.insertNetworkManga(
+                                                listOf(sManga.toDomainManga(source.id)),
+                                            ).first().id
+                                        }
+                                    }
+                                    onOpenManga(mangaId)
+                                } catch (e: Exception) {
+                                    onShowMessage("Erro ao abrir mangá: ${e.message ?: e::class.simpleName}")
+                                }
+                            }
+                        },
+                        onRetrySource = {
+                            scope.launch {
+                                results[source.id] = SourceSearchState.Loading
+                                val updated = withContext(Dispatchers.IO) {
+                                    try {
+                                        SourceSearchState.Success(
+                                            source.getSearchManga(1, activeQuery, FilterList()).mangas,
+                                        )
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: Throwable) {
+                                        val cf = e.findCloudflareChallenge()
+                                        SourceSearchState.Error(
+                                            message = cf?.let { "Bloqueado pelo Cloudflare" }
+                                                ?: (e.message ?: e::class.simpleName ?: "Erro"),
+                                            cloudflareUrl = cf?.url,
+                                        )
+                                    }
+                                }
+                                results[source.id] = updated
+                            }
+                        },
+                        onSolveCloudflare = { url ->
+                            onCloudflareChallenge(url) {
+                                searchNonce++
+                            }
+                        },
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                }
+
+                if (allFinished && totalMatches > 0) {
+                    item(key = "more_repos_footer") {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                                .padding(top = 4.dp),
+                            horizontalArrangement = Arrangement.Center,
                         ) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Text(
-                                    text = "Nenhum resultado para \"$activeQuery\" nas fontes instaladas",
-                                    style = MaterialTheme.typography.titleSmall,
-                                )
-                                Text(
-                                    text = "Você pode instalar novas extensões diretamente dos seus repositórios.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Button(onClick = onBrowseRepositories) {
+                            OutlinedButton(onClick = onBrowseRepositories) {
                                 Icon(
                                     imageVector = Icons.Default.Extension,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Pesquisar nos repositórios")
+                                Text("Não encontrou? Pesquisar extensões nos repositórios")
                             }
                         }
                     }
                 }
             }
 
-            items(searchableSources, key = { it.id }) { source ->
-                val state = results[source.id] ?: SourceSearchState.Loading
-                GlobalSearchSourceSection(
-                    source = source,
-                    state = state,
-                    onOpenSource = { onOpenSource(source.id) },
-                    onSelectManga = { sManga ->
-                        scope.launch {
-                            try {
-                                val mangaId = withContext(Dispatchers.IO) {
-                                    val existing = container.mangaRepository.getMangaByUrlAndSourceId(
-                                        url = sManga.url,
-                                        sourceId = source.id,
-                                    )
-                                    if (existing != null) {
-                                        existing.id
-                                    } else {
-                                        container.mangaRepository.insertNetworkManga(
-                                            listOf(sManga.toDomainManga(source.id)),
-                                        ).first().id
-                                    }
-                                }
-                                onOpenManga(mangaId)
-                            } catch (e: Exception) {
-                                onShowMessage("Erro ao abrir mangá: ${e.message ?: e::class.simpleName}")
-                            }
-                        }
-                    },
-                    onRetrySource = {
-                        scope.launch {
-                            results[source.id] = SourceSearchState.Loading
-                            val updated = withContext(Dispatchers.IO) {
-                                try {
-                                    SourceSearchState.Success(
-                                        source.getSearchManga(1, activeQuery, FilterList()).mangas,
-                                    )
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (e: Throwable) {
-                                    val cf = e.findCloudflareChallenge()
-                                    SourceSearchState.Error(
-                                        message = cf?.let { "Bloqueado pelo Cloudflare" }
-                                            ?: (e.message ?: e::class.simpleName ?: "Erro"),
-                                        cloudflareUrl = cf?.url,
-                                    )
-                                }
-                            }
-                            results[source.id] = updated
-                        }
-                    },
-                    onSolveCloudflare = { url ->
-                        onCloudflareChallenge(url) {
-                            searchNonce++
-                        }
-                    },
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            }
-
-            if (allFinished && totalMatches > 0) {
-                item(key = "more_repos_footer") {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.Center,
-                    ) {
-                        OutlinedButton(onClick = onBrowseRepositories) {
-                            Icon(
-                                imageVector = Icons.Default.Extension,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Não encontrou? Pesquisar extensões nos repositórios")
-                        }
-                    }
-                }
-            }
+            DesktopVerticalScrollbar(
+                listState = listState,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight(),
+            )
         }
     }
 }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Book
@@ -45,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
 import mihon.desktop.DesktopAppContainer
+import mihon.desktop.ui.components.DesktopVerticalScrollbar
 import mihon.desktop.ui.util.findCloudflareChallenge
 import mihon.desktop.ui.util.syncMangaFromSource
 import tachiyomi.domain.updates.model.UpdatesWithRelations
@@ -190,28 +193,39 @@ fun UpdatesScreen(
                 }
             }
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 24.dp),
-            ) {
-                grouped.forEach { (dateLabel, itemsForDate) ->
-                    item(key = "date_$dateLabel") {
-                        Text(
-                            text = dateLabel,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
-                        )
-                    }
-                    items(itemsForDate, key = { it.chapterId }) { item ->
-                        UpdateRow(
-                            item = item,
-                            onCoverClick = { onOpenManga(item.mangaId) },
-                            onClick = { onOpenChapter(item.mangaId, item.chapterId) },
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            val listState = rememberLazyListState()
+            Box(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(end = 12.dp, bottom = 24.dp),
+                ) {
+                    grouped.forEach { (dateLabel, itemsForDate) ->
+                        item(key = "date_$dateLabel") {
+                            Text(
+                                text = dateLabel,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
+                            )
+                        }
+                        items(itemsForDate, key = { it.chapterId }) { item ->
+                            UpdateRow(
+                                item = item,
+                                onCoverClick = { onOpenManga(item.mangaId) },
+                                onClick = { onOpenChapter(item.mangaId, item.chapterId) },
+                            )
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        }
                     }
                 }
+
+                DesktopVerticalScrollbar(
+                    listState = listState,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .fillMaxHeight(),
+                )
             }
         }
     }

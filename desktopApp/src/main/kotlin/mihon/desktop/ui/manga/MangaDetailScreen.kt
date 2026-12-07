@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -60,6 +62,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mihon.desktop.DesktopAppContainer
+import mihon.desktop.ui.components.DesktopVerticalScrollbar
 import mihon.desktop.ui.util.findCloudflareChallenge
 import mihon.desktop.ui.util.mangaStatusLabel
 import mihon.desktop.ui.util.syncMangaFromSource
@@ -157,114 +160,128 @@ fun MangaDetailScreen(
         val sortedChapters = remember(chapters) {
             chapters.sortedBy { it.sourceOrder }
         }
+        val listState = rememberLazyListState()
 
-        LazyColumn(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item(key = "header") {
-                MangaHeaderSection(
-                    manga = currentManga,
-                    isSyncing = isSyncing,
-                    onToggleFavorite = {
-                        scope.launch {
-                            withContext(Dispatchers.IO) {
-                                container.mangaRepository.update(
-                                    MangaUpdate(currentManga.id) {
-                                        favoriteAt = if (currentManga.favorite) null else Clock.System.now()
-                                    },
-                                )
-                            }
-                            onShowMessage(
-                                if (currentManga.favorite) {
-                                    "Removido da biblioteca"
-                                } else {
-                                    "Adicionado à biblioteca"
-                                },
-                            )
-                        }
-                    },
-                    onRefresh = { refreshFromSource(currentManga) },
-                )
-            }
-
-            if (!currentManga.description.isNullOrBlank()) {
-                item(key = "description") {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = "Sinopse",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = currentManga.description.orEmpty(),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
-            }
-
-            val genres = currentManga.genre.orEmpty().filter { it.isNotBlank() }
-            if (genres.isNotEmpty()) {
-                item(key = "genres") {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        genres.forEach { genre ->
-                            AssistChip(
-                                onClick = {},
-                                label = { Text(genre) },
-                            )
-                        }
-                    }
-                }
-            }
-
-            item(key = "chapters_header") {
-                Column {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    HorizontalDivider()
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = "${sortedChapters.size} capítulo(s)",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
-            }
-
-            if (sortedChapters.isEmpty()) {
-                item(key = "empty_chapters") {
-                    Text(
-                        text = "Nenhum capítulo carregado. Clique em \"Atualizar da Fonte\" para buscar capítulos.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 12.dp),
-                    )
-                }
-            } else {
-                items(sortedChapters, key = { it.id }) { chapter ->
-                    ChapterRow(
-                        chapter = chapter,
-                        onClick = { onOpenChapter(currentManga.id, chapter.id) },
-                        onToggleRead = {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item(key = "header") {
+                    MangaHeaderSection(
+                        manga = currentManga,
+                        isSyncing = isSyncing,
+                        onToggleFavorite = {
                             scope.launch {
                                 withContext(Dispatchers.IO) {
-                                    container.updateChapter.await(
-                                        ChapterUpdate(chapter.id) {
-                                            read = !chapter.read
+                                    container.mangaRepository.update(
+                                        MangaUpdate(currentManga.id) {
+                                            favoriteAt = if (currentManga.favorite) null else Clock.System.now()
                                         },
                                     )
                                 }
+                                onShowMessage(
+                                    if (currentManga.favorite) {
+                                        "Removido da biblioteca"
+                                    } else {
+                                        "Adicionado à biblioteca"
+                                    },
+                                )
                             }
                         },
+                        onRefresh = { refreshFromSource(currentManga) },
                     )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                }
+
+                if (!currentManga.description.isNullOrBlank()) {
+                    item(key = "description") {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = "Sinopse",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = currentManga.description.orEmpty(),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                }
+
+                val genres = currentManga.genre.orEmpty().filter { it.isNotBlank() }
+                if (genres.isNotEmpty()) {
+                    item(key = "genres") {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            genres.forEach { genre ->
+                                AssistChip(
+                                    onClick = {},
+                                    label = { Text(genre) },
+                                )
+                            }
+                        }
+                    }
+                }
+
+                item(key = "chapters_header") {
+                    Column {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        HorizontalDivider()
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = "${sortedChapters.size} capítulo(s)",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                }
+
+                if (sortedChapters.isEmpty()) {
+                    item(key = "empty_chapters") {
+                        Text(
+                            text = "Nenhum capítulo carregado. Clique em \"Atualizar da Fonte\" para buscar capítulos.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 12.dp),
+                        )
+                    }
+                } else {
+                    items(sortedChapters, key = { it.id }) { chapter ->
+                        ChapterRow(
+                            chapter = chapter,
+                            onClick = { onOpenChapter(currentManga.id, chapter.id) },
+                            onToggleRead = {
+                                scope.launch {
+                                    withContext(Dispatchers.IO) {
+                                        container.updateChapter.await(
+                                            ChapterUpdate(chapter.id) {
+                                                read = !chapter.read
+                                            },
+                                        )
+                                    }
+                                }
+                            },
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    }
                 }
             }
+
+            DesktopVerticalScrollbar(
+                listState = listState,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight()
+                    .padding(end = 4.dp),
+            )
         }
     }
 }

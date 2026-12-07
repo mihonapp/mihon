@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,10 +27,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.CenterFocusWeak
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.CloseFullscreen
+import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
@@ -83,6 +89,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import mihon.desktop.DesktopAppContainer
+import mihon.desktop.ui.components.DesktopVerticalScrollbar
+import mihon.desktop.ui.components.readerDarkScrollbarStyle
 import mihon.desktop.ui.util.findCloudflareChallenge
 import kotlin.math.roundToInt
 
@@ -100,6 +108,8 @@ fun ReaderScreen(
     container: DesktopAppContainer,
     mangaId: Long,
     chapterId: Long,
+    isPipMode: Boolean = false,
+    onTogglePipMode: () -> Unit = {},
     onBack: () -> Unit,
     onCloudflareChallenge: (url: String, onRetry: () -> Unit) -> Unit = { _, _ -> },
 ) {
@@ -135,6 +145,12 @@ fun ReaderScreen(
 
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
+    }
+
+    LaunchedEffect(isPipMode) {
+        if (isPipMode) {
+            showHud = false
+        }
     }
 
     LaunchedEffect(mangaId, activeChapterId, chapterRetryToken) {
@@ -288,7 +304,14 @@ fun ReaderScreen(
                     }
 
                     Key.H -> {
-                        showHud = !showHud
+                        if (!isPipMode) {
+                            showHud = !showHud
+                        }
+                        true
+                    }
+
+                    Key.P -> {
+                        onTogglePipMode()
                         true
                     }
 
@@ -459,7 +482,7 @@ fun ReaderScreen(
         }
 
         AnimatedVisibility(
-            visible = showHud,
+            visible = showHud && !isPipMode,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.TopCenter),
@@ -472,6 +495,10 @@ fun ReaderScreen(
                 hasPreviousChapter = sessionContext?.previousChapter != null,
                 hasNextChapter = sessionContext?.nextChapter != null,
                 onBack = onBack,
+                onTogglePipMode = {
+                    onTogglePipMode()
+                    focusRequester.requestFocus()
+                },
                 onSelectMode = { mode ->
                     readerModePref.set(mode.name)
                     resetZoom()
@@ -506,7 +533,7 @@ fun ReaderScreen(
         }
 
         AnimatedVisibility(
-            visible = showHud && pages.isNotEmpty(),
+            visible = showHud && !isPipMode && pages.isNotEmpty(),
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter),
@@ -519,6 +546,28 @@ fun ReaderScreen(
                     goToPage(page)
                     focusRequester.requestFocus()
                 },
+            )
+        }
+
+        if (isPipMode) {
+            PipFloatingControls(
+                currentPageIndex = currentPageIndex.coerceIn(0, (pages.size - 1).coerceAtLeast(0)),
+                totalPages = pages.size,
+                onPreviousPage = {
+                    previousPage()
+                    focusRequester.requestFocus()
+                },
+                onNextPage = {
+                    nextPage()
+                    focusRequester.requestFocus()
+                },
+                onExitPip = {
+                    onTogglePipMode()
+                    focusRequester.requestFocus()
+                },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp),
             )
         }
     }
@@ -651,30 +700,41 @@ private fun WebtoonReaderCanvas(
     onDoubleTapZoom: () -> Unit,
     onCloudflareChallenge: (url: String, onRetry: () -> Unit) -> Unit,
 ) {
-    LazyColumn(
-        state = listState,
-        modifier = Modifier
-            .fillMaxSize()
-            .pointerInput(Unit) {
-                detectTapGestures(
-                    onTap = { onToggleHud() },
-                    onDoubleTap = { onDoubleTapZoom() },
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onTap = { onToggleHud() },
+                        onDoubleTap = { onDoubleTapZoom() },
+                    )
+                },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            contentPadding = PaddingValues(vertical = 64.dp),
+        ) {
+            items(
+                items = pages,
+                key = { it.index },
+            ) { page ->
+                WebtoonPageItem(
+                    loader = loader,
+                    page = page,
+                    zoomScale = zoomScale,
+                    onCloudflareChallenge = onCloudflareChallenge,
                 )
-            },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        contentPadding = PaddingValues(vertical = 64.dp),
-    ) {
-        items(
-            items = pages,
-            key = { it.index },
-        ) { page ->
-            WebtoonPageItem(
-                loader = loader,
-                page = page,
-                zoomScale = zoomScale,
-                onCloudflareChallenge = onCloudflareChallenge,
-            )
+            }
         }
+
+        DesktopVerticalScrollbar(
+            listState = listState,
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .fillMaxHeight()
+                .padding(end = 4.dp),
+            style = readerDarkScrollbarStyle(),
+        )
     }
 }
 
@@ -769,6 +829,7 @@ private fun ReaderTopHud(
     hasPreviousChapter: Boolean,
     hasNextChapter: Boolean,
     onBack: () -> Unit,
+    onTogglePipMode: () -> Unit,
     onSelectMode: (ReaderMode) -> Unit,
     onZoomOut: () -> Unit,
     onZoomIn: () -> Unit,
@@ -907,6 +968,85 @@ private fun ReaderTopHud(
                     tint = if (hasNextChapter) READER_HUD_TEXT else READER_HUD_SUBTEXT.copy(alpha = 0.4f),
                 )
             }
+
+            IconButton(onClick = onTogglePipMode) {
+                Icon(
+                    imageVector = Icons.Default.PictureInPictureAlt,
+                    contentDescription = "Modo Picture-in-Picture (P)",
+                    tint = READER_HUD_TEXT,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PipFloatingControls(
+    currentPageIndex: Int,
+    totalPages: Int,
+    onPreviousPage: () -> Unit,
+    onNextPage: () -> Unit,
+    onExitPip: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = READER_HUD_BG,
+        contentColor = READER_HUD_TEXT,
+        shadowElevation = 4.dp,
+        modifier = modifier,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            if (totalPages > 0) {
+                Text(
+                    text = "${currentPageIndex + 1}/$totalPages",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = READER_HUD_TEXT,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
+
+            IconButton(
+                onClick = onPreviousPage,
+                enabled = totalPages > 0,
+                modifier = Modifier.size(28.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Página anterior",
+                    tint = READER_HUD_TEXT,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+
+            IconButton(
+                onClick = onNextPage,
+                enabled = totalPages > 0,
+                modifier = Modifier.size(28.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = "Próxima página",
+                    tint = READER_HUD_TEXT,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+
+            IconButton(
+                onClick = onExitPip,
+                modifier = Modifier.size(28.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.CloseFullscreen,
+                    contentDescription = "Sair do Picture-in-Picture (P)",
+                    tint = READER_HUD_TEXT,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
         }
     }
 }
@@ -969,7 +1109,7 @@ private fun ReaderBottomHud(
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = "Atalhos: ←/→ ou A/D (páginas) • Espaço/PgDn (próxima) • " +
-                    "+/-/0 (zoom) • H (ocultar barra) • Esc (voltar)",
+                    "+/-/0 (zoom) • H (ocultar barra) • P (PiP) • Esc (voltar)",
                 style = MaterialTheme.typography.labelSmall,
                 color = READER_HUD_SUBTEXT,
                 maxLines = 1,

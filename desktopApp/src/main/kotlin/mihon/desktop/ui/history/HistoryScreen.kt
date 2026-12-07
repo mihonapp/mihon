@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Book
@@ -47,6 +49,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mihon.desktop.DesktopAppContainer
+import mihon.desktop.ui.components.DesktopVerticalScrollbar
 import tachiyomi.domain.history.model.HistoryWithRelations
 import java.time.Instant
 import java.time.ZoneId
@@ -120,26 +123,37 @@ fun HistoryScreen(
                 }
             }
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 24.dp),
-            ) {
-                items(history, key = { it.id }) { item ->
-                    HistoryRow(
-                        item = item,
-                        onOpenManga = { onOpenManga(item.mangaId) },
-                        onContinue = { onContinueReading(item.mangaId, item.chapterId) },
-                        onRemove = {
-                            scope.launch {
-                                withContext(Dispatchers.IO) {
-                                    container.historyRepository.resetHistory(item.id)
+            val listState = rememberLazyListState()
+            Box(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(end = 12.dp, bottom = 24.dp),
+                ) {
+                    items(history, key = { it.id }) { item ->
+                        HistoryRow(
+                            item = item,
+                            onOpenManga = { onOpenManga(item.mangaId) },
+                            onContinue = { onContinueReading(item.mangaId, item.chapterId) },
+                            onRemove = {
+                                scope.launch {
+                                    withContext(Dispatchers.IO) {
+                                        container.historyRepository.resetHistory(item.id)
+                                    }
+                                    onShowMessage("Entrada removida do histórico")
                                 }
-                                onShowMessage("Entrada removida do histórico")
-                            }
-                        },
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                            },
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    }
                 }
+
+                DesktopVerticalScrollbar(
+                    listState = listState,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .fillMaxHeight(),
+                )
             }
         }
     }

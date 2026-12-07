@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -32,6 +34,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -68,7 +71,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mihon.desktop.DesktopAppContainer
+import mihon.desktop.ui.components.DesktopVerticalScrollbar
+import mihon.desktop.ui.util.ContentFilterConfig
 import mihon.desktop.ui.util.FileDialogs
+import mihon.desktop.ui.util.hideHentaiPreference
+import mihon.domain.extension.model.ContentWarning
 import mihon.domain.extension.model.ExtensionStore
 import mihon.extension.compat.jvm.DesktopExtension
 import tachiyomi.source.local.LocalSource
@@ -245,17 +252,28 @@ private fun SourcesTab(
             return
         }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 24.dp),
-        ) {
-            items(filteredSources, key = { it.id }) { source ->
-                SourceRow(
-                    source = source,
-                    onClick = { onOpenSource(source.id) },
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        val sourcesListState = rememberLazyListState()
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = sourcesListState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(end = 12.dp, bottom = 24.dp),
+            ) {
+                items(filteredSources, key = { it.id }) { source ->
+                    SourceRow(
+                        source = source,
+                        onClick = { onOpenSource(source.id) },
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                }
             }
+
+            DesktopVerticalScrollbar(
+                listState = sourcesListState,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight(),
+            )
         }
     }
 }
@@ -323,7 +341,13 @@ private fun ExtensionsTab(
     val installedExtensions by container.extensionManager.installedExtensions.collectAsState()
     val reposFlow = remember { container.extensionStoreRepository.getAllAsFlow() }
     val repos by reposFlow.collectAsState(initial = emptyList())
+    val hideHentaiPref = remember(container) { hideHentaiPreference(container.preferenceStore) }
+    val hideHentai by hideHentaiPref.changes().collectAsState(initial = hideHentaiPref.get())
+    val contentFilter = remember(hideHentai) {
+        ContentFilterConfig(hideHentai = hideHentai, hideViolence = false)
+    }
 
+    val extensionsListState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var isBusy by remember { mutableStateOf(false) }
     var isLoadingCatalog by remember { mutableStateOf(false) }
@@ -360,12 +384,21 @@ private fun ExtensionsTab(
         }
     }
 
-    val filteredAvailable = remember(availableExtensions, catalogQuery) {
+    val safeAvailableExtensions = remember(availableExtensions, contentFilter) {
+        availableExtensions.filterNot { ext ->
+            contentFilter.shouldHideExtension(
+                isNsfw = ext.contentWarning == ContentWarning.NSFW,
+                name = ext.name,
+            )
+        }
+    }
+
+    val filteredAvailable = remember(safeAvailableExtensions, catalogQuery) {
         val query = catalogQuery.trim()
         val list = if (query.isEmpty()) {
-            availableExtensions
+            safeAvailableExtensions
         } else {
-            availableExtensions.filter { ext ->
+            safeAvailableExtensions.filter { ext ->
                 ext.name.contains(query, ignoreCase = true) ||
                     ext.pkgName.contains(query, ignoreCase = true) ||
                     ext.lang.contains(query, ignoreCase = true)
@@ -374,193 +407,147 @@ private fun ExtensionsTab(
         list.take(100)
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item(key = "actions") {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Button(
-                    enabled = !isBusy,
-                    onClick = {
-                        scope.launch {
-                            val selected = FileDialogs.chooseOpenFile(
-                                title = "Selecionar Extensão (.apk ou .jar)",
-                                extensions = listOf("apk", "jar"),
-                            ) ?: return@launch
-
-                            isBusy = true
-                            try {
-                                val installed = withContext(Dispatchers.IO) {
-                                    container.extensionManager.installExtension(selected)
-                                }
-                                if (installed.loadError != null) {
-                                    onShowMessage(
-                                        "Extensão instalada com erro ao carregar: ${installed.loadError?.message}",
-                                    )
-                                } else {
-                                    onShowMessage(
-                                        "Extensão \"${installed.name}\" instalada (${installed.sources.size} fonte(s))",
-                                    )
-                                }
-                            } catch (e: Exception) {
-                                onShowMessage("Falha ao instalar extensão: ${e.message ?: e::class.simpleName}")
-                            } finally {
-                                isBusy = false
-                            }
-                        }
-                    },
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.UploadFile,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Instalar APK / JAR...")
-                }
-
-                OutlinedButton(
-                    enabled = !isBusy,
-                    onClick = {
-                        scope.launch {
-                            isBusy = true
-                            try {
-                                withContext(Dispatchers.IO) {
-                                    container.extensionManager.reload()
-                                }
-                                onShowMessage("Extensões recarregadas")
-                            } catch (e: Exception) {
-                                onShowMessage("Erro ao recarregar: ${e.message ?: e::class.simpleName}")
-                            } finally {
-                                isBusy = false
-                            }
-                        }
-                    },
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Recarregar")
-                }
-            }
-        }
-
-        item(key = "installed_header") {
-            Text(
-                text = "Extensões instaladas (${installedExtensions.size})",
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
-
-        if (installedExtensions.isEmpty()) {
-            item(key = "no_extensions") {
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    ),
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = extensionsListState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(end = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item(key = "actions") {
+                Row(
                     modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                    Button(
+                        enabled = !isBusy,
+                        onClick = {
+                            scope.launch {
+                                val selected = FileDialogs.chooseOpenFile(
+                                    title = "Selecionar Extensão (.apk ou .jar)",
+                                    extensions = listOf("apk", "jar"),
+                                ) ?: return@launch
+
+                                isBusy = true
+                                try {
+                                    val installed = withContext(Dispatchers.IO) {
+                                        container.extensionManager.installExtension(selected)
+                                    }
+                                    if (installed.loadError != null) {
+                                        onShowMessage(
+                                            "Extensão instalada com erro ao carregar: ${installed.loadError?.message}",
+                                        )
+                                    } else {
+                                        onShowMessage(
+                                            "Extensão \"${installed.name}\" instalada (${installed.sources.size} fonte(s))",
+                                        )
+                                    }
+                                } catch (e: Exception) {
+                                    onShowMessage("Falha ao instalar extensão: ${e.message ?: e::class.simpleName}")
+                                } finally {
+                                    isBusy = false
+                                }
+                            }
+                        },
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Extension,
+                            imageVector = Icons.Default.UploadFile,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
                         )
-                        Text(
-                            text = "Nenhuma extensão instalada. Use \"Instalar APK / JAR...\" " +
-                                "para carregar extensões compatíveis.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Instalar APK / JAR...")
+                    }
+
+                    OutlinedButton(
+                        enabled = !isBusy,
+                        onClick = {
+                            scope.launch {
+                                isBusy = true
+                                try {
+                                    withContext(Dispatchers.IO) {
+                                        container.extensionManager.reload()
+                                    }
+                                    onShowMessage("Extensões recarregadas")
+                                } catch (e: Exception) {
+                                    onShowMessage("Erro ao recarregar: ${e.message ?: e::class.simpleName}")
+                                } finally {
+                                    isBusy = false
+                                }
+                            }
+                        },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
                         )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Recarregar")
                     }
                 }
             }
-        } else {
-            items(installedExtensions, key = { it.pkgName }) { extension ->
-                ExtensionRow(
-                    extension = extension,
-                    enabled = !isBusy,
-                    onUninstall = {
-                        scope.launch {
-                            isBusy = true
-                            try {
-                                val removed = withContext(Dispatchers.IO) {
-                                    container.extensionManager.uninstallExtension(extension.pkgName)
-                                }
-                                if (removed) {
-                                    onShowMessage("Extensão \"${extension.name}\" desinstalada")
-                                }
-                            } finally {
-                                isBusy = false
-                            }
-                        }
-                    },
-                )
-            }
-        }
 
-        item(key = "repos_header") {
-            Spacer(modifier = Modifier.height(8.dp))
-            HorizontalDivider()
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            item(key = "installed_header") {
                 Text(
-                    text = "Repositórios (${repos.size})",
+                    text = "Extensões instaladas (${installedExtensions.size})",
                     style = MaterialTheme.typography.titleMedium,
                 )
-                FilledTonalButton(onClick = { showAddRepoDialog = true }) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+            }
+
+            if (installedExtensions.isEmpty()) {
+                item(key = "no_extensions") {
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Extension,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = "Nenhuma extensão instalada. Use \"Instalar APK / JAR...\" " +
+                                    "para carregar extensões compatíveis.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            } else {
+                items(installedExtensions, key = { it.pkgName }) { extension ->
+                    ExtensionRow(
+                        extension = extension,
+                        enabled = !isBusy,
+                        onUninstall = {
+                            scope.launch {
+                                isBusy = true
+                                try {
+                                    val removed = withContext(Dispatchers.IO) {
+                                        container.extensionManager.uninstallExtension(extension.pkgName)
+                                    }
+                                    if (removed) {
+                                        onShowMessage("Extensão \"${extension.name}\" desinstalada")
+                                    }
+                                } finally {
+                                    isBusy = false
+                                }
+                            }
+                        },
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Adicionar Repositório")
                 }
             }
-        }
 
-        if (repos.isEmpty()) {
-            item(key = "no_repos") {
-                Text(
-                    text = "Nenhum repositório de extensões configurado.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        } else {
-            items(repos, key = { it.indexUrl }) { repo ->
-                ExtensionRepoRow(
-                    repo = repo,
-                    onRemove = {
-                        scope.launch {
-                            withContext(Dispatchers.IO) {
-                                container.extensionStoreRepository.remove(repo.indexUrl)
-                            }
-                            onShowMessage("Repositório removido")
-                        }
-                    },
-                )
-            }
-
-            item(key = "available_header") {
+            item(key = "repos_header") {
                 Spacer(modifier = Modifier.height(8.dp))
                 HorizontalDivider()
                 Spacer(modifier = Modifier.height(12.dp))
@@ -570,128 +557,194 @@ private fun ExtensionsTab(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Disponíveis nos repositórios (${availableExtensions.size})",
+                        text = "Repositórios (${repos.size})",
                         style = MaterialTheme.typography.titleMedium,
                     )
-                    OutlinedButton(
-                        enabled = !isLoadingCatalog,
-                        onClick = refreshCatalog,
-                    ) {
-                        if (isLoadingCatalog) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp,
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Atualizar catálogo")
-                    }
-                }
-            }
-
-            item(key = "available_search") {
-                OutlinedTextField(
-                    value = catalogQuery,
-                    onValueChange = { catalogQuery = it },
-                    singleLine = true,
-                    placeholder = { Text("Buscar por nome, idioma (ex.: pt-BR, en) ou pacote...") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-
-            if (isLoadingCatalog && availableExtensions.isEmpty()) {
-                item(key = "available_loading") {
-                    Row(
-                        modifier = Modifier.padding(vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                        Text(
-                            text = "Carregando extensões dos repositórios...",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    FilledTonalButton(onClick = { showAddRepoDialog = true }) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
                         )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Adicionar Repositório")
                     }
                 }
-            } else if (filteredAvailable.isEmpty()) {
-                item(key = "available_empty") {
+            }
+
+            if (repos.isEmpty()) {
+                item(key = "no_repos") {
                     Text(
-                        text = if (catalogQuery.isBlank()) {
-                            "Nenhuma extensão disponível retornada pelos repositórios."
-                        } else {
-                            "Nenhuma extensão encontrada para \"$catalogQuery\"."
-                        },
+                        text = "Nenhum repositório de extensões configurado.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             } else {
-                items(
-                    items = filteredAvailable,
-                    key = { "${it.store.indexUrl}:${it.pkgName}:${it.versionCode}" },
-                ) { available ->
-                    val isInstalled = available.pkgName in installedPkgNames
-                    val isInstallingThis = installingPkgName == available.pkgName
-                    AvailableExtensionRow(
-                        extension = available,
-                        isInstalled = isInstalled,
-                        isInstalling = isInstallingThis,
-                        enabled = !isBusy && installingPkgName == null,
-                        onInstall = {
+                items(repos, key = { it.indexUrl }) { repo ->
+                    ExtensionRepoRow(
+                        repo = repo,
+                        onRemove = {
                             scope.launch {
-                                installingPkgName = available.pkgName
-                                try {
-                                    val installed = withContext(Dispatchers.IO) {
-                                        val tmpApk = File.createTempFile(
-                                            "mihon_ext_${available.pkgName.replace('.', '_')}_",
-                                            ".apk",
-                                            container.paths.cacheDir,
-                                        )
-                                        try {
-                                            container.networkHelper.client
-                                                .newCall(GET(available.apkUrl))
-                                                .awaitSuccess()
-                                                .use { response ->
-                                                    tmpApk.outputStream().use { out ->
-                                                        response.body.byteStream().copyTo(out)
-                                                    }
-                                                }
-                                            container.extensionManager.installExtension(tmpApk)
-                                        } finally {
-                                            tmpApk.delete()
-                                        }
-                                    }
-                                    if (installed.loadError != null) {
-                                        onShowMessage(
-                                            "\"${available.name}\" baixada com erro ao carregar: " +
-                                                "${installed.loadError?.message}",
-                                        )
-                                    } else {
-                                        onShowMessage(
-                                            "Extensão \"${installed.name}\" instalada (${installed.sources.size} fonte(s))",
-                                        )
-                                    }
-                                } catch (e: Exception) {
-                                    onShowMessage(
-                                        "Falha ao instalar \"${available.name}\": ${e.message ?: e::class.simpleName}",
-                                    )
-                                } finally {
-                                    installingPkgName = null
+                                withContext(Dispatchers.IO) {
+                                    container.extensionStoreRepository.remove(repo.indexUrl)
                                 }
+                                onShowMessage("Repositório removido")
                             }
                         },
                     )
                 }
+
+                item(key = "available_header") {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    HorizontalDivider()
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Disponíveis nos repositórios (${safeAvailableExtensions.size})",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            FilterChip(
+                                selected = !hideHentai,
+                                onClick = { hideHentaiPref.set(!hideHentai) },
+                                label = { Text("+18") },
+                            )
+                            OutlinedButton(
+                                enabled = !isLoadingCatalog,
+                                onClick = refreshCatalog,
+                            ) {
+                                if (isLoadingCatalog) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp,
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Default.Refresh,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Atualizar catálogo")
+                            }
+                        }
+                    }
+                }
+
+                item(key = "available_search") {
+                    OutlinedTextField(
+                        value = catalogQuery,
+                        onValueChange = { catalogQuery = it },
+                        singleLine = true,
+                        placeholder = { Text("Buscar por nome, idioma (ex.: pt-BR, en) ou pacote...") },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                if (isLoadingCatalog && availableExtensions.isEmpty()) {
+                    item(key = "available_loading") {
+                        Row(
+                            modifier = Modifier.padding(vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                            Text(
+                                text = "Carregando extensões dos repositórios...",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                } else if (filteredAvailable.isEmpty()) {
+                    item(key = "available_empty") {
+                        Text(
+                            text = if (catalogQuery.isBlank()) {
+                                "Nenhuma extensão disponível retornada pelos repositórios."
+                            } else {
+                                "Nenhuma extensão encontrada para \"$catalogQuery\"."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    items(
+                        items = filteredAvailable,
+                        key = { "${it.store.indexUrl}:${it.pkgName}:${it.versionCode}" },
+                    ) { available ->
+                        val isInstalled = available.pkgName in installedPkgNames
+                        val isInstallingThis = installingPkgName == available.pkgName
+                        AvailableExtensionRow(
+                            extension = available,
+                            isInstalled = isInstalled,
+                            isInstalling = isInstallingThis,
+                            enabled = !isBusy && installingPkgName == null,
+                            onInstall = {
+                                scope.launch {
+                                    installingPkgName = available.pkgName
+                                    try {
+                                        val installed = withContext(Dispatchers.IO) {
+                                            val tmpApk = File.createTempFile(
+                                                "mihon_ext_${available.pkgName.replace('.', '_')}_",
+                                                ".apk",
+                                                container.paths.cacheDir,
+                                            )
+                                            try {
+                                                container.networkHelper.client
+                                                    .newCall(GET(available.apkUrl))
+                                                    .awaitSuccess()
+                                                    .use { response ->
+                                                        tmpApk.outputStream().use { out ->
+                                                            response.body.byteStream().copyTo(out)
+                                                        }
+                                                    }
+                                                container.extensionManager.installExtension(tmpApk)
+                                            } finally {
+                                                tmpApk.delete()
+                                            }
+                                        }
+                                        if (installed.loadError != null) {
+                                            onShowMessage(
+                                                "\"${available.name}\" baixada com erro ao carregar: " +
+                                                    "${installed.loadError?.message}",
+                                            )
+                                        } else {
+                                            onShowMessage(
+                                                "Extensão \"${installed.name}\" instalada (${installed.sources.size} fonte(s))",
+                                            )
+                                        }
+                                    } catch (e: Exception) {
+                                        onShowMessage(
+                                            "Falha ao instalar \"${available.name}\": ${e.message ?: e::class.simpleName}",
+                                        )
+                                    } finally {
+                                        installingPkgName = null
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
             }
         }
+
+        DesktopVerticalScrollbar(
+            listState = extensionsListState,
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .fillMaxHeight(),
+        )
     }
 
     if (showAddRepoDialog) {
