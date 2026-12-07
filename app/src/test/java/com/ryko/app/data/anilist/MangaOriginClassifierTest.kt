@@ -21,6 +21,16 @@ class MangaOriginClassifierTest {
     }
 
     @Test
+    fun mangaDexLanguageIsOnlyARecognizedCorroboratingSignal() {
+        assertEquals(MangaType.MANGA, MangaTypeClassifier.typeFromMangaDexLanguage("ja"))
+        assertEquals(MangaType.MANHWA, MangaTypeClassifier.typeFromMangaDexLanguage("ko"))
+        assertEquals(MangaType.MANHUA, MangaTypeClassifier.typeFromMangaDexLanguage("zh"))
+        assertEquals(MangaType.MANHUA, MangaTypeClassifier.typeFromMangaDexLanguage("zh-hk"))
+        assertEquals(MangaType.UNKNOWN, MangaTypeClassifier.typeFromMangaDexLanguage("en"))
+        assertEquals(MangaType.UNKNOWN, MangaTypeClassifier.typeFromMangaDexLanguage(null))
+    }
+
+    @Test
     fun platformLabelsAreNotClassificationEvidence() {
         assertEquals(MangaType.UNKNOWN, MangaTypeClassifier.typeFromApiValue("Webtoon"))
         assertEquals(MangaType.UNKNOWN, MangaTypeClassifier.typeFromApiValue("Digital"))
