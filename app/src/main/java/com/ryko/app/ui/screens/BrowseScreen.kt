@@ -19,12 +19,15 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.ryko.app.data.anilist.AniListClient
 import com.ryko.app.data.anilist.AniMedia
+import com.ryko.app.data.anilist.MangaOriginClassifier
+import com.ryko.app.data.anilist.MangaOriginType
 import com.ryko.app.ui.components.RykoEmptyState
 import com.ryko.app.ui.components.RykoLoadingState
 import kotlinx.coroutines.delay
@@ -41,6 +44,10 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
     var retry by remember { mutableIntStateOf(0) }
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+    val context = LocalContext.current
+    val originClassifier = remember(context) { MangaOriginClassifier(context.applicationContext) }
+    var originTypes by remember { mutableStateOf<Map<Int, MangaOriginType>>(emptyMap()) }
+    var classifyingOrigins by remember { mutableStateOf(false) }
     val types = listOf("All", "Anime", "Manga", "Manhwa", "Manhua")
     val sortValues = listOf("Trending", "Popularity", "Recently Updated")
 
@@ -70,6 +77,27 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
         } finally { loading = false }
     }
 
+    LaunchedEffect(results, retry) {
+        val mangaResults = results.filter { it.type.equals("MANGA", ignoreCase = true) }
+        if (mangaResults.isEmpty()) {
+            originTypes = emptyMap()
+            classifyingOrigins = false
+        } else {
+            classifyingOrigins = true
+            originTypes = runCatching {
+                originClassifier.classifyAll(mangaResults, forceRefresh = retry > 0)
+                    .mapValues { it.value.type }
+            }.getOrDefault(emptyMap())
+            classifyingOrigins = false
+        }
+    }
+
+    val visibleResults = when (selectedType) {
+        "Manhwa" -> results.filter { originTypes[it.id] == MangaOriginType.MANHWA }
+        "Manhua" -> results.filter { originTypes[it.id] == MangaOriginType.MANHUA }
+        else -> results
+    }
+
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -90,8 +118,10 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
                     label = { Text(type, maxLines = 1) })
             }
         }
-        Text("Manhwa and Manhua currently use AniList's combined Manga catalogue.",
-            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            "Origin filters use creator-country metadata first and verified original-language matches as fallback.",
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(if (query.isBlank()) "Discover catalogue" else "Search results",
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -114,10 +144,18 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
             error != null && results.isEmpty() -> RykoEmptyState("Catalogue unavailable", error.orEmpty(), Modifier.weight(1f)) {
                 Button(onClick = { retry++ }) { Text("Retry") }
             }
-            results.isEmpty() -> RykoEmptyState("No titles found", "Try another title or content filter.", Modifier.weight(1f))
+            classifyingOrigins && selectedType in listOf("Manhwa", "Manhua") ->
+                RykoLoadingState("Checking original origin", Modifier.weight(1f))
+            visibleResults.isEmpty() -> RykoEmptyState(
+                "No titles found",
+                if (selectedType == "Manhwa" || selectedType == "Manhua")
+                    "No exact origin matches were found. Uncertain titles are kept out of these filters."
+                else "Try another title or content filter.",
+                Modifier.weight(1f)
+            )
             else -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(items = results, key = { media -> "${media.type}-${media.id}" }) { media ->
+                items(items = visibleResults, key = { media -> "${media.type}-${media.id}" }) { media ->
                     Card(onClick = { onMediaClick(if (media.type == "ANIME") "anime" else "manga", media.id.toString()) },
                         modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
@@ -130,8 +168,12 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
                                 contentAlignment = Alignment.Center) { Text("RYKO", fontWeight = FontWeight.Black) }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(media.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                Text("${media.type} • ${media.format}", style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary)
+                                Text(
+                                    if (media.type == "ANIME") "ANIME • ${media.format}"
+                                    else "${originTypes[media.id]?.name ?: "ORIGIN UNVERIFIED"} • ${media.format}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
                                 Text("Score ${media.score}  ·  ${media.year}", style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(media.status, style = MaterialTheme.typography.bodySmall,
