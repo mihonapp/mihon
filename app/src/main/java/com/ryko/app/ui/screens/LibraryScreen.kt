@@ -44,15 +44,21 @@ fun LibraryScreen(onMediaClick: (String, String) -> Unit) {
     var selectedStatus by rememberSaveable { mutableStateOf("All") }
     var selectedType by rememberSaveable { mutableStateOf("All") }
     var syncMessage by remember { mutableStateOf<String?>(null) }
+    var syncing by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         val token = AniListTokenStore.read(context)
         if (!token.isNullOrBlank()) {
-            runCatching {
+            syncing = true
+            try {
                 val viewer = com.ryko.app.data.anilist.AniListAccountApi.viewer(token)
                 AniListSyncRepository(context).sync(token, viewer.id)
-            }.onSuccess { syncMessage = "Synced with AniList" }
-                .onFailure { syncMessage = it.message ?: "AniList refresh failed" }
+                syncMessage = "Synced with AniList"
+            } catch (failure: Exception) {
+                syncMessage = failure.message ?: "AniList refresh failed"
+            } finally {
+                syncing = false
+            }
         }
     }
 
@@ -126,6 +132,9 @@ fun LibraryScreen(onMediaClick: (String, String) -> Unit) {
                         },
                     )
                 }
+        }
+        if (syncing) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
         }
         syncMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
         editError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
