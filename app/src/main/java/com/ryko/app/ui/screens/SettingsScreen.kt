@@ -7,6 +7,11 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +47,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -110,6 +118,7 @@ private val styleOptions = listOf(
     StyleOption(AppearanceSettings.STYLE_CMF, "CMF", "One hue, tinted surfaces"),
 )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsScreen(
     settings: AppearanceSettings,
@@ -126,6 +135,7 @@ fun SettingsScreen(
     val fontScope = rememberCoroutineScope()
     var backgroundHex by remember(settings.backgroundHex) { mutableStateOf(settings.backgroundHex) }
     var cardHex by remember(settings.cardHex) { mutableStateOf(settings.cardHex) }
+    var fontExpanded by remember { mutableStateOf(false) }
 
     val fontPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
@@ -289,60 +299,38 @@ fun SettingsScreen(
                 Text("Scales text and interface dimensions throughout Ryko. Your phone's own display and font settings still apply.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
-            SettingsHeading("Open-source font library")
-            SettingsCard {
-                Text("Official Google Fonts catalogue", style = MaterialTheme.typography.titleMedium)
-                Text("Download a font once; it is saved on this device and remains available offline.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                openSourceFonts.forEach { font ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Column(Modifier.weight(1f)) {
-                            Text(font.name, style = MaterialTheme.typography.titleSmall)
-                            Text(font.category, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Button(
-                            onClick = {
-                                fontScope.launch {
-                                    downloadingFont = font.name
-                                    fontStatus = null
-                                    val result = downloadOpenSourceFont(context, font)
-                                    if (result != null) {
-                                        onSettingsChange(settings.copy(fontPath = result.first, fontName = result.second))
-                                        fontStatus = "Font downloaded and applied."
-                                    } else {
-                                        fontStatus = "Download failed. Check your internet connection and retry."
-                                    }
-                                    downloadingFont = null
-                                }
-                            },
-                            enabled = downloadingFont == null,
-                        ) {
-                            Text(if (downloadingFont == font.name) "Downloading…" else if (settings.fontName == font.name) "Applied" else "Download")
-                        }
-                    }
-                }
-                fontStatus?.let { Text(it, color = if (it.startsWith("Download failed")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
-                Text("Font files are sourced from the Google Fonts open-source repository. Check each family's licence before redistribution.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-
             SettingsHeading("Font family")
             SettingsCard {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(Icons.Filled.FontDownload, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Column(Modifier.weight(1f)) {
-                        Text(settings.fontName, style = MaterialTheme.typography.titleMedium)
-                        Text(if (settings.fontPath.isBlank()) "Default Android font" else "Imported font · saved on this device", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    if (settings.fontPath.isNotBlank()) {
-                        IconButtonText("Remove") { onSettingsChange(settings.copy(fontPath = "", fontName = AppearanceSettings.FONT_SYSTEM)) }
+                Surface(onClick = { fontExpanded = !fontExpanded }, color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(Icons.Filled.FontDownload, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Column(Modifier.weight(1f)) {
+                            Text(settings.fontName, style = MaterialTheme.typography.titleMedium)
+                            Text(if (settings.fontPath.isBlank()) "System default font" else "Custom font selected", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text(if (fontExpanded) "Hide" else "Browse", color = MaterialTheme.colorScheme.primary)
                     }
                 }
                 Text("The quick brown fox jumps over the lazy dog", style = MaterialTheme.typography.titleMedium)
-                Button(onClick = { fontPicker.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Filled.FontDownload, contentDescription = null)
-                    Text(" Import font file")
+                if (fontExpanded) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Text("Open-source fonts", style = MaterialTheme.typography.titleMedium)
+                    Text("Download once to keep fonts available offline.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    openSourceFonts.forEach { font ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.weight(1f)) { Text(font.name, style = MaterialTheme.typography.titleSmall); Text(font.category, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            TextButton(onClick = { fontScope.launch { downloadingFont = font.name; fontStatus = null; val result = downloadOpenSourceFont(context, font); if (result != null) { onSettingsChange(settings.copy(fontPath = result.first, fontName = result.second)); fontStatus = font.name + " downloaded and applied." } else { fontStatus = "Download failed. Check your connection and retry." }; downloadingFont = null } }, enabled = downloadingFont == null) { Text(if (downloadingFont == font.name) "Downloading…" else if (settings.fontName == font.name) "Applied" else "Download") }
+                        }
+                    }
+                    fontStatus?.let { Text(it, color = if (it.startsWith("Download failed")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
+                    Text("Inter, Roboto, Open Sans, Poppins, Montserrat, Plus Jakarta Sans, Manrope, Nunito, Outfit, IBM Plex Sans and JetBrains Mono. Each family retains its own open-source licence.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Text("Your fonts", style = MaterialTheme.typography.titleMedium)
+                    Button(onClick = { fontPicker.launch(arrayOf("font/ttf", "font/otf", "application/octet-stream", "*/*")) }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Filled.FontDownload, contentDescription = null); Text(" Import .ttf / .otf font") }
+                    if (settings.fontPath.isNotBlank()) TextButton(onClick = { onSettingsChange(settings.copy(fontPath = "", fontName = AppearanceSettings.FONT_SYSTEM)) }) { Icon(Icons.Filled.DeleteOutline, contentDescription = null); Text(" Remove selected font") }
+                    Text("Imported fonts are copied into Ryko private storage.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    fontError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 }
-                Text("Supports .ttf and .otf files. Imported fonts are copied into Ryko's private storage.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                fontError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
 
             SettingsHeading("Background and cards")
