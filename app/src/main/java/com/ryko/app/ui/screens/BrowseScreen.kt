@@ -45,6 +45,7 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var retry by remember { mutableIntStateOf(0) }
+    var forceClassificationRefresh by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val context = LocalContext.current
@@ -81,6 +82,8 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
     }
 
     LaunchedEffect(results, selectedType, retry) {
+        val forceTypeRefresh = forceClassificationRefresh
+        forceClassificationRefresh = false
         if (selectedType !in listOf("Manga", "Manhwa", "Manhua")) {
             classifyingTypes = false
         } else {
@@ -119,7 +122,7 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
                 Text("Find your next favourite", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            IconButton(onClick = { retry++ }) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh catalogue") }
+            IconButton(onClick = { forceClassificationRefresh = true; retry++ }) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh catalogue") }
         }
         OutlinedTextField(value = query, onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
