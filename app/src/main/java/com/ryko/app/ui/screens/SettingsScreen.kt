@@ -335,33 +335,14 @@ fun SettingsScreen(
 
             SettingsHeading("Background and cards")
             SettingsCard {
-                Text("App background HEX", style = MaterialTheme.typography.titleSmall)
-                OutlinedTextField(
-                    value = backgroundHex,
-                    onValueChange = {
-                        backgroundHex = it.uppercase(Locale.ROOT)
-                        val value = it.trim()
-                        val valid = value.isBlank() || runCatching { android.graphics.Color.parseColor(if (value.startsWith("#")) value else "#"+value) }.isSuccess
-                        if (valid) onSettingsChange(settings.copy(backgroundHex = value))
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    placeholder = { Text("Automatic theme background") },
-                )
-                Text("Card / surface HEX", style = MaterialTheme.typography.titleSmall)
-                OutlinedTextField(
-                    value = cardHex,
-                    onValueChange = {
-                        cardHex = it.uppercase(Locale.ROOT)
-                        val value = it.trim()
-                        val valid = value.isBlank() || runCatching { android.graphics.Color.parseColor(if (value.startsWith("#")) value else "#"+value) }.isSuccess
-                        if (valid) onSettingsChange(settings.copy(cardHex = value))
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    placeholder = { Text("Automatic surface colour") },
-                )
-                Text("Leave blank to use the selected theme colours.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("App background", style = MaterialTheme.typography.titleMedium)
+                ColorWheelPicker(backgroundHex) { backgroundHex = it; onSettingsChange(settings.copy(backgroundHex = it)) }
+                Text("Card and surface colour", style = MaterialTheme.typography.titleMedium)
+                ColorWheelPicker(cardHex) { cardHex = it; onSettingsChange(settings.copy(cardHex = it)) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { backgroundHex = ""; onSettingsChange(settings.copy(backgroundHex = "")) }, modifier = Modifier.weight(1f)) { Text("Reset background") }
+                    TextButton(onClick = { cardHex = ""; onSettingsChange(settings.copy(cardHex = "")) }, modifier = Modifier.weight(1f)) { Text("Reset cards") }
+                }
             }
 
             SettingsHeading("Navigation appearance")
@@ -477,6 +458,45 @@ private fun importFont(context: Context, uri: Uri): Pair<String, String>? = runC
     target.absolutePath to displayName.substringBeforeLast('.')
 }.getOrNull()
 
+
+@Composable
+private fun ColorWheelPicker(selectedHex: String, onColorSelected: (String) -> Unit) {
+    val selectedColor = remember(selectedHex) { runCatching { Color(android.graphics.Color.parseColor(if (selectedHex.startsWith("#")) selectedHex else "#" + selectedHex)) }.getOrDefault(Color(0xFF55B5A8)) }
+    Canvas(Modifier.fillMaxWidth().height(220.dp).pointerInput(Unit) {
+        detectTapGestures { point ->
+            val cx = size.width / 2f; val cy = size.height / 2f
+            val dx = point.x - cx; val dy = point.y - cy
+            val radius = kotlin.math.sqrt(dx * dx + dy * dy)
+            val maxRadius = minOf(size.width, size.height) * 0.46f
+            if (radius <= maxRadius) {
+                val hue = ((Math.toDegrees(kotlin.math.atan2(dy.toDouble(), dx.toDouble())) + 450.0) % 360.0).toFloat()
+                val saturation = (radius / maxRadius).coerceIn(0.12f, 1f)
+                val argb = android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, 1f))
+                onColorSelected(String.format(Locale.ROOT, "#%06X", 0xFFFFFF and argb))
+            }
+        }
+    }) {
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val maxRadius = minOf(size.width, size.height) * 0.46f
+        val rings = 18; val segments = 120; val stroke = maxRadius / rings + 1.2f
+        for (ring in 0 until rings) {
+            val saturation = (ring + 0.5f) / rings
+            val radius = maxRadius * (ring + 0.5f) / rings
+            for (segment in 0 until segments) {
+                val hue = segment * 360f / segments
+                val color = Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, 1f)))
+                drawArc(color, hue - 90f, 360f / segments + 0.7f, false, Offset(center.x-radius, center.y-radius), androidx.compose.ui.geometry.Size(radius*2, radius*2), style = Stroke(stroke))
+            }
+        }
+        drawCircle(selectedColor, maxRadius * 0.18f, center)
+        drawCircle(Color.White, maxRadius * 0.18f, center, style = Stroke(3.dp.toPx()))
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.size(30.dp).clip(CircleShape).background(selectedColor))
+        Text(selectedHex.ifBlank { "Theme default" }, style = MaterialTheme.typography.labelLarge)
+        Text("Tap the wheel to choose", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
 @Composable
 private fun SettingsHeading(text: String) {
     Text(text, modifier = Modifier.padding(top = 20.dp, bottom = 10.dp), style = MaterialTheme.typography.titleLarge)
