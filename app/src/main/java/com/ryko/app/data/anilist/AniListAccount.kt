@@ -173,11 +173,26 @@ object AniListAccountApi {
               }
             }
             favourites {
-              anime { pageInfo { total } }
-              manga { pageInfo { total } }
-              characters { pageInfo { total } }
-              staff { pageInfo { total } }
-              studios { pageInfo { total } }
+              anime(page: 1, perPage: 6) {
+                nodes { id title { userPreferred } }
+                pageInfo { total }
+              }
+              manga(page: 1, perPage: 6) {
+                nodes { id title { userPreferred } }
+                pageInfo { total }
+              }
+              characters(page: 1, perPage: 6) {
+                nodes { id name { full } }
+                pageInfo { total }
+              }
+              staff(page: 1, perPage: 6) {
+                nodes { id name { full } }
+                pageInfo { total }
+              }
+              studios(page: 1, perPage: 6) {
+                nodes { id name }
+                pageInfo { total }
+              }
             }
             followers(page: 1, perPage: 1) { pageInfo { total } }
             following(page: 1, perPage: 1) { pageInfo { total } }
