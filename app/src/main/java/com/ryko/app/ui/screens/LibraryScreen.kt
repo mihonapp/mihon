@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -83,40 +84,56 @@ fun LibraryScreen(onMediaClick: (String, String) -> Unit) {
             }
             Icon(Icons.Filled.Bookmark, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         }
-        // Content type comes first; keep the status filters on the row below it.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            listOf("All", "Anime", "Manga").forEach { type ->
-                FilterChip(
-                    selected = selectedType == type,
-                    onClick = { selectedType = type },
-                    modifier = Modifier.weight(1f),
-                    label = {
-                        Text(type, maxLines = 1, softWrap = false)
-                    },
-                )
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            listOf("All", "Watching", "Reading", "Completed", "Planning", "Paused", "Dropped", "Repeating")
-                .forEach { status ->
-                    FilterChip(
-                        selected = selectedStatus == status,
-                        onClick = { selectedStatus = status },
-                        modifier = Modifier.widthIn(min = 112.dp),
-                        label = {
-                            Text(status, maxLines = 1, softWrap = false)
+        // Material 3 Expressive connected groups: type first, status second.
+        @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+        @Composable
+        fun LibraryTypeGroup() {
+            ButtonGroup(
+                modifier = Modifier.fillMaxWidth(),
+                expandedRatio = 0f,
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                listOf("All", "Anime", "Manga").forEach { type ->
+                    toggleableItem(
+                        checked = selectedType == type,
+                        label = type,
+                        onCheckedChange = { checked -> if (checked) selectedType = type },
+                        icon = {
+                            if (selectedType == type) {
+                                Icon(Icons.Filled.Check, contentDescription = null)
+                            }
                         },
                     )
                 }
+            }
         }
+        LibraryTypeGroup()
+        @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+        @Composable
+        fun LibraryStatusGroup() {
+            ButtonGroup(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                expandedRatio = 0f,
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                listOf("All", "Watching", "Reading", "Completed", "Planning", "Paused", "Dropped", "Repeating")
+                    .forEach { status ->
+                        toggleableItem(
+                            checked = selectedStatus == status,
+                            label = status,
+                            onCheckedChange = { checked -> if (checked) selectedStatus = status },
+                            icon = {
+                                if (selectedStatus == status) {
+                                    Icon(Icons.Filled.Check, contentDescription = null)
+                                }
+                            },
+                        )
+                    }
+            }
+        }
+        LibraryStatusGroup()
         syncMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
         editError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         if (visible.isEmpty() && visibleRemote.isEmpty()) {
