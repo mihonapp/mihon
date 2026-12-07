@@ -152,7 +152,7 @@ fun MediaDetailsScreen(
                 }
                 isSaved = entry != null
                 libraryStatus = entry?.status ?: "PLANNING"
-                isFavourite = AniListAccountApi.isFavourite(token, typeLabel, mediaId)
+                isFavourite = AniListAccountApi.isFavourite(token, mediaId)
             }.onFailure {
                 Toast.makeText(context, it.message ?: "Could not load AniList list state.", Toast.LENGTH_LONG).show()
             }
