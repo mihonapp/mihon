@@ -32,6 +32,7 @@ import com.ryko.app.data.anilist.MangaTypeClassification
 import com.ryko.app.data.anilist.MangaClassificationStatus
 import com.ryko.app.ui.components.RykoEmptyState
 import com.ryko.app.ui.components.RykoLoadingState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 @Composable
@@ -87,13 +88,17 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
             val pageIds = mangaResults.map { it.id }.toSet()
             mangaTypes = mangaTypes.filterKeys { it in pageIds }
             classifyingTypes = mangaResults.any { it.id !in mangaTypes }
-            runCatching {
+            try {
                 mangaTypeClassifier.classifyAll(
                     media = mangaResults,
                     forceRefresh = retry > 0
                 ) { mediaId, classification ->
                     mangaTypes = mangaTypes + (mediaId to classification)
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Individual source failures are recorded by the classifier; keep Browse usable.
             }
             classifyingTypes = false
         }
