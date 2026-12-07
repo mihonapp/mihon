@@ -16,6 +16,9 @@ data class AppearanceSettings(
     val animationMode: String = ANIMATION_FULL,
     val cardShape: String = SHAPE_DEFAULT,
     val spacing: String = SPACING_COMFORTABLE,
+    val backgroundHex: String = "",
+    val cardHex: String = "",
+    val navigationStyle: String = NAV_DEFAULT,
 ) {
     fun save(preferences: SharedPreferences) {
         preferences.edit()
@@ -31,6 +34,9 @@ data class AppearanceSettings(
             .putString(KEY_ANIMATION_MODE, animationMode)
             .putString(KEY_CARD_SHAPE, cardShape)
             .putString(KEY_SPACING, spacing)
+            .putString(KEY_BACKGROUND, backgroundHex)
+            .putString(KEY_CARD, cardHex)
+            .putString(KEY_NAVIGATION, navigationStyle)
             .apply()
     }
 
@@ -81,6 +87,9 @@ data class AppearanceSettings(
 
         const val SPACING_COMPACT = "compact"
         const val SPACING_COMFORTABLE = "comfortable"
+        const val NAV_DEFAULT = "default"
+        const val NAV_PILL = "pill"
+        const val NAV_MINIMAL = "minimal"
 
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_PALETTE = "palette"
@@ -94,6 +103,9 @@ data class AppearanceSettings(
         private const val KEY_ANIMATION_MODE = "animation_mode"
         private const val KEY_CARD_SHAPE = "card_shape"
         private const val KEY_SPACING = "spacing"
+        private const val KEY_BACKGROUND = "background_hex"
+        private const val KEY_CARD = "card_hex"
+        private const val KEY_NAVIGATION = "navigation_style"
 
         fun load(preferences: SharedPreferences) = AppearanceSettings(
             themeMode = preferences.getString(KEY_THEME_MODE, THEME_SYSTEM) ?: THEME_SYSTEM,
@@ -108,6 +120,9 @@ data class AppearanceSettings(
             animationMode = preferences.getString(KEY_ANIMATION_MODE, ANIMATION_FULL) ?: ANIMATION_FULL,
             cardShape = preferences.getString(KEY_CARD_SHAPE, SHAPE_DEFAULT) ?: SHAPE_DEFAULT,
             spacing = preferences.getString(KEY_SPACING, SPACING_COMFORTABLE) ?: SPACING_COMFORTABLE,
+            backgroundHex = preferences.getString(KEY_BACKGROUND, "") ?: "",
+            cardHex = preferences.getString(KEY_CARD, "") ?: "",
+            navigationStyle = preferences.getString(KEY_NAVIGATION, NAV_DEFAULT) ?: NAV_DEFAULT,
         )
 
         fun seedColor(palette: String, customHex: String = "#008F83"): Color {
