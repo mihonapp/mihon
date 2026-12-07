@@ -348,12 +348,24 @@ object AniListAccountApi {
 
 
     suspend fun findListEntryId(token: String, userId: Int, mediaId: Int): Int? =
-        graph(token, """
-            query (§userId: Int!, §mediaId: Int!) {
-              MediaList(userId: §userId, mediaId: §mediaId) { id }
+        try {
+            graph(token, """
+                query (§userId: Int!, §mediaId: Int!) {
+                  MediaList(userId: §userId, mediaId: §mediaId) { id }
+                }
+            """.trimIndent().replace("§", GQL_DOLLAR),
+                JSONObject().put("userId", userId).put("mediaId", mediaId)) { root ->
+                root.optJSONObject("data")?.optJSONObject("MediaList")?.optInt("id")?.takeIf { it > 0 }
             }
-        """.trimIndent().replace("§", GQL_DOLLAR), JSONObject().put("userId", userId).put("mediaId", mediaId)) { root ->
-            root.optJSONObject("data")?.optJSONObject("MediaList")?.optInt("id")?.takeIf { it > 0 }
+        } catch (error: IllegalStateException) {
+            // AniList resolves a missing MediaList as a GraphQL "Not Found" error,
+            // rather than returning null. That is the expected state before adding.
+            // Do not hide authentication, rate-limit, or other API failures.
+            if (error.message?.startsWith("AniList GraphQL error: Not Found") == true) {
+                null
+            } else {
+                throw error
+            }
         }
 
     /** Adds immediately with AniList PLANNING status; score and progress remain unset. */
