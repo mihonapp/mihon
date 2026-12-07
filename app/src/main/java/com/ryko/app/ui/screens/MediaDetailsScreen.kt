@@ -358,7 +358,6 @@ fun MediaDetailsScreen(
                     DropdownMenu(expanded = statusMenuExpanded, onDismissRequest = { statusMenuExpanded = false }) {
                         listOf("CURRENT", "COMPLETED", "PLANNING", "PAUSED", "DROPPED", "REPEATING").forEach { status ->
                             DropdownMenuItem(text = { Text(status) }, onClick = {
-                                libraryStatus = status
                                 updateLibraryStatus(status)
                                 statusMenuExpanded = false
                             })
