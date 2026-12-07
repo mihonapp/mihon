@@ -92,4 +92,12 @@
         <item quantity="one">%1$d ĝisdatigo fiaskis</item>
         <item quantity="other">%1$d ĝisdatigoj fiaskis</item>
     </plurals>
+    <plurals name="auto_scroll_interval">
+        <item quantity="one">Po %1$d sekundo por ekrano</item>
+        <item quantity="other">Po %1$d sekundoj por ekrano</item>
+    </plurals>
+    <plurals name="auto_flip_interval">
+        <item quantity="one">Po %1$d sekundo por paĝo</item>
+        <item quantity="other">Po %1$d sekundoj por paĝo</item>
+    </plurals>
 </resources>

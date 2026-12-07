@@ -324,10 +324,13 @@ private val chapterDirLookupDispatcher = Dispatchers.IO.limitedParallelism(CHAPT
 /**
  * The parts of a chapter's directory name, each computed once however many name variations are built from them.
  */
-private class ChapterDirNameParts(chapterName: String, val chapterScanlator: String?, private val chapterUrl: String) {
+private class ChapterDirNameParts(chapterName: String, chapterScanlator: String?, private val chapterUrl: String) {
 
     /** The chapter name, or a placeholder when it's blank. */
     val chapterName = chapterName.ifBlank { "Chapter" }
+
+    /** Chapters without a scanlator store it as empty, while downloaded folders were named from a missing one. */
+    val chapterScanlator = chapterScanlator?.ifBlank { null }
 
     private val hashSuffix by lazy(LazyThreadSafetyMode.NONE) { "_${md5(chapterUrl).take(6)}" }
 

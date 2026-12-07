@@ -10,9 +10,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.kanade.presentation.browse.ExtensionScreen
 import eu.kanade.presentation.browse.PrivateExtensionUninstallDialog
+import eu.kanade.presentation.browse.UnsupportedExtensionDialog
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.tachiyomi.extension.model.Extension
+import eu.kanade.tachiyomi.extension.util.ExtensionLoader
 import eu.kanade.tachiyomi.util.system.isPackageInstalled
 import mihon.core.navigation.ExtensionDetailsRoute
 import mihon.core.navigation.ExtensionFilterRoute
@@ -31,6 +33,14 @@ fun extensionsTab(
 
     val updatesCount by extensionsViewModel.updatesCount.collectAsStateWithLifecycle()
     var privateExtensionToUninstall by remember { mutableStateOf<Extension.Installed?>(null) }
+    var showUnsupportedDialog by remember { mutableStateOf(false) }
+    val installExtension = { extension: Extension.Available ->
+        if (extension.libVersion in ExtensionLoader.SUPPORTED_LIB_VERSIONS) {
+            extensionsViewModel.installExtension(extension)
+        } else {
+            showUnsupportedDialog = true
+        }
+    }
 
     return TabContent(
         titleRes = MR.strings.label_extensions,
@@ -59,7 +69,7 @@ fun extensionsTab(
                 searchQuery = state.searchQuery,
                 onLongClickItem = { extension ->
                     when (extension) {
-                        is Extension.Available -> extensionsViewModel.installExtension(extension)
+                        is Extension.Available -> installExtension(extension)
                         is Extension.Installed -> {
                             if (context.isPackageInstalled(extension.pkgName)) {
                                 extensionsViewModel.uninstallExtension(extension)
@@ -82,7 +92,7 @@ fun extensionsTab(
                         )
                     }
                 },
-                onInstallExtension = extensionsViewModel::installExtension,
+                onInstallExtension = installExtension,
                 onOpenExtension = { navigator.push(ExtensionDetailsRoute(it.pkgName)) },
                 onTrustExtension = { extensionsViewModel.trustExtension(it) },
                 onUninstallExtension = { extensionsViewModel.uninstallExtension(it) },
@@ -99,6 +109,12 @@ fun extensionsTab(
                     onDismissRequest = {
                         privateExtensionToUninstall = null
                     },
+                )
+            }
+
+            if (showUnsupportedDialog) {
+                UnsupportedExtensionDialog(
+                    onDismissRequest = { showUnsupportedDialog = false },
                 )
             }
         },
