@@ -263,33 +263,10 @@ fun SettingsScreen(
 
             SettingsHeading("Display size")
             SettingsCard {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    listOf(
-                        AppearanceSettings.DISPLAY_SMALL to "Small",
-                        AppearanceSettings.DISPLAY_DEFAULT to "Default",
-                        AppearanceSettings.DISPLAY_LARGE to "Large",
-                        AppearanceSettings.DISPLAY_LARGER to "Larger",
-                    ).forEach { (value, label) ->
-                        val selected = settings.displaySize == value
-                        Surface(
-                            onClick = { onSettingsChange(settings.copy(displaySize = value)) },
-                            modifier = Modifier.weight(1f).height(104.dp),
-                            shape = RoundedCornerShape(18.dp),
-                            color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                            border = if (selected) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                Text("Aa", style = when (value) {
-                                    AppearanceSettings.DISPLAY_SMALL -> MaterialTheme.typography.titleLarge
-                                    AppearanceSettings.DISPLAY_DEFAULT -> MaterialTheme.typography.headlineSmall
-                                    AppearanceSettings.DISPLAY_LARGE -> MaterialTheme.typography.headlineMedium
-                                    else -> MaterialTheme.typography.displaySmall
-                                })
-                                Text(label, style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
-                    }
-                }
+                ChoiceRow(
+                    listOf("Small" to AppearanceSettings.DISPLAY_SMALL, "Default" to AppearanceSettings.DISPLAY_DEFAULT, "Large" to AppearanceSettings.DISPLAY_LARGE, "Larger" to AppearanceSettings.DISPLAY_LARGER),
+                    settings.displaySize,
+                ) { onSettingsChange(settings.copy(displaySize = it)) }
                 Text("Scales text and interface dimensions throughout Ryko. Your phone's own display and font settings still apply.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
