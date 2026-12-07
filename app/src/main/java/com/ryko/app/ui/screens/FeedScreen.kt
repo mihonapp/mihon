@@ -1,7 +1,5 @@
 package com.ryko.app.ui.screens
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -113,13 +110,12 @@ private object FeedForumRepository {
 }
 
 @Composable
-fun FeedScreen(onMediaClick: (String, String) -> Unit, onThreadClick: (Int) -> Unit) {
+fun FeedScreen(onMediaClick: (String, String) -> Unit, onThreadClick: (Int) -> Unit, onVideoClick: (videoId: String, title: String, subtitle: String) -> Unit) {
     var section by rememberSaveable { mutableStateOf("Forum") }
     var threads by remember { mutableStateOf<List<FeedForumThread>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
-    val context = LocalContext.current
 
     LaunchedEffect(section, refresh) {
         if (section != "Forum") return@LaunchedEffect
@@ -154,7 +150,7 @@ fun FeedScreen(onMediaClick: (String, String) -> Unit, onThreadClick: (Int) -> U
         )
         if (section == "Video") {
             Box(Modifier.weight(1f)) {
-                VideoScreen(onMediaClick = onMediaClick)
+                VideoScreen(onMediaClick = onMediaClick, onVideoClick = onVideoClick)
             }
         } else {
             when {

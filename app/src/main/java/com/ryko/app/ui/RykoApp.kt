@@ -11,6 +11,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
+import android.net.Uri
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -50,6 +51,7 @@ import com.ryko.app.ui.screens.LibraryScreen
 import com.ryko.app.ui.screens.FeedScreen
 import com.ryko.app.ui.screens.ForumThreadScreen
 import com.ryko.app.ui.screens.SettingsScreen
+import com.ryko.app.ui.screens.VideoPlayerScreen
 import com.ryko.app.ui.theme.AppearanceSettings
 
 private data class Destination(
@@ -67,7 +69,7 @@ fun RykoApp(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
-    val showBottomBar = currentDestination?.route != "settings"
+    val showBottomBar = currentDestination?.route != "settings" && currentDestination?.route != "video/player/{videoId}?title={title}&subtitle={subtitle}"
     val destinations = listOf(
         Destination("home", "Home", Icons.Filled.Home),
         Destination("feed", "Feed", Icons.Filled.Explore),
@@ -202,6 +204,9 @@ fun RykoApp(
                 FeedScreen(
                     onMediaClick = { type, id -> navController.navigate("details/$type/$id") },
                     onThreadClick = { id -> navController.navigate("forum/thread/$id") },
+                    onVideoClick = { id, title, subtitle ->
+                        navController.navigate("video/player/$id?title=${Uri.encode(title)}&subtitle=${Uri.encode(subtitle)}")
+                    },
                 )
             }
             composable(
@@ -210,6 +215,21 @@ fun RykoApp(
             ) { entry ->
                 ForumThreadScreen(
                     threadId = entry.arguments?.getInt("threadId") ?: -1,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable(
+                route = "video/player/{videoId}?title={title}&subtitle={subtitle}",
+                arguments = listOf(
+                    navArgument("videoId") { type = NavType.StringType },
+                    navArgument("title") { type = NavType.StringType; defaultValue = "Video" },
+                    navArgument("subtitle") { type = NavType.StringType; defaultValue = "" },
+                ),
+            ) { entry ->
+                VideoPlayerScreen(
+                    videoId = entry.arguments?.getString("videoId").orEmpty(),
+                    title = entry.arguments?.getString("title") ?: "Video",
+                    subtitle = entry.arguments?.getString("subtitle").orEmpty(),
                     onBack = { navController.popBackStack() },
                 )
             }
