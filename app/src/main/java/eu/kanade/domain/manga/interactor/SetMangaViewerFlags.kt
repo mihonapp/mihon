@@ -13,7 +13,7 @@ class SetMangaViewerFlags(
 
     suspend fun awaitSetReadingMode(id: Long, flag: Long) {
         val manga = mangaRepository.getMangaById(id)
-        mangaRepository.update(
+        val _ = mangaRepository.update(
             MangaUpdate(id) {
                 viewerFlags = manga.viewerFlags.setFlag(flag, ReadingMode.MASK.toLong())
             },
@@ -22,7 +22,7 @@ class SetMangaViewerFlags(
 
     suspend fun awaitSetOrientation(id: Long, flag: Long) {
         val manga = mangaRepository.getMangaById(id)
-        mangaRepository.update(
+        val _ = mangaRepository.update(
             MangaUpdate(id) {
                 viewerFlags = manga.viewerFlags.setFlag(flag, ReaderOrientation.MASK.toLong())
             },

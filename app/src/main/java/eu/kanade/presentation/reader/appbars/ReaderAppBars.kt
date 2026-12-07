@@ -27,16 +27,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.reader.components.AutoScrollControls
 import eu.kanade.presentation.reader.components.ChapterNavigator
 import eu.kanade.presentation.reader.components.ChapterNavigatorType
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
+import mihon.presentation.core.util.isTabletUi
 import tachiyomi.presentation.core.components.material.padding
 
 private val readerBarsSlideAnimationSpec = tween<IntOffset>(200)
@@ -66,6 +69,11 @@ fun ReaderAppBars(
     totalPages: Int,
     onPageIndexChange: (Int) -> Unit,
     onPageIndexChangeFinished: () -> Unit,
+
+    showAutoScrollControls: Boolean,
+    onAutoScrollFaster: () -> Unit,
+    onStartAutoScroll: () -> Unit,
+    onAutoScrollSlower: () -> Unit,
 
     readingMode: ReadingMode,
     onClickReadingMode: () -> Unit,
@@ -105,7 +113,11 @@ fun ReaderAppBars(
             CompositionLocalProvider(
                 LocalLayoutDirection provides if (sliderOnLeft) LayoutDirection.Ltr else LayoutDirection.Rtl,
             ) {
-                Row(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                ) {
                     AnimatedVisibility(
                         visible = visible,
                         enter = slideInHorizontally(readerBarsSlideAnimationSpec) { if (sliderOnLeft) -it else it } +
@@ -134,7 +146,26 @@ fun ReaderAppBars(
                             }
                         }
                     }
-                    Spacer(modifier = Modifier.weight(1f))
+                    // Across from the navigator rather than in the bottom bar, which would lift its bottom off the bar
+                    AnimatedVisibility(
+                        visible = visible && showAutoScrollControls,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        enter = slideInVertically(readerBarsSlideAnimationSpec) { it } +
+                            fadeIn(readerBarsFadeAnimationSpec),
+                        exit = slideOutVertically(readerBarsSlideAnimationSpec) { it } +
+                            fadeOut(readerBarsFadeAnimationSpec),
+                    ) {
+                        Box(contentAlignment = Alignment.BottomEnd) {
+                            AutoScrollControls(
+                                onFaster = onAutoScrollFaster,
+                                onStart = onStartAutoScroll,
+                                onSlower = onAutoScrollSlower,
+                                modifier = Modifier.padding(bottom = if (isTabletUi()) 24.dp else 8.dp),
+                            )
+                        }
+                    }
                 }
             }
         } else {
@@ -147,6 +178,14 @@ fun ReaderAppBars(
             exit = slideOutVertically(readerBarsSlideAnimationSpec) { it } + fadeOut(readerBarsFadeAnimationSpec),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
+                if (showAutoScrollControls && chapterNavigatorType.isHorizontal()) {
+                    AutoScrollControls(
+                        onFaster = onAutoScrollFaster,
+                        onStart = onStartAutoScroll,
+                        onSlower = onAutoScrollSlower,
+                        modifier = Modifier.align(AbsoluteAlignment.Right),
+                    )
+                }
                 if (chapterNavigatorType.isHorizontal()) {
                     ChapterNavigator(
                         type = chapterNavigatorType,
