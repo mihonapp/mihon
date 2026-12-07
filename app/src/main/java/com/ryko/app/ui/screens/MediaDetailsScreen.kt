@@ -396,11 +396,12 @@ fun MediaDetailsScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                             }
+                            val classification = mangaTypeClassification
                             Text(
                                 when {
-                                    mangaTypeClassification == null -> "Checking MangaUpdates metadata…"
-                                    mangaTypeClassification.isKnown -> "Type verified by MangaUpdates"
-                                    else -> "Type unverified · ${mangaTypeClassification.evidence}"
+                                    classification == null -> "Checking MangaUpdates metadata…"
+                                    classification.isKnown -> "Type verified by MangaUpdates"
+                                    else -> "Type unverified · ${classification.evidence}"
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color.White.copy(alpha = 0.78f),
