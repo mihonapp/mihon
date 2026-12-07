@@ -20,6 +20,7 @@ class RykoApplication : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         AniListClient.initialize(this)
+        AniListApolloClient.initialize(this)
         RykoNewsScheduler.schedule(this)
         RykoNewsScheduler.watchConnectivity(this)
     }
