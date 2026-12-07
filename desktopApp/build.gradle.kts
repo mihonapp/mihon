@@ -1,0 +1,69 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    kotlin("jvm")
+    alias(libs.plugins.kotlin.compose.compiler)
+    alias(libs.plugins.jetbrains.compose)
+    alias(mihonx.plugins.spotless)
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+        optIn.add("kotlinx.serialization.ExperimentalSerializationApi")
+    }
+}
+
+compose.desktop {
+    application {
+        mainClass = "mihon.desktop.MainKt"
+
+        nativeDistributions {
+            targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
+            packageName = "Mihon"
+            packageVersion = "1.0.0"
+        }
+    }
+}
+
+tasks.withType<Test> {
+    useJUnitPlatform()
+}
+
+dependencies {
+    implementation(projects.core.common)
+    implementation(projects.core.metro)
+    implementation(projects.core.archive)
+    implementation(projects.core.backup)
+    implementation(projects.coreMetadata)
+    implementation(projects.domain)
+    implementation(projects.data)
+    implementation(projects.sourceApi)
+    implementation(projects.sourceLocal)
+    implementation(projects.extensionCompatJvm)
+    implementation(projects.i18n)
+
+    implementation(compose.desktop.currentOs)
+    implementation(compose.material3)
+    implementation(compose.materialIconsExtended)
+
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.coroutines.swing)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.serialization.protobuf)
+    implementation(libs.xmlutil.serialization)
+    implementation(libs.okio)
+    implementation(libs.okhttp.core)
+
+    testImplementation(libs.bundles.test)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testRuntimeOnly(libs.junit.platform.launcher)
+}
