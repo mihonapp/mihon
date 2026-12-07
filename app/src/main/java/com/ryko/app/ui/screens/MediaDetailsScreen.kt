@@ -397,6 +397,7 @@ fun MediaDetailsScreen(
                             val badgeText = when {
                                 classification == null -> "CHECKING TYPE"
                                 classification.status == MangaClassificationStatus.REVIEW -> "TYPE REVIEW"
+                                classification.status == MangaClassificationStatus.UNAVAILABLE -> "TYPE CHECK LATER"
                                 classification.isKnown -> classification.type.name
                                 else -> "MANGA · TYPE UNVERIFIED"
                             }
@@ -420,7 +421,9 @@ fun MediaDetailsScreen(
                                     MangaClassificationStatus.REVIEW ->
                                         "Catalogue records need review · ${current.evidence}"
                                     MangaClassificationStatus.UNKNOWN ->
-                                        "Not enough exact-ID evidence · ${current.evidence}"
+                                        "No reliable catalogue match · ${current.evidence}"
+                                    MangaClassificationStatus.UNAVAILABLE ->
+                                        "Tenrai temporarily unavailable · ${current.evidence}"
                                 }
                             } ?: "Checking linked catalogue records…"
                             Text(
