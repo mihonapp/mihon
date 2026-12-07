@@ -19,6 +19,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import java.util.concurrent.TimeUnit
+import com.ryko.app.data.anilist.graphql.AniListViewerQuery
 
 /** Stores the user's AniList bearer token encrypted with an Android Keystore AES-GCM key. */
 object AniListTokenStore {
@@ -120,25 +121,25 @@ object AniListAccountApi {
         .callTimeout(30, TimeUnit.SECONDS)
         .build()
 
-    suspend fun viewer(token: String): AniListViewer = graph(token, """
-        query {
-          Viewer {
-            id
-            name
-            avatar { large }
-            bannerImage
-            siteUrl
-          }
-        }
-    """.trimIndent()) { root ->
-        val node = root.optJSONObject("data")?.optJSONObject("Viewer")
-            ?: throw IllegalStateException("AniList did not return an account. Please sign in again.")
-        AniListViewer(
-            id = node.optInt("id"),
-            name = node.optString("name"),
-            avatar = node.optJSONObject("avatar")?.optString("large").orEmpty(),
-            banner = node.optString("bannerImage"),
-            siteUrl = node.optString("siteUrl")
+    /**
+     * Viewer is the first account operation migrated to Apollo.
+     * Cache-first makes the account identity available immediately on repeat visits.
+     */
+    suspend fun viewer(token: String): AniListViewer {
+        val response = AniListApolloClient.forToken(token)
+            .query(AniListViewerQuery())
+            .execute()
+        val node = response.data?.viewer
+            ?: throw IllegalStateException(
+                response.errors?.firstOrNull()?.message
+                    ?: "AniList did not return an account. Please sign in again."
+            )
+        return AniListViewer(
+            id = node.id,
+            name = node.name,
+            avatar = node.avatar?.large.orEmpty(),
+            banner = node.bannerImage.orEmpty(),
+            siteUrl = node.siteUrl.orEmpty()
         )
     }
 
