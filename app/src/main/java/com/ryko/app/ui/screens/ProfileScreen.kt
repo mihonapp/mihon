@@ -232,7 +232,7 @@ private fun ProfileAccountHeader(
                     style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (profile != null) {
-                    Text("AniList member #\${profile.optInt("id")}", color = MaterialTheme.colorScheme.primary,
+                    Text("AniList member #${profile.optInt("id")}", color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.labelMedium)
                     if (joined > 0) Text("Joined " + SimpleDateFormat("MMM yyyy", Locale.getDefault()).format(Date(joined * 1000)),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -335,7 +335,7 @@ private fun MediaLibrarySection(title: String, profile: JSONObject, anime: Boole
         }
         SectionHeading("Collection status", "Distribution from AniList", Icons.Filled.DonutLarge)
         StatusDonutCard(stats?.optJSONArray("statuses"))
-        SectionHeading("Your library", "\${entries.size} entries loaded • sorted by last updated", Icons.Filled.ViewList)
+        SectionHeading("Your library", "${entries.size} entries loaded • sorted by last updated", Icons.Filled.ViewList)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             statuses.forEach { status ->
                 FilterChip(statusFilter == status, { statusFilter = status },
@@ -367,7 +367,7 @@ private fun MediaListCard(entry: JSONObject, anime: Boolean, onMediaClick: (Stri
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(status, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                Text(if (anime) "Episode $progress\${if (total > 0) " / $total" else ""}" else "Chapter $progress\${if (total > 0) " / $total" else ""}",
+                Text(if (anime) "Episode $progress${if (total > 0) " / $total" else ""}" else "Chapter $progress${if (total > 0) " / $total" else ""}",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (total > 0) LinearProgressIndicator(progress = (progress.toFloat() / total).coerceIn(0f, 1f),
                     modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape))
@@ -582,7 +582,7 @@ private fun SocialSection(profile: JSONObject) {
         else list.forEach { user ->
             val username = user.optString("name")
             val avatar = user.optJSONObject("avatar")?.optString("medium").orEmpty()
-            Card(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://anilist.co/user/\${Uri.encode(username)}"))) } },
+            Card(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://anilist.co/user/${Uri.encode(username)}"))) } },
                 modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -611,7 +611,7 @@ private fun FavoritesSection(profile: JSONObject, onMediaClick: (String, Int) ->
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             keys.forEach { key -> FilterChip(selected == key, { selected = key }, label = { Text(key.replaceFirstChar { it.uppercase() }) }) }
         }
-        Text("\${current?.optJSONObject("pageInfo")?.optInt("total") ?: 0} favourites",
+        Text("${current?.optJSONObject("pageInfo")?.optInt("total") ?: 0} favourites",
             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (nodes.isEmpty()) ProfileEmptyMessage("No favourites were returned for this collection.")
         else if (selected == "anime" || selected == "manga") {
@@ -675,7 +675,7 @@ private fun ReviewsSection(profile: JSONObject, onMediaClick: (String, Int) -> U
                     if (cover.isNotBlank()) AsyncImage(cover, title, Modifier.size(76.dp, 104.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(title.ifBlank { "AniList review" }, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        AssistChip(onClick = {}, label = { Text("Score \${formatScore(item.optDouble("score"))}") },
+                        AssistChip(onClick = {}, label = { Text("Score ${formatScore(item.optDouble("score"))}") },
                             leadingIcon = { Icon(Icons.Filled.Star, null, Modifier.size(16.dp)) })
                         Text(summary.take(230).ifBlank { "Open the review on AniList to read more." },
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 4, overflow = TextOverflow.Ellipsis)
@@ -719,7 +719,7 @@ private fun GenreMiniCard(array: JSONArray?, title: String, modifier: Modifier =
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(top?.optString("genre") ?: "—", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(if (top != null) "\${top.optInt("count")} entries" else "No genre data",
+            Text(if (top != null) "${top.optInt("count")} entries" else "No genre data",
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -773,7 +773,7 @@ private fun ProfileEmptyMessage(message: String) {
 @Composable
 private fun SectionError(profile: JSONObject, key: String) {
     val message = profile.optJSONObject("sectionErrors")?.optString(key).orEmpty()
-    if (message.isNotBlank()) Text("Some \${key.lowercase()} data could not load: $message",
+    if (message.isNotBlank()) Text("Some ${key.lowercase()} data could not load: $message",
         color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
 }
 
