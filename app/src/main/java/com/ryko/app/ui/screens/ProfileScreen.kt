@@ -1,549 +1,404 @@
 package com.ryko.app.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Book
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Tv
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.TextButton
-import com.ryko.app.ui.components.RykoConnectedButtonGroup
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.ryko.app.data.anilist.AniListAccountApi
-import com.ryko.app.data.anilist.AniListTokenStore
-import com.ryko.app.data.anilist.AniListViewer
 import com.ryko.app.data.anilist.AniListSyncRepository
+import com.ryko.app.data.anilist.AniListTokenStore
 import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-private data class ProfileSection(val title: String, val icon: ImageVector)
-
-private val profileSections = listOf(
-    ProfileSection("Overview", Icons.Filled.Person),
-    ProfileSection("Anime", Icons.Filled.Tv),
-    ProfileSection("Manga", Icons.Filled.Book),
-    ProfileSection("Statistics", Icons.Filled.BarChart),
-    ProfileSection("Activity", Icons.Filled.History),
-    ProfileSection("Social", Icons.Filled.People),
-    ProfileSection("Favorites", Icons.Filled.Favorite),
-    ProfileSection("Reviews", Icons.Filled.Star),
-)
+private val profileTabs = listOf("Overview", "Anime", "Manga", "Statistics", "Activity", "Social", "Favorites", "Reviews")
 
 @Composable
 fun ProfileScreen(onSettingsClick: () -> Unit = {}, onAniListConnect: () -> Unit = {}) {
-    var selectedSection by remember { mutableIntStateOf(0) }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-    ) {
-        item {
-            ProfileHeader(
-                onEdit = { },
-                onNotifications = { },
-                onSettings = onSettingsClick,
-            )
-        }
-        item { AniListAccountCard(onConnect = onAniListConnect) }
-        item {
-            ProfileSectionNavigation(
-                selectedIndex = selectedSection,
-                onSelect = { selectedSection = it },
-            )
-        }
-        item {
-            when (selectedSection) {
-                0 -> ProfileOverview()
-                1 -> ProfileCollectionSection(
-                    title = "Anime",
-                    subtitle = "Your anime list will appear here after AniList is connected.",
-                    stats = listOf("Watching" to "—", "Completed" to "—", "Planning" to "—"),
-                )
-                2 -> ProfileCollectionSection(
-                    title = "Manga",
-                    subtitle = "Your manga, manhwa and manhua list will appear here after AniList is connected.",
-                    stats = listOf("Reading" to "—", "Completed" to "—", "Planning" to "—"),
-                )
-                3 -> ProfileInfoSection(
-                    title = "Statistics",
-                    description = "Your anime and manga totals, watch time, chapters, scores and genre breakdowns will appear here.",
-                )
-                4 -> ProfileInfoSection(
-                    title = "Activities",
-                    description = "Your recent anime progress, manga updates, list changes and other AniList activities will appear here.",
-                )
-                5 -> ProfileInfoSection(
-                    title = "Social",
-                    description = "Your AniList followers and following will appear here.",
-                )
-                6 -> ProfileInfoSection(
-                    title = "Favorites",
-                    description = "Your favourite anime, manga, characters, staff and studios will appear here.",
-                )
-                else -> ProfileInfoSection(
-                    title = "Reviews",
-                    description = "Reviews you publish on AniList will appear here.",
-                )
-            }
-        }
-    }
-}
-
-
-@Composable
-private fun AniListAccountCard(onConnect: () -> Unit) {
     val context = LocalContext.current
-    var viewer by remember { mutableStateOf<AniListViewer?>(null) }
-    var loading by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var connected by remember { mutableStateOf(false) }
-    val authConnected by AniListTokenStore.connected.collectAsState()
-    var syncing by remember { mutableStateOf(false) }
-    var syncMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val authConnected by AniListTokenStore.connected.collectAsState()
+    var connected by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf(false) }
+    var syncing by remember { mutableStateOf(false) }
+    var profile by remember { mutableStateOf<JSONObject?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var selectedTab by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(authConnected) {
         val token = AniListTokenStore.read(context)
-        connected = authConnected
-        if (token != null) {
+        connected = !token.isNullOrBlank()
+        if (connected) {
             loading = true
-            runCatching { AniListAccountApi.viewer(token) }
-                .onSuccess { viewer = it }
+            error = null
+            runCatching { AniListAccountApi.profile(token!!) }
+                .onSuccess { profile = it }
                 .onFailure {
-                    error = it.message ?: "Unable to load AniList account."
-                    if (error?.contains("expired", ignoreCase = true) == true) {
+                    error = it.message ?: "Unable to load your AniList profile."
+                    if (error.orEmpty().contains("expired", true) || error.orEmpty().contains("sign in again", true)) {
                         AniListTokenStore.clear(context)
                         connected = false
+                        profile = null
                     }
                 }
             loading = false
-        }
+        } else profile = null
     }
 
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("AniList account", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            when {
-                loading -> Text("Loading your AniList profile…", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                viewer != null -> {
-                    Text(viewer!!.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("Connected • AniList user #${viewer!!.id}", style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary)
-                }
-                connected -> Text("AniList is connected, but the profile could not be loaded.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                else -> Text("Connect your account to import and edit your anime and manga lists.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            syncMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
-            if (!connected) {
-                TextButton(onClick = onConnect) { Text("Connect AniList") }
-            } else {
-                TextButton(enabled = !syncing && viewer != null, onClick = {
+        item {
+            ProfileAccountHeader(
+                profile, connected, loading, error, message, onSettingsClick, onAniListConnect,
+                syncing = syncing,
+                onSync = {
                     scope.launch {
-                        syncing = true
-                        syncMessage = null
                         val token = AniListTokenStore.read(context)
-                        runCatching {
-                            require(!token.isNullOrBlank()) { "AniList login is missing. Reconnect your account." }
-                            AniListSyncRepository(context).sync(token, viewer!!.id)
-                        }.onSuccess { result ->
-                            syncMessage = "Synced ${result.animeCount} anime and ${result.mangaCount} manga entries."
-                        }.onFailure { syncMessage = it.message ?: "AniList sync failed." }
-                        syncing = false
+                        if (token.isNullOrBlank()) {
+                            connected = false
+                            onAniListConnect()
+                        } else {
+                            syncing = true
+                            message = null
+                            runCatching {
+                                val viewer = AniListAccountApi.viewer(token)
+                                AniListSyncRepository(context).sync(token, viewer.id)
+                                AniListAccountApi.profile(token)
+                            }.onSuccess {
+                                profile = it
+                                message = "AniList profile and library refreshed."
+                            }.onFailure { error = it.message ?: "AniList sync failed." }
+                            syncing = false
+                        }
                     }
-                }) { Text(if (syncing) "Syncing lists…" else "Sync anime & manga lists") }
-                TextButton(onClick = {
-                    AniListTokenStore.clear(context)
-                    connected = false
-                    viewer = null
-                    error = null
-                    syncMessage = null
-                }) { Text("Disconnect AniList") }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProfileHeader(
-    onEdit: () -> Unit,
-    onNotifications: () -> Unit,
-    onSettings: () -> Unit,
-) {
-    Column {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(230.dp)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.surfaceVariant,
-                            MaterialTheme.colorScheme.secondaryContainer,
-                            MaterialTheme.colorScheme.surfaceVariant,
-                        ),
-                    ),
-                )
-                .padding(16.dp),
-            contentAlignment = Alignment.TopEnd,
-        ) {
-            Surface(
-                onClick = onSettings,
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
-                modifier = Modifier.size(58.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Filled.Settings,
-                        contentDescription = "Profile settings",
-                        modifier = Modifier.size(29.dp),
-                    )
                 }
-            }
+            )
         }
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.background)
-                .padding(horizontal = 20.dp),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 0.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .offset(y = (-66).dp)
-                        .size(112.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    MaterialTheme.colorScheme.primary,
-                                    MaterialTheme.colorScheme.tertiary,
-                                ),
-                            ),
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "R",
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        fontSize = 48.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-
+        if (profile != null) {
+            item {
                 Row(
-                    modifier = Modifier.padding(top = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    ProfileActionButton(Icons.Filled.Edit, "Edit profile", onEdit)
-                    ProfileActionButton(Icons.Filled.Notifications, "Notifications", onNotifications)
+                    profileTabs.forEachIndexed { index, label ->
+                        FilterChip(selected = selectedTab == index, onClick = { selectedTab = index }, label = { Text(label) })
+                    }
                 }
             }
-
-            Text(
-                text = "RykoUser",
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(10.dp))
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer,
-                shape = RoundedCornerShape(50),
-            ) {
-                Text(
-                    text = "Level 1",
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 9.dp),
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = "Joined date will appear after profile data is available",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(20.dp))
-        }
-    }
-}
-
-@Composable
-private fun ProfileActionButton(
-    icon: ImageVector,
-    description: String,
-    onClick: () -> Unit,
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        modifier = Modifier.size(72.dp),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = description,
-                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.size(27.dp),
-            )
-        }
-    }
-}
-
-@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun ProfileSectionNavigation(
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit,
-) {
-    var moreExpanded by remember { mutableStateOf(false) }
-    val primary = listOf("Overview", "Anime", "Manga")
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RykoConnectedButtonGroup(
-            options = primary,
-            selected = profileSections.getOrNull(selectedIndex)?.title?.takeIf { it in primary } ?: "Overview",
-            onSelect = { label -> onSelect(primary.indexOf(label)) },
-            modifier = Modifier.weight(1f),
-        )
-        Box {
-            TextButton(onClick = { moreExpanded = true }) {
-                Text(if (selectedIndex >= 3) profileSections[selectedIndex].title else "More")
-            }
-            DropdownMenu(expanded = moreExpanded, onDismissRequest = { moreExpanded = false }) {
-                profileSections.drop(3).forEachIndexed { offset, section ->
-                    DropdownMenuItem(
-                        text = { Text(section.title) },
-                        leadingIcon = { Icon(section.icon, contentDescription = null) },
-                        onClick = { onSelect(offset + 3); moreExpanded = false },
-                    )
+            item {
+                when (selectedTab) {
+                    0 -> OverviewSection(profile!!)
+                    1 -> MediaStatisticsSection("Anime statistics", profile!!.optJSONObject("statistics")?.optJSONObject("anime"), true)
+                    2 -> MediaStatisticsSection("Manga statistics", profile!!.optJSONObject("statistics")?.optJSONObject("manga"), false)
+                    3 -> AllStatisticsSection(profile!!)
+                    4 -> ActivitySection(profile!!)
+                    5 -> SocialSection(profile!!)
+                    6 -> FavoritesSection(profile!!)
+                    else -> ReviewsSection(profile!!)
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun ProfileOverview() {
-    Column(
-        modifier = Modifier.padding(horizontal = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-    ) {
-        ProfileSectionTitle("Recent Updates", "Demo content")
-        ProfileUpdateCard(
-            title = "Anime progress",
-            detail = "Your recently updated anime entries will appear here.",
-            icon = Icons.Filled.Tv,
-        )
-        ProfileUpdateCard(
-            title = "Manga progress",
-            detail = "Your recently updated manga entries will appear here.",
-            icon = Icons.Filled.Book,
-        )
-
-        ProfileSectionTitle("Your Collection", "AniList data pending")
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ProfileStatCard("—", "Anime entries", Modifier.weight(1f))
-            ProfileStatCard("—", "Manga entries", Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ProfileStatCard("—", "Episodes watched", Modifier.weight(1f))
-            ProfileStatCard("—", "Chapters read", Modifier.weight(1f))
-        }
-        ProfileSectionTitle("Quick access", null)
-        Text(
-            text = "Choose Anime, Manga, Statistics, Activity, Social, Favorites or Reviews from the tabs above.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun ProfileCollectionSection(
-    title: String,
-    subtitle: String,
-    stats: List<Pair<String, String>>,
-) {
-    Column(
-        modifier = Modifier.padding(horizontal = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        ProfileSectionTitle(title, "Personal list")
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            stats.forEach { (label, value) ->
-                Card(
-                    modifier = Modifier.weight(1f),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                ) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else if (!loading && !connected) {
+            item {
+                Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp), shape = RoundedCornerShape(24.dp)) {
+                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Connect your AniList account", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("Your real profile, lists, statistics, favourites, activity and reviews will appear here.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Button(onClick = onAniListConnect) { Text("Connect AniList") }
                     }
                 }
             }
         }
-        Text(
-            text = "Your entries will be loaded from AniList after account integration.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun ProfileInfoSection(title: String, description: String) {
-    Column(
-        modifier = Modifier.padding(horizontal = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        ProfileSectionTitle(title, null)
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        ) {
-            Text(
-                text = description,
-                modifier = Modifier.padding(18.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        if (loading) item {
+            Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         }
     }
 }
 
 @Composable
-private fun ProfileSectionTitle(title: String, trailing: String?) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        if (trailing != null) {
-            Text(trailing, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun ProfileUpdateCard(
-    title: String,
-    detail: String,
-    icon: ImageVector,
+private fun ProfileAccountHeader(
+    profile: JSONObject?, connected: Boolean, loading: Boolean, error: String?, message: String?,
+    onSettings: () -> Unit, onConnect: () -> Unit, syncing: Boolean, onSync: () -> Unit
 ) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-    ) {
+    val context = LocalContext.current
+    val name = profile?.optString("name").orEmpty()
+    val avatar = profile?.optJSONObject("avatar")?.optString("large").orEmpty()
+    val banner = profile?.optString("bannerImage").orEmpty()
+    val about = profile?.optString("about").orEmpty()
+    val siteUrl = profile?.optString("siteUrl").orEmpty()
+    val joined = profile?.optLong("createdAt") ?: 0L
+    Column {
+        Box(Modifier.fillMaxWidth().height(174.dp).background(
+            Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.surfaceVariant))
+        )) {
+            if (banner.isNotBlank()) AsyncImage(banner, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            IconButton(onClick = onSettings, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
+                Icon(Icons.Filled.Settings, contentDescription = "Settings")
+            }
+        }
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Column {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (avatar.isNotBlank()) AsyncImage(avatar, name, Modifier.size(76.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+            else Box(Modifier.size(76.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                Text(name.take(1).uppercase().ifBlank { "?" }, style = MaterialTheme.typography.headlineLarge)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(name.ifBlank { if (loading) "Loading AniList…" else "AniList account" },
+                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                if (profile != null) {
+                    Text("AniList user #${profile.optInt("id")}", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                    if (joined > 0) Text(
+                        "Member since " + SimpleDateFormat("MMM yyyy", Locale.getDefault()).format(Date(joined * 1000)),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else Text(if (connected) "Connected" else "Not connected", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        if (about.isNotBlank()) Text(about, Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!connected) TextButton(onClick = onConnect) { Text("Connect AniList") }
+            else {
+                TextButton(onClick = onSync, enabled = !syncing && !loading) { Text(if (syncing) "Syncing…" else "Sync account") }
+                if (siteUrl.isNotBlank()) TextButton(onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(siteUrl))) }
+                }) { Text("Open AniList") }
+            }
+            Spacer(Modifier.weight(1f))
+            Text(profile?.optInt("unreadNotificationCount")?.let { "Notifications: $it" }.orEmpty(),
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        error?.let { Text(it, Modifier.padding(horizontal = 18.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        message?.let { Text(it, Modifier.padding(horizontal = 18.dp), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
+    }
+}
+
+@Composable
+private fun OverviewSection(profile: JSONObject) {
+    val anime = profile.optJSONObject("statistics")?.optJSONObject("anime")
+    val manga = profile.optJSONObject("statistics")?.optJSONObject("manga")
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeading("Your AniList overview", "Live account statistics")
+        StatGrid(listOf(
+            "Anime entries" to (anime?.optInt("count") ?: 0).toString(),
+            "Manga entries" to (manga?.optInt("count") ?: 0).toString(),
+            "Episodes watched" to (anime?.optInt("episodesWatched") ?: 0).toString(),
+            "Watch time" to ((anime?.optInt("minutesWatched") ?: 0) / 60).toString() + " hours",
+            "Chapters read" to (manga?.optInt("chaptersRead") ?: 0).toString(),
+            "Volumes read" to (manga?.optInt("volumesRead") ?: 0).toString(),
+            "Anime mean score" to formatScore(anime?.optDouble("meanScore") ?: 0.0),
+            "Manga mean score" to formatScore(manga?.optDouble("meanScore") ?: 0.0)
+        ))
+        SectionHeading("Top anime genres", null)
+        JsonRankedList(anime?.optJSONArray("genres"), "genre", "count")
+        SectionHeading("Top manga genres", null)
+        JsonRankedList(manga?.optJSONArray("genres"), "genre", "count")
+    }
+}
+
+@Composable
+private fun MediaStatisticsSection(title: String, data: JSONObject?, anime: Boolean) {
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeading(title, "Values loaded from AniList")
+        if (data == null) Text("AniList has not returned these statistics.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else {
+            val metrics = if (anime) listOf(
+                "Entries" to data.optInt("count").toString(),
+                "Episodes watched" to data.optInt("episodesWatched").toString(),
+                "Minutes watched" to data.optInt("minutesWatched").toString(),
+                "Mean score" to formatScore(data.optDouble("meanScore")),
+                "Score deviation" to formatScore(data.optDouble("standardDeviation"))
+            ) else listOf(
+                "Entries" to data.optInt("count").toString(),
+                "Chapters read" to data.optInt("chaptersRead").toString(),
+                "Volumes read" to data.optInt("volumesRead").toString(),
+                "Mean score" to formatScore(data.optDouble("meanScore")),
+                "Score deviation" to formatScore(data.optDouble("standardDeviation"))
+            )
+            StatGrid(metrics)
+            SectionHeading("Status distribution", null)
+            JsonRankedList(data.optJSONArray("statuses"), "status", "amount")
+            SectionHeading("Genres", null)
+            JsonRankedList(data.optJSONArray("genres"), "genre", "count")
+            SectionHeading("Formats", null)
+            JsonRankedList(data.optJSONArray("formats"), "format", "count")
+            SectionHeading("Score distribution", null)
+            JsonRankedList(data.optJSONArray("scores"), "score", "amount")
+            SectionHeading("Tags", null)
+            JsonNestedRankedList(data.optJSONArray("tags"), "tag", "name", "count")
+            SectionHeading("Staff", null)
+            JsonNestedRankedList(data.optJSONArray("staff"), "staff", "name", "full", "count")
+            if (anime) {
+                SectionHeading("Studios", null)
+                JsonNestedRankedList(data.optJSONArray("studios"), "studio", "name", "count")
+                SectionHeading("Voice actors", null)
+                JsonNestedRankedList(data.optJSONArray("voiceActors"), "voiceActor", "name", "full", "count")
             }
         }
     }
 }
 
 @Composable
-private fun ProfileStatCard(
-    value: String,
-    label: String,
-    modifier: Modifier = Modifier,
-) {
-    Card(
-        modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun AllStatisticsSection(profile: JSONObject) {
+    val stats = profile.optJSONObject("statistics")
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        SectionHeading("Complete account statistics", "Anime and manga breakdowns from AniList")
+        MediaStatisticsSection("Anime", stats?.optJSONObject("anime"), true)
+        MediaStatisticsSection("Manga", stats?.optJSONObject("manga"), false)
+    }
+}
+
+@Composable
+private fun ActivitySection(profile: JSONObject) {
+    val nodes = profile.optJSONObject("activities")?.optJSONArray("nodes") ?: JSONArray()
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionHeading("Recent activity", "Latest list activity from AniList")
+        if (nodes.length() == 0) Text("No recent list activity was returned.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        for (i in 0 until nodes.length()) {
+            val item = nodes.optJSONObject(i) ?: continue
+            val title = item.optJSONObject("media")?.optJSONObject("title")?.optString("userPreferred").orEmpty()
+            val status = item.optString("status").replace("_", " ").lowercase()
+            val progress = item.optString("progress")
+            InfoCard(title.ifBlank { "AniList activity" }, listOf(status, progress).filter { it.isNotBlank() }.joinToString(" • "))
         }
     }
 }
+
+@Composable
+private fun SocialSection(profile: JSONObject) {
+    val followers = profile.optJSONObject("followers")?.optJSONObject("pageInfo")?.optInt("total") ?: 0
+    val following = profile.optJSONObject("following")?.optJSONObject("pageInfo")?.optInt("total") ?: 0
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeading("Social", "Live AniList account counts")
+        StatGrid(listOf("Followers" to followers.toString(), "Following" to following.toString()))
+    }
+}
+
+@Composable
+private fun FavoritesSection(profile: JSONObject) {
+    val favourites = profile.optJSONObject("favourites")
+    val keys = listOf("anime", "manga", "characters", "staff", "studios")
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeading("Favorites", "Your AniList favourite collections")
+        StatGrid(keys.map { key ->
+            key.replaceFirstChar { it.uppercase() } to
+                (favourites?.optJSONObject(key)?.optJSONObject("pageInfo")?.optInt("total") ?: 0).toString()
+        })
+    }
+}
+
+@Composable
+private fun ReviewsSection(profile: JSONObject) {
+    val nodes = profile.optJSONObject("reviews")?.optJSONArray("nodes") ?: JSONArray()
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionHeading("Published reviews", "Your latest AniList reviews")
+        if (nodes.length() == 0) Text("No published reviews were returned.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        for (i in 0 until nodes.length()) {
+            val item = nodes.optJSONObject(i) ?: continue
+            val title = item.optJSONObject("media")?.optJSONObject("title")?.optString("userPreferred").orEmpty()
+            val summary = item.optString("summary")
+            InfoCard(title.ifBlank { "AniList review" }, "Score: " + formatScore(item.optDouble("score")) + " • " + summary.take(180))
+        }
+    }
+}
+
+@Composable
+private fun StatGrid(values: List<Pair<String, String>>) {
+    values.chunked(2).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            row.forEach { (label, value) ->
+                Card(Modifier.weight(1f), shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            if (row.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun JsonRankedList(array: JSONArray?, nameKey: String, countKey: String) {
+    if (array == null || array.length() == 0) {
+        Text("No statistics available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (i in 0 until array.length()) {
+            val item = array.optJSONObject(i) ?: continue
+            InfoCard(item.optString(nameKey).replace("_", " ").ifBlank { "Other" }, item.optInt(countKey).toString())
+        }
+    }
+}
+
+@Composable
+private fun JsonNestedRankedList(array: JSONArray?, parent: String, child: String, count: String) =
+    JsonNestedRankedList(array, parent, child, null, count)
+
+@Composable
+private fun JsonNestedRankedList(array: JSONArray?, parent: String, child: String, grandchild: String?, count: String) {
+    if (array == null || array.length() == 0) {
+        Text("No statistics available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (i in 0 until array.length()) {
+            val item = array.optJSONObject(i) ?: continue
+            val nested = item.optJSONObject(parent)
+            val value = if (grandchild == null) nested?.optString(child).orEmpty()
+                else nested?.optJSONObject(child)?.optString(grandchild).orEmpty()
+            InfoCard(value.ifBlank { "Other" }, item.optInt(count).toString())
+        }
+    }
+}
+
+@Composable
+private fun SectionHeading(title: String, subtitle: String?) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        if (!subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun InfoCard(title: String, detail: String) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, fontWeight = FontWeight.SemiBold)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+private fun formatScore(value: Double): String =
+    if (value.isNaN() || value <= 0.0) "—" else String.format(Locale.getDefault(), "%.1f", value)
