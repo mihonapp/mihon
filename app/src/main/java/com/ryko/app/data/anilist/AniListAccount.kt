@@ -399,14 +399,30 @@ object AniListAccountApi {
             .build()
         http.newCall(request).execute().use { response ->
             val body = response.body?.string().orEmpty()
-            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
-            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
-            val result = JSONObject(body)
-            if (result.has("errors")) {
-                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
-                throw IllegalStateException(message ?: "AniList returned an error.")
+            val result = try {
+                JSONObject(body)
+            } catch (_: Exception) {
+                null
             }
-            parse(result)
+            val graphErrors = result?.optJSONArray("errors")
+            if (graphErrors != null && graphErrors.length() > 0) {
+                val details = (0 until graphErrors.length()).mapNotNull { index ->
+                    graphErrors.optJSONObject(index)?.let { error ->
+                        val message = error.optString("message").takeIf { it.isNotBlank() } ?: "Unknown GraphQL error"
+                        val locations = error.optJSONArray("locations")
+                        val location = locations?.optJSONObject(0)?.let { " (line ${it.optInt("line")}, column ${it.optInt("column")})" }.orEmpty()
+                        message + location
+                    }
+                }.joinToString("; ")
+                throw IllegalStateException("AniList GraphQL error: " + details.take(700))
+            }
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) {
+                val detail = body.take(500).takeIf { it.isNotBlank() } ?: response.message
+                throw IllegalStateException("AniList HTTP ${response.code}: ${detail}")
+            }
+            val parsed = result ?: throw IllegalStateException("AniList returned an unreadable response.")
+            parse(parsed)
         }
     }
 }
