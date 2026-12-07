@@ -25,7 +25,8 @@ data class AniMedia(
     val airingAt: Long?, val airingEpisode: Int?, val trailerUrl: String?,
     val externalLinks: List<AniExternalLink> = emptyList(),
     val tags: List<AniTag> = emptyList(),
-    val idMal: Int? = null
+    val idMal: Int? = null,
+    val titleAliases: List<String> = emptyList()
 )
 data class AniCharacter(
     val id: Int, val name: String, val nativeName: String, val image: String,
@@ -335,6 +336,11 @@ object AniListClient {
                     if (name.isBlank()) null else AniTag(name, tag.optInt("rank").coerceIn(0, 100))
                 }
             }.orEmpty(),
-            optInt("idMal").takeIf { it > 0 })
+            optInt("idMal").takeIf { it > 0 },
+            listOf(
+                title?.optString("english"),
+                title?.optString("romaji"),
+                title?.optString("native")
+            ).filterNotNull().map(String::trim).filter(String::isNotBlank).distinct())
     }
 }
