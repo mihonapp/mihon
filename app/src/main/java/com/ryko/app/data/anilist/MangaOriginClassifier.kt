@@ -153,7 +153,7 @@ private data class MangaDexResolution(
     val detail: String
 )
 
-private data class AniListLinkedCatalogueIds(
+internal data class AniListLinkedCatalogueIds(
     val malId: Int? = null,
     val mangaUpdatesId: Int? = null,
     val kitsuReference: String? = null,
@@ -378,11 +378,7 @@ class MangaTypeClassifier(context: Context) {
                         collectLookup("MangaUpdates", true, errors) {
                             getMangaUpdatesType(mangaUpdatesId)
                         }
-                    } else {
-                        collectLookup("MangaUpdates", false, errors) {
-                            searchMangaUpdatesByExactTitleAndYear(media)
-                        }
-                    }
+                    } else null
                 },
                 async {
                     val kitsuRef = kitsuReference
@@ -530,10 +526,10 @@ class MangaTypeClassifier(context: Context) {
     }
 
     /**
-     * Title lookup is a last-resort candidate resolver only. It requires one
-     * exact normalized title + a matching publication year and never counts as
-     * exact-ID evidence on its own.
+     * Legacy title/year candidate lookup is intentionally not called by the
+     * production resolver. Title similarity cannot establish catalogue identity.
      */
+    @Suppress("unused")
     private suspend fun searchMangaUpdatesByExactTitleAndYear(media: AniMedia): SourceLookup? {
         val year = media.year.toIntOrNull() ?: return null
         val aliases = (media.titleAliases + listOf(media.title, media.nativeTitle))
