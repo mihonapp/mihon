@@ -62,10 +62,14 @@ import androidx.compose.runtime.LaunchedEffect
 import coil3.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
 import com.ryko.app.data.anilist.AniListClient
+import com.ryko.app.data.anilist.AniListAccountApi
+import com.ryko.app.data.anilist.AniListTokenStore
+import com.ryko.app.data.anilist.AniListSyncRepository
+import com.ryko.app.data.news.RykoNewsDatabase
+import android.widget.Toast
 import com.ryko.app.data.anilist.AniMedia
 import com.ryko.app.data.anilist.AniCharacter
 import com.ryko.app.data.anilist.AniRelation
-import com.ryko.app.data.library.LibraryRepository
 import com.ryko.app.ui.components.RykoConnectedButtonGroup
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -95,9 +99,9 @@ fun MediaDetailsScreen(
     onCharacterClick: (String) -> Unit,
     mediaId: Int,
     onMediaClick: (String, String) -> Unit,
+    onAniListConnect: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val libraryRepository = remember(context) { LibraryRepository(context.applicationContext) }
     val libraryScope = rememberCoroutineScope()
     var isSaved by remember { mutableStateOf(false) }
     var isFavourite by remember { mutableStateOf(false) }
@@ -114,6 +118,7 @@ fun MediaDetailsScreen(
     var refreshKey by remember { mutableIntStateOf(0) }
     var countdownText by remember { mutableStateOf<String?>(null) }
     var synopsisExpanded by remember { mutableStateOf(false) }
+    var libraryBusy by remember { mutableStateOf(false) }
     LaunchedEffect(media?.airingAt) {
         val airingAt = media?.airingAt ?: return@LaunchedEffect
         while (true) {
@@ -132,29 +137,82 @@ fun MediaDetailsScreen(
         }
     }
     LaunchedEffect(mediaId) {
-        val saved = libraryRepository.getItem(mediaId)
-        isSaved = saved != null
-        isFavourite = saved?.isFavourite == true
-        libraryStatus = saved?.status ?: "Planning"
-    }
-    fun persistLibrary(status: String = libraryStatus, favourite: Boolean = isFavourite) {
-        val current = media ?: return
-        libraryScope.launch { libraryRepository.save(current, status, favourite) }
-    }
-    fun toggleSaved() {
-        if (isSaved) {
-            libraryScope.launch { libraryRepository.remove(mediaId) }
+        val token = AniListTokenStore.read(context)
+        if (!token.isNullOrBlank()) {
+            runCatching {
+                val dao = RykoNewsDatabase.get(context.applicationContext).newsDao()
+                val entry = dao.getAniListAccountEntry(mediaId, typeLabel)
+                isSaved = entry != null
+                libraryStatus = entry?.status ?: "PLANNING"
+                isFavourite = AniListAccountApi.isFavourite(token, typeLabel, mediaId)
+            }.onFailure {
+                Toast.makeText(context, it.message ?: "Could not load AniList list state.", Toast.LENGTH_LONG).show()
+            }
+        } else {
             isSaved = false
             isFavourite = false
-        } else {
-            isSaved = true
-            persistLibrary()
+            libraryStatus = "PLANNING"
+        }
+    }
+    fun toggleSaved() {
+        if (libraryBusy) return
+        libraryScope.launch {
+            val token = AniListTokenStore.read(context)
+            if (token.isNullOrBlank()) {
+                Toast.makeText(context, "Connect your AniList account to use your library.", Toast.LENGTH_LONG).show()
+                onAniListConnect()
+                return@launch
+            }
+            libraryBusy = true
+            runCatching {
+                val repository = AniListSyncRepository(context)
+                if (isSaved) repository.deleteEntry(token, mediaId, typeLabel)
+                else repository.addEntry(token, mediaId)
+            }.onSuccess {
+                isSaved = !isSaved
+                if (!isSaved) libraryStatus = "PLANNING"
+            }.onFailure {
+                Toast.makeText(context, it.message ?: "AniList library update failed.", Toast.LENGTH_LONG).show()
+            }
+            libraryBusy = false
         }
     }
     fun toggleFavourite() {
-        isFavourite = !isFavourite
-        if (isFavourite) isSaved = true
-        if (isSaved) persistLibrary(favourite = isFavourite)
+        if (libraryBusy) return
+        libraryScope.launch {
+            val token = AniListTokenStore.read(context)
+            if (token.isNullOrBlank()) {
+                Toast.makeText(context, "Connect your AniList account to manage favourites.", Toast.LENGTH_LONG).show()
+                onAniListConnect()
+                return@launch
+            }
+            libraryBusy = true
+            runCatching { AniListAccountApi.toggleFavourite(token, typeLabel, mediaId) }
+                .onSuccess { isFavourite = it }
+                .onFailure { Toast.makeText(context, it.message ?: "Favourite update failed.", Toast.LENGTH_LONG).show() }
+            libraryBusy = false
+        }
+    }
+    fun updateLibraryStatus(status: String) {
+        if (libraryBusy) return
+        libraryScope.launch {
+            val token = AniListTokenStore.read(context)
+            if (token.isNullOrBlank()) { onAniListConnect(); return@launch }
+            libraryBusy = true
+            runCatching {
+                val dao = RykoNewsDatabase.get(context.applicationContext).newsDao()
+                val entry = dao.getAniListAccountEntry(mediaId, typeLabel)
+                    ?: throw IllegalStateException("Sync your AniList library before editing this entry.")
+                val custom = org.json.JSONArray(entry.customListsJson)
+                AniListSyncRepository(context).saveEntry(
+                    token, entry, status, entry.score, entry.progress, entry.progressVolumes,
+                    entry.repeat, entry.priority, entry.isPrivate, entry.notes,
+                    entry.hiddenFromStatusLists, (0 until custom.length()).map { custom.optString(it) }
+                )
+            }.onSuccess { libraryStatus = status }
+                .onFailure { Toast.makeText(context, it.message ?: "Could not update AniList status.", Toast.LENGTH_LONG).show() }
+            libraryBusy = false
+        }
     }
 
     LaunchedEffect(mediaId, refreshKey) {
@@ -286,14 +344,14 @@ fun MediaDetailsScreen(
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                     TextButton(onClick = { statusMenuExpanded = true }) {
-                        Text("Library status: $libraryStatus")
+                        Text("Library status: " + libraryStatus.replace("_", " ").lowercase().replaceFirstChar { it.uppercase() })
                         Icon(Icons.Filled.Bookmark, contentDescription = null, modifier = Modifier.size(16.dp))
                     }
                     DropdownMenu(expanded = statusMenuExpanded, onDismissRequest = { statusMenuExpanded = false }) {
-                        listOf("Watching", "Completed", "Planning", "Dropped").forEach { status ->
+                        listOf("CURRENT", "COMPLETED", "PLANNING", "PAUSED", "DROPPED", "REPEATING").forEach { status ->
                             DropdownMenuItem(text = { Text(status) }, onClick = {
                                 libraryStatus = status
-                                persistLibrary(status = status)
+                                updateLibraryStatus(status)
                                 statusMenuExpanded = false
                             })
                         }
