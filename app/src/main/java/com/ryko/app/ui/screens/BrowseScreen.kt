@@ -28,6 +28,8 @@ import com.ryko.app.data.anilist.AniListClient
 import com.ryko.app.data.anilist.AniMedia
 import com.ryko.app.data.anilist.MangaTypeClassifier
 import com.ryko.app.data.anilist.MangaType
+import com.ryko.app.data.anilist.MangaTypeClassification
+import com.ryko.app.data.anilist.MangaClassificationStatus
 import com.ryko.app.ui.components.RykoEmptyState
 import com.ryko.app.ui.components.RykoLoadingState
 import kotlinx.coroutines.delay
@@ -46,7 +48,7 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
     val keyboard = LocalSoftwareKeyboardController.current
     val context = LocalContext.current
     val mangaTypeClassifier = remember(context) { MangaTypeClassifier(context.applicationContext) }
-    var mangaTypes by remember { mutableStateOf<Map<Int, MangaType>>(emptyMap()) }
+    var mangaTypes by remember { mutableStateOf<Map<Int, MangaTypeClassification>>(emptyMap()) }
     var classifyingTypes by remember { mutableStateOf(false) }
     val types = listOf("All", "Anime", "Manga", "Manhwa", "Manhua")
     val sortValues = listOf("Trending", "Popularity", "Recently Updated")
@@ -78,23 +80,29 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
     }
 
     LaunchedEffect(results, selectedType, retry) {
-        if (selectedType !in listOf("Manhwa", "Manhua")) {
-            mangaTypes = emptyMap()
+        if (selectedType !in listOf("Manga", "Manhwa", "Manhua")) {
             classifyingTypes = false
         } else {
-            val mangaResults = results.filter { it.type.equals("MANGA", ignoreCase = true) }.take(12)
-            classifyingTypes = mangaResults.isNotEmpty()
-            mangaTypes = runCatching {
-                mangaTypeClassifier.classifyAll(mangaResults, forceRefresh = retry > 0)
-                    .mapValues { it.value.type }
-            }.getOrDefault(emptyMap())
+            val mangaResults = results.filter { it.type.equals("MANGA", ignoreCase = true) }
+            val pageIds = mangaResults.map { it.id }.toSet()
+            mangaTypes = mangaTypes.filterKeys { it in pageIds }
+            classifyingTypes = mangaResults.any { it.id !in mangaTypes }
+            runCatching {
+                mangaTypeClassifier.classifyAll(
+                    media = mangaResults,
+                    forceRefresh = retry > 0
+                ) { mediaId, classification ->
+                    mangaTypes = mangaTypes + (mediaId to classification)
+                }
+            }
             classifyingTypes = false
         }
     }
 
     val visibleResults = when (selectedType) {
-        "Manhwa" -> results.filter { mangaTypes[it.id] == MangaType.MANHWA }
-        "Manhua" -> results.filter { mangaTypes[it.id] == MangaType.MANHUA }
+        "Manga" -> results.filter { mangaTypes[it.id]?.type == MangaType.MANGA }
+        "Manhwa" -> results.filter { mangaTypes[it.id]?.type == MangaType.MANHWA }
+        "Manhua" -> results.filter { mangaTypes[it.id]?.type == MangaType.MANHUA }
         else -> results
     }
 
@@ -119,7 +127,7 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
             }
         }
         Text(
-            "Manhwa and Manhua filters use exact-title series-type records from MangaUpdates. Unverified titles are excluded.",
+            "Manga, Manhwa and Manhua filters use explicit type fields from linked catalogues. Unverified or conflicting records are excluded.",
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -144,12 +152,12 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
             error != null && results.isEmpty() -> RykoEmptyState("Catalogue unavailable", error.orEmpty(), Modifier.weight(1f)) {
                 Button(onClick = { retry++ }) { Text("Retry") }
             }
-            classifyingTypes && selectedType in listOf("Manhwa", "Manhua") ->
-                RykoLoadingState("Checking MangaUpdates type records", Modifier.weight(1f))
+            classifyingTypes && visibleResults.isEmpty() && selectedType in listOf("Manga", "Manhwa", "Manhua") ->
+                RykoLoadingState("Verifying linked catalogue records", Modifier.weight(1f))
             visibleResults.isEmpty() -> RykoEmptyState(
                 "No titles found",
-                if (selectedType == "Manhwa" || selectedType == "Manhua")
-                    "No exact MangaUpdates type matches were found. Uncertain titles are kept out of these filters."
+                if (selectedType in listOf("Manga", "Manhwa", "Manhua"))
+                    "No titles have a supported $selectedType classification on this result page. Uncertain titles remain available under All."
                 else "Try another title or content filter.",
                 Modifier.weight(1f)
             )
@@ -168,9 +176,16 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
                                 contentAlignment = Alignment.Center) { Text("RYKO", fontWeight = FontWeight.Black) }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(media.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                val classification = mangaTypes[media.id]
+                                val typeLabel = when {
+                                    media.type == "ANIME" -> "ANIME • ${media.format}"
+                                    classification == null -> "CHECKING TYPE"
+                                    classification.status == MangaClassificationStatus.REVIEW -> "TYPE REVIEW"
+                                    classification.type == MangaType.UNKNOWN -> "TYPE UNVERIFIED"
+                                    else -> classification.type.name
+                                }
                                 Text(
-                                    if (media.type == "ANIME") "ANIME • ${media.format}"
-                                    else mangaTypes[media.id]?.name ?: "MANGA · TYPE UNVERIFIED",
+                                    typeLabel,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary
                                 )
