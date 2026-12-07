@@ -310,6 +310,16 @@ private fun FavoritesSection(profile: JSONObject) {
             key.replaceFirstChar { it.uppercase() } to
                 (favourites?.optJSONObject(key)?.optJSONObject("pageInfo")?.optInt("total") ?: 0).toString()
         })
+        SectionHeading("Favourite anime", null)
+        JsonFavouriteList(favourites?.optJSONObject("anime")?.optJSONArray("nodes"), "title", "userPreferred")
+        SectionHeading("Favourite manga", null)
+        JsonFavouriteList(favourites?.optJSONObject("manga")?.optJSONArray("nodes"), "title", "userPreferred")
+        SectionHeading("Favourite characters", null)
+        JsonFavouriteList(favourites?.optJSONObject("characters")?.optJSONArray("nodes"), "name", "full")
+        SectionHeading("Favourite staff", null)
+        JsonFavouriteList(favourites?.optJSONObject("staff")?.optJSONArray("nodes"), "name", "full")
+        SectionHeading("Favourite studios", null)
+        JsonFavouriteList(favourites?.optJSONObject("studios")?.optJSONArray("nodes"), "name", null)
     }
 }
 
@@ -377,6 +387,23 @@ private fun JsonNestedRankedList(array: JSONArray?, parent: String, child: Strin
             val value = if (grandchild == null) nested?.optString(child).orEmpty()
                 else nested?.optJSONObject(child)?.optString(grandchild).orEmpty()
             InfoCard(value.ifBlank { "Other" }, item.optInt(count).toString())
+        }
+    }
+}
+
+@Composable
+private fun JsonFavouriteList(array: JSONArray?, parent: String, child: String?) {
+    if (array == null || array.length() == 0) {
+        Text("No favourites in this collection.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (i in 0 until array.length()) {
+            val item = array.optJSONObject(i) ?: continue
+            val nested = item.optJSONObject(parent)
+            val name = if (child == null) item.optString(parent)
+                else nested?.optString(child).orEmpty()
+            InfoCard(name.ifBlank { "AniList favourite" }, "AniList ID: " + item.optInt("id"))
         }
     }
 }
