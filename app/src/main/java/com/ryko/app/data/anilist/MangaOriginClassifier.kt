@@ -75,7 +75,7 @@ class MangaTypeClassifier(context: Context) {
             }
 
             val result = try {
-                classifyFromMangaUpdates(media, now)
+                classifyFromSources(media, now)
             } catch (failure: Exception) {
                 unknown("MangaUpdates lookup failed: ${failure.javaClass.simpleName}", now)
             }
@@ -113,71 +113,157 @@ class MangaTypeClassifier(context: Context) {
         return results
     }
 
-    private suspend fun classifyFromMangaUpdates(
+    /**
+     * Consensus from independently maintained catalogue records.
+     * MAL is queried only through AniList's exact idMal cross-reference.
+     * MangaDex is accepted only when links.al equals this AniList ID; its
+     * originalLanguage is a low-weight corroborating signal, never decisive.
+     * MangaUpdates requires an exact normalized title and compatible year.
+     */
+    private suspend fun classifyFromSources(
         media: AniMedia,
         now: Long
     ): MangaTypeClassification {
-        val aliases = listOf(media.title, media.nativeTitle)
-            .map(::normalizeTitle)
-            .filter { it.isNotBlank() }
-            .distinct()
-        if (aliases.isEmpty()) return unknown("No title available for an exact catalogue match", now)
+        val votes = linkedMapOf<String, MangaType>()
+        val weights = linkedMapOf<String, Int>()
 
+        media.idMal?.takeIf { it > 0 }?.let { malId ->
+            runCatching { getMalType(malId) }.getOrNull()
+                ?.let { type -> if (type != MangaType.UNKNOWN) {
+                    votes["MyAnimeList"] = type
+                    weights["MyAnimeList"] = 2
+                } }
+        }
+
+        runCatching { getMangaDexType(media) }.getOrNull()
+            ?.let { type -> if (type != MangaType.UNKNOWN) {
+                votes["MangaDex (linked record; language corroboration)"] = type
+                weights["MangaDex"] = 1
+            } }
+
+        runCatching { getMangaUpdatesType(media) }.getOrNull()
+            ?.let { type -> if (type != MangaType.UNKNOWN) {
+                votes["MangaUpdates"] = type
+                weights["MangaUpdates"] = 2
+            } }
+
+        val explicitVotes = votes.keys.count { it == "MyAnimeList" || it == "MangaUpdates" }
+        if (explicitVotes < 2) {
+            return unknown(
+                "Needs two agreeing explicit catalogue type records; found " +
+                    "${votes.keys.filter { it != "MangaDex (linked record; language corroboration)" }.joinToString().ifBlank { "none" }}",
+                now
+            )
+        }
+
+        val scores = mutableMapOf<MangaType, Int>()
+        votes.forEach { (source, type) ->
+            val weight = when {
+                source == "MyAnimeList" -> 2
+                source == "MangaUpdates" -> 2
+                else -> 1
+            }
+            scores[type] = (scores[type] ?: 0) + weight
+        }
+        val ranked = scores.entries.sortedByDescending { it.value }
+        val winner = ranked.firstOrNull() ?: return unknown("No usable catalogue votes", now)
+        val runnerUp = ranked.getOrNull(1)?.value ?: 0
+        val margin = winner.value - runnerUp
+        if (margin < MIN_SCORE_MARGIN) {
+            return unknown(
+                "Catalogue sources disagree or confidence margin is too small: " +
+                    votes.entries.joinToString { "${it.key}=${it.value.name}" },
+                now
+            )
+        }
+
+        val sourceNames = votes.keys.joinToString()
+        return known(
+            winner.key,
+            "Consensus from $sourceNames; weighted score ${winner.value}, margin $margin",
+            (0.70f + (margin.coerceAtMost(4) * 0.06f)).coerceAtMost(0.94f),
+            now
+        )
+    }
+
+    private suspend fun getMalType(malId: Int): MangaType {
+        val request = Request.Builder()
+            .url("https://api.jikan.moe/v4/manga/$malId")
+            .get()
+            .header("Accept", "application/json")
+            .header("User-Agent", USER_AGENT)
+            .build()
+        val root = execute(request)
+        return typeFromApiValue(root.optJSONObject("data")?.optString("type"))
+    }
+
+    private suspend fun getMangaDexType(media: AniMedia): MangaType {
+        val titles = listOf(media.title, media.nativeTitle)
+            .map(String::trim).filter(String::isNotBlank).distinctBy(::normalizeTitle)
+        for (title in titles) {
+            val url = okhttp3.HttpUrl.Builder()
+                .scheme("https").host("api.mangadex.org").addPathSegment("manga")
+                .addQueryParameter("title", title)
+                .addQueryParameter("limit", "10")
+                .build()
+            val request = Request.Builder().url(url).get()
+                .header("Accept", "application/json")
+                .header("User-Agent", USER_AGENT).build()
+            val root = execute(request)
+            val rows = root.optJSONArray("data") ?: continue
+            for (index in 0 until rows.length()) {
+                val attrs = rows.optJSONObject(index)?.optJSONObject("attributes") ?: continue
+                val links = attrs.optJSONObject("links") ?: continue
+                if (links.optString("al") != media.id.toString()) continue
+                return when (attrs.optString("originalLanguage").lowercase()) {
+                    "ja" -> MangaType.MANGA
+                    "ko" -> MangaType.MANHWA
+                    "zh", "zh-hk", "zh-tw" -> MangaType.MANHUA
+                    else -> MangaType.UNKNOWN
+                }
+            }
+        }
+        return MangaType.UNKNOWN
+    }
+
+    private suspend fun getMangaUpdatesType(media: AniMedia): MangaType {
+        val aliases = listOf(media.title, media.nativeTitle)
+            .map(::normalizeTitle).filter(String::isNotBlank).toSet()
+        if (aliases.isEmpty()) return MangaType.UNKNOWN
         val queries = listOf(media.title, media.nativeTitle)
-            .map(String::trim)
-            .filter { it.isNotBlank() }
-            .distinctBy(::normalizeTitle)
+            .map(String::trim).filter(String::isNotBlank).distinctBy(::normalizeTitle)
+        val year = media.year.toIntOrNull()
 
         for (query in queries) {
             val root = postSearch(query)
             val rows = root.optJSONArray("results") ?: root.optJSONArray("data") ?: JSONArray()
-            val exact = (0 until rows.length()).mapNotNull { index ->
+            val matches = (0 until rows.length()).mapNotNull { index ->
                 val outer = rows.optJSONObject(index) ?: return@mapNotNull null
                 val record = outer.optJSONObject("record") ?: outer
                 val candidateTitle = record.optString("title").trim()
                 if (normalizeTitle(candidateTitle) !in aliases) return@mapNotNull null
+                val candidateYear = record.optString("year").toIntOrNull()
+                if (year != null && candidateYear != null && kotlin.math.abs(year - candidateYear) > 1) {
+                    return@mapNotNull null
+                }
                 val id = record.optInt("series_id").takeIf { it > 0 }
                     ?: record.optInt("id").takeIf { it > 0 }
                     ?: return@mapNotNull null
-                val candidateType = readType(record).takeIf { it != MangaType.UNKNOWN }
-                    ?: readType(outer)
-                Candidate(id, candidateTitle, candidateType)
+                val type = readType(record).takeIf { it != MangaType.UNKNOWN } ?: readType(outer)
+                Candidate(id, candidateTitle, type)
             }.distinctBy { it.id }
 
-            if (exact.isEmpty()) continue
-
-            val knownTypes = exact.map { it.type }.filter { it != MangaType.UNKNOWN }.distinct()
-            if (knownTypes.size > 1) {
-                return unknown("MangaUpdates returned conflicting types for exact-title matches", now)
+            val types = matches.map { it.type }.filter { it != MangaType.UNKNOWN }.distinct()
+            if (types.size > 1) return MangaType.UNKNOWN
+            if (types.size == 1) return types.single()
+            if (matches.size == 1) {
+                val detail = getSeries(matches.single().id)
+                val record = detail.optJSONObject("record") ?: detail
+                val type = readType(record).takeIf { it != MangaType.UNKNOWN } ?: readType(detail)
+                if (type != MangaType.UNKNOWN) return type
             }
-            if (knownTypes.size == 1) {
-                val chosen = exact.first { it.type == knownTypes.single() }
-                return known(
-                    chosen.type,
-                    "Exact title match in MangaUpdates series catalogue (series ${chosen.id})",
-                    0.97f,
-                    now
-                )
-            }
-
-            if (exact.size == 1) {
-                val detail = getSeries(exact.single().id)
-                val detailRecord = detail.optJSONObject("record") ?: detail
-                val detailType = readType(detailRecord).takeIf { it != MangaType.UNKNOWN }
-                    ?: readType(detail)
-                if (detailType != MangaType.UNKNOWN) {
-                    return known(
-                        detailType,
-                        "Exact title match; type read from MangaUpdates series ${exact.single().id}",
-                        0.98f,
-                        now
-                    )
-                }
-            }
-            return unknown("MangaUpdates title match did not contain an unambiguous series type", now)
         }
-
-        return unknown("No exact title match found in MangaUpdates", now)
+        return MangaType.UNKNOWN
     }
 
     private suspend fun postSearch(title: String): JSONObject {
@@ -278,8 +364,9 @@ class MangaTypeClassifier(context: Context) {
 
     companion object {
         private const val BASE_URL = "https://api.mangaupdates.com/v1"
-        private const val USER_AGENT = "Ryko-Android/1.0 (Manga type metadata; MangaUpdates attribution)"
-        private const val MIN_REQUEST_INTERVAL_MS = 750L
+        private const val USER_AGENT = "Ryko-Android/1.0 (Manga type metadata; source attribution: MangaUpdates and MangaDex)"
+        private const val MIN_REQUEST_INTERVAL_MS = 1100L
+        private const val MIN_SCORE_MARGIN = 2
         private const val KNOWN_CACHE_TTL = 90L * 24L * 60L * 60L * 1000L
         private const val UNKNOWN_CACHE_TTL = 12L * 60L * 60L * 1000L
         private val JSON_TYPE = "application/json; charset=utf-8".toMediaType()
