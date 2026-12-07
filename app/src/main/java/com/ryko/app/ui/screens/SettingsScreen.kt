@@ -162,6 +162,22 @@ fun SettingsScreen(
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Text("Palette style", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        ThemeChoice("Expressive", settings.colorStyle == AppearanceSettings.STYLE_EXPRESSIVE, Modifier.weight(1f)) {
+                            onSettingsChange(settings.copy(colorStyle = AppearanceSettings.STYLE_EXPRESSIVE))
+                        }
+                        ThemeChoice("Vibrant", settings.colorStyle == AppearanceSettings.STYLE_VIBRANT, Modifier.weight(1f)) {
+                            onSettingsChange(settings.copy(colorStyle = AppearanceSettings.STYLE_VIBRANT))
+                        }
+                        ThemeChoice("Tonal", settings.colorStyle == AppearanceSettings.STYLE_TONAL_SPOT, Modifier.weight(1f)) {
+                            onSettingsChange(settings.copy(colorStyle = AppearanceSettings.STYLE_TONAL_SPOT))
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsSwitchRow(
                         title = "Wallpaper colours",
                         description = if (wallpaperColorsSupported) {
