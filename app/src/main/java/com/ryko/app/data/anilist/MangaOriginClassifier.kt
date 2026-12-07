@@ -15,10 +15,8 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.awaitAll
 import okhttp3.HttpUrl
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
@@ -48,8 +46,7 @@ data class MangaTypeClassification(
 
 private data class SourceLookup(
     val type: MangaType,
-    val detail: String,
-    val confidence: Float
+    val detail: String
 )
 
 internal data class MalSearchCandidate(
@@ -101,19 +98,14 @@ private data class CachedClassification(
 )
 
 /**
- * ID-first, multi-catalogue resolver.
+ * MAL-only resolver.
  *
- * Identity:
- * - AniList.idMal -> Jikan exact manga ID.
- * - MangaDex result is accepted only when attributes.links.al == AniList ID.
- * - MangaDex links.mu and links.kt -> direct MangaUpdates and Kitsu records.
- *
- * Classification:
- * - Only the explicit type fields from Jikan, MangaUpdates and Kitsu count.
- * - MangaDex originalLanguage, country, artwork and source website are never votes.
- * - Two agreeing exact-ID sources produce VERIFIED.
- * - One exact-ID source without contradictory evidence produces SUPPORTED.
- * - Conflicts produce REVIEW; no exact-ID evidence produces UNKNOWN.
+ * Matching order:
+ * 1. Use AniList's MAL ID for an exact MAL detail lookup.
+ * 2. If the ID is missing or unavailable, search MAL by each known title alias.
+ * 3. Accept only a unique exact title/alias match, using publication year to
+ *    disambiguate multiple exact-title results.
+ * 4. Never infer origin from country, language, provider, artwork or popularity.
  */
 class MangaTypeClassifier(context: Context) {
     private val dao = RykoNewsDatabase.get(context.applicationContext).newsDao()
@@ -307,7 +299,7 @@ class MangaTypeClassifier(context: Context) {
         val record = root.optJSONObject("data") ?: return null
         val type = typeFromApiValue(record.optString("type"))
         if (type == MangaType.UNKNOWN) return null
-        return SourceLookup(type, "MAL manga ID $malId reports type '${record.optString("type")}'.", 0.94f)
+        return SourceLookup(type, "MAL manga ID $malId reports type '${record.optString("type")}'.")
     }
 
     private suspend fun searchMal(query: String): JSONArray? {
@@ -432,7 +424,6 @@ class MangaTypeClassifier(context: Context) {
         private const val SUPPORTED_CACHE_TTL = 30L * 24L * 60L * 60L * 1000L
         private const val REVIEW_CACHE_TTL = 7L * 24L * 60L * 60L * 1000L
         private const val UNKNOWN_CACHE_TTL = 60L * 60L * 1000L
-        private val JSON_TYPE = "application/json; charset=utf-8".toMediaType()
 
         internal fun typeFromApiValue(value: String?): MangaType =
             when (value?.trim()?.lowercase()?.replace("-", "")?.replace("_", "")?.replace(" ", "")) {
