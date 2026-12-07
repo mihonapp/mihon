@@ -113,7 +113,7 @@ private object FeedForumRepository {
 }
 
 @Composable
-fun FeedScreen(onMediaClick: (String, String) -> Unit) {
+fun FeedScreen(onMediaClick: (String, String) -> Unit, onThreadClick: (Int) -> Unit) {
     var section by rememberSaveable { mutableStateOf("Forum") }
     var threads by remember { mutableStateOf<List<FeedForumThread>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
@@ -174,13 +174,7 @@ fun FeedScreen(onMediaClick: (String, String) -> Unit) {
                 ) {
                     items(threads, key = { it.id }) { thread ->
                         Card(
-                            onClick = {
-                                if (thread.url.isNotBlank()) {
-                                    runCatching {
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(thread.url)))
-                                    }
-                                }
-                            },
+                            onClick = { onThreadClick(thread.id) },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(20.dp),
                             colors = CardDefaults.cardColors(
@@ -214,13 +208,7 @@ fun FeedScreen(onMediaClick: (String, String) -> Unit) {
                                     )
                                 }
                                 TextButton(
-                                    onClick = {
-                                        if (thread.url.isNotBlank()) {
-                                            runCatching {
-                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(thread.url)))
-                                            }
-                                        }
-                                    },
+                                    onClick = { onThreadClick(thread.id) },
                                     contentPadding = PaddingValues(0.dp),
                                 ) { Text("Open discussion") }
                             }
