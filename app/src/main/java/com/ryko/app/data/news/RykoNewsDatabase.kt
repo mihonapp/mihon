@@ -150,6 +150,9 @@ interface RykoNewsDao {
     @Query("UPDATE media_library SET status = :status WHERE mediaId = :mediaId")
     suspend fun updateMediaLibraryStatus(mediaId: Int, status: String)
 
+    @Query("SELECT * FROM anilist_account_entries WHERE mediaId = :mediaId AND mediaType = :mediaType LIMIT 1")
+    suspend fun getAniListAccountEntry(mediaId: Int, mediaType: String): AniListAccountEntryEntity?
+
     @Query("SELECT * FROM anilist_account_entries ORDER BY mediaType, title COLLATE NOCASE")
     fun observeAniListAccountEntries(): Flow<List<AniListAccountEntryEntity>>
 
