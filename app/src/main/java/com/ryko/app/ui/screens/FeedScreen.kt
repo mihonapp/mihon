@@ -3,6 +3,7 @@ package com.ryko.app.ui.screens
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -152,7 +153,9 @@ fun FeedScreen(onMediaClick: (String, String) -> Unit) {
             modifier = Modifier.fillMaxWidth(),
         )
         if (section == "Video") {
-            VideoScreen(onMediaClick = onMediaClick)
+            Box(Modifier.weight(1f)) {
+                VideoScreen(onMediaClick = onMediaClick)
+            }
         } else {
             when {
                 loading && threads.isEmpty() -> RykoLoadingState("Loading discussions", Modifier.weight(1f))
