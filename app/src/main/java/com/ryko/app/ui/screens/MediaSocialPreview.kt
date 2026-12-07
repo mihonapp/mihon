@@ -87,27 +87,24 @@ private object MediaSocialRepository {
 
     suspend fun load(mediaId: Int, token: String?): MediaSocialData = withContext(Dispatchers.IO) {
         val query = """
-            query MediaSocialPreview(${ '
+            query MediaSocialPreview {
               Page(page: 1, perPage: 5) {
-                mediaList(mediaId: ${ '
+                mediaList(mediaId: $mediaId, isFollowing: true, sort: [UPDATED_TIME_DESC]) {
                   status score progress notes
                   user { id name avatar { large medium } }
                 }
-                reviews(mediaId: ${ '
+                reviews(mediaId: $mediaId, sort: [RATING_DESC]) {
                   id summary bodyRaw: body(asHtml: false) score
                   user { name avatar { medium } }
                 }
-                threads(mediaCategoryId: ${ '
+                threads(mediaCategoryId: $mediaId, sort: [REPLIED_AT_DESC]) {
                   id title bodyRaw: body(asHtml: false) replyCount siteUrl
                   user { name }
                 }
               }
             }
         """.trimIndent()
-        val payload = JSONObject()
-            .put("query", query)
-            .put("variables", JSONObject().put("mediaId", mediaId))
-            .toString().toRequestBody(jsonType)
+        val payload = JSONObject().put("query", query).toString().toRequestBody(jsonType)
         val builder = Request.Builder()
             .url("https://graphql.anilist.co")
             .post(payload)
