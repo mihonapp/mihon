@@ -40,7 +40,18 @@ fun LibraryScreen(onMediaClick: (String, String) -> Unit) {
     var editError by remember { mutableStateOf<String?>(null) }
     var selectedStatus by rememberSaveable { mutableStateOf("All") }
     var selectedType by rememberSaveable { mutableStateOf("All") }
-    var menuItemId by remember { mutableStateOf<Int?>(null) }
+    var syncMessage by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        val token = AniListTokenStore.read(context)
+        if (!token.isNullOrBlank()) {
+            runCatching {
+                val viewer = com.ryko.app.data.anilist.AniListAccountApi.viewer(token)
+                AniListSyncRepository(context).sync(token, viewer.id)
+            }.onSuccess { syncMessage = "Synced with AniList" }
+                .onFailure { syncMessage = it.message ?: "AniList refresh failed" }
+        }
+    }
 
     val visible = saved.filter { item ->
         (selectedStatus == "All" || item.status == selectedStatus) &&
@@ -81,6 +92,7 @@ fun LibraryScreen(onMediaClick: (String, String) -> Unit) {
             selected = selectedType,
             onSelect = { selectedType = it },
         )
+        syncMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
         editError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         if (visible.isEmpty() && visibleRemote.isEmpty()) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -95,17 +107,6 @@ fun LibraryScreen(onMediaClick: (String, String) -> Unit) {
                 items(visible, key = { it.mediaId }) { item ->
                     LibraryRow(
                         item = item,
-                        menuExpanded = menuItemId == item.mediaId,
-                        onMenu = { menuItemId = item.mediaId },
-                        onDismissMenu = { menuItemId = null },
-                        onStatus = { status ->
-                            scope.launch { repository.updateStatus(item.mediaId, status) }
-                            menuItemId = null
-                        },
-                        onRemove = {
-                            scope.launch { repository.remove(item.mediaId) }
-                            menuItemId = null
-                        },
                         onClick = { onMediaClick(if (item.mediaType.equals("ANIME", true)) "anime" else "manga", item.mediaId.toString()) },
                     )
                 }
@@ -114,6 +115,19 @@ fun LibraryScreen(onMediaClick: (String, String) -> Unit) {
                         entry = entry,
                         displayStatus = remoteStatus(entry),
                         onEdit = { editingEntry = entry; editError = null },
+                        onRemove = {
+                            scope.launch {
+                                val token = AniListTokenStore.read(context)
+                                if (token.isNullOrBlank()) {
+                                    editError = "Connect AniList again before removing entries."
+                                } else {
+                                    runCatching {
+                                        AniListSyncRepository(context).deleteEntry(token, entry.mediaId, entry.mediaType)
+                                    }.onSuccess { editError = null }
+                                        .onFailure { editError = it.message ?: "Could not remove AniList entry." }
+                                }
+                            }
+                        },
                         onClick = { onMediaClick(if (entry.mediaType == "ANIME") "anime" else "manga", entry.mediaId.toString()) }
                     )
                 }
@@ -155,6 +169,7 @@ private fun AniListLibraryRow(
     entry: AniListAccountEntryEntity,
     displayStatus: String,
     onEdit: () -> Unit,
+    onRemove: () -> Unit,
     onClick: () -> Unit
 ) {
     Card(
@@ -181,7 +196,10 @@ private fun AniListLibraryRow(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                TextButton(onClick = onEdit) { Text("Edit AniList entry") }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = onEdit) { Text("Edit") }
+                    TextButton(onClick = onRemove) { Text("Remove") }
+                }
             }
         }
     }
@@ -190,11 +208,6 @@ private fun AniListLibraryRow(
 @Composable
 private fun LibraryRow(
     item: MediaLibraryEntity,
-    menuExpanded: Boolean,
-    onMenu: () -> Unit,
-    onDismissMenu: () -> Unit,
-    onStatus: (String) -> Unit,
-    onRemove: () -> Unit,
     onClick: () -> Unit,
 ) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth(),
@@ -214,18 +227,8 @@ private fun LibraryRow(
                     Text(item.status, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
                 }
-                if (item.isFavourite) Text("Favourite", color = MaterialTheme.colorScheme.tertiary,
-                    style = MaterialTheme.typography.labelSmall)
-            }
-            Box {
-                IconButton(onClick = onMenu) { Icon(Icons.Filled.MoreVert, contentDescription = "Library options") }
-                DropdownMenu(expanded = menuExpanded, onDismissRequest = onDismissMenu) {
-                    listOf("Watching", "Completed", "Planning", "Dropped").forEach { status ->
-                        DropdownMenuItem(text = { Text("Set $status") }, onClick = { onStatus(status) })
-                    }
-                    HorizontalDivider()
-                    DropdownMenuItem(text = { Text("Remove from library") }, onClick = onRemove)
-                }
+                Text("Legacy local item • not synced", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
