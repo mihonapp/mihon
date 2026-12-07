@@ -143,9 +143,9 @@ object AniListAccountApi {
         type: String,
         page: Int
     ): List<AniListRemoteEntry> = graph(token, """
-        query($userId: Int!, $type: MediaType!, $page: Int!) {
-          Page(page: $page, perPage: 50) {
-            mediaList(userId: $userId, type: $type) {
+        query(${'$'}userId: Int!, ${'$'}type: MediaType!, ${'$'}page: Int!) {
+          Page(page: ${'$'}page, perPage: 50) {
+            mediaList(userId: ${'$'}userId, type: ${'$'}type) {
               id status score progress progressVolumes repeat priority notes
               private hiddenFromStatusLists customLists
               media {
@@ -202,17 +202,17 @@ object AniListAccountApi {
         customLists: List<String>
     ): Int = graph(token, """
         mutation(
-          $id: Int, $mediaId: Int, $status: MediaListStatus!,
-          $score: Float, $progress: Int, $progressVolumes: Int,
-          $repeat: Int, $priority: Int, $private: Boolean,
-          $notes: String, $hiddenFromStatusLists: Boolean, $customLists: [String]
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
         ) {
           SaveMediaListEntry(
-            id: $id, mediaId: $mediaId, status: $status,
-            score: $score, progress: $progress, progressVolumes: $progressVolumes,
-            repeat: $repeat, priority: $priority, private: $private,
-            notes: $notes, hiddenFromStatusLists: $hiddenFromStatusLists,
-            customLists: $customLists
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
           ) { id }
         }
     """.trimIndent(), JSONObject().apply {
