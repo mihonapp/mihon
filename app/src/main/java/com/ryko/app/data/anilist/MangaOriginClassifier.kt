@@ -153,6 +153,40 @@ private data class MangaDexResolution(
     val detail: String
 )
 
+private data class AniListLinkedCatalogueIds(
+    val malId: Int? = null,
+    val mangaUpdatesId: Int? = null,
+    val kitsuReference: String? = null,
+    val conflictingIds: Boolean = false
+)
+
+internal fun extractAniListLinkedCatalogueIds(links: List<AniExternalLink>): AniListLinkedCatalogueIds {
+    val malIds = mutableSetOf<Int>()
+    val muIds = mutableSetOf<Int>()
+    val kitsuRefs = mutableSetOf<String>()
+    links.forEach { link ->
+        val uri = runCatching { java.net.URI(link.url.trim()) }.getOrNull() ?: return@forEach
+        if (!uri.scheme.equals("https", true)) return@forEach
+        val host = uri.host?.lowercase() ?: return@forEach
+        val path = uri.path.orEmpty()
+        when (host) {
+            "myanimelist.net" -> Regex("^/manga/(\\d+)(?:/.*)?$").matchEntire(path)
+                ?.groupValues?.getOrNull(1)?.toIntOrNull()?.let(malIds::add)
+            "www.mangaupdates.com", "mangaupdates.com" -> Regex("^/series/(\\d+)(?:/.*)?$").matchEntire(path)
+                ?.groupValues?.getOrNull(1)?.toIntOrNull()?.let(muIds::add)
+            "kitsu.io", "www.kitsu.io" -> Regex("^/manga/([^/]+)(?:/.*)?$").matchEntire(path)
+                ?.groupValues?.getOrNull(1)?.let { if (it.isNotBlank()) kitsuRefs.add(it) }
+        }
+    }
+    val conflicting = malIds.size > 1 || muIds.size > 1 || kitsuRefs.size > 1
+    return AniListLinkedCatalogueIds(
+        malId = malIds.singleOrNull(),
+        mangaUpdatesId = muIds.singleOrNull(),
+        kitsuReference = kitsuRefs.singleOrNull(),
+        conflictingIds = conflicting
+    )
+}
+
 private data class SourceLookup(
     val type: MangaType,
     val exactIdentity: Boolean,
@@ -310,6 +344,7 @@ class MangaTypeClassifier(context: Context) {
         }
 
         val linked = mangaDex.links
+        val aniListIds = extractAniListLinkedCatalogueIds(media.externalLinks)
         val providerEvidence = ExclusiveProviderRegistry.classify(media.externalLinks)
             .map { provider ->
                 CatalogueTypeEvidence(
@@ -319,25 +354,29 @@ class MangaTypeClassifier(context: Context) {
                     detail = "exact official entry URL ${provider.entryUrl}; ${provider.scopeNote}"
                 )
             }
-        val malId = media.idMal ?: linked?.malId
-        val hasMalConflict = media.idMal != null &&
-            linked?.malId != null &&
-            media.idMal != linked.malId
+        val malCandidates = listOfNotNull(media.idMal, aniListIds.malId, linked?.malId).distinct()
+        val muCandidates = listOfNotNull(aniListIds.mangaUpdatesId, linked?.mangaUpdatesId).distinct()
+        val kitsuCandidates = listOfNotNull(aniListIds.kitsuReference, linked?.kitsuReference).distinct()
+        val hasLinkedIdConflict = aniListIds.conflictingIds ||
+            malCandidates.size > 1 || muCandidates.size > 1 || kitsuCandidates.size > 1
+        val malId = malCandidates.singleOrNull()
+        val mangaUpdatesId = muCandidates.singleOrNull()
+        val kitsuReference = kitsuCandidates.singleOrNull()
 
-        if (hasMalConflict) {
-            errors.add("AniList and MangaDex link different MyAnimeList IDs")
+        if (hasLinkedIdConflict) {
+            errors.add("AniList external links and MangaDex expose conflicting catalogue IDs")
         }
 
         val attempts = coroutineScope {
             listOf(
                 async {
-                    if (malId == null || hasMalConflict) null
+                    if (malId == null || hasLinkedIdConflict) null
                     else collectLookup("MyAnimeList", true, errors) { getMalType(malId) }
                 },
                 async {
-                    if (linked?.mangaUpdatesId != null) {
+                    if (mangaUpdatesId != null) {
                         collectLookup("MangaUpdates", true, errors) {
-                            getMangaUpdatesType(linked.mangaUpdatesId)
+                            getMangaUpdatesType(mangaUpdatesId)
                         }
                     } else {
                         collectLookup("MangaUpdates", false, errors) {
@@ -346,14 +385,14 @@ class MangaTypeClassifier(context: Context) {
                     }
                 },
                 async {
-                    val kitsuRef = linked?.kitsuReference
+                    val kitsuRef = kitsuReference
                     if (kitsuRef.isNullOrBlank()) null
                     else collectLookup("Kitsu", true, errors) { getKitsuType(kitsuRef) }
                 }
             ).awaitAll()
         }.filterNotNull()
 
-        val identityConflict = hasMalConflict || mangaDex.ambiguous
+        val identityConflict = hasLinkedIdConflict || mangaDex.ambiguous
         val resolved = resolveCatalogueEvidence(
             evidence = providerEvidence + attempts.map {
                 CatalogueTypeEvidence(it.first, it.second.type, it.second.exactIdentity, it.second.detail)
