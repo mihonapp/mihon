@@ -141,7 +141,15 @@ fun MediaDetailsScreen(
         if (!token.isNullOrBlank()) {
             runCatching {
                 val dao = RykoNewsDatabase.get(context.applicationContext).newsDao()
-                val entry = dao.getAniListAccountEntry(mediaId, typeLabel)
+                val viewer = AniListAccountApi.viewer(token)
+                var entry = dao.getAniListAccountEntry(mediaId, typeLabel)
+                if (entry == null) {
+                    val remoteId = AniListAccountApi.findListEntryId(token, viewer.id, mediaId)
+                    if (remoteId != null) {
+                        AniListSyncRepository(context).sync(token, viewer.id)
+                        entry = dao.getAniListAccountEntry(mediaId, typeLabel)
+                    }
+                }
                 isSaved = entry != null
                 libraryStatus = entry?.status ?: "PLANNING"
                 isFavourite = AniListAccountApi.isFavourite(token, typeLabel, mediaId)
