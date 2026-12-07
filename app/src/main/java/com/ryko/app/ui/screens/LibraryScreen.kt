@@ -30,8 +30,9 @@ import com.ryko.app.data.news.MediaLibraryEntity
 import com.ryko.app.ui.components.RykoEmptyState
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)\nfun LibraryScreen(onMediaClick: (String, String) -> Unit) {
+fun LibraryScreen(onMediaClick: (String, String) -> Unit) {
     val context = LocalContext.current
     val repository = remember(context) { LibraryRepository(context.applicationContext) }
     val scope = rememberCoroutineScope()
