@@ -171,6 +171,7 @@ fun MihonDesktopApp(container: DesktopAppContainer) {
                                 mangaId = activeOverlay.mangaId,
                                 chapterId = activeOverlay.chapterId,
                                 onBack = ::popRoute,
+                                onCloudflareChallenge = ::requestCloudflare,
                             )
                         }
                     } else {

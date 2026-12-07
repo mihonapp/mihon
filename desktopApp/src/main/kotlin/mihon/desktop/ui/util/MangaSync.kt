@@ -87,7 +87,7 @@ suspend fun syncMangaFromSource(
 
     if (fetchDetails) {
         val remoteManga = update.manga
-        container.mangaRepository.updateRemote(
+        val _ = container.mangaRepository.updateRemote(
             MangaRemoteUpdate(
                 id = manga.id,
                 title = remoteManga.title.takeIf { it.isNotBlank() } ?: manga.title,
@@ -161,7 +161,7 @@ suspend fun syncMangaFromSource(
             emptyList()
         }
 
-        container.chapterRepository.updateFromRemote(
+        val _ = container.chapterRepository.updateFromRemote(
             removedIds = removedIds,
             added = added,
             updated = updated,
@@ -169,7 +169,7 @@ suspend fun syncMangaFromSource(
         addedCount = added.size
     }
 
-    container.mangaRepository.update(
+    val _ = container.mangaRepository.update(
         MangaUpdate(manga.id) {
             lastUpdate = now
         },
