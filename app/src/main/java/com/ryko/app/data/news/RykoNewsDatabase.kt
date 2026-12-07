@@ -134,6 +134,21 @@ interface RykoNewsDao {
     @Query("DELETE FROM anilist_cache WHERE cacheKey = :key")
     suspend fun deleteAniListCache(key: String)
 
+    @Query("SELECT * FROM media_library ORDER BY savedAt DESC")
+    fun observeMediaLibrary(): Flow<List<MediaLibraryEntity>>
+
+    @Query("SELECT * FROM media_library WHERE mediaId = :mediaId LIMIT 1")
+    suspend fun getMediaLibraryItem(mediaId: Int): MediaLibraryEntity?
+
+    @Upsert
+    suspend fun upsertMediaLibrary(item: MediaLibraryEntity)
+
+    @Query("DELETE FROM media_library WHERE mediaId = :mediaId")
+    suspend fun deleteMediaLibraryItem(mediaId: Int)
+
+    @Query("UPDATE media_library SET status = :status WHERE mediaId = :mediaId")
+    suspend fun updateMediaLibraryStatus(mediaId: Int, status: String)
+
     @Query("SELECT COUNT(*) FROM news_articles")
     suspend fun articleCount(): Int
 }
@@ -152,9 +167,23 @@ data class NewsBookmarkEntity(
     val savedAt: Long
 )
 
+@Entity(
+    tableName = "media_library",
+    indices = [Index(value = ["status"]), Index(value = ["mediaType"])]
+)
+data class MediaLibraryEntity(
+    @PrimaryKey val mediaId: Int,
+    val mediaType: String,
+    val title: String,
+    val cover: String,
+    val status: String,
+    val isFavourite: Boolean = false,
+    val savedAt: Long = System.currentTimeMillis(),
+)
+
 @Database(
-    entities = [NewsArticleEntity::class, NewsFeedStateEntity::class, NewsBookmarkEntity::class, AniListCacheEntity::class],
-    version = 3,
+    entities = [NewsArticleEntity::class, NewsFeedStateEntity::class, NewsBookmarkEntity::class, AniListCacheEntity::class, MediaLibraryEntity::class],
+    version = 4,
     exportSchema = false
 )
 abstract class RykoNewsDatabase : RoomDatabase() {
@@ -173,6 +202,14 @@ abstract class RykoNewsDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS media_library (mediaId INTEGER NOT NULL PRIMARY KEY, mediaType TEXT NOT NULL, title TEXT NOT NULL, cover TEXT NOT NULL, status TEXT NOT NULL, isFavourite INTEGER NOT NULL DEFAULT 0, savedAt INTEGER NOT NULL)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_media_library_status ON media_library(status)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_media_library_mediaType ON media_library(mediaType)")
+            }
+        }
+
         @Volatile private var INSTANCE: RykoNewsDatabase? = null
 
         fun get(context: Context): RykoNewsDatabase =
@@ -181,7 +218,7 @@ abstract class RykoNewsDatabase : RoomDatabase() {
                     context.applicationContext,
                     RykoNewsDatabase::class.java,
                     "ryko-news.db"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { INSTANCE = it }
             }
     }
 }

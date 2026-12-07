@@ -44,6 +44,8 @@ import com.ryko.app.ui.screens.MediaDetailsScreen
 import com.ryko.app.ui.screens.NewsScreen
 import com.ryko.app.ui.screens.PlaceholderScreen
 import com.ryko.app.ui.screens.ProfileScreen
+import com.ryko.app.ui.screens.LibraryScreen
+import com.ryko.app.ui.screens.VideoScreen
 import com.ryko.app.ui.screens.SettingsScreen
 import com.ryko.app.ui.theme.AppearanceSettings
 
@@ -137,6 +139,7 @@ fun RykoApp(
                     onSearchClick = { navController.navigate("browse?focus=true&type=All") { launchSingleTop = true } },
                     onBrowseClick = { type -> navController.navigate("browse?focus=false&type=$type") { launchSingleTop = true } },
                     onMediaClick = { type, id -> navController.navigate("details/$type/$id") },
+                    onVideoClick = { navController.navigate("video") { launchSingleTop = true } },
                 )
             }
             composable(
@@ -180,7 +183,12 @@ fun RykoApp(
                     onBack = { navController.popBackStack() },
                 )
             }
-            composable("library") { PlaceholderScreen("Library", "Your anime and manga collection will live here.") }
+            composable("library") {
+                LibraryScreen(onMediaClick = { type, id -> navController.navigate("details/$type/$id") })
+            }
+            composable("video") {
+                VideoScreen(onMediaClick = { type, id -> navController.navigate("details/$type/$id") })
+            }
             composable("news") { NewsScreen() }
             composable("profile") {
                 ProfileScreen(onSettingsClick = { navController.navigate("settings") })

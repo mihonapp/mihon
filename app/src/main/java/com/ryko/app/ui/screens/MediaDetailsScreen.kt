@@ -65,6 +65,13 @@ import com.ryko.app.data.anilist.AniListClient
 import com.ryko.app.data.anilist.AniMedia
 import com.ryko.app.data.anilist.AniCharacter
 import com.ryko.app.data.anilist.AniRelation
+import com.ryko.app.data.library.LibraryRepository
+import com.ryko.app.ui.components.RykoConnectedButtonGroup
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -90,8 +97,12 @@ fun MediaDetailsScreen(
     onMediaClick: (String, String) -> Unit,
 ) {
     val context = LocalContext.current
+    val libraryRepository = remember(context) { LibraryRepository(context.applicationContext) }
+    val libraryScope = rememberCoroutineScope()
     var isSaved by remember { mutableStateOf(false) }
     var isFavourite by remember { mutableStateOf(false) }
+    var libraryStatus by remember { mutableStateOf("Planning") }
+    var statusMenuExpanded by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableIntStateOf(0) }
     val isAnime = mediaType.equals("anime", ignoreCase = true)
     val typeLabel = if (isAnime) "ANIME" else "MANGA"
@@ -120,6 +131,32 @@ fun MediaDetailsScreen(
             delay(1000)
         }
     }
+    LaunchedEffect(mediaId) {
+        val saved = libraryRepository.getItem(mediaId)
+        isSaved = saved != null
+        isFavourite = saved?.isFavourite == true
+        libraryStatus = saved?.status ?: "Planning"
+    }
+    fun persistLibrary(status: String = libraryStatus, favourite: Boolean = isFavourite) {
+        val current = media ?: return
+        libraryScope.launch { libraryRepository.save(current, status, favourite) }
+    }
+    fun toggleSaved() {
+        if (isSaved) {
+            libraryScope.launch { libraryRepository.remove(mediaId) }
+            isSaved = false
+            isFavourite = false
+        } else {
+            isSaved = true
+            persistLibrary()
+        }
+    }
+    fun toggleFavourite() {
+        isFavourite = !isFavourite
+        if (isFavourite) isSaved = true
+        if (isSaved) persistLibrary(favourite = isFavourite)
+    }
+
     LaunchedEffect(mediaId, refreshKey) {
         loading = true
         loadError = null
@@ -170,7 +207,7 @@ fun MediaDetailsScreen(
                             activeIcon = Icons.Filled.Favorite,
                             activeTint = MaterialTheme.colorScheme.primary,
                             description = if (isFavourite) "Remove favourite" else "Add favourite",
-                            onClick = { isFavourite = !isFavourite },
+                            onClick = { toggleFavourite() },
                         )
                         AnimatedActionIcon(
                             active = isSaved,
@@ -178,7 +215,7 @@ fun MediaDetailsScreen(
                             activeIcon = Icons.Filled.Bookmark,
                             activeTint = MaterialTheme.colorScheme.primary,
                             description = if (isSaved) "Remove from library" else "Save to library",
-                            onClick = { isSaved = !isSaved },
+                            onClick = { toggleSaved() },
                         )
                     }
                 }
@@ -226,7 +263,7 @@ fun MediaDetailsScreen(
                     MetaPill(if (isAnime) "Episodes ${media?.episodes ?: "—"}" else "Chapters ${media?.chapters ?: "—"}")
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { isSaved = !isSaved }, modifier = Modifier.weight(1f)) {
+                    Button(onClick = { toggleSaved() }, modifier = Modifier.weight(1f)) {
                         AnimatedContent(targetState = isSaved, transitionSpec = {
                             fadeIn(tween(180)) togetherWith fadeOut(tween(120))
                         }, label = "library-button-content") { saved ->
@@ -238,9 +275,28 @@ fun MediaDetailsScreen(
                             }
                         }
                     }
-                    OutlinedButton(onClick = { isFavourite = !isFavourite }) {
+                    OutlinedButton(onClick = { toggleFavourite() }) {
                         Icon(if (isFavourite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                             contentDescription = "Toggle favourite", modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+        }
+        if (isSaved) {
+            item {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    TextButton(onClick = { statusMenuExpanded = true }) {
+                        Text("Library status: $libraryStatus")
+                        Icon(Icons.Filled.Bookmark, contentDescription = null, modifier = Modifier.size(16.dp))
+                    }
+                    DropdownMenu(expanded = statusMenuExpanded, onDismissRequest = { statusMenuExpanded = false }) {
+                        listOf("Watching", "Completed", "Planning", "Dropped").forEach { status ->
+                            DropdownMenuItem(text = { Text(status) }, onClick = {
+                                libraryStatus = status
+                                persistLibrary(status = status)
+                                statusMenuExpanded = false
+                            })
+                        }
                     }
                 }
             }
@@ -290,20 +346,13 @@ fun MediaDetailsScreen(
             }
         }
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(24.dp)).padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                listOf("Overview", if (isAnime) "Characters" else "Creators", "Related").forEachIndexed { index, label ->
-                    Surface(
-                        onClick = { selectedTab = index }, modifier = Modifier.weight(1f).height(42.dp),
-                        shape = RoundedCornerShape(20.dp),
-                        color = if (selectedTab == index) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = if (selectedTab == index) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                    ) { Box(contentAlignment = Alignment.Center) { Text(label, fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Medium) } }
-                }
-            }
+            val sectionOptions = listOf("Overview", if (isAnime) "Characters" else "Creators", "Related")
+            RykoConnectedButtonGroup(
+                options = sectionOptions,
+                selected = sectionOptions[selectedTab],
+                onSelect = { label -> selectedTab = sectionOptions.indexOf(label) },
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
         }
         item {
             Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

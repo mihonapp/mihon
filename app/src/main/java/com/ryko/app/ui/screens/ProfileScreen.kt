@@ -32,6 +32,11 @@ import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.TextButton
+import com.ryko.app.ui.components.RykoConnectedButtonGroup
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -263,45 +268,35 @@ private fun ProfileActionButton(
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ProfileSectionNavigation(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
 ) {
+    var moreExpanded by remember { mutableStateOf(false) }
+    val primary = listOf("Overview", "Anime", "Manga")
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        profileSections.forEachIndexed { index, section ->
-            val selected = index == selectedIndex
-            Surface(
-                onClick = { onSelect(index) },
-                shape = RoundedCornerShape(24.dp),
-                color = if (selected) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surfaceVariant,
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 17.dp, vertical = 15.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Icon(
-                        imageVector = section.icon,
-                        contentDescription = null,
-                        tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(23.dp),
-                    )
-                    Text(
-                        text = section.title,
-                        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
+        RykoConnectedButtonGroup(
+            options = primary,
+            selected = profileSections.getOrNull(selectedIndex)?.title?.takeIf { it in primary } ?: "Overview",
+            onSelect = { label -> onSelect(primary.indexOf(label)) },
+            modifier = Modifier.weight(1f),
+        )
+        Box {
+            TextButton(onClick = { moreExpanded = true }) {
+                Text(if (selectedIndex >= 3) profileSections[selectedIndex].title else "More")
+            }
+            DropdownMenu(expanded = moreExpanded, onDismissRequest = { moreExpanded = false }) {
+                profileSections.drop(3).forEachIndexed { offset, section ->
+                    DropdownMenuItem(
+                        text = { Text(section.title) },
+                        leadingIcon = { Icon(section.icon, contentDescription = null) },
+                        onClick = { onSelect(offset + 3); moreExpanded = false },
                     )
                 }
             }

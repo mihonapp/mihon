@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -30,12 +31,13 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import com.ryko.app.data.anilist.AniListClient
 import com.ryko.app.data.anilist.AniMedia
+import com.ryko.app.ui.components.RykoConnectedButtonGroup
 
 private enum class HomeMode { Anime, Manga }
 private data class HomeSectionData(val title: String, val cards: List<AniMedia>)
 
 @Composable
-fun HomeScreen(onSearchClick: () -> Unit, onBrowseClick: (String) -> Unit, onMediaClick: (String, String) -> Unit) {
+fun HomeScreen(onSearchClick: () -> Unit, onBrowseClick: (String) -> Unit, onMediaClick: (String, String) -> Unit, onVideoClick: () -> Unit = {}) {
     var mode by rememberSaveable { mutableStateOf(HomeMode.Anime) }
     val animeState = rememberLazyListState()
     val mangaState = rememberLazyListState()
@@ -49,17 +51,16 @@ fun HomeScreen(onSearchClick: () -> Unit, onBrowseClick: (String) -> Unit, onMed
             }
             IconButton(onClick = onSearchClick) { Icon(Icons.Filled.Search, contentDescription = "Search") }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            HomeMode.entries.forEach { item ->
-                Surface(onClick = { mode = item }, modifier = Modifier.weight(1f).height(42.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    color = if (mode == item) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(item.name, fontWeight = if (mode == item) FontWeight.Bold else FontWeight.Medium)
-                    }
-                }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            RykoConnectedButtonGroup(
+                options = HomeMode.entries.map { it.name },
+                selected = mode.name,
+                onSelect = { value -> mode = HomeMode.valueOf(value) },
+                modifier = Modifier.weight(1f),
+            )
+            FilledTonalIconButton(onClick = onVideoClick) {
+                Icon(Icons.Filled.PlayCircle, contentDescription = "Open anime trailers")
             }
         }
         if (mode == HomeMode.Anime) AniListHomeFeed("ANIME", animeState, onBrowseClick, onMediaClick)
