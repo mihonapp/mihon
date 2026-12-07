@@ -1,6 +1,7 @@
 name: Android CI
 
 on:
+  workflow_dispatch:
   push:
     branches: [main, ryko, feature/anisync-social-feed]
   pull_request:
