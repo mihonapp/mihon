@@ -1,63 +1,73 @@
 plugins {
-    alias(mihonx.plugins.android.library)
+    alias(mihonx.plugins.kotlin.multiplatform)
     alias(mihonx.plugins.spotless)
 
     alias(libs.plugins.metro)
     alias(libs.plugins.kotlin.serialization)
 }
 
-android {
-    namespace = "eu.kanade.tachiyomi.core.common"
-}
-
 kotlin {
+    android {
+        namespace = "eu.kanade.tachiyomi.core.common"
+
+        withHostTest { }
+    }
+
     compilerOptions {
         freeCompilerArgs.addAll(
             "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
             "-opt-in=kotlinx.serialization.ExperimentalSerializationApi",
         )
     }
-}
 
-dependencies {
-    implementation(projects.core.metro)
-    implementation(projects.i18n)
+    sourceSets {
+        commonMain.dependencies {
+            implementation(projects.core.metro)
+            implementation(projects.i18n)
 
-    api(libs.logcat)
+            api(libs.okio)
+            api(libs.kotlinx.coroutines.core)
+            api(libs.kotlinx.serialization.json)
+            api(libs.kotlinx.serialization.jsonOkio)
 
-    api(libs.rxJava)
+            implementation(libs.metro.runtime)
+        }
 
-    api(libs.okhttp.core)
-    api(libs.okhttp.logging)
-    api(libs.okhttp.brotli)
-    api(libs.okhttp.dnsOverHttps)
-    api(libs.okio)
+        jvmCommonMain.dependencies {
+            api(libs.rxJava)
 
-    api(libs.apollo)
+            api(libs.okhttp.core)
+            api(libs.okhttp.logging)
+            api(libs.okhttp.brotli)
+            api(libs.okhttp.dnsOverHttps)
 
-    implementation(libs.image.decoder)
+            api(libs.apollo)
 
-    implementation(libs.unifile)
-    implementation(libs.archive)
+            implementation(libs.jsoup)
 
-    api(libs.kotlinx.coroutines.core)
-    api(libs.kotlinx.serialization.json)
-    api(libs.kotlinx.serialization.jsonOkio)
+            // Sort
+            implementation(libs.natural.comparator)
+        }
 
-    api(libs.androidx.preference)
-    implementation(libs.androidx.webkit)
+        androidMain.dependencies {
+            api(libs.logcat)
 
-    implementation(libs.jsoup)
+            implementation(libs.image.decoder)
 
-    // Sort
-    implementation(libs.natural.comparator)
+            api(libs.unifile)
+            implementation(libs.archive)
 
-    // JavaScript engine
-    implementation(libs.quickJs)
+            api(libs.androidx.preference)
+            implementation(libs.androidx.webkit)
 
-    testImplementation(libs.bundles.test)
-    testImplementation(libs.kotlinx.coroutines.test)
-    testRuntimeOnly(libs.junit.platform.launcher)
+            // JavaScript engine
+            implementation(libs.quickJs)
+        }
 
-    implementation(libs.metro.runtime)
+        jvmCommonTest.dependencies {
+            implementation(libs.bundles.test)
+            implementation(libs.kotlinx.coroutines.test)
+            runtimeOnly(libs.junit.platform.launcher)
+        }
+    }
 }

@@ -1,14 +1,19 @@
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+
 plugins {
-    alias(mihonx.plugins.android.library)
+    alias(mihonx.plugins.kotlin.multiplatform)
     alias(mihonx.plugins.spotless)
 
     alias(libs.plugins.metro)
 }
 
-android {
-    namespace = "mihon.core.metro"
-}
+kotlin {
+    android {
+        namespace = "mihon.core.metro"
+    }
 
-dependencies {
-    implementation(libs.metro.runtime)
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    dependencies {
+        implementation(libs.metro.runtime)
+    }
 }
