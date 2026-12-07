@@ -117,6 +117,13 @@ fun ProfileScreen(
         contentPadding = PaddingValues(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        if (loading && profile != null) {
+            item {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                )
+            }
+        }
         item {
             ProfileAccountHeader(
                 profile, connected, loading, syncing, error, message, onSettingsClick, onAniListConnect,
@@ -172,11 +179,14 @@ fun ProfileScreen(
                     error.orEmpty(), "Try again", { scope.launch { loadProfile(false) } })
             }
         }
-        if (loading) item {
+        if (loading && profile == null) item {
             Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                CircularProgressIndicator()
+                androidx.compose.material3.LoadingIndicator()
                 Text("Loading your AniList profile…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Your saved account data stays visible while updates load.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall)
             }
         }
     }
