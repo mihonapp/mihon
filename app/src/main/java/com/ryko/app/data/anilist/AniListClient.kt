@@ -62,6 +62,8 @@ object AniListClient {
     private const val MEDIA_FIELDS = """
         id idMal type title { romaji english native } coverImage { large extraLarge } bannerImage
         description(asHtml: false) format status averageScore episodes chapters genres startDate { year }
+        synonyms
+        externalLinks { site url type }
         trailer { id site } nextAiringEpisode { airingAt episode }
     """
 
@@ -337,10 +339,15 @@ object AniListClient {
                 }
             }.orEmpty(),
             optInt("idMal").takeIf { it > 0 },
-            listOf(
-                title?.optString("english"),
-                title?.optString("romaji"),
-                title?.optString("native")
-            ).filterNotNull().map(String::trim).filter(String::isNotBlank).distinct())
+            (
+                listOf(
+                    title?.optString("english"),
+                    title?.optString("romaji"),
+                    title?.optString("native")
+                ).filterNotNull() +
+                    (optJSONArray("synonyms")?.let { synonyms ->
+                        (0 until synonyms.length()).map { synonyms.optString(it) }
+                    } ?: emptyList())
+                ).map(String::trim).filter(String::isNotBlank).distinct())
     }
 }
