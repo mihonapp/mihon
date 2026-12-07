@@ -62,7 +62,7 @@ internal fun resolveMalSearchCandidates(
     year: Int?,
     now: Long = System.currentTimeMillis()
 ): MangaTypeClassification {
-    val normalizedAliases = aliases.map(MangaTypeClassifier::normalizeTitle)
+    val normalizedAliases = aliases.map { MangaTypeClassifier.normalizeTitle(it) }
         .filter(String::isNotBlank).toSet()
     val exact = candidates.filter { candidate ->
         candidate.malId > 0 &&
@@ -166,7 +166,7 @@ class MangaTypeClassifier(context: Context) {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                unknown("Catalogue verification could not complete: ${failure.javaClass.simpleName}.")
+                unknown("MAL lookup could not complete: ${failure.javaClass.simpleName}.")
             }
 
             val ttl = when (result.status) {
@@ -279,6 +279,10 @@ class MangaTypeClassifier(context: Context) {
                     year = startYear
                 )
             }
+            val normalizedAliases = aliases.map(::normalizeTitle).toSet()
+            if (candidates.any { candidate ->
+                    candidate.titles.any { normalizeTitle(it) in normalizedAliases }
+                }) break
         }
         return resolveMalSearchCandidates(
             candidates = candidates.distinctBy { it.malId },
@@ -372,7 +376,7 @@ class MangaTypeClassifier(context: Context) {
     ) = MangaTypeClassification(
         type = MangaType.UNKNOWN,
         confidence = 0f,
-        source = "Catalogue verification",
+        source = "MyAnimeList",
         evidence = detail,
         checkedAt = checkedAt,
         status = status
