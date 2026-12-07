@@ -12,6 +12,7 @@ import coil3.gif.GifDecoder
 import coil3.request.crossfade
 import okio.Path.Companion.toPath
 import com.ryko.app.data.anilist.AniListClient
+import com.ryko.app.data.anilist.AniListApolloClient
 import com.ryko.app.data.news.RykoNewsScheduler
 import dagger.hilt.android.HiltAndroidApp
 
