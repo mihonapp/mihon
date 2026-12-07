@@ -137,6 +137,60 @@ object AniListAccountApi {
         )
     }
 
+    /** Full authenticated AniList profile, statistics, favourites, social counts, activity and reviews. */
+    suspend fun profile(token: String): JSONObject = graph(token, """
+        query {
+          Viewer {
+            id name about createdAt avatar { large } bannerImage siteUrl unreadNotificationCount
+            statistics {
+              anime {
+                count meanScore standardDeviation minutesWatched episodesWatched
+                statuses { status amount }
+                scores { score amount }
+                genres(limit: 10) { genre count meanScore }
+                tags(limit: 10) { tag { name } count meanScore }
+                formats { format count }
+                studios(limit: 10) { studio { name } count }
+                staff(limit: 10) { staff { name { full } } count }
+                voiceActors(limit: 10) { voiceActor { name { full } } count }
+              }
+              manga {
+                count meanScore standardDeviation chaptersRead volumesRead
+                statuses { status amount }
+                scores { score amount }
+                genres(limit: 10) { genre count meanScore }
+                tags(limit: 10) { tag { name } count meanScore }
+                formats { format count }
+                staff(limit: 10) { staff { name { full } } count }
+              }
+            }
+            favourites {
+              anime { pageInfo { total } }
+              manga { pageInfo { total } }
+              characters { pageInfo { total } }
+              staff { pageInfo { total } }
+              studios { pageInfo { total } }
+            }
+            followers(page: 1, perPage: 1) { pageInfo { total } }
+            following(page: 1, perPage: 1) { pageInfo { total } }
+            activities(page: 1, perPage: 8, sort: ID_DESC) {
+              nodes {
+                ... on ListActivity {
+                  id status progress createdAt
+                  media { type title { userPreferred } }
+                }
+              }
+            }
+            reviews(page: 1, perPage: 8, sort: ID_DESC) {
+              nodes { id summary score media { title { userPreferred } } }
+            }
+          }
+        }
+    """.trimIndent()) { root ->
+        root.optJSONObject("data")?.optJSONObject("Viewer")
+            ?: throw IllegalStateException("AniList did not return a profile. Please reconnect.")
+    }
+
     suspend fun listPage(
         token: String,
         userId: Int,
