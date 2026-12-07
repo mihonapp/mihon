@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.network.interceptor
 
-import android.os.SystemClock
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Response
@@ -65,6 +64,8 @@ internal class RateLimitInterceptor(
     private val rateLimitMillis = period.inWholeMilliseconds
     private val fairLock = Semaphore(1, true)
 
+    private fun monotonicMillis(): Long = System.nanoTime() / 1_000_000L
+
     override fun intercept(chain: Interceptor.Chain): Response {
         val call = chain.call()
         if (call.isCanceled()) throw IOException("Canceled")
@@ -87,7 +88,7 @@ internal class RateLimitInterceptor(
         try {
             synchronized(requestQueue) {
                 while (requestQueue.size >= permits) { // queue is full, remove expired entries
-                    val periodStart = SystemClock.elapsedRealtime() - rateLimitMillis
+                    val periodStart = monotonicMillis() - rateLimitMillis
                     var hasRemovedExpired = false
                     while (!requestQueue.isEmpty() && requestQueue.first <= periodStart) {
                         requestQueue.removeFirst()
@@ -107,7 +108,7 @@ internal class RateLimitInterceptor(
                 }
 
                 // add request to queue
-                timestamp = SystemClock.elapsedRealtime()
+                timestamp = monotonicMillis()
                 requestQueue.addLast(timestamp)
             }
         } finally {
