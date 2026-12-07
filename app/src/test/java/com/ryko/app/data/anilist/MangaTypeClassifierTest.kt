@@ -5,7 +5,7 @@ import org.junit.Test
 
 class MangaTypeClassifierTest {
     @Test
-    fun mapsOnlyExplicitMangaUpdatesTypes() {
+    fun mapsOnlyExplicitTenraiMangaTypes() {
         assertEquals(MangaType.MANGA, MangaTypeClassifier.typeFromApiValue("Manga"))
         assertEquals(MangaType.MANHWA, MangaTypeClassifier.typeFromApiValue("Manhwa"))
         assertEquals(MangaType.MANHUA, MangaTypeClassifier.typeFromApiValue("Manhua"))
