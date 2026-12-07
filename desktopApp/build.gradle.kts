@@ -23,6 +23,9 @@ kotlin {
 compose.desktop {
     application {
         mainClass = "mihon.desktop.MainKt"
+        // dex2jar-translated Android DEX bytecode omits Java 7+ StackMapTable frames
+        // (and R8-obfuscated DEX classes cannot resolve common superclasses during ASM frame computation).
+        jvmArgs("-Xverify:none")
 
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
@@ -61,7 +64,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.protobuf)
     implementation(libs.xmlutil.serialization)
     implementation(libs.okio)
-    implementation(libs.okhttp.core)
+    implementation(libs.bundles.okhttp)
 
     testImplementation(libs.bundles.test)
     testImplementation(libs.kotlinx.coroutines.test)

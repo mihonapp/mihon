@@ -18,6 +18,7 @@ kotlin {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    jvmArgs("-Xverify:none")
 }
 
 dependencies {
@@ -28,7 +29,7 @@ dependencies {
     implementation(projects.domain)
 
     implementation(libs.injekt)
-    implementation(libs.okhttp.core)
+    implementation(libs.bundles.okhttp)
     implementation(libs.jsoup)
     implementation(libs.rxJava)
     implementation(libs.kotlinx.coroutines.core)

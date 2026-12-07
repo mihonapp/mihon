@@ -21,7 +21,7 @@ class DexToJarConverter(
         jarCacheDir.mkdirs()
 
         val hash = sha256Hex(apkFile)
-        val cachedJar = File(jarCacheDir, "$hash.jar")
+        val cachedJar = File(jarCacheDir, "$hash-v8.jar")
         if (cachedJar.isFile && cachedJar.length() > 0L) {
             return cachedJar
         }
@@ -36,8 +36,12 @@ class DexToJarConverter(
 
         val tempJar = File(jarCacheDir, "$hash.${System.nanoTime()}.tmp.jar")
         try {
-            val reader = MultiDexFileReader.open(apkFile.readBytes())
-            Dex2jar.from(reader).to(tempJar.toPath())
+            val reader = R8ConstructorRepair.wrap(MultiDexFileReader.open(apkFile.readBytes()))
+            // dontSanitizeNames preserves Kotlin value-class mangled method names (e.g. getZERO-UwyO8pc).
+            Dex2jar.from(reader)
+                .skipDebug(true)
+                .dontSanitizeNames(true)
+                .to(tempJar.toPath())
             Files.move(
                 tempJar.toPath(),
                 cachedJar.toPath(),
