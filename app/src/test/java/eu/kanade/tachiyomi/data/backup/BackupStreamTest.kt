@@ -14,7 +14,9 @@ import eu.kanade.tachiyomi.data.backup.models.BooleanPreferenceValue
 import eu.kanade.tachiyomi.data.backup.models.StringPreferenceValue
 import eu.kanade.tachiyomi.data.backup.models.StringSetPreferenceValue
 import io.kotest.matchers.shouldBe
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.protobuf.ProtoBuf
+import kotlinx.serialization.protobuf.ProtoNumber
 import okio.Buffer
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -63,6 +65,21 @@ class BackupStreamTest {
     }
 
     @Test
+    fun `reader decodes only the fields an entry class declares`() {
+        val backup = backup()
+        val reader = BackupReader(Buffer().write(encode(backup)), parser)
+
+        val entries = buildList {
+            while (reader.nextEntry()) add(reader.readEntry(PartialManga.serializer()))
+        }
+
+        entries.map { Triple(it.source, it.url, it.tracking.map(::encode)) } shouldBe backup.backupManga.map {
+            Triple(it.source, it.url, it.tracking.map(::encode))
+        }
+        encode(reader.readMetadata()) shouldBe encode(backup.copy(backupManga = emptyList()))
+    }
+
+    @Test
     fun `reader takes fields in any order`() {
         val backup = backup()
         val (first, second, third) = backup.backupManga
@@ -106,7 +123,7 @@ class BackupStreamTest {
         // Cut inside the last entry, inside the metadata, and right after a tag
         val entryEnd = encode(Backup(backup().backupManga)).size
         listOf(entryEnd - 1, bytes.size - 1, entryEnd + 1).forEach { size ->
-            assertThrows<IOException> { read(bytes.copyOf(size)) }
+            assertThrows<IOException> { val _ = read(bytes.copyOf(size)) }
         }
     }
 
@@ -124,7 +141,7 @@ class BackupStreamTest {
             // An entry that isn't a BackupManga
             byteArrayOf(0x0A, 0x02, 0x0F, 0x00),
         ).forEach { input ->
-            assertThrows<IOException> { read(input) }
+            assertThrows<IOException> { val _ = read(input) }
         }
     }
 
@@ -148,6 +165,15 @@ class BackupStreamTest {
     private fun encode(backup: Backup) = parser.encodeToByteArray(Backup.serializer(), backup)
 
     private fun encode(manga: BackupManga) = parser.encodeToByteArray(BackupManga.serializer(), manga)
+
+    private fun encode(tracking: BackupTracking) = parser.encodeToByteArray(BackupTracking.serializer(), tracking)
+
+    @Serializable
+    private class PartialManga(
+        @ProtoNumber(1) val source: Long,
+        @ProtoNumber(2) val url: String,
+        @ProtoNumber(18) val tracking: List<BackupTracking> = emptyList(),
+    )
 
     private fun backup() = Backup(
         backupManga = listOf(
@@ -196,6 +222,7 @@ class BackupStreamTest {
                 contactDiscord = null,
                 isLegacy = false,
                 extensionListUrl = null,
+                iconUrl = "https://example.org/icon.png",
             ),
         ),
     )

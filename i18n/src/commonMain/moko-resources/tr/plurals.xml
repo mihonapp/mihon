@@ -92,4 +92,12 @@
         <item quantity="one">%1$d güncelleme başarısız</item>
         <item quantity="other">%1$d güncelleme başarısız</item>
     </plurals>
+    <plurals name="auto_scroll_interval">
+        <item quantity="one">Bir ekran boyu için %1$d saniye</item>
+        <item quantity="other">Bir ekran boyu için %1$d saniye</item>
+    </plurals>
+    <plurals name="auto_flip_interval">
+        <item quantity="one">Bir sayfa için %1$d saniye</item>
+        <item quantity="other">Bir sayfa için %1$d saniye</item>
+    </plurals>
 </resources>

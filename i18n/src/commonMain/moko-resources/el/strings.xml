@@ -19,7 +19,6 @@
     <string name="action_filter">Φίλτρο</string>
     <string name="action_filter_bookmarked">Στους Σελιδοδείκτες</string>
     <string name="action_filter_unread">Αδιάβαστα</string>
-    <string name="action_filter_empty">Αφαίρεση φίλτρου</string>
     <string name="action_sort_alpha">Αλφαβητικά</string>
     <string name="action_sort_total">Σύνολο κεφαλαίων</string>
     <string name="action_sort_last_read">Τελευταίο αναγνωσμένο</string>
@@ -59,8 +58,6 @@
     <string name="action_share">Κοινοποίηση</string>
     <string name="action_save">Αποθήκευση</string>
     <string name="action_reset">Επαναφορά</string>
-    <string name="action_undo">Αναίρεση</string>
-    <string name="action_open_log">Άνοιγμα αρχείου καταγραφής</string>
     <string name="action_restore">Επαναφορά</string>
     <string name="loading">Φόρτωση…</string>
     <string name="app_not_available">Μη διαθέσιμη εφαρμογή</string>
@@ -71,7 +68,6 @@
     <string name="pref_category_advanced">Για προχωρημένους</string>
     <string name="pref_category_about">Περί</string>
     <string name="pref_library_columns">Στοιχεία ανά σειρά</string>
-    <string name="portrait">Κατακόρυφα</string>
     <string name="landscape">Οριζόντια</string>
     <string name="pref_library_update_interval">Αυτόματες ενημερώσεις</string>
     <string name="update_never">Απενεργοποιημένο</string>
@@ -152,13 +148,10 @@
     <string name="pref_download_new">Λήψη νέων κεφαλαίων</string>
     <string name="services">Ιχνηλάτες</string>
     <string name="pref_create_backup">Δημιουργία αντιγράφου ασφαλείας</string>
-    <string name="pref_create_backup_summ">Μπορεί να χρησιμοποιηθεί για επαναφορά τρέχουσας βιβλιοθήκης</string>
     <string name="pref_restore_backup">Επαναφορά αντιγράφου ασφαλείας</string>
-    <string name="pref_restore_backup_summ">Επαναφορά βιβλιοθήκης από αρχείο αντιγράφου ασφαλείας</string>
     <string name="pref_backup_interval">Συχνότητα αυτόματων αντιγράφων ασφαλείας</string>
     <string name="backup_created">Δημιουργήθηκε αντίγραφο ασφαλείας</string>
     <string name="restore_completed">Η επαναφορά ολοκληρώθηκε</string>
-    <string name="backup_choice">Τι αντίγραφο ασφαλείας θέλετε να δημιουργήσετε;</string>
     <string name="restoring_backup">Επαναφορά αντιγράφων ασφαλείας</string>
     <string name="creating_backup">Δημιουργία αντιγράφων ασφαλείας</string>
     <string name="pref_clear_chapter_cache">Καθάρισμα προσωρινής μνήμης κεφαλαίου</string>
@@ -171,8 +164,6 @@
     <string name="pref_clear_database_summary">Διαγραφή ιστορικού για καταχωρήσεις που δεν έχουν αποθηκευτεί στη βιβλιοθήκη σας</string>
     <string name="clear_database_completed">Οι καταχωρίσεις διαγράφηκαν</string>
     <string name="version">Έκδοση</string>
-    <string name="pref_enable_acra">Αποστολή αναφορών σφαλμάτων</string>
-    <string name="pref_acra_summary">Βοηθά στην επιδιόρθωση τυχόν σφαλμάτων. Δεν θα αποστέλλονται ευαίσθητα δεδομένα</string>
     <string name="login_title">Σύνδεση στο %1$s</string>
     <string name="username">Όνομα χρήστη</string>
     <string name="password">Κωδικός πρόσβασης</string>
@@ -180,7 +171,6 @@
     <string name="login_success">Συνδεθήκατε επιτυχώς</string>
     <string name="unknown_error">Άγνωστο σφάλμα</string>
     <string name="updating_category">Ενημέρωση κατηγορίας</string>
-    <string name="no_more_results">Δεν υπάρχουν άλλα αποτελέσματα</string>
     <string name="local_source">Τοπική πηγή</string>
     <string name="other_source">Άλλα</string>
     <string name="action_global_search_hint">Καθολική αναζήτηση…</string>
@@ -189,9 +179,6 @@
     <string name="ongoing">Σε εξέλιξη</string>
     <string name="unknown">Άγνωστο</string>
     <string name="licensed">Αδειοδοτημένο</string>
-    <string name="remove_from_library">Κατάργηση από τη βιβλιοθήκη</string>
-    <string name="manga_added_library">Προστέθηκε στη βιβλιοθήκη</string>
-    <string name="manga_removed_library">Αφαιρέθηκε από τη βιβλιοθήκη</string>
     <string name="delete_downloads_for_manga">Να διαγραφούν τα κεφάλαια που έχουν ληφθεί;</string>
     <string name="copied_to_clipboard">Αντιγράφηκε στο πρόχειρο: \n%1$s</string>
     <string name="source_not_installed">Η πηγή δεν είναι εγκατεστημένη: %1$s</string>
@@ -219,7 +206,6 @@
     <string name="track_status">Κατάσταση</string>
     <string name="track_type">Τύπος</string>
     <string name="error_category_exists">Μια κατηγορία με αυτό το όνομα υπάρχει ήδη!</string>
-    <string name="snack_categories_deleted">Οι κατηγορίες διαγράφηκαν</string>
     <string name="dialog_with_checkbox_remove_description">Αυτό θα αφαιρέσει την ημερομηνία ανάγνωσης αυτού του κεφαλαίου. Είστε σίγουροι;</string>
     <string name="dialog_with_checkbox_reset">Επαναφορά όλων των κεφαλαίων για αυτήν την καταχώρηση</string>
     <string name="snack_add_to_library">Προσθήκη στη βιβλιοθήκη;</string>
@@ -242,12 +228,9 @@
     <string name="migration_dialog_what_to_include">Επιλέξτε τα δεδομένα που θέλετε να συμπεριλάβετε</string>
     <string name="migrate">Μεταφορά</string>
     <string name="copy">Αντιγραφή</string>
-    <string name="download_queue_error">Δεν ήταν δυνατή η λήψη κεφαλαίων. Μπορείτε να δοκιμάσετε ξανά στο τμήμα λήψεων</string>
     <string name="notification_new_chapters">Βρέθηκαν νέα κεφάλαια</string>
     <string name="notification_cover_update_failed">Δεν ήταν δυνατή η ενημέρωση του εξώφυλλου</string>
     <string name="notification_first_add_to_library">Παρακαλώ προσθέστε την καταχώρηση στη βιβλιοθήκη σας πριν το κάνετε αυτό</string>
-    <string name="file_select_cover">Επιλέξτε εικόνα εξωφύλλου</string>
-    <string name="file_select_backup">Επιλέξτε αρχείο αντιγράφου ασφαλείας</string>
     <string name="update_check_confirm">Λήψη</string>
     <string name="update_check_no_new_updates">Δεν υπάρχουν διαθέσιμες νέες ενημερώσεις</string>
     <string name="update_check_notification_update_available">Υπάρχει διαθέσιμη ενημέρωση!</string>
@@ -362,7 +345,6 @@
     <string name="sort_by_upload_date">Από ημερομηνία μεταφόρτωσης</string>
     <string name="label_data">Δεδομένα</string>
     <string name="backup_restore_missing_sources">Πηγές που λείπουν:</string>
-    <string name="invalid_backup_file_missing_manga">Το αντίγραφο ασφαλείας δεν περιέχει καταχωρήσεις βιβλιοθήκης.</string>
     <string name="invalid_backup_file">Μη έγκυρο αρχείο αντιγράφου ασφαλείας:</string>
     <string name="pref_library_update_refresh_metadata_summary">Έλεγχος για νέο εξώφυλλο και λεπτομέρειες κατά την ενημέρωση της βιβλιοθήκης</string>
     <string name="pref_library_update_refresh_metadata">Αυτόματη ανανέωση μεταδεδομένων</string>
@@ -385,7 +367,6 @@
     <string name="tapping_inverted_horizontal">Οριζόντια</string>
     <string name="tapping_inverted_none">Κανένα</string>
     <string name="pref_read_with_tapping_inverted">Αντιστροφή ζωνών πατήματος</string>
-    <string name="unknown_status">Άγνωστη κατάσταση</string>
     <string name="unknown_author">Άγνωστος συγγραφέας</string>
     <string name="whats_new">Τι νέο υπάρχει</string>
     <string name="download_insufficient_space">Δεν ήταν δυνατή η λήψη κεφαλαίων λόγω χαμηλού αποθηκευτικού χώρου</string>
@@ -393,7 +374,6 @@
     <string name="pref_category_reading_mode">Λειτουργία ανάγνωσης</string>
     <string name="pref_category_theme">Θέμα</string>
     <string name="action_sort_date_added">Ημερομηνία προσθήκης</string>
-    <string name="no_pinned_sources">Δεν έχετε καρφιτσωμένες πηγές</string>
     <string name="channel_complete">Ολοκληρωμένο</string>
     <string name="channel_progress">Η λήψη ολοκληρώθηκε</string>
     <string name="channel_errors">Σφάλματα</string>
@@ -419,7 +399,6 @@
     <string name="spen_previous_page">Προηγούμενη σελίδα</string>
     <string name="migration_help_guide">Οδηγός μεταφοράς πηγής</string>
     <string name="file_picker_error">Δεν βρέθηκε εφαρμογή επιλογής αρχείων</string>
-    <string name="myanimelist_relogin">Συνδεθείτε ξανά στο MAL</string>
     <string name="pref_viewer_nav">Ζώνες πατήματος</string>
     <string name="edge_nav">Άκρη</string>
     <string name="kindlish_nav">Σαν Kindle</string>
@@ -467,7 +446,6 @@
     <string name="automatic_background">Αυτόματο</string>
     <string name="cancel_all_for_series">Ακύρωση όλων για αυτήν τη σειρά</string>
     <string name="error_no_match">Δεν βρέθηκε αντιστοιχία</string>
-    <string name="source_unsupported">Η πηγή δεν υποστηρίζεται</string>
     <string name="unread">Αδιάβαστα</string>
     <string name="date">Ημερομηνία</string>
     <string name="local_filter_order_by">Ταξινόμηση κατά</string>
@@ -514,7 +492,6 @@
     <string name="getting_started_guide">Οδηγός για τα πρώτα βήματα</string>
     <string name="pref_tablet_ui_mode">Διεπαφή χρήστη tablet</string>
     <string name="pref_remove_exclude_categories">Εξαιρούμενες κατηγορίες</string>
-    <string name="help_translate">Βοηθήστε στη μετάφραση</string>
     <string name="ext_app_info">Πληροφορίες εφαρμογής</string>
     <string name="ext_installer_pref">Εγκαταστάτης</string>
     <string name="ext_install_service_notif">Εγκατάσταση επέκτασης…</string>
@@ -551,7 +528,6 @@
     <string name="skipped_reason_completed">Παραλείφθηκε επειδή η σειρά ολοκληρώθηκε</string>
     <string name="skipped_reason_not_caught_up">Παραβλέφθηκε επειδή υπάρχουν μη αναγνωσμένα κεφάλαια</string>
     <string name="skipped_reason_not_started">Παραλείπεται επειδή δεν έχουν διαβαστεί κεφάλαια</string>
-    <string name="learn_more">Πατήστε για να μάθετε περισσότερα</string>
     <string name="rotation_reverse_portrait">Αντίστροφο πορτρέτο</string>
     <string name="action_move_to_top_all_for_series">Μετακίνηση σειράς προς τα πάνω</string>
     <string name="disabled_nav">Απενεργοποιημένο</string>
@@ -565,9 +541,6 @@
     <string name="action_sort_unread_count">Αριθμός μη αναγνωσμένων</string>
     <string name="action_sort_last_manga_update">Τελευταίος έλεγχος ενημέρωσης</string>
     <string name="source_empty_screen">Δε βρέθηκε πηγή</string>
-    <string name="split_tall_images_summary">Βελτιώνει την απόδοση του αναγνώστη</string>
-    <string name="download_notifier_split_page_not_found">Η σελίδα %d δε βρέθηκε κατά τη διάσπαση</string>
-    <string name="download_notifier_split_page_path_not_found">Δεν ήταν δυνατή η εύρεση της διαδρομής αρχείου της σελίδας %d</string>
     <string name="pref_reset_viewer_flags_summary">Επαναφέρει τη λειτουργία ανάγνωσης και τον προσανατολισμό όλων των σειρών</string>
     <string name="pref_reset_viewer_flags">Επαναφορά ρυθμίσεων προγράμματος ανάγνωσης ανά σειρά</string>
     <string name="pref_reset_viewer_flags_error">Δεν ήταν δυνατή η επαναφορά των ρυθμίσεων του προγράμματος ανάγνωσης</string>
@@ -581,7 +554,6 @@
     <string name="on_hold_list">Λίστα αναμονής</string>
     <string name="reading_list">Λίστα ανάγνωσης</string>
     <string name="network_not_metered">Μόνο σε δίκτυο χωρίς μετρήσεις</string>
-    <string name="cant_open_last_read_chapter">Αδυναμία ανοίγματος του τελευταίου κεφαλαίου που διαβάστηκε</string>
     <string name="custom_cover">Προσαρμοσμένο εξώφυλλο</string>
     <string name="not_installed">Δεν έχει εγκατασταθεί</string>
     <string name="pref_app_language">Γλώσσα εφαρμογής</string>
@@ -596,7 +568,6 @@
     <string name="appwidget_updates_description">Δείτε τις πρόσφατα ενημερωμένες καταχωρήσεις της βιβλιοθήκης σας</string>
     <string name="appwidget_unavailable_locked">Το widget δεν είναι διαθέσιμο όταν είναι ενεργοποιημένο το κλείδωμα εφαρμογών</string>
     <string name="update_already_running">Εκτελείται ήδη μια ενημέρωση</string>
-    <string name="error_user_agent_string_blank">Η συμβολοσειρά πράκτορα χρήστη δεν μπορεί να είναι κενή</string>
     <string name="theme_tidalwave">Παλιρροϊκό κύμα</string>
     <string name="download_ahead">Λήψη εκ των προτέρων</string>
     <string name="auto_download_while_reading">Αυτόματη λήψη κατά την ανάγνωση</string>
@@ -606,7 +577,6 @@
     <string name="popular">Δημοφιλή</string>
     <string name="updates_last_update_info">Τελευταία ενημέρωση βιβλιοθήκης: %s</string>
     <string name="remove_manga">Πρόκειται να αφαιρέσετε το \"%s\" από τη βιβλιοθήκη σας</string>
-    <string name="missing_storage_permission">Δεν έχουν χορηγηθεί δικαιώματα αποθήκευσης</string>
     <string name="skipped_reason_not_always_update">Παραλείφθηκε επειδή η σειρά δεν απαιτεί ενημερώσεις</string>
     <string name="action_search_hint">Αναζήτηση…</string>
     <string name="pref_browse_summary">Πηγές, επεκτάσεις, καθολική αναζήτηση</string>
@@ -626,7 +596,6 @@
     <string name="error_user_agent_string_invalid">Μη έγκυρη συμβολοσειρά πράκτορα χρήστη</string>
     <string name="updates_last_update_info_just_now">Μόλις τώρα</string>
     <string name="download_notifier_cache_renewal">Έλεγχος λήψεων</string>
-    <string name="fdroid_warning">Οι εκδόσεις F-Droid δεν υποστηρίζονται επίσημα. \nΠατήστε για να μάθετε περισσότερα.</string>
     <string name="action_open_random_manga">Άνοιγμα τυχαίας καταχώρησης</string>
     <string name="information_no_entries_found">Δε βρέθηκαν καταχωρήσεις σε αυτή την κατηγορία</string>
     <string name="action_display_show_continue_reading_button">Κουμπί συνέχειας ανάγνωσης</string>
@@ -658,7 +627,6 @@
     <string name="action_not_now">Όχι τώρα</string>
     <string name="information_no_manga_category">Η κατηγορία είναι άδεια</string>
     <string name="pref_library_update_show_tab_badge">Εμφάνιση του αριθμού των μη αναγνωσμένων στο εικονίδιο Ενημερώσεις</string>
-    <string name="copied_to_clipboard_plain">Αντιγράφηκε στο πρόχειρο</string>
     <string name="pref_skip_dupe_chapters">Παράλειψη διπλότυπων κεφαλαίων</string>
     <string name="enhanced_services_not_installed">Διαθέσιμο αλλά η πηγή δεν έχει εγκατασταθεί: %s</string>
     <string name="track_error">%1$s σφάλμα: %2$s</string>
@@ -666,7 +634,6 @@
     <string name="pref_hide_in_library_items">Απόκρυψη καταχωρήσεων που βρίσκονται ήδη στη βιβλιοθήκη</string>
     <string name="action_copy_to_clipboard">Αντιγραφή στο πρόχειρο</string>
     <string name="action_update_category">Ενημέρωση κατηγορίας</string>
-    <string name="split_tall_images">Διαχωρισμός ψηλών εικόνων</string>
     <string name="overlay_header">Επικάλυψη</string>
     <string name="pref_page_rotate">Περιστροφή πλατιών σελίδων για να χωρέσουν</string>
     <string name="pref_page_rotate_invert">Αναστροφή του προσανατολισμού των πλατιών σελίδων που έχουν περιστραφεί</string>
@@ -674,13 +641,8 @@
     <string name="pref_double_tap_zoom">Διπλό πάτημα για ζουμ</string>
     <string name="pref_chapter_swipe_start">Κεφάλαιο με σύρσιμο προς τα αριστερά</string>
     <string name="pref_chapter_swipe_end">Κεφάλαιο με σύρσιμο προς τα δεξιά</string>
-    <string name="action_set_interval">Ορισμός χρονικού διαστήματος</string>
     <string name="action_filter_interval_custom">Προσαρμοσμένη συχνότητα ενημέρωσης</string>
     <string name="pref_update_only_in_release_period">Πρόβλεψη χρόνου επόμενης απελευθέρωσης</string>
-    <string name="intervals_header">Διαστήματα</string>
-    <string name="manga_display_interval_title">Εκτίμηση κάθε</string>
-    <string name="manga_display_modified_interval_title">Ρύθμιση για ενημέρωση κάθε</string>
-    <string name="action_sort_next_updated">Επόμενη αναμενόμενη ενημέρωση</string>
     <string name="skipped_reason_not_in_release_period">Παραλείφθηκε επειδή δεν αναμενόταν κυκλοφορία σήμερα</string>
     <string name="action_ok">Εντάξει</string>
     <string name="track_delete_title">Κατάργηση παρακολούθησης %s;</string>
@@ -726,9 +688,7 @@
     <string name="pref_storage_location_info">Χρησιμοποιείται για αυτόματα αντίγραφα ασφαλείας, λήψη κεφαλαίων και τοπική πηγή.</string>
     <string name="onboarding_storage_action_select">Επιλέξτε ένα φάκελο</string>
     <string name="onboarding_action_finish">Ξεκινήστε</string>
-    <string name="onboarding_storage_selection_required">Ένας φάκελος πρέπει να επιλεγεί</string>
     <string name="onboarding_heading">Καλώς ορίσατε!</string>
-    <string name="onboarding_action_skip">Παράλειψη</string>
     <string name="onboarding_action_next">Επόμενο</string>
     <string name="pref_onboarding_guide">Οδηγός εισαγωγής</string>
     <string name="onboarding_guides_new_user">Είστε νέοι στο %s; Σας συνιστούμε να ανατρέξετε στον οδηγό έναρξης.</string>
@@ -755,11 +715,9 @@
     <string name="pref_library_update_smart_update">Έξυπνη ενημέρωση</string>
     <string name="manga_interval_expected_update_soon">Σύντομα</string>
     <string name="ext_revoke_trust">Ανάκληση αξιόπιστων άγνωστων επεκτάσεων</string>
-    <string name="action_open_repo">Αποθετήριο ανοικτού κώδικα</string>
     <string name="pref_webtoon_disable_zoom_out">Απενεργοποίηση σμίκρυνσης εικόνας</string>
     <string name="action_add_anyway">Προσθέστε ούτως ή άλλως</string>
     <string name="label_upcoming">Ανερχόμενο</string>
-    <string name="pref_display_profile">Προσαρμοσμένο προφίλ εμφάνισης</string>
     <string name="action_view_upcoming">Δείτε τις επερχόμενες ενημερώσεις</string>
     <string name="upcoming_guide">Οδηγός ανερχόμενων</string>
     <string name="upcoming_calendar_next">Επόμενο μήνα</string>
@@ -774,15 +732,12 @@
     <string name="onboarding_permission_crashlytics">Αποστολή αρχείων καταγραφής σφαλμάτων</string>
     <string name="pref_download_new_unread_chapters_only">Παράλειψη λήψης διπλότυπων αναγνωσμένων κεφαλαίων</string>
     <string name="firebase_summary">Η αποστολή αρχείων καταγραφής σφαλμάτων και αναλυτικών στοιχείων θα μας επιτρέψει να εντοπίσουμε και να διορθώσουμε προβλήματα, να βελτιώσουμε την απόδοση και να κάνουμε τις μελλοντικές ενημερώσεις πιο σχετικές με τις ανάγκες σας</string>
-    <string name="remove_private_extension_message">Θέλετε πραγματικά να αφαιρέσετε την επέκταση \"%s?</string>
     <string name="pref_flash_page_interval">Φλας κάθε</string>
     <string name="onboarding_permission_crashlytics_description">Αποστολή ανώνυμων αρχείων καταγραφής σφαλμάτων στους προγραμματιστές.</string>
     <string name="onboarding_permission_analytics_description">Αποστολή ανώνυμων δεδομένων χρήσης για τη βελτίωση των λειτουργιών της εφαρμογής.</string>
     <string name="pref_security">Ασφάλεια</string>
     <string name="pref_flash_style_black">Μαύρο</string>
     <string name="pref_flash_style_white">Λευκό</string>
-    <string name="ext_remove">Αφαίρεση</string>
-    <string name="ext_confirm_remove">Αφαίρεση επέκτασης?</string>
     <string name="pref_flash_duration">Διάρκεια Φλας</string>
     <string name="pref_flash_duration_summary">%1$s ms</string>
     <string name="pref_flash_with">Φλας με</string>

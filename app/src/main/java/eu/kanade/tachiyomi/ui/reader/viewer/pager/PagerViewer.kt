@@ -1,11 +1,17 @@
 package eu.kanade.tachiyomi.ui.reader.viewer.pager
 
-import android.graphics.PointF
-import android.view.InputDevice
-import android.view.KeyEvent
-import android.view.MotionEvent
-import android.view.View
+import android.content.Context
+import android.graphics.ColorFilter
+import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams
+import android.widget.FrameLayout
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asAndroidColorFilter
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.children
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
@@ -16,8 +22,14 @@ import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.InsertPage
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
+import eu.kanade.tachiyomi.ui.reader.setting.GeneralSettings
+import eu.kanade.tachiyomi.ui.reader.viewer.LocalPageColorFilter
+import eu.kanade.tachiyomi.ui.reader.viewer.PagedSettings
+import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView.ZoomStartPosition
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
-import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation.NavigationRegion
+import eu.kanade.tachiyomi.ui.reader.viewer.collectChanges
+import eu.kanade.tachiyomi.ui.reader.viewer.mouseWheelInput
+import eu.kanade.tachiyomi.ui.reader.viewer.position
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import mihon.app.di.appGraph
@@ -32,7 +44,6 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
 
     val graph by lazy { activity.appGraph }
     val downloadManager by lazy { graph.downloadManager }
-    val readerPreferences by lazy { graph.readerPreferences }
 
     private val scope = MainScope()
 
@@ -42,26 +53,41 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
      */
     val pager = createPager()
 
+    private val settingsViewModel = activity.settingsViewModel
+
     /**
-     * Configuration used by the pager, like allow taps, scale mode on images, page transitions...
+     * Settings every paged viewer uses, like scale mode on images or tap zones.
      */
-    val config = PagerConfig(this, scope, readerPreferences)
+    val paged: PagedSettings
+        get() = settingsViewModel.paged.value
+
+    /**
+     * Settings only the pager viewers use, like splitting double pages.
+     */
+    val simplePaged: SimplePagedSettings
+        get() = settingsViewModel.simplePaged.value
+
+    /**
+     * Settings shared by every viewer, like allow taps or page transitions.
+     */
+    val general: GeneralSettings
+        get() = settingsViewModel.general.value
+
+    val imageZoomType: ZoomStartPosition
+        get() = paged.page.zoomStart.position(
+            auto = when (this) {
+                is L2RPagerViewer -> ZoomStartPosition.LEFT
+                is R2LPagerViewer -> ZoomStartPosition.RIGHT
+                else -> ZoomStartPosition.CENTER
+            },
+        )
+
+    private val pagerItems = PagerItems(isReversed = this is R2LPagerViewer)
 
     /**
      * Adapter of the pager.
      */
-    private val adapter = PagerViewerAdapter(this)
-
-    /**
-     * Currently active item. It can be a chapter page or a chapter transition.
-     */
-    private var currentPage: Any? = null
-
-    /**
-     * Viewer chapters to set when the pager enters idle mode. Otherwise, if the view was settling
-     * or dragging, there'd be a noticeable and annoying jump.
-     */
-    private var awaitingIdleViewerChapters: ViewerChapters? = null
+    private val adapter = PagerViewerAdapter(this, pagerItems)
 
     /**
      * Page whose panel cursor should be reset once the pager settles, so it doesn't visibly snap
@@ -74,23 +100,14 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
      */
     private var pendingEnterLastPanel: ReaderPage? = null
 
-    /**
-     * Whether the view pager is currently in idle mode. It sets the awaiting chapters if setting
-     * this field to true.
-     */
-    private var isIdle = true
-        set(value) {
-            field = value
-            if (value) {
-                awaitingIdleViewerChapters?.let { viewerChapters ->
-                    setChaptersInternal(viewerChapters)
-                    awaitingIdleViewerChapters = null
-                    if (viewerChapters.currChapter.pages?.size == 1) {
-                        adapter.nextTransition?.to?.let(activity::requestPreloadChapter)
-                    }
-                }
-            }
+    private val tracker = PagerPageTracker(activity, pagerItems, ::setChaptersInternal) { page, forward ->
+        val holder = getPageHolder(page)
+        holder?.onPageSelected(forward)
+        if (pendingEnterLastPanel == page) {
+            val _ = holder?.enterAtLastPanel()
         }
+        pendingEnterLastPanel = null
+    }
 
     private val pagerListener = object : ViewPager.SimpleOnPageChangeListener() {
         override fun onPageSelected(position: Int) {
@@ -101,8 +118,8 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
         }
 
         override fun onPageScrollStateChanged(state: Int) {
-            isIdle = state == ViewPager.SCROLL_STATE_IDLE
-            if (isIdle) resetPendingPanelCursor()
+            tracker.isIdle = state == ViewPager.SCROLL_STATE_IDLE
+            if (tracker.isIdle) resetPendingPanelCursor()
         }
     }
 
@@ -110,6 +127,7 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
         pager.isVisible = false // Don't layout the pager yet
         pager.layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
         pager.isFocusable = false
+        pager.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         pager.offscreenPageLimit = 1
         pager.id = R.id.reader_pager
         pager.adapter = adapter
@@ -119,20 +137,14 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
             pager.getLocationOnScreen(viewPosition)
             val viewPositionRelativeToWindow = IntArray(2)
             pager.getLocationInWindow(viewPositionRelativeToWindow)
-            val pos = PointF(
+            val pos = Offset(
                 (event.rawX - viewPosition[0] + viewPositionRelativeToWindow[0]) / pager.width,
                 (event.rawY - viewPosition[1] + viewPositionRelativeToWindow[1]) / pager.height,
             )
-            when (config.navigator.getAction(pos)) {
-                NavigationRegion.MENU -> activity.toggleMenu()
-                NavigationRegion.NEXT -> moveToNext()
-                NavigationRegion.PREV -> moveToPrevious()
-                NavigationRegion.RIGHT -> moveRight()
-                NavigationRegion.LEFT -> moveLeft()
-            }
+            activity.onViewerTap(pos)
         }
         pager.longTapListener = f@{
-            if (activity.viewModel.state.value.menuVisible || config.longTapEnabled) {
+            if (activity.viewModel.state.value.menuVisible || general.longTapEnabled) {
                 val item = adapter.items.getOrNull(pager.currentItem)
                 if (item is ReaderPage) {
                     activity.onPageLongTap(item)
@@ -142,19 +154,23 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
             false
         }
 
-        config.dualPageSplitChangedListener = { enabled ->
-            if (!enabled) {
+        settingsViewModel.general.collectChanges(scope) { old, new ->
+            if (old != null && old.theme != new.theme) {
+                refreshAdapter()
+            }
+        }
+        settingsViewModel.simplePaged.collectChanges(scope) { old, new ->
+            if (old != null) {
+                refreshAdapter()
+            }
+            if (old?.dualPageSplit != new.dualPageSplit && !new.dualPageSplit) {
                 cleanupPageSplit()
             }
         }
-
-        config.imagePropertyChangedListener = {
-            refreshAdapter()
-        }
-
-        config.navigationModeChangedListener = {
-            val showOnStart = config.navigationOverlayOnStart || config.forceNavigationOverlay
-            activity.binding.navigationOverlay.setNavigation(config.navigator, showOnStart)
+        settingsViewModel.paged.collectChanges(scope) { old, new ->
+            if (old != null && old.page != new.page) {
+                refreshAdapter()
+            }
         }
     }
 
@@ -168,11 +184,32 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
      */
     abstract fun createPager(): Pager
 
-    /**
-     * Returns the view this viewer uses.
-     */
-    override fun getView(): View {
-        return pager
+    /** The page images' colours, for holders made later - see [LocalPageColorFilter]. */
+    var pageColorFilter: ColorFilter? = null
+        private set
+
+    @Composable
+    override fun Content(modifier: Modifier) {
+        val filter = LocalPageColorFilter.current
+        val pageFilter = remember(filter) { filter?.asAndroidColorFilter() }
+        SideEffect {
+            pageColorFilter = pageFilter
+            // The pager keeps every page it holds as a child.
+            pager.children.filterIsInstance<PagerPageHolder>().forEach { it.pageColorFilter = pageFilter }
+        }
+        AndroidView(
+            factory = { context -> DisallowInterceptBarrier(context).apply { addView(pager) } },
+            modifier = modifier.mouseWheelInput(this),
+        )
+    }
+
+    override fun zoomBy(factor: Float, focus: Offset) {
+        val holder = (tracker.currentPage as? ReaderPage)?.let(::getPageHolder) ?: return
+        holder.zoomBy(
+            factor = factor,
+            x = focus.x + pager.scrollX - holder.left,
+            y = focus.y + pager.scrollY - holder.top,
+        )
     }
 
     /**
@@ -184,100 +221,18 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
             .firstOrNull { it.item == page }
 
     /**
-     * Called when a new page (either a [ReaderPage] or [ChapterTransition]) is marked as active
+     * Tells the tracker the pager is on [position], queueing the panel cursor of the page it
+     * leaves to reset.
      */
     private fun onPageChange(position: Int) {
+        val previous = tracker.currentPage
         val page = adapter.items.getOrNull(position)
-        if (page != null && currentPage != page) {
-            val allowPreload = checkAllowPreload(page as? ReaderPage)
-            val forward = when {
-                currentPage is ReaderPage && page is ReaderPage -> {
-                    // if both pages have the same number, it's a split page with an InsertPage
-                    if (page.number == (currentPage as ReaderPage).number) {
-                        // the InsertPage is always the second in the reading direction
-                        page is InsertPage
-                    } else {
-                        page.number > (currentPage as ReaderPage).number
-                    }
-                }
-                currentPage is ChapterTransition.Prev && page is ReaderPage ->
-                    false
-                else -> true
-            }
-            (currentPage as? ReaderPage)?.let { pendingPanelReset = it }
+        if (page != null && page != previous) {
+            (previous as? ReaderPage)?.let { pendingPanelReset = it }
             // Without a page transition the pager never leaves idle, so reset straight away
-            if (isIdle) resetPendingPanelCursor()
-            currentPage = page
-            when (page) {
-                is ReaderPage -> onReaderPageSelected(page, allowPreload, forward)
-                is ChapterTransition -> onTransitionSelected(page)
-            }
+            if (tracker.isIdle) resetPendingPanelCursor()
         }
-    }
-
-    private fun checkAllowPreload(page: ReaderPage?): Boolean {
-        // Page is transition page - preload allowed
-        page ?: return true
-
-        // Initial opening - preload allowed
-        currentPage ?: return true
-
-        // Allow preload for
-        // 1. Going to next chapter from chapter transition
-        // 2. Going between pages of same chapter
-        // 3. Next chapter page
-        return when (page.chapter) {
-            (currentPage as? ChapterTransition.Next)?.to -> true
-            (currentPage as? ReaderPage)?.chapter -> true
-            adapter.nextTransition?.to -> true
-            else -> false
-        }
-    }
-
-    /**
-     * Called when a [ReaderPage] is marked as active. It notifies the
-     * activity of the change and requests the preload of the next chapter if this is the last page.
-     */
-    private fun onReaderPageSelected(page: ReaderPage, allowPreload: Boolean, forward: Boolean) {
-        val pages = page.chapter.pages ?: return
-        logcat { "onReaderPageSelected: ${page.number}/${pages.size}" }
-        activity.onPageSelected(page)
-
-        // Notify holder of page change
-        getPageHolder(page)?.onPageSelected(forward)
-
-        if (pendingEnterLastPanel == page) {
-            getPageHolder(page)?.enterAtLastPanel()
-        }
-        pendingEnterLastPanel = null
-
-        // Skip preload on inserts it causes unwanted page jumping
-        if (page is InsertPage) {
-            return
-        }
-
-        // Preload next chapter once we're within the last 5 pages of the current chapter
-        val inPreloadRange = pages.size - page.number < 5
-        if (inPreloadRange && allowPreload && page.chapter == adapter.currentChapter) {
-            logcat { "Request preload next chapter because we're at page ${page.number} of ${pages.size}" }
-            adapter.nextTransition?.to?.let(activity::requestPreloadChapter)
-        }
-    }
-
-    /**
-     * Called when a [ChapterTransition] is marked as active. It request the
-     * preload of the destination chapter of the transition.
-     */
-    private fun onTransitionSelected(transition: ChapterTransition) {
-        logcat { "onTransitionSelected: $transition" }
-        val toChapter = transition.to
-        if (toChapter != null) {
-            logcat { "Request preload destination chapter because we're on the transition" }
-            activity.requestPreloadChapter(toChapter)
-        } else if (transition is ChapterTransition.Next) {
-            // No more chapters, show menu because the user is probably going to close the reader
-            activity.showMenu()
-        }
+        tracker.onPageChange(position)
     }
 
     /**
@@ -285,11 +240,7 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
      * it sets the chapters immediately, otherwise they are saved and set when it becomes idle.
      */
     override fun setChapters(chapters: ViewerChapters) {
-        if (isIdle) {
-            setChaptersInternal(chapters)
-        } else {
-            awaitingIdleViewerChapters = chapters
-        }
+        tracker.setChapters(chapters)
     }
 
     /**
@@ -299,7 +250,7 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
         // Remove listener so the change in item doesn't trigger it
         pager.removeOnPageChangeListener(pagerListener)
 
-        val forceTransition = config.alwaysShowChapterTransition ||
+        val forceTransition = general.alwaysShowChapterTransition ||
             adapter.items.getOrNull(pager.currentItem) is ChapterTransition
         adapter.setChapters(chapters, forceTransition)
 
@@ -334,30 +285,25 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
     }
 
     /**
-     * Moves to the next page.
+     * Whether pages run right to left, so moving forward goes left.
      */
-    open fun moveToNext() {
-        moveRight()
-    }
+    protected open val isReversed = false
 
-    /**
-     * Moves to the previous page.
-     */
-    open fun moveToPrevious() {
-        moveLeft()
-    }
+    override fun moveForward() = if (isReversed) moveLeft() else moveRight()
+
+    override fun moveBackward() = if (isReversed) moveRight() else moveLeft()
 
     /**
      * Moves to the page at the right.
      */
-    protected open fun moveRight() {
-        val holder = (currentPage as? ReaderPage)?.let(::getPageHolder)
-        if (stepPanel(holder, isForward(right = true))) return
+    private fun moveRight() {
+        val holder = (tracker.currentPage as? ReaderPage)?.let(::getPageHolder)
+        if (stepPanel(holder, forward = !isReversed)) return
         if (pager.currentItem != adapter.count - 1) {
             if (holder != null && canNavigateToPan(holder) && holder.canPanRight()) {
                 holder.panRight()
             } else {
-                turnPage(pager.currentItem + 1, isForward(right = true))
+                turnPage(pager.currentItem + 1, forward = !isReversed)
             }
         }
     }
@@ -365,30 +311,24 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
     /**
      * Moves to the page at the left.
      */
-    protected open fun moveLeft() {
-        val holder = (currentPage as? ReaderPage)?.let(::getPageHolder)
-        if (stepPanel(holder, isForward(right = false))) return
+    private fun moveLeft() {
+        val holder = (tracker.currentPage as? ReaderPage)?.let(::getPageHolder)
+        if (stepPanel(holder, forward = isReversed)) return
         if (pager.currentItem != 0) {
             if (holder != null && canNavigateToPan(holder) && holder.canPanLeft()) {
                 holder.panLeft()
             } else {
-                turnPage(pager.currentItem - 1, isForward(right = false))
+                turnPage(pager.currentItem - 1, forward = isReversed)
             }
         }
     }
-
-    /**
-     * Whether moving towards the right is moving forward in reading order. Only the R2L pager
-     * reads towards the left.
-     */
-    private fun isForward(right: Boolean): Boolean = right != (this is R2LPagerViewer)
 
     /**
      * Steps the panel cursor of [holder] when panel navigation is enabled. Returns true if the
      * move was consumed and the page must not turn.
      */
     private fun stepPanel(holder: PagerPageHolder?, forward: Boolean): Boolean {
-        if (holder == null || !config.panelNavigation) return false
+        if (holder == null || !paged.page.panelNavigation) return false
         return if (forward) holder.stepPanelForward() else holder.stepPanelBackward()
     }
 
@@ -396,32 +336,18 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
      * Panning would otherwise take over the page turn after the last panel.
      */
     private fun canNavigateToPan(holder: PagerPageHolder): Boolean =
-        config.navigateToPan && !(config.panelNavigation && holder.hasPanels)
+        paged.navigateToPan && !(paged.page.panelNavigation && holder.hasPanels)
 
     private fun turnPage(position: Int, forward: Boolean) {
-        if (config.panelNavigation && !forward) {
+        if (paged.page.panelNavigation && !forward) {
             pendingEnterLastPanel = adapter.items.getOrNull(position) as? ReaderPage
         }
-        pager.setCurrentItem(position, config.usePageTransitions)
+        pager.setCurrentItem(position, general.usePageTransitions)
     }
 
     private fun resetPendingPanelCursor() {
         pendingPanelReset?.let { getPageHolder(it)?.resetPanelCursor() }
         pendingPanelReset = null
-    }
-
-    /**
-     * Moves to the page at the top (or previous).
-     */
-    protected open fun moveUp() {
-        moveToPrevious()
-    }
-
-    /**
-     * Moves to the page at the bottom (or next).
-     */
-    protected open fun moveDown() {
-        moveToNext()
     }
 
     /**
@@ -435,69 +361,6 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
         pager.setCurrentItem(currentItem, false)
     }
 
-    /**
-     * Called from the containing activity when a key [event] is received. It should return true
-     * if the event was handled, false otherwise.
-     */
-    override fun handleKeyEvent(event: KeyEvent): Boolean {
-        val isUp = event.action == KeyEvent.ACTION_UP
-        val ctrlPressed = event.metaState.and(KeyEvent.META_CTRL_ON) > 0
-
-        when (event.keyCode) {
-            KeyEvent.KEYCODE_VOLUME_DOWN -> {
-                if (!config.volumeKeysEnabled || activity.viewModel.state.value.menuVisible) {
-                    return false
-                } else if (isUp) {
-                    if (!config.volumeKeysInverted) moveDown() else moveUp()
-                }
-            }
-            KeyEvent.KEYCODE_VOLUME_UP -> {
-                if (!config.volumeKeysEnabled || activity.viewModel.state.value.menuVisible) {
-                    return false
-                } else if (isUp) {
-                    if (!config.volumeKeysInverted) moveUp() else moveDown()
-                }
-            }
-            KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                if (isUp) {
-                    if (ctrlPressed) moveToNext() else moveRight()
-                }
-            }
-            KeyEvent.KEYCODE_DPAD_LEFT -> {
-                if (isUp) {
-                    if (ctrlPressed) moveToPrevious() else moveLeft()
-                }
-            }
-            KeyEvent.KEYCODE_DPAD_DOWN -> if (isUp) moveDown()
-            KeyEvent.KEYCODE_DPAD_UP -> if (isUp) moveUp()
-            KeyEvent.KEYCODE_PAGE_DOWN -> if (isUp) moveDown()
-            KeyEvent.KEYCODE_PAGE_UP -> if (isUp) moveUp()
-            KeyEvent.KEYCODE_MENU -> if (isUp) activity.toggleMenu()
-            else -> return false
-        }
-        return true
-    }
-
-    /**
-     * Called from the containing activity when a generic motion [event] is received. It should
-     * return true if the event was handled, false otherwise.
-     */
-    override fun handleGenericMotionEvent(event: MotionEvent): Boolean {
-        if (event.source and InputDevice.SOURCE_CLASS_POINTER != 0) {
-            when (event.action) {
-                MotionEvent.ACTION_SCROLL -> {
-                    if (event.getAxisValue(MotionEvent.AXIS_VSCROLL) < 0.0f) {
-                        moveDown()
-                    } else {
-                        moveUp()
-                    }
-                    return true
-                }
-            }
-        }
-        return false
-    }
-
     fun onPageSplit(currentPage: ReaderPage, newPage: InsertPage) {
         activity.runOnUiThread {
             // Need to insert on UI thread else images will go blank
@@ -508,4 +371,13 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
     private fun cleanupPageSplit() {
         adapter.cleanupPageSplit()
     }
+}
+
+/**
+ * Keeps [requestDisallowInterceptTouchEvent] from reaching Compose. Its interop filter cancels the
+ * gesture when a child re-allows intercepting mid-drag, which stops a zoomed page from handing the
+ * drag to the pager at its edge.
+ */
+private class DisallowInterceptBarrier(context: Context) : FrameLayout(context) {
+    override fun requestDisallowInterceptTouchEvent(disallowIntercept: Boolean) = Unit
 }

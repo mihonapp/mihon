@@ -11,7 +11,6 @@
     <string name="action_filter">Bộ lọc</string>
     <string name="action_filter_bookmarked">Đã đánh dấu</string>
     <string name="action_filter_unread">Chưa đọc</string>
-    <string name="action_filter_empty">Bỏ bộ lọc</string>
     <string name="action_sort_alpha">Theo bảng chữ cái</string>
     <string name="action_sort_last_read">Đã đọc gần nhất</string>
     <string name="action_search">Tìm kiếm</string>
@@ -48,7 +47,6 @@
     <string name="action_share">Chia sẻ</string>
     <string name="action_save">Lưu</string>
     <string name="action_reset">Làm mới</string>
-    <string name="action_undo">Hoàn tác</string>
     <string name="loading">Đang tải…</string>
     <string name="pref_category_general">Chung</string>
     <string name="pref_category_reader">Trình đọc</string>
@@ -57,7 +55,6 @@
     <string name="pref_category_advanced">Nâng cao</string>
     <string name="pref_category_about">Giới thiệu</string>
     <string name="pref_library_columns">Số mục trên mỗi hàng ngang</string>
-    <string name="portrait">Dọc</string>
     <string name="landscape">Ngang</string>
     <string name="pref_library_update_interval">Cập nhật tự động</string>
     <string name="update_never">Tắt</string>
@@ -126,8 +123,6 @@
     <string name="pref_clear_database_summary">Xóa lịch sử đọc truyện và các chương không nằm trong thư viện</string>
     <string name="clear_database_completed">Các truyện đã bị xóa</string>
     <string name="version">Phiên bản</string>
-    <string name="pref_enable_acra">Gửi báo cáo lỗi</string>
-    <string name="pref_acra_summary">Giúp đỡ sửa lỗi. Sẽ không có thông tin nhạy cảm nào được gửi đi</string>
     <string name="login_title">Đăng nhập vào %1$s</string>
     <string name="username">Tên đăng nhập</string>
     <string name="password">Mật khẩu</string>
@@ -135,11 +130,9 @@
     <string name="login_success">Đăng nhập thành công</string>
     <string name="unknown_error">Lỗi không xác định</string>
     <string name="updating_category">Cập nhật danh mục</string>
-    <string name="no_more_results">Không có thêm kết quả nào</string>
     <string name="ongoing">Đang phát hành</string>
     <string name="unknown">Không rõ</string>
     <string name="licensed">Đã được mua bản quyền</string>
-    <string name="remove_from_library">Gỡ bỏ khỏi thư viện</string>
     <string name="display_mode_chapter">Chương %1$s</string>
     <string name="chapter_downloading_progress">Đang tải xuống (%1$d/%2$d)</string>
     <string name="chapter_error">Lỗi</string>
@@ -162,7 +155,6 @@
     <string name="status">Trạng thái</string>
     <string name="chapters">Các chương</string>
     <string name="error_category_exists">Tên danh mục này đã tồn tại!</string>
-    <string name="snack_categories_deleted">Danh mục đã bị xóa</string>
     <string name="dialog_with_checkbox_remove_description">Việc này sẽ xóa ngày đọc khỏi chương này. Bạn chắc chứ?</string>
     <string name="dialog_with_checkbox_reset">Đặt lại mọi chương của truyện này</string>
     <string name="snack_add_to_library">Thêm vào thư viện?</string>
@@ -174,12 +166,9 @@
     <string name="no_next_chapter">Không tìm thấy chương kế tiếp</string>
     <string name="decode_image_error">Hình ảnh không thể hiển thị được</string>
     <string name="confirm_set_image_as_cover">Dùng hình ảnh này làm ảnh bìa?</string>
-    <string name="download_queue_error">Có lỗi đã xảy ra khi đang tải các chương. Bạn có thể thử lại trong phần Tải xuống</string>
     <string name="notification_new_chapters">Đã tìm thấy chương mới</string>
     <string name="notification_cover_update_failed">Cập nhật ảnh bìa thất bại</string>
     <string name="notification_first_add_to_library">Hãy thêm truyện vào thư viện trước khi thực hiện</string>
-    <string name="file_select_cover">Chọn ảnh bìa</string>
-    <string name="file_select_backup">Chọn file sao lưu</string>
     <string name="update_check_confirm">Tải xuống</string>
     <string name="update_check_no_new_updates">Không có cập nhật mới</string>
     <string name="update_check_notification_update_available">Có cập nhật mới!</string>
@@ -203,7 +192,6 @@
     <string name="action_sort_total">Tổng số chương</string>
     <string name="action_global_search">Tìm kiếm toàn bộ</string>
     <string name="action_display_download_badge">Các chương đã tải</string>
-    <string name="action_open_log">Mở ghi chép quá trình</string>
     <string name="action_restore">Khôi phục</string>
     <string name="app_not_available">Ứng dụng không có sẵn</string>
     <string name="update_weekly">Mỗi tuần</string>
@@ -228,13 +216,10 @@
     <string name="double_tap_anim_speed_normal">Bình thường</string>
     <string name="double_tap_anim_speed_fast">Nhanh</string>
     <string name="pref_create_backup">Tạo bản sao lưu</string>
-    <string name="pref_create_backup_summ">Có thể được sử dụng để khôi phục thư viện hiện tại</string>
     <string name="pref_restore_backup">Khôi phục sao lưu</string>
-    <string name="pref_restore_backup_summ">Khôi phục thư viện từ tập tin sao lưu</string>
     <string name="pref_backup_interval">Tần suất sao lưu tự động</string>
     <string name="backup_created">Sao lưu đã được tạo</string>
     <string name="restore_completed">Khôi phục hoàn tất</string>
-    <string name="backup_choice">Bạn có muốn sao lưu không?</string>
     <string name="restoring_backup">Đang khôi phục sao lưu</string>
     <string name="creating_backup">Đang tạo bản sao lưu</string>
     <string name="local_source">Nguồn cục bộ</string>
@@ -242,8 +227,6 @@
     <string name="action_global_search_hint">Tìm kiếm toàn bộ…</string>
     <string name="latest">Mới nhất</string>
     <string name="browse">Duyệt</string>
-    <string name="manga_added_library">Đã thêm vào thư viện</string>
-    <string name="manga_removed_library">Đã xóa khỏi thư viện</string>
     <string name="delete_downloads_for_manga">Muốn xóa các chương đã tải?</string>
     <string name="copied_to_clipboard">Đã sao chép vào bảng tạm: \n%1$s</string>
     <string name="source_not_installed">Nguồn truyện chưa được cài đặt: %1$s</string>
@@ -339,7 +322,6 @@
     <string name="action_disable_all">Tắt tất cả</string>
     <string name="action_enable_all">Bật tất cả</string>
     <string name="action_sort_date_added">Ngày thêm</string>
-    <string name="invalid_backup_file_missing_manga">Bản sao lưu không chứa truyện nào.</string>
     <string name="invalid_backup_file">Tệp sao lưu không hợp lệ:</string>
     <string name="add_to_library">Thêm vào thư viện</string>
     <string name="pref_library_update_refresh_metadata">Tự động làm mới chi tiết truyện</string>
@@ -361,7 +343,6 @@
     <string name="pref_viewer_nav">Khu vực nhấn</string>
     <string name="clear_history_completed">Lịch sử đã được xoá</string>
     <string name="pref_clear_history">Xoá lịch sử</string>
-    <string name="myanimelist_relogin">Xin hãy đăng nhập lại vào MAL</string>
     <string name="track_started_reading_date">Ngày bắt đầu</string>
     <string name="pref_incognito_mode">Chế độ ẩn danh</string>
     <string name="pref_refresh_library_covers">Làm mới ảnh bìa trong thư viện</string>
@@ -398,11 +379,9 @@
     <string name="manga_info_collapse">Bớt</string>
     <string name="manga_info_expand">Thêm</string>
     <string name="in_library">Trong thư viện</string>
-    <string name="unknown_status">Trạng thái không rõ</string>
     <string name="unknown_author">Không rõ tác giả</string>
     <string name="pinned_sources">Đã ghim</string>
     <string name="last_used_source">Sử dụng lần cuối</string>
-    <string name="no_pinned_sources">Bạn không có nguồn được đánh dấu</string>
     <string name="local_source_help_guide">Hướng dẫn nguồn cục bộ</string>
     <string name="action_global_search_query">Tìm kiếm \"%1$s\" toàn bộ</string>
     <string name="tabs_header">Mục</string>
@@ -467,7 +446,6 @@
     <string name="cancel_all_for_series">Hủy bỏ tất cả cho phần truyền này</string>
     <string name="action_display_local_badge">Truyện cục bộ</string>
     <string name="error_no_match">Không tìm thấy</string>
-    <string name="source_unsupported">Nguồn không được hỗ trợ</string>
     <string name="unread">Chưa đọc</string>
     <string name="error_sharing_cover">Lỗi khi chia sẻ ảnh bìa</string>
     <string name="error_saving_cover">Lỗi khi lưu ảnh bìa</string>
@@ -513,7 +491,6 @@
     <string name="pref_highest">Cao nhất</string>
     <string name="pref_inverted_colors">Đảo màu</string>
     <string name="relative_time_today">Hôm nay</string>
-    <string name="help_translate">Hỗ trợ dịch thuật</string>
     <string name="ext_app_info">Thông tin ứng dụng</string>
     <string name="ext_installer_shizuku_unavailable_dialog">Cài và chạy Shizuku để sử dụng Shizuku như một trình cài đặt tiện ích mở rộng.</string>
     <string name="action_sort_count">Tổng số truyện</string>
@@ -543,7 +520,6 @@
     <string name="library_errors_help">Để được trợ giúp về cách sửa lỗi cập nhật thư viện, hãy xem %1$s</string>
     <string name="save_chapter_as_cbz">Lưu dưới dạng lưu trữ CBZ</string>
     <string name="pref_update_only_started">Bỏ qua chuyện chưa bắt đầu đọc</string>
-    <string name="learn_more">Nhấn để tìm hiểu thêm</string>
     <string name="pref_landscape_zoom">Tự động phóng ảnh rộng</string>
     <string name="action_show_manga">Hiển thị truyện</string>
     <string name="pref_navigate_pan">Xoay ảnh rộng</string>
@@ -565,12 +541,10 @@
     <string name="network_not_metered">Chỉ trên mạng lưới không hạn định</string>
     <string name="action_sort_last_manga_update">Truyện cập nhật gần đây</string>
     <string name="action_sort_unread_count">Số lượng chưa đọc</string>
-    <string name="split_tall_images_summary">Cải thiện hiệu xuất trình đọc bằng việc cắt nhỏ các ảnh quá dài</string>
     <string name="pref_reset_viewer_flags_success">Tất cả cài đặt trình đọc đã được đặt lại</string>
     <string name="pref_reset_viewer_flags_error">Không thể đặt lại cài đặt trình đọc</string>
     <string name="pref_user_agent_string">Chuỗi đại diện người dùng mặc định</string>
     <string name="unfinished_list">Danh sách chưa hoàn thành</string>
-    <string name="cant_open_last_read_chapter">Không thể mở chương truyện đã đọc gần nhất</string>
     <string name="delete_category">Xóa danh mục</string>
     <string name="internal_error">Lỗi nội bộ: Kiểm tra ghi chép sự cố để biết thêm thông tin</string>
     <string name="theme_lavender">Oải Hương</string>
@@ -585,8 +559,6 @@
     <string name="complete_list">Danh sách hoàn thành</string>
     <string name="on_hold_list">Danh sách đang chờ</string>
     <string name="wish_list">Danh sách muốn đọc</string>
-    <string name="download_notifier_split_page_not_found">Trang %d không thể được tìm thấy khi chia cắt</string>
-    <string name="download_notifier_split_page_path_not_found">Không thể tìm thấy đường dẫn của trang %d</string>
     <string name="pref_reset_user_agent_string">Đặt lại chuỗi đại diện người dùng mặc định</string>
     <string name="description_placeholder">Không có mô tả</string>
     <string name="delete_category_confirmation">Bạn có muốn xóa danh mục \"%s\"?</string>
@@ -596,9 +568,7 @@
     <string name="action_remove_everything">Loại bỏ tất cả</string>
     <string name="update_already_running">Có một cập nhật đang chạy sẵn</string>
     <string name="theme_tidalwave">Sóng Thủy Triều</string>
-    <string name="error_user_agent_string_blank">Chuỗi đại diện người dùng không thể bỏ trống</string>
     <string name="auto_download_while_reading">Tự động tải khi đang đọc</string>
-    <string name="missing_storage_permission">Chưa được cho phép quyền truy cập lưu trữ</string>
     <string name="popular">Đang nổi</string>
     <string name="are_you_sure">Bạn chắc chứ?</string>
     <string name="remove_manga">Bạn sẽ xóa bỏ \"%s\" này ra khỏi thư viện của bạn</string>
@@ -648,17 +618,14 @@
     <string name="information_no_manga_category">Danh mục trống</string>
     <string name="pref_invalidate_download_cache">Lập chỉ mục tải xuống</string>
     <string name="action_not_now">Lúc khác</string>
-    <string name="fdroid_warning">Phiên bản trên F-Droid không được hỗ trợ chính thức. \nNhấn để tìm hiểu thêm.</string>
     <string name="pref_skip_dupe_chapters">Bỏ qua chương lặp lại</string>
     <string name="enhanced_services_not_installed">Có sẵn nhưng nguồn chưa được cài đặt: %s</string>
     <string name="day_short">Ngày %d</string>
-    <string name="split_tall_images">Tách ra những hình ảnh dài</string>
     <string name="pref_hide_in_library_items">Ẩn những truyện đã có trong thư viện</string>
     <string name="minute_short">%d phút</string>
     <string name="download_notifier_cache_renewal">Đang kiểm tra những truyện đã tải xuống</string>
     <string name="crash_screen_description">%s đã có lỗi. Bạn nên chia sẻ ghi chép sự cố vào trong kênh hỗ trợ của chúng tôi trên Discord.</string>
     <string name="action_update_category">Cập nhật danh mục</string>
-    <string name="copied_to_clipboard_plain">Đã sao chép vào bảng tạm</string>
     <string name="action_copy_to_clipboard">Sao chép vào bảng tạm</string>
     <string name="seconds_short">%d giây</string>
     <string name="hour_short">%d giờ</string>
@@ -674,13 +641,11 @@
     <string name="pref_chapter_swipe_start">Chương khi vuốt sang trái</string>
     <string name="pref_debug_info">Thông tin gỡ lỗi</string>
     <string name="create_backup_file_error">Không thể tạo tệp sao lưu</string>
-    <string name="action_set_interval">Đặt khoảng thời gian</string>
     <string name="action_ok">OK</string>
     <string name="syncing_library">Đồng bộ thư viện</string>
     <string name="library_sync_complete">Hoàn tất đồng bộ hóa thư viện</string>
     <string name="delete_downloaded">Xóa các chương đã tải xuống</string>
     <string name="action_filter_interval_custom">Khoảng thời gian cập nhật tùy chỉnh</string>
-    <string name="action_sort_next_updated">Cập nhật dự kiến tiếp theo</string>
     <string name="information_cloudflare_help">Nhấn vào đây để được trợ giúp về Cloudflare</string>
     <string name="pref_update_only_in_release_period">Dự đoán thời gian phát hành tiếp theo</string>
     <string name="unlock_app_title">Mở khoá %s</string>
@@ -696,10 +661,7 @@
     <string name="onboarding_guides_new_user">Mới với %s sao? Chúng tôi khuyên bạn nên xem hướng dẫn bắt đầu.</string>
     <string name="onboarding_action_finish">Bắt đầu</string>
     <string name="action_apply">Áp dụng</string>
-    <string name="manga_display_modified_interval_title">Đặt để cập nhật mỗi</string>
-    <string name="onboarding_storage_selection_required">Phải chọn một thư mục</string>
     <string name="onboarding_permission_notifications">Quyền thông báo</string>
-    <string name="intervals_header">Đoạn thời gian</string>
     <string name="action_revert_to_default">Đặt về mặc định</string>
     <string name="onboarding_permission_install_apps">Cài đặt quyền ứng dụng</string>
     <string name="onboarding_heading">Xin chào!</string>
@@ -711,7 +673,6 @@
     <string name="not_selected">Chưa chọn</string>
     <string name="action_move_to_bottom_all_for_series">Di chuyển bộ truyện xuống cuối</string>
     <string name="scanlator">Nhóm dịch</string>
-    <string name="onboarding_action_skip">Bỏ qua</string>
     <string name="pref_flash_page">Làm mới màn hình khi đổi trang</string>
     <string name="onboarding_permission_ignore_battery_opts_description">Tránh gián đoạn quá trình cập nhật thư viện, tải xuống và khôi phục bản sao lưu trong thời gian dài.</string>
     <string name="exception_offline">Mất kết nối mạng</string>
@@ -732,7 +693,6 @@
     <string name="track_delete_title">Xóa bộ theo dõi %s?</string>
     <string name="track_delete_remote_text">Đồng thời xóa khỏi %s</string>
     <string name="has_results">Có kết quả</string>
-    <string name="manga_display_interval_title">Ước tính mỗi</string>
     <string name="track_delete_text">Điều này sẽ loại bỏ bộ theo dõi cục bộ.</string>
     <string name="track_activity_name">Đăng nhập bộ theo dõi</string>
     <string name="onboarding_permission_action_grant">Cho phép</string>
@@ -754,10 +714,8 @@
     <string name="onboarding_storage_help_info">Cập nhật từ phiên bản cũ hơn và không biết nên chọn gì? Tham khảo hướng dẫn lưu trữ để biết thêm thông tin.</string>
     <string name="ext_revoke_trust">Thu hồi quyền truy cập của tiện ích không xác định</string>
     <string name="onboarding_storage_help_action">Hướng dẫn lưu trữ</string>
-    <string name="action_open_repo">Nguồn mở</string>
     <string name="manga_interval_expected_update_soon">Sớm</string>
     <string name="manga_interval_custom_amount">Tần suất cập nhật tùy chỉnh:</string>
-    <string name="pref_display_profile">Tùy chỉnh hồ sơ màn hình</string>
     <string name="pref_webtoon_disable_zoom_out">Tắt thu nhỏ</string>
     <string name="action_view_upcoming">Xem các cập nhật sắp tới</string>
     <string name="upcoming_guide">Hướng dẫn sắp tới</string>
@@ -785,10 +743,7 @@
     <string name="pref_firebase">Phân tích và Ghi chép sự cố</string>
     <string name="firebase_summary">Gửi ghi chép sự cố và dữ liệu phân tích sẽ giúp chúng tôi xác định và khắc phục vấn đề, cải thiện hiệu suất và phát triển các bản cập nhật trong tương lai phù hợp hơn với nhu cầu của bạn</string>
     <string name="onboarding_permission_crashlytics_description">Gửi ghi chép sự cố ẩn danh tới nhà phát triển.</string>
-    <string name="ext_confirm_remove">Gỡ bỏ tiện ích mở rộng?</string>
     <string name="non_library_settings">Tất cả truyện đã đọc</string>
-    <string name="ext_remove">Gỡ bỏ</string>
-    <string name="remove_private_extension_message">Bạn có thật sự muốn gỡ tiện ích mở rộng \"%s\"?</string>
     <string name="pref_auto_update_manga_on_mark_read">Cập nhật tiến trình khi được đánh dấu là đã đọc</string>
     <string name="trackers_updated_summary">Trình theo dõi được cập nhật đến chương %d</string>
     <string name="pref_incognito_mode_extension_summary">Tạm dừng lịch sử đọc của phần mở rộng</string>

@@ -92,4 +92,12 @@
         <item quantity="one">%1$d na update ay nabigo</item>
         <item quantity="other">%1$d na mga update ay nabigo</item>
     </plurals>
+    <plurals name="auto_scroll_interval">
+        <item quantity="one">%1$d segundo bawat screen</item>
+        <item quantity="other">%1$d mga segundo bawat screen</item>
+    </plurals>
+    <plurals name="auto_flip_interval">
+        <item quantity="one">%1$d segundo bawat pahina</item>
+        <item quantity="other">%1$d mga segundo bawat pahina</item>
+    </plurals>
 </resources>

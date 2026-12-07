@@ -17,7 +17,6 @@
     <string name="action_filter_bookmarked">Bokmerket</string>
     <string name="action_filter_tracked">Sporet</string>
     <string name="action_filter_unread">Ulesen</string>
-    <string name="action_filter_empty">Fjern filter</string>
     <string name="action_sort_alpha">Alfabetisk</string>
     <string name="action_sort_latest_chapter">Siste kapittel</string>
     <string name="action_sort_chapter_fetch_date">Dato henta</string>
@@ -65,9 +64,7 @@
     <string name="action_install">Installer</string>
     <string name="action_share">Del</string>
     <string name="action_save">Lagra</string>
-    <string name="action_undo">Angra</string>
     <string name="action_close">Lukka</string>
-    <string name="action_open_log">Opne logg</string>
     <string name="action_show_errors">Trykk for å sjå detaljar</string>
     <string name="action_webview_back">Tilbake</string>
     <string name="loading">Lastar…</string>
@@ -187,11 +184,8 @@
     <string name="pref_restore_backup">Gjenopprett reservekopi</string>
     <string name="backup_created">Reservekopi oppretta</string>
     <string name="invalid_backup_file">Ugyldig reservekopifil</string>
-    <string name="invalid_backup_file_missing_manga">Reservekopi inneheld ingen manga.</string>
-    <string name="pref_restore_backup_summ">Gjenopprett bibliotek frå reservekopifil</string>
     <string name="restore_completed">Gjenoppretting fullført</string>
     <string name="restore_duration">%1$02d min, %2$02d sek</string>
-    <string name="backup_choice">Kva ønskjer du å ta reservekopi av?</string>
     <string name="creating_backup">Lagar reservekopi</string>
     <string name="restoring_backup">Gjenoppretter reservekopi</string>
     <string name="label_network">Nettverk</string>
@@ -200,7 +194,6 @@
     <string name="used_cache">Brukt: %1$s</string>
     <string name="clear_database_source_item_count">%1$d ikkje-bibliotek manga i databasen</string>
     <string name="version">Versjon</string>
-    <string name="help_translate">Hjelp med å omsetje</string>
     <string name="privacy_policy">Personvernerklæring</string>
     <string name="check_for_updates">Sjå etter oppdateringar</string>
     <string name="pref_incognito_mode">Inkognitomodus</string>
@@ -219,7 +212,6 @@
     <string name="browse">Utforsk</string>
     <string name="unknown">Ukjend</string>
     <string name="unknown_author">Ukjend forfattar</string>
-    <string name="unknown_status">Ukjend status</string>
     <string name="cancelled">Kansellert</string>
     <string name="add_to_library">Legg til i bibliotek</string>
     <string name="ongoing">Pågåande</string>
@@ -243,14 +235,11 @@
     <string name="local_filter_order_by">Sorter etter</string>
     <string name="date">Dato</string>
     <string name="publishing_finished">Ferdig publisert</string>
-    <string name="manga_added_library">Lagt til i biblioteket</string>
-    <string name="manga_removed_library">Fjerna frå bibliotek</string>
     <string name="copied_to_clipboard">Kopiert til utklippstavla: \n%1$s</string>
     <string name="display_mode_chapter">Kapittel %1$s</string>
     <string name="chapter_downloading_progress">Lastar ned (%1$d/%2$d)</string>
     <string name="set_chapter_settings_as_default">Sett som standard</string>
     <string name="whats_new">Kva er nytt</string>
-    <string name="remove_from_library">Fjern frå bibliotek</string>
     <string name="manga_info_expand">Meir</string>
     <string name="snack_add_to_library">Legg manga til i bibliotek?</string>
     <string name="manga_info_collapse">Mindre</string>

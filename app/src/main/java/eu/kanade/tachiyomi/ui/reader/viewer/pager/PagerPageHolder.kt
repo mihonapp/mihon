@@ -3,17 +3,13 @@ package eu.kanade.tachiyomi.ui.reader.viewer.pager
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.drawable.Drawable
-import android.view.LayoutInflater
-import androidx.core.view.isVisible
 import com.davemorrissey.labs.subscaleview.CropBorders
-import eu.kanade.presentation.util.formattedMessage
-import eu.kanade.tachiyomi.databinding.ReaderErrorBinding
 import eu.kanade.tachiyomi.source.model.Page
-import eu.kanade.tachiyomi.ui.reader.model.InsertPage
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
+import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageErrorView
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderProgressIndicator
-import eu.kanade.tachiyomi.ui.webview.WebViewActivity
+import eu.kanade.tachiyomi.ui.reader.viewer.processPagedImage
 import eu.kanade.tachiyomi.util.system.readerBackgroundColor
 import eu.kanade.tachiyomi.util.view.isVisibleOnScreen
 import eu.kanade.tachiyomi.widget.ViewPagerAdapter
@@ -28,13 +24,11 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import okio.Buffer
 import okio.BufferedSource
-import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.core.common.util.system.panel.ContourPanelDetector
 import tachiyomi.core.common.util.system.panel.PanelOrder
 import tachiyomi.core.common.util.system.panel.PanelRect
-import tachiyomi.i18n.MR
 
 /**
  * View of the ViewPager that contains a page of a chapter.
@@ -60,7 +54,7 @@ class PagerPageHolder(
     /**
      * Error layout to show when the image fails to load.
      */
-    private var errorLayout: ReaderErrorBinding? = null
+    private var errorLayout: ReaderPageErrorView? = null
 
     private val scope = MainScope()
 
@@ -91,8 +85,7 @@ class PagerPageHolder(
     private var detectJob: Job? = null
 
     /**
-     * Set by [process] when [rotateDualPage] actually rotated the image. Rotated pages skip
-     * panel detection.
+     * Whether the displayed image was rotated to fit. Rotated pages skip panel detection.
      */
     private var rotated = false
 
@@ -102,6 +95,7 @@ class PagerPageHolder(
     private var detectionFinished = false
 
     init {
+        pageColorFilter = viewer.pageColorFilter
         loadJob = scope.launch { loadPageAndProcessStatus() }
     }
 
@@ -200,15 +194,20 @@ class PagerPageHolder(
             val buffer = withContext(Dispatchers.IO) { streamFn().use { Buffer().readFrom(it) } }
             // Splitting, merging and sampling the background decode the image, which is CPU work
             val (source, isAnimated, background, analysisSource) = withContext(Dispatchers.Default) {
-                val source = process(item, buffer)
+                val simplePaged = viewer.simplePaged
+                // Rotated pages skip panel detection
+                rotated = simplePaged.dualPageRotateToFit && ImageUtil.isWideImage(buffer)
+                val source = simplePaged.processPagedImage(item, buffer, viewer is L2RPagerViewer) {
+                    viewer.onPageSplit(item, it)
+                }
                 val isAnimated = ImageUtil.isAnimatedAndSupported(source)
-                val background = if (!isAnimated && viewer.config.automaticBackground) {
+                val background = if (!isAnimated && viewer.general.automaticBackground) {
                     ImageUtil.chooseBackground(context, source.peek().inputStream())
                 } else {
                     null
                 }
                 // Independent in-memory copy for panel detection; decoding happens later off the IO path.
-                val analysisSource = if (viewer.config.panelNavigation && !isAnimated && !rotated) {
+                val analysisSource = if (viewer.paged.page.panelNavigation && !isAnimated && !rotated) {
                     Buffer().also { source.peek().readAll(it) }
                 } else {
                     null
@@ -220,11 +219,11 @@ class PagerPageHolder(
                     source,
                     isAnimated,
                     Config(
-                        zoomDuration = viewer.config.doubleTapAnimDuration,
-                        minimumScaleType = viewer.config.imageScaleType,
-                        cropBorders = viewer.config.imageCropBorders,
-                        zoomStartPosition = viewer.config.imageZoomType,
-                        landscapeZoom = viewer.config.landscapeZoom && !viewer.config.panelNavigation,
+                        zoomDuration = viewer.general.doubleTapAnimDuration,
+                        minimumScaleType = viewer.paged.page.imageScaleType.value,
+                        cropBorders = viewer.paged.page.cropBorders,
+                        zoomStartPosition = viewer.imageZoomType,
+                        landscapeZoom = viewer.paged.page.landscapeZoom && !viewer.paged.page.panelNavigation,
                     ),
                 )
                 if (!isAnimated) {
@@ -251,7 +250,7 @@ class PagerPageHolder(
         try {
             val gray = ImageUtil.decodeGrayForAnalysis(
                 analysisSource,
-                findCrop = if (viewer.config.imageCropBorders) {
+                findCrop = if (viewer.paged.page.cropBorders) {
                     { px, w, h -> CropBorders.findCropBorders(px, w, h) }
                 } else {
                     null
@@ -271,7 +270,7 @@ class PagerPageHolder(
             withContext(Dispatchers.Main) {
                 panels = if (ordered.size >= 2) ordered else emptyList()
                 detectionFinished = true
-                if (panels.isEmpty() && viewer.config.landscapeZoom && isVisibleOnScreen()) {
+                if (panels.isEmpty() && viewer.paged.page.landscapeZoom && isVisibleOnScreen()) {
                     applyLandscapeZoom()
                 }
             }
@@ -285,7 +284,9 @@ class PagerPageHolder(
 
     override fun onPageSelected(forward: Boolean) {
         super.onPageSelected(forward)
-        if (viewer.config.panelNavigation && viewer.config.landscapeZoom && detectionFinished && panels.isEmpty()) {
+        if (viewer.paged.page.panelNavigation && viewer.paged.page.landscapeZoom && detectionFinished &&
+            panels.isEmpty()
+        ) {
             applyLandscapeZoom(forward)
         }
     }
@@ -329,69 +330,15 @@ class PagerPageHolder(
     fun resetPanelCursor() {
         if (panelIndex != -1) {
             panelIndex = -1
-            zoomToFullPage(animate = false)
+            val _ = zoomToFullPage(animate = false)
             updatePanelMask()
         }
     }
 
     /** Masks everything outside the current panel when panel isolation is on; clears it otherwise. */
     private fun updatePanelMask() {
-        val region = if (viewer.config.panelIsolation && panelIndex >= 0) panels.getOrNull(panelIndex) else null
-        setPanelMask(region, context.readerBackgroundColor(viewer.config.theme))
-    }
-
-    private fun process(page: ReaderPage, imageSource: BufferedSource): BufferedSource {
-        rotated = false
-        if (viewer.config.dualPageRotateToFit) {
-            return rotateDualPage(imageSource)
-        }
-
-        if (!viewer.config.dualPageSplit) {
-            return imageSource
-        }
-
-        if (page is InsertPage) {
-            return splitInHalf(imageSource)
-        }
-
-        val isDoublePage = ImageUtil.isWideImage(imageSource)
-        if (!isDoublePage) {
-            return imageSource
-        }
-
-        onPageSplit(page)
-
-        return splitInHalf(imageSource)
-    }
-
-    private fun rotateDualPage(imageSource: BufferedSource): BufferedSource {
-        val isDoublePage = ImageUtil.isWideImage(imageSource)
-        return if (isDoublePage) {
-            val rotation = if (viewer.config.dualPageRotateToFitInvert) -90f else 90f
-            rotated = true
-            ImageUtil.rotateImage(imageSource, rotation)
-        } else {
-            imageSource
-        }
-    }
-
-    private fun splitInHalf(imageSource: BufferedSource): BufferedSource {
-        var side = when {
-            viewer is L2RPagerViewer && page is InsertPage -> ImageUtil.Side.RIGHT
-            viewer !is L2RPagerViewer && page is InsertPage -> ImageUtil.Side.LEFT
-            viewer is L2RPagerViewer && page !is InsertPage -> ImageUtil.Side.LEFT
-            viewer !is L2RPagerViewer && page !is InsertPage -> ImageUtil.Side.RIGHT
-            else -> error("We should choose a side!")
-        }
-
-        if (viewer.config.dualPageInvert) {
-            side = when (side) {
-                ImageUtil.Side.RIGHT -> ImageUtil.Side.LEFT
-                ImageUtil.Side.LEFT -> ImageUtil.Side.RIGHT
-            }
-        }
-
-        return ImageUtil.splitInHalf(imageSource, side)
+        val region = if (viewer.paged.page.panelIsolation && panelIndex >= 0) panels.getOrNull(panelIndex) else null
+        setPanelMask(region, context.readerBackgroundColor(viewer.general.theme))
     }
 
     private data class LoadedImage(
@@ -400,11 +347,6 @@ class PagerPageHolder(
         val background: Drawable?,
         val analysisSource: Buffer?,
     )
-
-    private fun onPageSplit(page: ReaderPage) {
-        val newPage = InsertPage(page)
-        viewer.onPageSplit(page, newPage)
-    }
 
     /**
      * Called when the page has an error.
@@ -435,41 +377,24 @@ class PagerPageHolder(
         viewer.activity.hideMenu()
     }
 
-    private fun showErrorLayout(error: Throwable?): ReaderErrorBinding {
-        if (errorLayout == null) {
-            errorLayout = ReaderErrorBinding.inflate(LayoutInflater.from(context), this, true)
-            errorLayout?.actionRetry?.viewer = viewer
-            errorLayout?.actionRetry?.setOnClickListener {
-                page.chapter.pageLoader?.retryPage(page)
-            }
+    private fun showErrorLayout(error: Throwable?) {
+        val errorLayout = errorLayout ?: ReaderPageErrorView(context).also {
+            addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            errorLayout = it
         }
-
-        val imageUrl = page.imageUrl
-        errorLayout?.actionOpenInWebView?.isVisible = imageUrl != null
-        if (imageUrl != null) {
-            if (imageUrl.startsWith("http", true)) {
-                errorLayout?.actionOpenInWebView?.viewer = viewer
-                errorLayout?.actionOpenInWebView?.setOnClickListener {
-                    val sourceId = viewer.activity.viewModel.manga?.source
-
-                    val intent = WebViewActivity.newIntent(context, imageUrl, sourceId)
-                    context.startActivity(intent)
-                }
-            }
-        }
-
-        errorLayout?.errorMessage?.text = with(context) { error?.formattedMessage }
-            ?: context.stringResource(MR.strings.decode_image_error)
-
-        errorLayout?.root?.isVisible = true
-        return errorLayout!!
+        errorLayout.bind(
+            page = page,
+            error = error,
+            sourceId = viewer.activity.viewModel.manga?.source,
+            onButtonPressChange = { pressed -> viewer.pager.setGestureDetectorEnabled(!pressed) },
+        )
     }
 
     /**
      * Removes the decode error layout from the holder, if found.
      */
     private fun removeErrorLayout() {
-        errorLayout?.root?.isVisible = false
+        errorLayout?.let(::removeView)
         errorLayout = null
     }
 }

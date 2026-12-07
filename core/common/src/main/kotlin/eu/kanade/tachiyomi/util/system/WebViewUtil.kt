@@ -11,7 +11,9 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import kotlinx.coroutines.suspendCancellableCoroutine
 import logcat.LogPriority
+import okhttp3.Headers
 import tachiyomi.core.common.util.system.logcat
+import java.util.Locale
 import kotlin.coroutines.resume
 
 object WebViewUtil {
@@ -20,6 +22,20 @@ object WebViewUtil {
     private const val SYSTEM_SETTINGS_PACKAGE = "com.android.settings"
 
     const val MINIMUM_WEBVIEW_VERSION = 118
+
+    private const val MINIMUM_USER_AGENT_CHROME_VERSION = 149
+
+    fun getDefaultUserAgent(): String {
+        val webViewVersion = try {
+            WebView.getCurrentWebViewPackage()?.versionName?.substringBefore('.')?.toIntOrNull()
+        } catch (e: Throwable) {
+            logcat(LogPriority.ERROR, e)
+            null
+        }
+        val chromeVersion = maxOf(webViewVersion ?: 0, MINIMUM_USER_AGENT_CHROME_VERSION)
+        return "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) " +
+            "Chrome/$chromeVersion.0.0.0 Mobile Safari/537.36"
+    }
 
     /**
      * Uses the WebView's user agent string to create something similar to what Chrome on Android
@@ -99,7 +115,7 @@ fun WebView.setDefaultSettings() {
         displayZoomControls = false
     }
 
-    CookieManager.getInstance().acceptThirdPartyCookies(this)
+    CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
 }
 
 /**
@@ -118,17 +134,13 @@ fun WebView.setUserAgent(userAgent: String) {
 
     try {
         val metadata = WebSettingsCompat.getUserAgentMetadata(settings)
-        val brandVersionList = metadata.brandVersionList.map { brandVersion ->
-            val brand = when (brandVersion.brand) {
-                WEBVIEW_BRAND -> CHROME_BRAND
-                CHROMIUM_BRAND -> CHROMIUM_BRAND
-                else -> return@map brandVersion
-            }
-
+        // Chrome reduces the user agent to "<major>.0.0.0", but its client hints keep the exact version
+        val hintFullVersion = metadata.fullVersion?.takeIf { it.substringBefore('.') == majorVersion } ?: fullVersion
+        val brandVersionList = chromeBrandVersions(majorVersion.toInt(), hintFullVersion).map { (brand, major, full) ->
             UserAgentMetadata.BrandVersion.Builder()
                 .setBrand(brand)
-                .setMajorVersion(majorVersion)
-                .setFullVersion(fullVersion)
+                .setMajorVersion(major)
+                .setFullVersion(full)
                 .build()
         }
 
@@ -136,7 +148,7 @@ fun WebView.setUserAgent(userAgent: String) {
             settings,
             UserAgentMetadata.Builder(metadata)
                 .setBrandVersionList(brandVersionList)
-                .setFullVersion(fullVersion)
+                .setFullVersion(hintFullVersion)
                 .build(),
         )
     } catch (e: Exception) {
@@ -144,9 +156,59 @@ fun WebView.setUserAgent(userAgent: String) {
     }
 }
 
-private const val WEBVIEW_BRAND = "Android WebView"
-private const val CHROMIUM_BRAND = "Chromium"
-private const val CHROME_BRAND = "Google Chrome"
+fun Headers.toWebViewHeaders(): Map<String, String> {
+    return this
+        // Keeping unsafe header makes webview throw [net::ERR_INVALID_ARGUMENT]
+        .filter { (name, value) ->
+            isRequestHeaderSafe(name, value)
+        }
+        .groupBy(keySelector = { (name, _) -> name }) { (_, value) -> value }
+        .mapValues { it.value.getOrNull(0).orEmpty() }
+}
+
+// Based on [IsRequestHeaderSafe] in
+// https://source.chromium.org/chromium/chromium/src/+/main:services/network/public/cpp/header_util.cc
+private fun isRequestHeaderSafe(_name: String, _value: String): Boolean {
+    val name = _name.lowercase(Locale.ENGLISH)
+    val value = _value.lowercase(Locale.ENGLISH)
+    if (name in unsafeHeaderNames || name.startsWith("proxy-")) return false
+    if (name == "connection" && value == "upgrade") return false
+    return true
+}
+private val unsafeHeaderNames = listOf(
+    "content-length", "host", "trailer", "te", "upgrade", "cookie2", "keep-alive", "transfer-encoding", "set-cookie",
+    // Renderer is killed if it doesn't match the request initiator
+    "origin",
+)
+
+/**
+ * The brands Chrome [major] sends, as (brand, major version, full version), in Chrome's order. Chromium derives the
+ * GREASE brand, its version and the order from the major version (`GenerateBrandVersionList` in
+ * components/embedder_support/user_agent_utils.cc), so they can't be the engine's.
+ */
+internal fun chromeBrandVersions(major: Int, fullVersion: String): List<Triple<String, String, String>> {
+    val greaseVersion = GREASED_VERSIONS[major % GREASED_VERSIONS.size]
+    val first = GREASEY_CHARS[major % GREASEY_CHARS.size]
+    val second = GREASEY_CHARS[(major + 1) % GREASEY_CHARS.size]
+    val grease = "Not${first}A${second}Brand"
+    val order = BRAND_ORDERS[major % BRAND_ORDERS.size]
+    val brands = arrayOfNulls<Triple<String, String, String>>(3)
+    brands[order[0]] = Triple(grease, greaseVersion, "$greaseVersion.0.0.0")
+    brands[order[1]] = Triple("Chromium", "$major", fullVersion)
+    brands[order[2]] = Triple("Google Chrome", "$major", fullVersion)
+    return brands.requireNoNulls().toList()
+}
+
+private val GREASEY_CHARS = listOf(" ", "(", ":", "-", ".", "/", ")", ";", "=", "?", "_")
+private val GREASED_VERSIONS = listOf("8", "99", "24")
+private val BRAND_ORDERS = listOf(
+    intArrayOf(0, 1, 2),
+    intArrayOf(0, 2, 1),
+    intArrayOf(1, 0, 2),
+    intArrayOf(1, 2, 0),
+    intArrayOf(2, 0, 1),
+    intArrayOf(2, 1, 0),
+)
 private val CHROME_VERSION_REGEX = """Chrome/(\d+)(\.[\d.]+)?""".toRegex()
 
 private fun WebView.getWebViewMajorVersion(): Int {

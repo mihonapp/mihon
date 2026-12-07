@@ -16,7 +16,6 @@
     <string name="action_filter">ตัวกรอง</string>
     <string name="label_recent_updates">อัปเดต</string>
     <string name="action_filter_unread">ยังไม่ได้อ่าน</string>
-    <string name="action_filter_empty">นำตัวกรองออก</string>
     <string name="action_sort_alpha">ตามตัวอักษร</string>
     <string name="action_sort_total">จำนวนตอน</string>
     <string name="action_sort_last_read">อ่านล่าสุด</string>
@@ -83,14 +82,11 @@
     <string name="action_display_download_badge">ตอนที่ดาวน์โหลดแล้ว</string>
     <string name="action_sort">การจัดเรียง</string>
     <string name="action_share">แบ่งปัน</string>
-    <string name="action_undo">เลิกทำ</string>
-    <string name="action_open_log">เปิดบันทึก</string>
     <string name="action_restore">เรียกคืน</string>
     <string name="app_not_available">แอพไม่พร้อมใช้งาน</string>
     <string name="pref_category_downloads">การดาวน์โหลด</string>
     <string name="pref_category_tracking">การติดตาม</string>
     <string name="pref_library_columns">รายการต่อแถว</string>
-    <string name="portrait">แนวตั้ง</string>
     <string name="landscape">แนวนอน</string>
     <string name="pref_library_update_interval">การอัปเดตอัตโนมัติ</string>
     <string name="update_never">ปิด</string>
@@ -153,13 +149,10 @@
     <string name="pref_download_new">ดาวน์โหลดตอนใหม่</string>
     <string name="services">ตัวติดตาม</string>
     <string name="pref_create_backup">สำรองข้อมูล</string>
-    <string name="pref_create_backup_summ">สามารถใช้ในการเรียกคืนค่าคลังปัจจุบัน</string>
     <string name="pref_restore_backup">เรียกคืนค่าการสำรองข้อมูล</string>
-    <string name="pref_restore_backup_summ">เรียกคืนค่าคลังจากแฟ้มข้อมูลสำรอง</string>
     <string name="pref_backup_interval">ความถี่ในการสำรองข้อมูลอัตโนมัติ</string>
     <string name="backup_created">สร้างการสำรองข้อมูลแล้ว</string>
     <string name="restore_completed">คืนค่าเสร็จสมบูรณ์</string>
-    <string name="backup_choice">ต้องการสำรองข้อมูลใดบ้าง?</string>
     <string name="restoring_backup">กำลังคืนค่าการสำรองข้อมูล</string>
     <string name="creating_backup">กำลังสร้างการสำรองข้อมูล</string>
     <string name="pref_clear_chapter_cache">ล้างแคชตอน</string>
@@ -172,8 +165,6 @@
     <string name="pref_clear_database_summary">ลบประวัติรายการที่ไม่ได้บันทึกไว้ในคลัง</string>
     <string name="clear_database_completed">ลบรายการแล้ว</string>
     <string name="version">เวอร์ชัน</string>
-    <string name="pref_enable_acra">ส่งรายงานความผิดพลาด</string>
-    <string name="pref_acra_summary">ช่วยแก้ไขจุดบกพร่องต่างๆ จะไม่มีการส่งข้อมูลที่สำคัญ</string>
     <string name="login_title">ลงชื่อเข้าใช้ %1$s</string>
     <string name="username">ชื่อผู้ใช้</string>
     <string name="password">รหัสผ่าน</string>
@@ -181,7 +172,6 @@
     <string name="login_success">ลงชื่อเข้าใช้แล้ว</string>
     <string name="unknown_error">ข้อผิดพลาดที่ไม่รู้จัก</string>
     <string name="updating_category">กำลังอัปเดตหมวดหมู่</string>
-    <string name="no_more_results">ไม่มีผลลัพธ์เพิ่มเติม</string>
     <string name="local_source">แหล่งที่มาภายในเครื่อง</string>
     <string name="other_source">อื่น ๆ</string>
     <string name="action_global_search_hint">ค้นหาทั้งหมด…</string>
@@ -190,9 +180,6 @@
     <string name="ongoing">ยังไม่จบ</string>
     <string name="unknown">ไม่ระบุ</string>
     <string name="licensed">มีลิขสิทธิ์แล้ว</string>
-    <string name="remove_from_library">นำออกจากคลัง</string>
-    <string name="manga_added_library">เพิ่มไปยังคลังแล้ว</string>
-    <string name="manga_removed_library">นำออกจากคลังแล้ว</string>
     <string name="delete_downloads_for_manga">ลบตอนที่ดาวน์โหลดแล้วหรือไม่?</string>
     <string name="copied_to_clipboard">คัดลอกไปยังคลิปบอร์ดแล้ว: \n%1$s</string>
     <string name="source_not_installed">ไม่ได้ติดตั้งแหลงที่มา: %1$s</string>
@@ -228,7 +215,6 @@
     <string name="track_status">สถานะ</string>
     <string name="track_type">ประเภท</string>
     <string name="error_category_exists">หมวดหมู่ที่มีชื่อนี้มีอยู่แล้ว!</string>
-    <string name="snack_categories_deleted">หมวดหมู่ถูกลบแล้ว</string>
     <string name="dialog_with_checkbox_remove_description">การดำเนินการนี้จะลบวันที่อ่านของตอนนี้ คุณแน่ใจไหม?</string>
     <string name="dialog_with_checkbox_reset">รีเซ็ตตอนทั้งหมดสำหรับรายการนี้</string>
     <string name="snack_add_to_library">เพิ่มไปยังคลัง?</string>
@@ -251,12 +237,9 @@
     <string name="migration_dialog_what_to_include">เลือกข้อมูลที่จะรวมไว้</string>
     <string name="migrate">โยกย้าย</string>
     <string name="copy">คัดลอก</string>
-    <string name="download_queue_error">ไม่สามารถดาวน์โหลดตอน สามารถลองอีกครั้งได้ในส่วนการดาวน์โหลด</string>
     <string name="notification_new_chapters">พบตอนใหม่</string>
     <string name="notification_cover_update_failed">อัปเดตหน้าปกล้มเหลว</string>
     <string name="notification_first_add_to_library">เพิ่มรายการไปยังในคลังก่อนที่จะดำเนินการนี้</string>
-    <string name="file_select_cover">เลือกภาพหน้าปก</string>
-    <string name="file_select_backup">เลือกแฟ้มข้อมูลสำรอง</string>
     <string name="update_check_confirm">ดาวน์โหลด</string>
     <string name="update_check_no_new_updates">ไม่มีการอัปเดตใหม่</string>
     <string name="update_check_notification_update_available">มีเวอร์ชั่นใหม่!</string>
@@ -385,7 +368,6 @@
     <string name="viewer">โหมดการอ่าน</string>
     <string name="pref_category_for_this_series">สำหรับเรื่องนี้</string>
     <string name="share_page_info">%1$s: %2$s, หน้า %3$d</string>
-    <string name="myanimelist_relogin">กรุณาเข้าสู่ระบบ MAL อีกครั้ง</string>
     <string name="track_finished_reading_date">วันที่อ่านจบ</string>
     <string name="track_started_reading_date">วันที่เริ่มอ่าน</string>
     <string name="paused">หยุดชั่วคราว</string>
@@ -401,9 +383,7 @@
     <string name="manga_info_expand">เพิ่มเติม</string>
     <string name="in_library">อยู่ในคลัง</string>
     <string name="add_to_library">เพิ่มไปยังคลัง</string>
-    <string name="unknown_status">ไม่ระบุสถานะ</string>
     <string name="unknown_author">ไม่ทราบผู้แต่ง</string>
-    <string name="no_pinned_sources">ไม่มีแหล่งที่มาที่ตรึงไว้</string>
     <string name="local_source_help_guide">คู่มือแหล่งที่มาภายในเครื่อง</string>
     <string name="action_global_search_query">ค้นหา \"%1$s\" ในทั้งหมด</string>
     <string name="pinned_sources">ที่ตรึงไว้</string>
@@ -444,7 +424,6 @@
     <string name="backup_restore_content_full">คุณจะต้องติดตั้งส่วนขยายที่ขาดหายไปและลงชื่อเข้าใช้บริการติดตามจึงจะสามารถใช้งานได้</string>
     <string name="backup_restore_missing_trackers">ตัวติดตามไม่ได้เข้าสู่ระบบ:</string>
     <string name="backup_restore_missing_sources">แหล่งที่มาที่หายไป:</string>
-    <string name="invalid_backup_file_missing_manga">แฟ้มสํารองข้อมูลไม่มีรายการคลังใด ๆ</string>
     <string name="invalid_backup_file">ข้อมูลสำรองไม่ถูกต้อง:</string>
     <string name="tracking_info">ซิงค์ทางเดียวเพื่ออัปเดตความคืบหน้าของตอนกับตัวติดตามภายนอก ตั้งค่าการติดตามรายการในแต่ละรายการได้จากปุ่มติดตาม</string>
     <string name="pref_download_new_categories_details">รายการในหมวดหมู่ที่ยกเว้นไว้จะไม่ถูกดาวน์โหลดแม้ว่าจะอยู่ในหมวดหมู่ที่รวมอยู่ด้วยก็ตาม</string>
@@ -493,14 +472,12 @@
     <string name="chapter_not_found">ไม่พบตอน</string>
     <string name="cover_saved">บันทึกปกแล้ว</string>
     <string name="error_saving_cover">ผิดพลาดในการบันทึกปก</string>
-    <string name="source_unsupported">ไม่รองรับแหล่งที่มานี้</string>
     <string name="label_default">ค่าเริ่มต้น</string>
     <string name="error_sharing_cover">ผิดพลาดในการแบ่งปันปก</string>
     <string name="action_start_downloading_now">เริ่มดาวน์โหลดเลย</string>
     <string name="enhanced_services">ตัวติดตามขั้นสูง</string>
     <string name="backup_info">ควรเก็บสำเนาของข้อมูลสำรองไว้ที่อื่นด้วยเช่นกัน การสำรองข้อมูลอาจมีข้อมูลที่ละเอียดอ่อนรวมถึงรหัสผ่านที่เก็บไว้ ควรระวังหากแบ่งปันสำเนา</string>
     <string name="pref_verbose_logging_summary">บันทึกบันทึกอย่างละเอียดไปยังบันทึกของระบบ (ลดประสิทธิภาพของแอป)</string>
-    <string name="help_translate">แปลเป็นภาษาไทยโดย altqx</string>
     <string name="local_invalid_format">รูปแบบตอนไม่ถูกต้อง</string>
     <string name="manga_cover">ปก</string>
     <string name="unread">ยังไม่ได้อ่าน</string>
@@ -551,7 +528,6 @@
     <string name="action_show_manga">แสดงรายการ</string>
     <string name="pref_update_only_started">ข้ามรายการที่ยังไม่ได้เริ่มอ่าน</string>
     <string name="skipped_reason_completed">ถูกข้ามเนื่องจากเรื่องนี้จบแล้ว</string>
-    <string name="learn_more">แตะเพื่อเรียนรู้เพิ่มเติม</string>
     <string name="rotation_reverse_portrait">แนวตั้งแบบกลับด้าน</string>
     <string name="action_move_to_top_all_for_series">ย้ายเรื่องไปด้านบน</string>
     <string name="disabled_nav">ปิดใช้งาน</string>
@@ -565,9 +541,6 @@
     <string name="source_empty_screen">ไม่พบแหล่งที่มาใด ๆ</string>
     <string name="action_sort_unread_count">จำนวนตอนที่ยังไม่ได้อ่าน</string>
     <string name="action_sort_last_manga_update">เช็กอัปเดตล่าสุด</string>
-    <string name="download_notifier_split_page_not_found">ไม่พบหน้า %d ขณะกำลังแยกหน้า</string>
-    <string name="split_tall_images_summary">เพิ่มประสิทธิภาพตัวอ่าน</string>
-    <string name="download_notifier_split_page_path_not_found">ไม่พบตำแหน่งไฟล์ของหน้า %d</string>
     <string name="pref_reset_viewer_flags">รีเซ็ตค่ากำหนดตัวอ่านตามเรื่อง</string>
     <string name="pref_reset_viewer_flags_summary">รีเซ็ตโหมดการอ่านและการจัดวางของทุกเรื่อง</string>
     <string name="pref_reset_viewer_flags_success">รีเซ็ตค่ากำหนดตัวอ่านทั้งหมดแล้ว</string>
@@ -581,7 +554,6 @@
     <string name="reading_list">รายการที่กำลังอ่าน</string>
     <string name="complete_list">รายการที่จบแล้ว</string>
     <string name="network_not_metered">เฉพาะบนเครือข่ายที่ไม่ได้ตรวจสอบ</string>
-    <string name="cant_open_last_read_chapter">ไม่สามารถเปิดตอนที่อ่านล่าสุดได้</string>
     <string name="custom_cover">กำหนดปกเอง</string>
     <string name="not_installed">ยังไม่ถูกติดตั้ง</string>
     <string name="pref_app_language">ภาษาของแอพ</string>
@@ -595,7 +567,6 @@
     <string name="action_remove_everything">นำทุกอย่างออก</string>
     <string name="appwidget_updates_description">แสดงรายการในคลังที่อัปเดตล่าสุดของคุณ</string>
     <string name="appwidget_unavailable_locked">วิดเจ็ตไม่พร้อมใช้งานขณะการล็อกแอปเปิดไว้</string>
-    <string name="error_user_agent_string_blank">สตริงตัวแทนผู้ใช้ไม่สามารถทิ้งว่างเปล่าไว้ได้</string>
     <string name="update_already_running">กำลังอัปเดตอยู่แล้ว</string>
     <string name="theme_tidalwave">ไทเดลเวฟ</string>
     <string name="download_ahead">ดาวน์โหลดล่วงหน้า</string>
@@ -606,7 +577,6 @@
     <string name="updates_last_update_info">อัปเดตคลังล่าสุด: %s</string>
     <string name="remove_manga">คุณกำลังจะนำ \"%s\" ออกจากคลัง</string>
     <string name="popular">ยอดนิยม</string>
-    <string name="missing_storage_permission">ไม่ได้รับการอนุญาตให้ใช้งานที่จัดเก็บ</string>
     <string name="action_search_hint">ค้นหา…</string>
     <string name="skipped_reason_not_always_update">ถูกข้ามเนื่องจากเรื่องไม่จำเป็นต้องถูกอัปเดต</string>
     <string name="pref_appearance_summary">ธีม, รูปแบบวันที่และเวลา</string>
@@ -626,7 +596,6 @@
     <string name="updates_last_update_info_just_now">เมื่อสักครู่</string>
     <string name="error_user_agent_string_invalid">สตริงตัวแทนผู้ใช้ไม่ถูกต้อง</string>
     <string name="action_open_random_manga">สุ่มเปิดรายการ</string>
-    <string name="fdroid_warning">บิลด์ F-Droid ไม่ได้ถูกรองรับอย่างเป็นทางการ \nแตะเพื่อเรียนรู้เพิ่มเติม</string>
     <string name="information_no_entries_found">ไม่พบรายการใด ๆ ในหมวดหมู่นี้</string>
     <string name="download_notifier_cache_renewal">กำลังตรวจสอบการดาวน์โหลด</string>
     <string name="action_display_show_continue_reading_button">ปุ่มอ่านต่อ</string>
@@ -658,7 +627,6 @@
     <string name="action_not_now">ไม่ใช่ตอนนี้</string>
     <string name="pref_library_update_show_tab_badge">แสดงจำนวนที่ยังไม่ได้อ่านบนไอคอนการอัปเดต</string>
     <string name="information_no_manga_category">หมวดหมู่ว่างเปล่า</string>
-    <string name="copied_to_clipboard_plain">คัดลอกไปยังคลิปบอร์ดแล้ว</string>
     <string name="pref_skip_dupe_chapters">ข้ามตอนที่ซ้ำกัน</string>
     <string name="enhanced_services_not_installed">พร้อมใช้งานแต่ไม่ได้ติดตั้งแหล่งที่มา: %s</string>
     <string name="track_error">%1$s ข้อผิดพลาด: %2$s</string>
@@ -666,7 +634,6 @@
     <string name="pref_hide_in_library_items">ซ่อนรายการที่มีอยู่ในคลังอยู่แล้ว</string>
     <string name="action_copy_to_clipboard">คัดลอกไปยังคลิปบอร์ด</string>
     <string name="action_update_category">อัปเดตหมวดหมู่</string>
-    <string name="split_tall_images">แยกภาพสูงยาว</string>
     <string name="overlay_header">โอเวอร์เลย์</string>
     <string name="pref_page_rotate">หมุนหน้ากว้างให้พอดี</string>
     <string name="pref_page_rotate_invert">พลิกการวางแนวของหน้ากว้างที่หมุน</string>
@@ -674,14 +641,9 @@
     <string name="pref_chapter_swipe_end">เปิดตอนเมื่อปัดไปทางขวา</string>
     <string name="pref_chapter_swipe_start">เปิดตอนเมื่อปัดไปทางซ้าย</string>
     <string name="pref_double_tap_zoom">แตะสองครั้งเพื่อซูม</string>
-    <string name="action_set_interval">กำหนดช่วงเวลา</string>
     <string name="action_filter_interval_custom">กำหนดความถี่ในการอัปเดต</string>
-    <string name="action_sort_next_updated">การอัปเดตที่คาดไว้ต่อไป</string>
     <string name="pref_update_only_in_release_period">คาดการณ์เวลาออกครั้งต่อไป</string>
     <string name="skipped_reason_not_in_release_period">ข้ามไปเนื่องจากคาดว่าจะไม่มีการออกในวันนี้</string>
-    <string name="manga_display_interval_title">ประมาณทุกๆ</string>
-    <string name="manga_display_modified_interval_title">ตั้งค่าให้อัพเดตทุกๆ</string>
-    <string name="intervals_header">ช่วงเวลา</string>
     <string name="action_ok">ตกลง</string>
     <string name="track_delete_title">นำการติดตามของ %s ออกไหม?</string>
     <string name="track_delete_text">การกระทำนี้จะเป็นการลบการติดตามภายในเครื่อง</string>
@@ -729,14 +691,12 @@
     <string name="onboarding_guides_new_user">เพิ่งรู้จัก %s? เราขอแนะนำให้ดูคู่มือการเริ่มต้นใช้งาน</string>
     <string name="onboarding_action_finish">เริ่มต้น</string>
     <string name="manga_interval_expected_update">ตอนใหม่คาดว่าจะออกในอีกประมาณ %1$s จะตรวจสอบทุก ๆ %2$s</string>
-    <string name="onboarding_storage_selection_required">จำเป็นต้องเลือกโฟลเดอร์</string>
     <string name="onboarding_permission_notifications">สิทธิ์ในการแจ้งเตือน</string>
     <string name="onboarding_permission_install_apps">สิทธิ์ในการติดตั้งแอป</string>
     <string name="available_disk_space_info">พร้อมใช้งาน: %1$s / ทั้งหมด: %2$s</string>
     <string name="onboarding_heading">ยินดีต้อนรับ!</string>
     <string name="onboarding_guides_returning_user">กลับมาติดตั้ง %s ใหม่?</string>
     <string name="invalid_backup_file_error">ข้อผิดพลาดเต็ม:</string>
-    <string name="onboarding_action_skip">ข้าม</string>
     <string name="onboarding_permission_ignore_battery_opts_description">เพื่อหลีกเลี่ยงการหยุดชะงักใน การอัปเดตไลบรารี ดาวน์โหลด และการสำรองข้อมูลที่ใช้เวลานาน</string>
     <string name="onboarding_action_next">ถัดไป</string>
     <string name="onboarding_permission_ignore_battery_opts">การใช้แบตเตอรี่ในพื้นหลัง</string>
@@ -755,7 +715,6 @@
     <string name="manga_interval_expected_update_soon">เร็ว ๆ นี้</string>
     <string name="onboarding_storage_help_info">กำลังอัปเดตจากเวอร์ชันเก่าและไม่แน่ใจว่าจะเลือกอะไรใช่ไหม? โปรดดูคู่มือการจัดเก็บข้อมูลสำหรับข้อมูลเพิ่มเติม</string>
     <string name="theme_nord">นอร์ด</string>
-    <string name="action_open_repo">เปิดที่มาของรีโพ</string>
     <string name="action_copy_link">คัดลอกลิงก์</string>
     <string name="action_sort_random">สุ่ม</string>
     <string name="onboarding_permission_analytics">อนุญาตให้เก็บข้อมูลไปวิเคราะห์</string>
@@ -765,9 +724,6 @@
     <string name="onboarding_permission_crashlytics">ส่งบันทึกข้อผิดพลาด</string>
     <string name="onboarding_permission_analytics_description">ส่งข้อมูลการใช้งานที่ไม่ระบุตัวตนเพื่อปรับปรุงคุณสมบัติของแอป</string>
     <string name="firebase_summary">การส่งบันทึกข้อผิดพลาดและการวิเคราะห์จะช่วยให้เราระบุและแก้ไขปัญหา ปรับปรุงประสิทธิภาพ และทำให้การอัปเดตในอนาคตมีความเกี่ยวข้องกับความต้องการของคุณมากขึ้น</string>
-    <string name="ext_remove">นำออก</string>
-    <string name="ext_confirm_remove">ต้องการนำส่วนขยายออกหรือไม่?</string>
-    <string name="remove_private_extension_message">ต้องการนำส่วนขยาย \"%s\" ออกหรือไม่?</string>
     <string name="label_upcoming">ที่กำลังจะมีขึ้น</string>
     <string name="action_add_anyway">เพิ่มอยู่ดี</string>
     <string name="pref_auto_update_manga_on_mark_read">อัปเดตความคืบหน้าเมื่อทำเครื่องหมายว่าอ่านแล้ว</string>
@@ -788,7 +744,6 @@
     <string name="pref_flash_duration_summary">%1$s ms</string>
     <string name="pref_flash_style_white_black">สีขาวและสีดำ</string>
     <string name="pref_download_new_unread_chapters_only">ข้ามการดาวน์โหลดบทที่ซ้ำ</string>
-    <string name="pref_display_profile">โปรไฟล์การแสดงผลแบบกำหนดเอง</string>
     <string name="pref_webtoon_disable_zoom_out">ปิดการใช้งานการซูมออก</string>
     <string name="action_view_upcoming">ดูการอัปเดตที่กำลังจะมีขึ้น</string>
     <string name="confirm_tracker_update">อัปเดตตัวติดตามของบท %d หรือไม่?</string>

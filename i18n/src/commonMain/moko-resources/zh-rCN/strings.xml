@@ -17,7 +17,6 @@
     <string name="action_filter">筛选</string>
     <string name="action_filter_bookmarked">已添加书签</string>
     <string name="action_filter_unread">未读</string>
-    <string name="action_filter_empty">取消筛选</string>
     <string name="action_sort_alpha">名称</string>
     <string name="action_sort_total">章节数</string>
     <string name="action_sort_last_read">最近阅读</string>
@@ -55,11 +54,9 @@
     <string name="action_share">分享</string>
     <string name="action_save">保存</string>
     <string name="action_reset">重置</string>
-    <string name="action_undo">撤销</string>
     <string name="track">进度记录</string>
     <string name="label_migration">迁移</string>
     <string name="action_mark_previous_as_read">标记之前章节为已读</string>
-    <string name="action_open_log">打开日志</string>
     <string name="action_restore">还原</string>
     <string name="loading">正在加载…</string>
     <string name="action_display_download_badge">已下载的章节数</string>
@@ -71,7 +68,6 @@
     <string name="pref_category_advanced">高级</string>
     <string name="pref_category_about">关于</string>
     <string name="pref_library_columns">每行数目</string>
-    <string name="portrait">竖屏</string>
     <string name="landscape">横屏</string>
     <string name="pref_library_update_interval">自动更新</string>
     <string name="update_never">关闭</string>
@@ -152,13 +148,10 @@
     <string name="pref_download_new">自动下载新章节</string>
     <string name="services">平台</string>
     <string name="pref_create_backup">创建备份</string>
-    <string name="pref_create_backup_summ">可以用来还原当前书架内容</string>
     <string name="pref_restore_backup">还原备份</string>
-    <string name="pref_restore_backup_summ">从备份文件中还原书架内容</string>
     <string name="pref_backup_interval">自动备份频率</string>
     <string name="backup_created">已创建备份</string>
     <string name="restore_completed">还原完毕</string>
-    <string name="backup_choice">想要备份什么？</string>
     <string name="restoring_backup">正在还原备份</string>
     <string name="creating_backup">正在创建备份</string>
     <string name="pref_clear_chapter_cache">清除章节缓存</string>
@@ -171,8 +164,6 @@
     <string name="pref_clear_database_summary">删除未添加到书架的作品记录</string>
     <string name="clear_database_completed">数据已删除</string>
     <string name="version">版本</string>
-    <string name="pref_enable_acra">发送错误报告</string>
-    <string name="pref_acra_summary">协助我们修复错误；不会发送敏感数据</string>
     <string name="login_title">登录 %1$s</string>
     <string name="username">用户名</string>
     <string name="password">密码</string>
@@ -180,7 +171,6 @@
     <string name="login_success">已登录</string>
     <string name="unknown_error">未知错误</string>
     <string name="updating_category">正在更新分类</string>
-    <string name="no_more_results">没有更多结果</string>
     <string name="local_source">本地图源</string>
     <string name="other_source">其他</string>
     <string name="action_global_search_hint">全局搜索…</string>
@@ -189,9 +179,6 @@
     <string name="ongoing">连载中</string>
     <string name="unknown">未知</string>
     <string name="licensed">版权屏蔽</string>
-    <string name="remove_from_library">移出书架</string>
-    <string name="manga_added_library">已添加到书架</string>
-    <string name="manga_removed_library">已移出书架</string>
     <string name="delete_downloads_for_manga">要删除已下载的章节吗？</string>
     <string name="copied_to_clipboard">已复制到剪贴板： \n「%1$s」</string>
     <string name="source_not_installed">未安装图源：%1$s</string>
@@ -219,7 +206,6 @@
     <string name="track_status">状态</string>
     <string name="track_type">类型</string>
     <string name="error_category_exists">已存在同名分类！</string>
-    <string name="snack_categories_deleted">分类已删除</string>
     <string name="dialog_with_checkbox_remove_description">将会清除此章节的阅读日期，你确定吗？</string>
     <string name="dialog_with_checkbox_reset">重置此作品的所有章节</string>
     <string name="snack_add_to_library">要添加到书架吗？</string>
@@ -242,12 +228,9 @@
     <string name="migration_dialog_what_to_include">选择需要迁移的数据</string>
     <string name="migrate">迁移</string>
     <string name="copy">共存</string>
-    <string name="download_queue_error">下载章节失败，可以在下载页面中重试</string>
     <string name="notification_new_chapters">发现新章节</string>
     <string name="notification_cover_update_failed">封面更新失败</string>
     <string name="notification_first_add_to_library">请先将作品添加到书架</string>
-    <string name="file_select_cover">选择封面图片</string>
-    <string name="file_select_backup">选择备份文件</string>
     <string name="update_check_confirm">下载</string>
     <string name="update_check_no_new_updates">没有新版本</string>
     <string name="update_check_notification_update_available">有新版本！</string>
@@ -362,7 +345,6 @@
     <string name="sort_by_upload_date">按上传日期</string>
     <string name="label_data">数据</string>
     <string name="backup_restore_missing_sources">图源缺失：</string>
-    <string name="invalid_backup_file_missing_manga">备份未包含任何作品。</string>
     <string name="invalid_backup_file">备份文件无效：</string>
     <string name="pref_library_update_refresh_metadata_summary">更新书架时一并检查封面和简介的变动</string>
     <string name="pref_library_update_refresh_metadata">自动刷新作品信息</string>
@@ -384,7 +366,6 @@
     <string name="tapping_inverted_vertical">上下</string>
     <string name="tapping_inverted_horizontal">左右</string>
     <string name="tapping_inverted_none">无</string>
-    <string name="unknown_status">未知状态</string>
     <string name="unknown_author">未知作者</string>
     <string name="whats_new">更新日志</string>
     <string name="download_insufficient_space">存储空间不足，无法下载章节</string>
@@ -393,7 +374,6 @@
     <string name="pref_category_theme">主题</string>
     <string name="action_sort_date_added">收藏日期</string>
     <string name="pref_read_with_tapping_inverted">反转点按区域</string>
-    <string name="no_pinned_sources">没有置顶图源</string>
     <string name="channel_complete">完成</string>
     <string name="channel_progress">进度</string>
     <string name="channel_errors">错误</string>
@@ -419,7 +399,6 @@
     <string name="spen_previous_page">上一页</string>
     <string name="migration_help_guide">图源迁移指南</string>
     <string name="file_picker_error">没有文件管理器</string>
-    <string name="myanimelist_relogin">请重新登录 MAL</string>
     <string name="pref_viewer_nav">点按区域</string>
     <string name="edge_nav">两侧</string>
     <string name="kindlish_nav">Kindle</string>
@@ -467,7 +446,6 @@
     <string name="automatic_background">自动</string>
     <string name="cancel_all_for_series">取消此作品</string>
     <string name="error_no_match">没有匹配项</string>
-    <string name="source_unsupported">图源不受支持</string>
     <string name="unread">未读</string>
     <string name="date">日期</string>
     <string name="local_filter_order_by">排序依据</string>
@@ -514,7 +492,6 @@
     <string name="getting_started_guide">入门指南</string>
     <string name="pref_tablet_ui_mode">平板界面</string>
     <string name="pref_remove_exclude_categories">排除的分类</string>
-    <string name="help_translate">协助翻译</string>
     <string name="ext_app_info">应用信息</string>
     <string name="ext_installer_legacy">旧式安装程序</string>
     <string name="ext_installer_pref">安装程序</string>
@@ -551,7 +528,6 @@
     <string name="skipped_reason_completed">已跳过，因为作品已完结</string>
     <string name="skipped_reason_not_caught_up">已跳过，因为有未读章节</string>
     <string name="skipped_reason_not_started">已跳过，因为尚未开始阅读</string>
-    <string name="learn_more">点击了解详情</string>
     <string name="rotation_reverse_portrait">反向竖屏</string>
     <string name="action_move_to_top_all_for_series">将作品移到顶部</string>
     <string name="disabled_nav">关闭</string>
@@ -565,9 +541,6 @@
     <string name="source_empty_screen">没有图源</string>
     <string name="action_sort_last_manga_update">检查更新时间</string>
     <string name="action_sort_unread_count">未读章数</string>
-    <string name="split_tall_images_summary">可以改善阅读器的性能</string>
-    <string name="download_notifier_split_page_not_found">分割时未找到第 %d 页</string>
-    <string name="download_notifier_split_page_path_not_found">未找到第 %d 页的文件路径</string>
     <string name="pref_reset_viewer_flags">重置各作品阅读器独立设置</string>
     <string name="pref_reset_viewer_flags_summary">重置所有作品的阅读模式和屏幕方向</string>
     <string name="pref_reset_viewer_flags_success">已重置所有阅读器设置</string>
@@ -581,7 +554,6 @@
     <string name="unfinished_list">抛弃</string>
     <string name="on_hold_list">搁置</string>
     <string name="network_not_metered">仅通过不按流量计费的网络</string>
-    <string name="cant_open_last_read_chapter">无法打开上次阅读的章节</string>
     <string name="custom_cover">自定义封面</string>
     <string name="not_installed">未安装</string>
     <string name="pref_app_language">应用语言</string>
@@ -596,7 +568,6 @@
     <string name="appwidget_unavailable_locked">应用锁开启时，小部件不能使用</string>
     <string name="appwidget_updates_description">查看最近更新的作品</string>
     <string name="update_already_running">有其他更新尚未完成</string>
-    <string name="error_user_agent_string_blank">User Agent 字符串不能为空</string>
     <string name="theme_tidalwave">浪潮</string>
     <string name="download_ahead">预先下载</string>
     <string name="auto_download_while_reading">阅读时自动下载</string>
@@ -606,7 +577,6 @@
     <string name="updates_last_update_info">书架更新时间：%s</string>
     <string name="remove_manga">即将从书架中删除 \"%s\"</string>
     <string name="popular">热门</string>
-    <string name="missing_storage_permission">未授予存储权限</string>
     <string name="skipped_reason_not_always_update">已跳过，因为作品无需更新</string>
     <string name="action_search_hint">搜索…</string>
     <string name="crash_screen_title">哦豁！</string>
@@ -628,7 +598,6 @@
     <string name="download_notifier_cache_renewal">正在扫描已下载章节</string>
     <string name="action_open_random_manga">随机打开作品</string>
     <string name="information_no_entries_found">此分类没有作品</string>
-    <string name="fdroid_warning">F-Droid 渠道不受官方支持。 \n点击了解详情。</string>
     <string name="action_display_show_continue_reading_button">继续阅读按钮</string>
     <string name="pref_invalidate_download_cache">重建下载索引</string>
     <string name="track_remove_date_conf_title">要删除日期吗？</string>
@@ -658,7 +627,6 @@
     <string name="hour_short">%d 时</string>
     <string name="pref_library_update_show_tab_badge">在“更新”图标上显示未读章数</string>
     <string name="information_no_manga_category">分类为空</string>
-    <string name="copied_to_clipboard_plain">已复制到剪贴板</string>
     <string name="enhanced_services_not_installed">支持以下平台但图源尚未安装：%s</string>
     <string name="pref_skip_dupe_chapters">跳过重复章节</string>
     <string name="track_error">%1$s 发生错误：%2$s</string>
@@ -666,7 +634,6 @@
     <string name="pref_hide_in_library_items">隐藏已添加到书架的作品</string>
     <string name="action_copy_to_clipboard">复制到剪贴板</string>
     <string name="action_update_category">更新分类</string>
-    <string name="split_tall_images">分割长图</string>
     <string name="overlay_header">标记和按钮</string>
     <string name="pref_page_rotate">旋转横向图片</string>
     <string name="pref_page_rotate_invert">旋转横向图片时反转方向</string>
@@ -681,11 +648,6 @@
     <string name="track_delete_text">将会在本地删除进度记录的关联。</string>
     <string name="delete_downloaded">删除已下载章节</string>
     <string name="action_filter_interval_custom">自定义更新频率</string>
-    <string name="action_set_interval">设置间隔</string>
-    <string name="action_sort_next_updated">预计更新时间</string>
-    <string name="intervals_header">间隔</string>
-    <string name="manga_display_interval_title">估计每个</string>
-    <string name="manga_display_modified_interval_title">设定更新为每</string>
     <string name="skipped_reason_not_in_release_period">已跳过，因为预计今天没有更新</string>
     <string name="has_results">有结果</string>
     <string name="syncing_library">正在同步书架</string>
@@ -724,7 +686,6 @@
     <string name="pref_onboarding_guide">首次启动引导</string>
     <string name="onboarding_action_finish">开始使用</string>
     <string name="onboarding_heading">欢迎！</string>
-    <string name="onboarding_action_skip">跳过</string>
     <string name="onboarding_action_next">下一步</string>
     <string name="action_bar_up_description">返回</string>
     <string name="onboarding_description">首先调整一些设置。稍后也可以在设置中修改。</string>
@@ -750,15 +711,12 @@
     <string name="pref_storage_location">存储位置</string>
     <string name="onboarding_storage_action_select">选择文件夹</string>
     <string name="onboarding_storage_info">选择一个文件夹供 %1$s 存放下载章节、备份文件等。 \n \n推荐使用一个专门的文件夹。 \n \n已选文件夹：%2$s</string>
-    <string name="onboarding_storage_selection_required">必须选择一个文件夹</string>
     <string name="available_disk_space_info">%1$s / %2$s</string>
     <string name="theme_nord">Nord</string>
     <string name="manga_interval_expected_update_soon">即将更新</string>
     <string name="ext_revoke_trust">撤销已信任的未知插件</string>
-    <string name="action_open_repo">打开图源仓库</string>
     <string name="pref_webtoon_disable_zoom_out">禁用缩小</string>
     <string name="action_add_anyway">依然添加</string>
-    <string name="pref_display_profile">自定义校色文件</string>
     <string name="action_view_upcoming">显示即将推出的更新</string>
     <string name="upcoming_guide">即将推出的指南</string>
     <string name="label_upcoming">即将推出</string>
@@ -786,9 +744,6 @@
     <string name="pref_firebase">数据分析与崩溃日志</string>
     <string name="firebase_summary">允许发送崩溃日志和数据分析帮助开发者辨别并修复问题，提高应用体验，以期更新符合你需要的功能</string>
     <string name="action_sort_random">随机</string>
-    <string name="ext_remove">删除</string>
-    <string name="ext_confirm_remove">确定删除？</string>
-    <string name="remove_private_extension_message">确定要删除 \"%s\" 插件吗?</string>
     <string name="non_library_settings">所有已读作品</string>
     <string name="pref_auto_update_manga_on_mark_read">标记为已读时更新章节进度</string>
     <string name="trackers_updated_summary">进度记录平台已更新到 %d 章</string>
@@ -953,4 +908,12 @@
     <string name="refresh_tracker_profile">刷新跟踪器配置</string>
     <string name="refresh_tracker_success">刷新 %s 配置</string>
     <string name="refresh_tracker_error">%1$s 刷新错误： %2$s</string>
+    <string name="app_migrating_title">正在完成更新</string>
+    <string name="app_migrating_summary">更新后正在进行准备工作。这可能需要几分钟，请保持应用处于开启状态。</string>
+    <string name="pref_enable_chapter_name_hash">启用章节名称哈希后缀</string>
+    <string name="pref_time_format">时间格式</string>
+    <string name="follow_system">跟随系统</string>
+    <string name="follow_language">跟随系统语言</string>
+    <string name="time_24_hours">24小时</string>
+    <string name="time_12_hours">12小时</string>
 </resources>
