@@ -1,128 +1,292 @@
 package com.ryko.app.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ryko.app.data.news.AniListAccountEntryEntity
+import kotlin.math.roundToInt
 
 data class AniListEntryEditValues(
-    val status: String,
-    val score: Double,
-    val progress: Int,
-    val progressVolumes: Int,
-    val repeat: Int,
-    val priority: Int,
-    val notes: String,
-    val isPrivate: Boolean,
-    val hiddenFromStatusLists: Boolean,
-    val customLists: List<String>
+    val status: String, val score: Double, val progress: Int, val progressVolumes: Int,
+    val repeat: Int, val priority: Int, val notes: String, val isPrivate: Boolean,
+    val hiddenFromStatusLists: Boolean, val customLists: List<String>
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AniListEntryEditorDialog(
     entry: AniListAccountEntryEntity,
     onDismiss: () -> Unit,
-    onSave: (AniListEntryEditValues) -> Unit
+    onSave: (AniListEntryEditValues) -> Unit,
+    saving: Boolean = false
 ) {
-    var status by remember(entry.mediaId) { mutableStateOf(entry.status) }
-    var statusExpanded by remember { mutableStateOf(false) }
-    var score by remember(entry.mediaId) { mutableStateOf(entry.score.toString()) }
-    var progress by remember(entry.mediaId) { mutableStateOf(entry.progress.toString()) }
-    var volumes by remember(entry.mediaId) { mutableStateOf(entry.progressVolumes.toString()) }
-    var repeat by remember(entry.mediaId) { mutableStateOf(entry.repeat.toString()) }
-    var priority by remember(entry.mediaId) { mutableStateOf(entry.priority.toString()) }
-    var notes by remember(entry.mediaId) { mutableStateOf(entry.notes) }
-    var customLists by remember(entry.mediaId) {
-        mutableStateOf(
-            runCatching {
-                val array = org.json.JSONArray(entry.customListsJson)
-                (0 until array.length()).joinToString(", ") { array.optString(it) }
-            }.getOrDefault("")
-        )
+    var status by remember(entry.mediaId, entry.entryId) { mutableStateOf(entry.status) }
+    var score by remember(entry.mediaId, entry.entryId) { mutableFloatStateOf(entry.score.toFloat().coerceIn(0f, 10f)) }
+    var progress by remember(entry.mediaId, entry.entryId) { mutableStateOf(entry.progress.toString()) }
+    var volumes by remember(entry.mediaId, entry.entryId) { mutableStateOf(entry.progressVolumes.toString()) }
+    var repeat by remember(entry.mediaId, entry.entryId) { mutableStateOf(entry.repeat.toString()) }
+    var priority by remember(entry.mediaId, entry.entryId) { mutableIntStateOf(entry.priority.coerceIn(0, 2)) }
+    var notes by remember(entry.mediaId, entry.entryId) { mutableStateOf(entry.notes) }
+    var customLists by remember(entry.mediaId, entry.entryId) {
+        mutableStateOf(runCatching {
+            val a = org.json.JSONArray(entry.customListsJson)
+            (0 until a.length()).joinToString(", ") { a.optString(it) }
+        }.getOrDefault(""))
     }
-    var isPrivate by remember(entry.mediaId) { mutableStateOf(entry.isPrivate) }
-    var hidden by remember(entry.mediaId) { mutableStateOf(entry.hiddenFromStatusLists) }
+    var isPrivate by remember(entry.mediaId, entry.entryId) { mutableStateOf(entry.isPrivate) }
+    var hidden by remember(entry.mediaId, entry.entryId) { mutableStateOf(entry.hiddenFromStatusLists) }
+    var more by remember { mutableStateOf(false) }
+    var notesOpen by remember { mutableStateOf(false) }
+    val anime = entry.mediaType == "ANIME"
+    val statusOptions = listOf(
+        "CURRENT" to if (anime) "Watching" else "Reading",
+        "REPEATING" to if (anime) "Rewatching" else "Rereading",
+        "COMPLETED" to "Completed", "PLANNING" to "Planning",
+        "PAUSED" to "Paused", "DROPPED" to "Dropped"
+    )
+    val originalLists = remember(entry.mediaId, entry.entryId) {
+        runCatching {
+            val a = org.json.JSONArray(entry.customListsJson)
+            (0 until a.length()).joinToString(", ") { a.optString(it) }
+        }.getOrDefault("")
+    }
+    val dirty = status != entry.status || score.toDouble() != entry.score.coerceIn(0.0, 10.0) ||
+        progress.toIntOrNull() != entry.progress || volumes.toIntOrNull() != entry.progressVolumes ||
+        repeat.toIntOrNull() != entry.repeat || priority != entry.priority || notes != entry.notes ||
+        isPrivate != entry.isPrivate || hidden != entry.hiddenFromStatusLists || customLists != originalLists
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Edit AniList entry") },
-        text = {
-            Column(
-                Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+    ModalBottomSheet(
+        onDismissRequest = { if (!saving) onDismiss() },
+        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+        dragHandle = {
+            Box(Modifier.padding(top = 12.dp, bottom = 8.dp).size(38.dp, 5.dp)
+                .clip(CircleShape).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .45f)))
+        }
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(entry.title, style = MaterialTheme.typography.titleMedium)
-                TextButton(onClick = { statusExpanded = true }) { Text("Status: $status  ▾") }
-                DropdownMenu(expanded = statusExpanded, onDismissRequest = { statusExpanded = false }) {
-                    listOf("CURRENT", "PLANNING", "COMPLETED", "PAUSED", "DROPPED", "REPEATING").forEach {
-                        DropdownMenuItem(text = { Text(it) }, onClick = {
-                            status = it
-                            statusExpanded = false
-                        })
+                IconButton(onClick = onDismiss, enabled = !saving) { Icon(Icons.Default.Close, "Close") }
+                Column(Modifier.weight(1f).padding(start = 4.dp)) {
+                    Text("Edit entry", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(if (entry.entryId > 0) "Update your AniList entry" else "Add to your AniList library",
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (saving) CircularProgressIndicator(Modifier.size(23.dp), strokeWidth = 2.dp)
+                else Button(onClick = {
+                    onSave(AniListEntryEditValues(
+                        status, score.toDouble(),
+                        progress.toIntOrNull()?.coerceAtLeast(0) ?: 0,
+                        volumes.toIntOrNull()?.coerceAtLeast(0) ?: 0,
+                        repeat.toIntOrNull()?.coerceAtLeast(0) ?: 0,
+                        priority, notes, isPrivate, hidden,
+                        customLists.split(",").map { it.trim() }.filter { it.isNotBlank() }.distinct()
+                    ))
+                }, enabled = dirty) { Text("Save") }
+            }
+
+            Column(
+                Modifier.weight(1f, fill = false).heightIn(max = 650.dp)
+                    .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (entry.cover.isNotBlank()) coil3.compose.AsyncImage(
+                        model = entry.cover, contentDescription = entry.title,
+                        modifier = Modifier.size(64.dp).clip(RoundedCornerShape(14.dp))
+                    ) else Surface(Modifier.size(64.dp), shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {}
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(entry.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(if (anime) "ANIME" else "MANGA", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                     }
                 }
-                OutlinedTextField(score, { score = it }, Modifier.fillMaxWidth(), label = { Text("Score") }, singleLine = true)
-                OutlinedTextField(progress, { progress = it }, Modifier.fillMaxWidth(), label = {
-                    Text(if (entry.mediaType == "ANIME") "Episodes watched" else "Chapters read")
-                }, singleLine = true)
-                if (entry.mediaType == "MANGA") {
-                    OutlinedTextField(volumes, { volumes = it }, Modifier.fillMaxWidth(), label = { Text("Volumes read") }, singleLine = true)
+
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("YOUR STATUS", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    statusOptions.chunked(3).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { (value, label) ->
+                                val selected = status == value
+                                Surface(
+                                    onClick = { status = value }, modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(15.dp),
+                                    color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+                                    border = if (selected) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null
+                                ) {
+                                    Column(Modifier.padding(vertical = 11.dp, horizontal = 3.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Icon(when (value) {
+                                            "CURRENT" -> Icons.Default.PlayArrow
+                                            "REPEATING" -> Icons.Default.Repeat
+                                            "COMPLETED" -> Icons.Default.Check
+                                            "PLANNING" -> Icons.Default.Bookmark
+                                            "PAUSED" -> Icons.Default.Pause
+                                            else -> Icons.Default.Close
+                                        }, null)
+                                        Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                    }
+                                }
+                            }
+                            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
                 }
-                OutlinedTextField(repeat, { repeat = it }, Modifier.fillMaxWidth(), label = { Text("Repeat / reread count") }, singleLine = true)
-                OutlinedTextField(priority, { priority = it }, Modifier.fillMaxWidth(), label = { Text("Priority (0–2)") }, singleLine = true)
-                OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth(), label = { Text("Notes") }, minLines = 2)
-                OutlinedTextField(customLists, { customLists = it }, Modifier.fillMaxWidth(),
-                    label = { Text("Custom lists (comma-separated)") }, singleLine = false)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = isPrivate, onCheckedChange = { isPrivate = it })
-                    Text("Private entry")
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("PROGRESS", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        Text(if (anime) "Episodes watched" else "Chapters read",
+                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    CounterControl(progress, { progress = it },
+                        { progress = ((progress.toIntOrNull() ?: 0) - 1).coerceAtLeast(0).toString() },
+                        { progress = ((progress.toIntOrNull() ?: 0) + 1).toString() })
+                    if (!anime) {
+                        Text("VOLUMES READ", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        CounterControl(volumes, { volumes = it },
+                            { volumes = ((volumes.toIntOrNull() ?: 0) - 1).coerceAtLeast(0).toString() },
+                            { volumes = ((volumes.toIntOrNull() ?: 0) + 1).toString() })
+                    }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = hidden, onCheckedChange = { hidden = it })
-                    Text("Hide from status lists")
+
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("YOUR SCORE", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        Text(if (score == 0f) "No score" else score.roundToInt().toString() + " / 10",
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    }
+                    Slider(value = score, onValueChange = { score = it.roundToInt().toFloat() },
+                        valueRange = 0f..10f, steps = 9)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("No score", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("10 · Masterpiece", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("DATES", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    DatePlaceholder("Started date")
+                    DatePlaceholder("Finished date")
+                }
+
+                Surface(onClick = { more = !more }, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Additional settings", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text("Priority, repeat, lists, privacy and notes", style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Icon(Icons.Default.ExpandMore, if (more) "Collapse" else "Expand")
+                    }
+                }
+                if (more) {
+                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Text("PRIORITY", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            listOf(0 to "Low", 1 to "Medium", 2 to "High").forEach { (v, label) ->
+                                FilterChip(selected = priority == v, onClick = { priority = v },
+                                    label = { Text(label) }, modifier = Modifier.weight(1f))
+                            }
+                        }
+                        Text(if (anime) "REWATCH COUNT" else "REREAD COUNT",
+                            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        CounterControl(repeat, { repeat = it },
+                            { repeat = ((repeat.toIntOrNull() ?: 0) - 1).coerceAtLeast(0).toString() },
+                            { repeat = ((repeat.toIntOrNull() ?: 0) + 1).toString() })
+                        OutlinedTextField(customLists, { customLists = it }, Modifier.fillMaxWidth(),
+                            label = { Text("Custom lists") }, supportingText = { Text("List names separated by commas") })
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.VisibilityOff, null)
+                            Spacer(Modifier.width(10.dp))
+                            Text("Hide from status lists", Modifier.weight(1f))
+                            Switch(hidden, { hidden = it })
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Lock, null)
+                            Spacer(Modifier.width(10.dp))
+                            Text("Private entry", Modifier.weight(1f))
+                            Switch(isPrivate, { isPrivate = it })
+                        }
+                        Surface(onClick = { notesOpen = !notesOpen }, shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainer) {
+                            Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Notes, null)
+                                Spacer(Modifier.width(10.dp))
+                                Text("Personal notes", Modifier.weight(1f))
+                                Icon(Icons.Default.ExpandMore, null)
+                            }
+                        }
+                        if (notesOpen) OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth(),
+                            label = { Text("Your notes") }, minLines = 3)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 2.dp) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onDismiss, enabled = !saving) { Text("Cancel") }
+                    Button(onClick = {
+                        onSave(AniListEntryEditValues(
+                            status, score.toDouble(),
+                            progress.toIntOrNull()?.coerceAtLeast(0) ?: 0,
+                            volumes.toIntOrNull()?.coerceAtLeast(0) ?: 0,
+                            repeat.toIntOrNull()?.coerceAtLeast(0) ?: 0,
+                            priority, notes, isPrivate, hidden,
+                            customLists.split(",").map { it.trim() }.filter { it.isNotBlank() }.distinct()
+                        ))
+                    }, modifier = Modifier.weight(1f), enabled = dirty && !saving) {
+                        if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        else Text(if (entry.entryId > 0) "Save changes" else "Add to library")
+                    }
                 }
             }
-        },
-        confirmButton = {
-            Button(onClick = {
-                onSave(
-                    AniListEntryEditValues(
-                        status = status,
-                        score = score.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0,
-                        progress = progress.toIntOrNull()?.coerceAtLeast(0) ?: 0,
-                        progressVolumes = volumes.toIntOrNull()?.coerceAtLeast(0) ?: 0,
-                        repeat = repeat.toIntOrNull()?.coerceAtLeast(0) ?: 0,
-                        priority = priority.toIntOrNull()?.coerceIn(0, 2) ?: 0,
-                        notes = notes,
-                        isPrivate = isPrivate,
-                        hiddenFromStatusLists = hidden,
-                        customLists = customLists.split(",").map { it.trim() }.filter { it.isNotBlank() }.distinct()
-                    )
-                )
-            }) { Text("Save to AniList") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
-    )
+        }
+    }
+}
+
+@Composable
+private fun DatePlaceholder(label: String) {
+    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.CalendarMonth, null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text(label, style = MaterialTheme.typography.labelMedium)
+                Text("Date sync support not connected yet", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CounterControl(value: String, onValue: (String) -> Unit, onMinus: () -> Unit, onPlus: () -> Unit) {
+    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            IconButton(onClick = onMinus) { Icon(Icons.Default.RemoveCircleOutline, "Decrease") }
+            OutlinedTextField(value, { onValue(it.filter(Char::isDigit).take(6)) },
+                Modifier.weight(1f), singleLine = true,
+                textStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
+            IconButton(onClick = onPlus) { Icon(Icons.Default.AddCircle, "Increase") }
+        }
+    }
 }
