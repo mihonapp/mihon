@@ -83,13 +83,13 @@ internal fun resolveMalSearchCandidates(
             "Several MAL entries match the exact title aliases; refusing to guess."
         }
         return MangaTypeClassification(
-            MangaType.UNKNOWN, 0f, "MyAnimeList", reason, now,
+            MangaType.UNKNOWN, 0f, "Tenrai / MyAnimeList", reason, now,
             if (narrowed.size > 1) MangaClassificationStatus.REVIEW else MangaClassificationStatus.UNKNOWN
         )
     }
     val match = narrowed.single()
     return MangaTypeClassification(
-        match.type, 0.82f, "MyAnimeList",
+        match.type, 0.82f, "Tenrai / MyAnimeList",
         "Exact MAL title/alias match (MAL ID ${match.malId})" +
             (match.year?.let { ", start year $it" } ?: ""),
         now, MangaClassificationStatus.SUPPORTED
