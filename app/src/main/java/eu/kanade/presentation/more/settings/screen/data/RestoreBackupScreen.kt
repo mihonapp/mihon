@@ -34,6 +34,7 @@ import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.tachiyomi.data.backup.BackupFileValidator
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreWorker
 import eu.kanade.tachiyomi.data.backup.restore.RestoreOptions
+import eu.kanade.tachiyomi.data.backup.validate
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.Dispatchers
@@ -210,7 +211,7 @@ class RestoreBackupViewModel(
 
     private suspend fun validate(uri: Uri) {
         val results = try {
-            backupFileValidator.validate(uri)
+            backupFileValidator.validate(context, uri)
         } catch (e: Exception) {
             setError(
                 error = InvalidRestore(uri, e.message.toString()),

@@ -8,7 +8,7 @@ import kotlinx.serialization.protobuf.ProtoBuf
 import okio.Buffer
 import okio.BufferedSink
 import okio.BufferedSource
-import java.io.IOException
+import okio.IOException
 
 /**
  * Writes the same bytes as encoding a whole [Backup], without holding all of its entries at once.

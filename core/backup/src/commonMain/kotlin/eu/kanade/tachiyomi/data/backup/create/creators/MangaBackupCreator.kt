@@ -6,7 +6,6 @@ import eu.kanade.tachiyomi.data.backup.models.BackupHistory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.toBackupChapter
 import eu.kanade.tachiyomi.data.backup.models.toBackupTracking
-import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import mihon.core.common.extensions.toByteArray
@@ -90,6 +89,9 @@ class MangaBackupCreator(
     }
 }
 
+// Matches ReadingMode.MASK in :app
+private const val READING_MODE_MASK = 0x00000007
+
 private fun Manga.toBackupManga() =
     BackupManga(
         url = this.url,
@@ -103,7 +105,7 @@ private fun Manga.toBackupManga() =
         favorite = this.favorite,
         source = this.source,
         dateAdded = this.favoriteAt.toEpochMillisOrZero(),
-        viewer = (this.viewerFlags.toInt() and ReadingMode.MASK),
+        viewer = (this.viewerFlags.toInt() and READING_MODE_MASK),
         viewer_flags = this.viewerFlags.toInt(),
         chapterFlags = this.chapterFlags.toInt(),
         updateStrategy = this.updateStrategy,

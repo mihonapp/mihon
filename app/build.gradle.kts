@@ -209,6 +209,7 @@ dependencies {
     implementation(projects.icons.materialSymbols)
     implementation(projects.icons.simpleIcons)
     implementation(projects.core.archive)
+    implementation(projects.core.backup)
     implementation(projects.core.common)
     implementation(projects.core.metro)
     implementation(projects.core.navigation)

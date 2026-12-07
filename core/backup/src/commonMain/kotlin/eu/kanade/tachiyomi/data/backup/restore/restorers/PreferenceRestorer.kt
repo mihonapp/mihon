@@ -1,9 +1,8 @@
 package eu.kanade.tachiyomi.data.backup.restore.restorers
 
-import android.content.Context
-import android.util.Log
 import dev.zacsweers.metro.Inject
-import eu.kanade.tachiyomi.data.backup.create.BackupCreateWorker
+import eu.kanade.tachiyomi.data.backup.BackupRestoreHooks
+import eu.kanade.tachiyomi.data.backup.SourcePreferenceStore
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
 import eu.kanade.tachiyomi.data.backup.models.BackupSourcePreferences
@@ -13,11 +12,10 @@ import eu.kanade.tachiyomi.data.backup.models.IntPreferenceValue
 import eu.kanade.tachiyomi.data.backup.models.LongPreferenceValue
 import eu.kanade.tachiyomi.data.backup.models.StringPreferenceValue
 import eu.kanade.tachiyomi.data.backup.models.StringSetPreferenceValue
-import eu.kanade.tachiyomi.data.library.LibraryUpdateWorker
-import eu.kanade.tachiyomi.source.sourcePreferences
-import tachiyomi.core.common.preference.AndroidPreferenceStore
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.plusAssign
+import tachiyomi.core.common.util.system.LogPriority
+import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.download.service.DownloadPreferences
@@ -25,9 +23,10 @@ import tachiyomi.domain.library.service.LibraryPreferences
 
 @Inject
 class PreferenceRestorer(
-    private val context: Context,
     private val getCategories: GetCategories,
     private val preferenceStore: PreferenceStore,
+    private val sourcePreferenceStore: SourcePreferenceStore,
+    private val restoreHooks: BackupRestoreHooks,
 ) {
     suspend fun restoreApp(
         preferences: List<BackupPreference>,
@@ -39,14 +38,42 @@ class PreferenceRestorer(
             backupCategories,
         )
 
-        LibraryUpdateWorker.setupTask(context)
-        BackupCreateWorker.setupTask(context)
+        restoreHooks.onAppPreferencesRestored()
     }
 
-    suspend fun restoreSource(preferences: List<BackupSourcePreferences>) {
-        preferences.forEach {
-            val sourcePrefs = AndroidPreferenceStore(sourcePreferences(it.sourceKey))
-            restorePreferences(it.prefs, sourcePrefs)
+    fun restoreSource(preferences: List<BackupSourcePreferences>) {
+        preferences.forEach { (sourceKey, backupPrefs) ->
+            val existing = sourcePreferenceStore.getPreferences(sourceKey)
+            val toWrite = mutableMapOf<String, Any?>()
+            backupPrefs.forEach { (key, value) ->
+                try {
+                    when (value) {
+                        is IntPreferenceValue -> {
+                            if (existing[key] is Int?) toWrite[key] = value.value
+                        }
+                        is LongPreferenceValue -> {
+                            if (existing[key] is Long?) toWrite[key] = value.value
+                        }
+                        is FloatPreferenceValue -> {
+                            if (existing[key] is Float?) toWrite[key] = value.value
+                        }
+                        is StringPreferenceValue -> {
+                            if (existing[key] is String?) toWrite[key] = value.value
+                        }
+                        is BooleanPreferenceValue -> {
+                            if (existing[key] is Boolean?) toWrite[key] = value.value
+                        }
+                        is StringSetPreferenceValue -> {
+                            if (existing[key] is Set<*>?) toWrite[key] = value.value
+                        }
+                    }
+                } catch (e: Exception) {
+                    logcat(LogPriority.ERROR, e) { "Failed to restore source preference <$key>" }
+                }
+            }
+            if (toWrite.isNotEmpty()) {
+                sourcePreferenceStore.putPreferences(sourceKey, toWrite)
+            }
         }
     }
 
@@ -108,7 +135,7 @@ class PreferenceRestorer(
                     }
                 }
             } catch (e: Exception) {
-                Log.e("PreferenceRestorer", "Failed to restore preference <$key>", e)
+                logcat(LogPriority.ERROR, e) { "Failed to restore preference <$key>" }
             }
         }
     }

@@ -25,7 +25,7 @@ import mihon.icons.materialsymbols.R as MaterialSymbolsR
 class BackupNotifier(
     private val context: Context,
     private val preferences: SecurityPreferences,
-) {
+) : BackupProgressListener {
     private val progressNotificationBuilder = context.notificationBuilder(
         Notifications.CHANNEL_BACKUP_RESTORE_PROGRESS,
     ) {
@@ -183,5 +183,24 @@ class BackupNotifier(
 
             show(Notifications.ID_RESTORE_COMPLETE)
         }
+    }
+
+    override fun onRestoreProgress(
+        content: String,
+        progress: Int,
+        maxAmount: Int,
+        isSync: Boolean,
+    ) {
+        val _ = showRestoreProgress(content, progress, maxAmount, isSync)
+    }
+
+    override fun onRestoreComplete(
+        time: Long,
+        errorCount: Int,
+        path: String?,
+        file: String?,
+        isSync: Boolean,
+    ) {
+        showRestoreComplete(time, errorCount, path, file, isSync)
     }
 }

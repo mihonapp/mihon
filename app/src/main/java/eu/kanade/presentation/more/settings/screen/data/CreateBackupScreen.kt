@@ -20,6 +20,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.WarningBanner
+import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.data.backup.create.BackupCreateWorker
 import eu.kanade.tachiyomi.data.backup.create.BackupCreator
 import eu.kanade.tachiyomi.data.backup.create.BackupOptions
@@ -76,7 +77,7 @@ fun CreateBackupScreen() {
             onClickAction = {
                 scope.launch {
                     if (!BackupCreateWorker.isManualJobRunning(context)) {
-                        chooseBackupDir.launchOrToast(context, BackupCreator.getFilename())
+                        chooseBackupDir.launchOrToast(context, BackupCreator.getFilename(BuildConfig.APPLICATION_ID))
                     } else {
                         context.toast(MR.strings.backup_in_progress)
                     }

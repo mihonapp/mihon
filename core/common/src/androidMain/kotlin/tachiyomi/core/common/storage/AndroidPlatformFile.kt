@@ -11,6 +11,7 @@ import okio.Sink
 import okio.Source
 import okio.sink
 import okio.source
+import java.io.FileOutputStream
 
 class AndroidPlatformFile(
     val uniFile: UniFile,
@@ -49,7 +50,9 @@ class AndroidPlatformFile(
 
     override fun openSource(): Source = uniFile.openInputStream().source()
 
-    override fun openSink(): Sink = uniFile.openOutputStream().sink()
+    override fun openSink(): Sink = uniFile.openOutputStream()
+        .also { (it as? FileOutputStream)?.channel?.truncate(0) }
+        .sink()
 
     override fun lastModified(): Long = uniFile.lastModified()
 }

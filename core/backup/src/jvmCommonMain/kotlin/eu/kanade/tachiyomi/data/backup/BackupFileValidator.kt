@@ -1,17 +1,18 @@
 package eu.kanade.tachiyomi.data.backup
 
-import android.net.Uri
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.backup.models.BackupTracking
-import eu.kanade.tachiyomi.data.track.TrackerManager
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.protobuf.ProtoNumber
+import okio.BufferedSource
+import okio.buffer
+import tachiyomi.core.common.storage.PlatformFile
 import tachiyomi.domain.source.service.SourceManager
 
 @Inject
 class BackupFileValidator(
     private val sourceManager: SourceManager,
-    private val trackerManager: TrackerManager,
+    private val trackerProvider: BackupTrackerProvider,
     private val backupDecoder: BackupDecoder,
 ) {
 
@@ -20,10 +21,19 @@ class BackupFileValidator(
      *
      * @return List of missing sources or missing trackers.
      */
-    suspend fun validate(uri: Uri): Results {
+    suspend fun validate(file: PlatformFile): Results {
+        return validate { file.openSource().buffer() }
+    }
+
+    /**
+     * Checks for critical backup file data.
+     *
+     * @return List of missing sources or missing trackers.
+     */
+    suspend fun validate(openSource: () -> BufferedSource): Results {
         val trackerIds = mutableSetOf<Int>()
         val backup = try {
-            backupDecoder.decodeMetadata(uri, TrackedManga.serializer()) { manga ->
+            backupDecoder.decodeMetadata(openSource, TrackedManga.serializer()) { manga ->
                 manga.tracking.mapTo(trackerIds) { it.syncId }
             }.backup
         } catch (e: Exception) {
@@ -44,11 +54,7 @@ class BackupFileValidator(
             .distinct()
             .sorted()
 
-        val missingTrackers = trackerIds
-            .mapNotNull { trackerManager.get(it.toLong()) }
-            .filter { !it.isLoggedIn }
-            .map { it.name }
-            .sorted()
+        val missingTrackers = trackerProvider.getMissingTrackerNames(trackerIds)
 
         return Results(missingSources, missingTrackers)
     }

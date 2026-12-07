@@ -67,7 +67,7 @@ class BackupCreateWorker(private val context: Context, workerParams: WorkerParam
         return try {
             val location =
                 withContext(Dispatchers.IO) {
-                    backupCreatorFactory.create(isAutoBackup = isAutoBackup).backup(uri, options)
+                    backupCreatorFactory.create(isAutoBackup = isAutoBackup).backup(uri.toString(), options)
                 }
             if (!isAutoBackup) {
                 notifier.showBackupComplete(UniFile.fromUri(context, location.toUri())!!)

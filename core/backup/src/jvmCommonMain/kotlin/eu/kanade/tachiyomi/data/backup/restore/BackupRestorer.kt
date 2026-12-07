@@ -1,12 +1,12 @@
 package eu.kanade.tachiyomi.data.backup.restore
 
-import android.content.Context
-import android.net.Uri
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import eu.kanade.tachiyomi.data.backup.BackupDecoder
-import eu.kanade.tachiyomi.data.backup.BackupNotifier
+import eu.kanade.tachiyomi.data.backup.BackupProgressListener
+import eu.kanade.tachiyomi.data.backup.BackupRestoreHooks
+import eu.kanade.tachiyomi.data.backup.BackupStringProvider
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupExtensionStore
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
@@ -16,21 +16,21 @@ import eu.kanade.tachiyomi.data.backup.restore.restorers.CategoriesRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.ExtensionStoreRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.MangaRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.PreferenceRestorer
-import eu.kanade.tachiyomi.data.download.DownloadCache
-import eu.kanade.tachiyomi.util.system.createFileInCacheDir
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.chunked
 import kotlinx.coroutines.launch
-import logcat.LogPriority
-import tachiyomi.core.common.i18n.stringResource
+import okio.BufferedSource
+import okio.buffer
+import tachiyomi.core.common.storage.PlatformFile
+import tachiyomi.core.common.util.system.LogPriority
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.repository.StubSourceRepository
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
-import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -40,13 +40,13 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.concurrent.atomics.plusAssign
 
-@OptIn(ExperimentalAtomicApi::class)
+@OptIn(ExperimentalAtomicApi::class, ExperimentalCoroutinesApi::class)
 @AssistedInject
 class BackupRestorer(
-    @Assisted private val notifier: BackupNotifier,
+    @Assisted private val progressListener: BackupProgressListener,
     @Assisted private val isSync: Boolean,
-    private val context: Context,
-    private val downloadCache: DownloadCache,
+    private val restoreHooks: BackupRestoreHooks,
+    private val stringProvider: BackupStringProvider,
     private val categoriesRestorer: CategoriesRestorer,
     private val preferenceRestorer: PreferenceRestorer,
     private val extensionStoreRestorer: ExtensionStoreRestorer,
@@ -58,7 +58,7 @@ class BackupRestorer(
 
     @AssistedFactory
     fun interface Factory {
-        fun create(notifier: BackupNotifier, isSync: Boolean): BackupRestorer
+        fun create(progressListener: BackupProgressListener, isSync: Boolean): BackupRestorer
     }
 
     private var restoreAmount = 0
@@ -70,35 +70,38 @@ class BackupRestorer(
      */
     private var sourceMapping: Map<Long, String> = emptyMap()
 
-    suspend fun restore(uri: Uri, options: RestoreOptions) {
+    suspend fun restore(file: PlatformFile, options: RestoreOptions) {
+        restore({ file.openSource().buffer() }, options)
+    }
+
+    suspend fun restore(openSource: () -> BufferedSource, options: RestoreOptions) {
         val startTime = System.currentTimeMillis()
 
-        restoreFromFile(uri, options)
+        restoreFromSource(openSource, options)
 
-        // Invalidate download cache to ensure UI reflects any restored downloads
         if (options.libraryEntries) {
             try {
-                downloadCache.invalidateCache()
+                restoreHooks.onLibraryEntriesRestored()
             } catch (e: Exception) {
-                logcat(LogPriority.ERROR, e) { "Failed to invalidate download cache after restore" }
+                logcat(LogPriority.ERROR, e) { "Failed to run post-restore hook" }
             }
         }
 
         val time = System.currentTimeMillis() - startTime
 
-        val logFile = writeErrorLog()
+        val logLocation = writeErrorLog()
 
-        notifier.showRestoreComplete(
-            time,
-            errors.size,
-            logFile.parent,
-            logFile.name,
-            isSync,
+        progressListener.onRestoreComplete(
+            time = time,
+            errorCount = errors.size,
+            path = logLocation?.parent,
+            file = logLocation?.fileName,
+            isSync = isSync,
         )
     }
 
-    private suspend fun restoreFromFile(uri: Uri, options: RestoreOptions) {
-        val (entryCount, backup) = backupDecoder.decodeMetadata(uri)
+    private suspend fun restoreFromSource(openSource: () -> BufferedSource, options: RestoreOptions) {
+        val (entryCount, backup) = backupDecoder.decodeMetadata(openSource)
 
         // Store source mapping for error messages
         val backupMaps = backup.backupSources
@@ -139,7 +142,7 @@ class BackupRestorer(
             }
             if (options.libraryEntries) {
                 restoreManga(
-                    uri,
+                    openSource,
                     if (options.categories) backup.backupCategories else emptyList(),
                     restoreCategoriesJob,
                 )
@@ -147,8 +150,6 @@ class BackupRestorer(
             if (options.extensionStores) {
                 restoreExtensionStores(backup.backupExtensionStores)
             }
-
-            // TODO: optionally trigger online library + tracker update
         }
     }
 
@@ -167,8 +168,8 @@ class BackupRestorer(
         categoriesRestorer(backupCategories)
 
         val progress = restoreProgress.incrementAndFetch()
-        notifier.showRestoreProgress(
-            context.stringResource(MR.strings.categories),
+        progressListener.onRestoreProgress(
+            stringProvider.getString(MR.strings.categories),
             progress,
             restoreAmount,
             isSync,
@@ -177,13 +178,13 @@ class BackupRestorer(
 
     @IgnorableReturnValue
     private fun CoroutineScope.restoreManga(
-        uri: Uri,
+        openSource: () -> BufferedSource,
         backupCategories: List<BackupCategory>,
         categoriesRestoreJob: Job?,
     ) = launch {
         categoriesRestoreJob?.join()
 
-        backupDecoder.decodeEntries(uri)
+        backupDecoder.decodeEntries(openSource)
             .chunked(100)
             .collect { chunk ->
                 val restoredAsBatch = try {
@@ -214,7 +215,7 @@ class BackupRestorer(
                     }
                 }
 
-                notifier.showRestoreProgress(chunk.last().title, restoreProgress.load(), restoreAmount, isSync)
+                progressListener.onRestoreProgress(chunk.last().title, restoreProgress.load(), restoreAmount, isSync)
             }
     }
 
@@ -232,8 +233,8 @@ class BackupRestorer(
         )
 
         val progress = restoreProgress.incrementAndFetch()
-        notifier.showRestoreProgress(
-            context.stringResource(MR.strings.app_settings),
+        progressListener.onRestoreProgress(
+            stringProvider.getString(MR.strings.app_settings),
             progress,
             restoreAmount,
             isSync,
@@ -246,8 +247,8 @@ class BackupRestorer(
         preferenceRestorer.restoreSource(preferences)
 
         val progress = restoreProgress.incrementAndFetch()
-        notifier.showRestoreProgress(
-            context.stringResource(MR.strings.source_settings),
+        progressListener.onRestoreProgress(
+            stringProvider.getString(MR.strings.source_settings),
             progress,
             restoreAmount,
             isSync,
@@ -272,8 +273,8 @@ class BackupRestorer(
 
                     restoreProgress += 1
                 }
-                notifier.showRestoreProgress(
-                    context.stringResource(MR.strings.extensionStores),
+                progressListener.onRestoreProgress(
+                    stringProvider.getString(MR.strings.extensionStores),
                     restoreProgress.load(),
                     restoreAmount,
                     isSync,
@@ -281,22 +282,14 @@ class BackupRestorer(
             }
     }
 
-    private fun writeErrorLog(): File {
-        try {
-            if (errors.isNotEmpty()) {
-                val file = context.createFileInCacheDir("mihon_restore_error.txt")
-                val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
-
-                file.bufferedWriter().use { out ->
-                    errors.forEach { (date, message) ->
-                        out.write("[${sdf.format(date)}] $message\n")
-                    }
-                }
-                return file
-            }
+    private fun writeErrorLog(): BackupRestoreHooks.ErrorLogLocation? {
+        if (errors.isEmpty()) return null
+        return try {
+            val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
+            val lines = errors.map { (date, message) -> "[${sdf.format(date)}] $message" }
+            restoreHooks.writeErrorLog(lines)
         } catch (_: Exception) {
-            // Empty
+            null
         }
-        return File("")
     }
 }
