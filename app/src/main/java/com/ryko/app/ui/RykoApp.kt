@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
-import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.DynamicFeed
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Newspaper
 import androidx.compose.material.icons.filled.Person
@@ -47,7 +47,7 @@ import com.ryko.app.ui.screens.NewsScreen
 import com.ryko.app.ui.screens.PlaceholderScreen
 import com.ryko.app.ui.screens.ProfileScreen
 import com.ryko.app.ui.screens.LibraryScreen
-import com.ryko.app.ui.screens.VideoScreen
+import com.ryko.app.ui.screens.FeedScreen
 import com.ryko.app.ui.screens.SettingsScreen
 import com.ryko.app.ui.theme.AppearanceSettings
 
@@ -69,7 +69,7 @@ fun RykoApp(
     val showBottomBar = currentDestination?.route != "settings"
     val destinations = listOf(
         Destination("home", "Home", Icons.Filled.Home),
-        Destination("browse", "Browse", Icons.Filled.Explore),
+        Destination("feed", "Feed", Icons.Filled.DynamicFeed),
         Destination("library", "Library", Icons.Filled.Bookmarks),
         Destination("news", "News", Icons.Filled.Newspaper),
         Destination("profile", "Profile", Icons.Filled.Person),
@@ -107,7 +107,7 @@ fun RykoApp(
                         NavigationBarItem(
                             selected = selected,
                             onClick = {
-                                val route = if (destination.route == "browse") "browse?focus=false&type=All" else destination.route
+                                val route = destination.route
                                 navController.navigate(route) {
                                     popUpTo(navController.graph.startDestinationId) { saveState = true }
                                     launchSingleTop = true
@@ -142,7 +142,6 @@ fun RykoApp(
                     onSearchClick = { navController.navigate("browse?focus=true&type=All") { launchSingleTop = true } },
                     onBrowseClick = { type -> navController.navigate("browse?focus=false&type=$type") { launchSingleTop = true } },
                     onMediaClick = { type, id -> navController.navigate("details/$type/$id") },
-                    onVideoClick = { navController.navigate("video") { launchSingleTop = true } },
                 )
             }
             composable(
@@ -198,8 +197,8 @@ fun RykoApp(
             composable("library") {
                 LibraryScreen(onMediaClick = { type, id -> navController.navigate("details/$type/$id") })
             }
-            composable("video") {
-                VideoScreen(onMediaClick = { type, id -> navController.navigate("details/$type/$id") })
+            composable("feed") {
+                FeedScreen(onMediaClick = { type, id -> navController.navigate("details/$type/$id") })
             }
             composable("news") { NewsScreen() }
             composable("profile") {
