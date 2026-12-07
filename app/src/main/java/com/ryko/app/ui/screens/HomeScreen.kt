@@ -13,7 +13,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -37,7 +36,7 @@ private enum class HomeMode { Anime, Manga }
 private data class HomeSectionData(val title: String, val cards: List<AniMedia>)
 
 @Composable
-fun HomeScreen(onSearchClick: () -> Unit, onBrowseClick: (String) -> Unit, onMediaClick: (String, String) -> Unit, onVideoClick: () -> Unit = {}) {
+fun HomeScreen(onSearchClick: () -> Unit, onBrowseClick: (String) -> Unit, onMediaClick: (String, String) -> Unit) {
     var mode by rememberSaveable { mutableStateOf(HomeMode.Anime) }
     val animeState = rememberLazyListState()
     val mangaState = rememberLazyListState()
@@ -57,11 +56,8 @@ fun HomeScreen(onSearchClick: () -> Unit, onBrowseClick: (String) -> Unit, onMed
                 options = HomeMode.entries.map { it.name },
                 selected = mode.name,
                 onSelect = { value -> mode = HomeMode.valueOf(value) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
             )
-            FilledTonalIconButton(onClick = onVideoClick) {
-                Icon(Icons.Filled.PlayCircle, contentDescription = "Open anime trailers")
-            }
         }
         if (mode == HomeMode.Anime) AniListHomeFeed("ANIME", animeState, onBrowseClick, onMediaClick)
         else AniListHomeFeed("MANGA", mangaState, onBrowseClick, onMediaClick)
