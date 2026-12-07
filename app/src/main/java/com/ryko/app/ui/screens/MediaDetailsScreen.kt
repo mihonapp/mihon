@@ -60,6 +60,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import coil3.compose.AsyncImage
+import com.ryko.app.ui.components.RykoMediaPoster
 import androidx.compose.ui.layout.ContentScale
 import com.ryko.app.data.anilist.AniListClient
 import com.ryko.app.data.anilist.AniListAccountApi
@@ -297,7 +298,7 @@ fun MediaDetailsScreen(
                         tonalElevation = 4.dp,
                     ) {
                         if (!media?.cover.isNullOrBlank()) {
-                            AsyncImage(media?.cover, media?.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            RykoMediaPoster(media?.cover, media?.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         } else {
                             Box(contentAlignment = Alignment.Center) {
                                 Text("RYKO", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
