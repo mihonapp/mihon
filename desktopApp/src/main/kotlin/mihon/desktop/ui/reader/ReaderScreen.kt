@@ -34,7 +34,9 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.CenterFocusWeak
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloseFullscreen
+import androidx.compose.material.icons.filled.FitScreen
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SkipNext
@@ -67,6 +69,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -79,6 +82,9 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -103,13 +109,16 @@ private val READER_HUD_BG = Color(0xD916161C)
 private val READER_HUD_TEXT = Color(0xFFF3F3F7)
 private val READER_HUD_SUBTEXT = Color(0xFFB4B4C2)
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun ReaderScreen(
     container: DesktopAppContainer,
     mangaId: Long,
     chapterId: Long,
+    initialPageOverride: Int? = null,
     isPipMode: Boolean = false,
-    onTogglePipMode: () -> Unit = {},
+    isPipControlsVisible: Boolean = true,
+    onTogglePipMode: (mangaId: Long, chapterId: Long, pageIndex: Int) -> Unit = { _, _, _ -> },
     onBack: () -> Unit,
     onCloudflareChallenge: (url: String, onRetry: () -> Unit) -> Unit = { _, _ -> },
 ) {
@@ -186,6 +195,8 @@ fun ReaderScreen(
 
             val initialPage = if (loadedPages.isEmpty()) {
                 0
+            } else if (initialPageOverride != null && activeChapterId == chapterId) {
+                initialPageOverride.coerceIn(0, loadedPages.lastIndex)
             } else if (context.chapter.read) {
                 0
             } else {
@@ -295,6 +306,17 @@ fun ReaderScreen(
             .background(READER_CANVAS_BG)
             .focusRequester(focusRequester)
             .focusable()
+            .onPointerEvent(PointerEventType.Scroll) { event ->
+                val allowWheelZoom = (isPipMode && readerMode != ReaderMode.Webtoon) ||
+                    event.keyboardModifiers.isCtrlPressed
+                if (!allowWheelZoom) return@onPointerEvent
+                val scrollY = event.changes.firstOrNull()?.scrollDelta?.y ?: 0f
+                if (scrollY != 0f) {
+                    val delta = if (scrollY < 0f) ZOOM_STEP else -ZOOM_STEP
+                    updateZoom(zoomScale + delta)
+                    event.changes.forEach { it.consume() }
+                }
+            }
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (event.key) {
@@ -311,7 +333,7 @@ fun ReaderScreen(
                     }
 
                     Key.P -> {
-                        onTogglePipMode()
+                        onTogglePipMode(mangaId, activeChapterId, currentPageIndex)
                         true
                     }
 
@@ -496,7 +518,7 @@ fun ReaderScreen(
                 hasNextChapter = sessionContext?.nextChapter != null,
                 onBack = onBack,
                 onTogglePipMode = {
-                    onTogglePipMode()
+                    onTogglePipMode(mangaId, activeChapterId, currentPageIndex)
                     focusRequester.requestFocus()
                 },
                 onSelectMode = { mode ->
@@ -549,7 +571,14 @@ fun ReaderScreen(
             )
         }
 
-        if (isPipMode) {
+        AnimatedVisibility(
+            visible = isPipMode && isPipControlsVisible,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(8.dp),
+        ) {
             PipFloatingControls(
                 currentPageIndex = currentPageIndex.coerceIn(0, (pages.size - 1).coerceAtLeast(0)),
                 totalPages = pages.size,
@@ -561,13 +590,14 @@ fun ReaderScreen(
                     nextPage()
                     focusRequester.requestFocus()
                 },
-                onExitPip = {
-                    onTogglePipMode()
+                onFitToWindow = {
+                    resetZoom()
                     focusRequester.requestFocus()
                 },
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(8.dp),
+                onExitPip = {
+                    onTogglePipMode(mangaId, activeChapterId, currentPageIndex)
+                },
+                onClosePip = onBack,
             )
         }
     }
@@ -986,7 +1016,9 @@ private fun PipFloatingControls(
     totalPages: Int,
     onPreviousPage: () -> Unit,
     onNextPage: () -> Unit,
+    onFitToWindow: () -> Unit,
     onExitPip: () -> Unit,
+    onClosePip: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -1037,12 +1069,36 @@ private fun PipFloatingControls(
             }
 
             IconButton(
+                onClick = onFitToWindow,
+                modifier = Modifier.size(28.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.FitScreen,
+                    contentDescription = "Ajustar à janela (0)",
+                    tint = READER_HUD_TEXT,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+
+            IconButton(
                 onClick = onExitPip,
                 modifier = Modifier.size(28.dp),
             ) {
                 Icon(
                     imageVector = Icons.Default.CloseFullscreen,
-                    contentDescription = "Sair do Picture-in-Picture (P)",
+                    contentDescription = "Voltar ao app (P)",
+                    tint = READER_HUD_TEXT,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+
+            IconButton(
+                onClick = onClosePip,
+                modifier = Modifier.size(28.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Fechar PiP (Esc)",
                     tint = READER_HUD_TEXT,
                     modifier = Modifier.size(16.dp),
                 )

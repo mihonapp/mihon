@@ -75,11 +75,17 @@ enum class MainTab(
     Settings("Configurações", Icons.Default.Settings),
 }
 
+data class PipReaderSession(
+    val mangaId: Long,
+    val chapterId: Long,
+    val pageIndex: Int = 0,
+)
+
 sealed interface OverlayRoute {
     data class MangaDetail(val mangaId: Long) : OverlayRoute
     data class SourceBrowse(val sourceId: Long) : OverlayRoute
     data class GlobalSearch(val query: String) : OverlayRoute
-    data class Reader(val mangaId: Long, val chapterId: Long) : OverlayRoute
+    data class Reader(val mangaId: Long, val chapterId: Long, val initialPage: Int? = null) : OverlayRoute
 }
 
 private data class CloudflareChallengeRequest(
@@ -90,9 +96,9 @@ private data class CloudflareChallengeRequest(
 @Composable
 fun MihonDesktopApp(
     container: DesktopAppContainer,
-    isPipMode: Boolean = false,
-    onTogglePipMode: () -> Unit = {},
-    onExitPipMode: () -> Unit = {},
+    redockRequest: PipReaderSession? = null,
+    onConsumeRedockRequest: () -> Unit = {},
+    onDetachToPip: (PipReaderSession) -> Unit = {},
 ) {
     setSingletonImageLoaderFactory { context ->
         ImageLoader.Builder(context)
@@ -147,10 +153,19 @@ fun MihonDesktopApp(
                 snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             ) { padding ->
                 val activeOverlay = backStack.lastOrNull()
-                LaunchedEffect(activeOverlay, isPipMode) {
-                    if (activeOverlay !is OverlayRoute.Reader && isPipMode) {
-                        onExitPipMode()
+                LaunchedEffect(redockRequest) {
+                    val req = redockRequest ?: return@LaunchedEffect
+                    if (backStack.lastOrNull() is OverlayRoute.Reader) {
+                        backStack.removeAt(backStack.lastIndex)
                     }
+                    backStack.add(
+                        OverlayRoute.Reader(
+                            mangaId = req.mangaId,
+                            chapterId = req.chapterId,
+                            initialPage = req.pageIndex,
+                        ),
+                    )
+                    onConsumeRedockRequest()
                 }
                 Box(
                     modifier = Modifier
@@ -204,12 +219,19 @@ fun MihonDesktopApp(
                                 container = container,
                                 mangaId = activeOverlay.mangaId,
                                 chapterId = activeOverlay.chapterId,
-                                isPipMode = isPipMode,
-                                onTogglePipMode = onTogglePipMode,
-                                onBack = {
-                                    onExitPipMode()
+                                initialPageOverride = activeOverlay.initialPage,
+                                isPipMode = false,
+                                onTogglePipMode = { mangaId, chapterId, pageIndex ->
+                                    onDetachToPip(
+                                        PipReaderSession(
+                                            mangaId = mangaId,
+                                            chapterId = chapterId,
+                                            pageIndex = pageIndex,
+                                        ),
+                                    )
                                     popRoute()
                                 },
+                                onBack = ::popRoute,
                                 onCloudflareChallenge = ::requestCloudflare,
                             )
                         }
