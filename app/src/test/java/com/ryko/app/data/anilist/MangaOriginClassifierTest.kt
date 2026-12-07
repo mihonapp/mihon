@@ -81,6 +81,71 @@ class MangaOriginClassifierTest {
         assertEquals(MangaClassificationStatus.REVIEW, result.status)
     }
 
+
+    @Test
+    fun nonExactCandidateCannotCreateConflictWithExactCatalogueEvidence() {
+        val result = resolveCatalogueEvidence(
+            listOf(
+                CatalogueTypeEvidence("MyAnimeList", MangaType.MANHWA, true, "MAL ID 123"),
+                CatalogueTypeEvidence("MangaUpdates title candidate", MangaType.MANGA, false, "same title/year candidate")
+            )
+        )
+        assertEquals(MangaType.MANHWA, result.type)
+        assertEquals(MangaClassificationStatus.SUPPORTED, result.status)
+    }
+
+    @Test
+    fun providerEvidenceIsSupportedButNotMistakenForTwoCatalogueConfirmations() {
+        val evidence = ExclusiveProviderRegistry.classify(
+            listOf(AniExternalLink(
+                site = "MANGA Plus",
+                url = "https://mangaplus.shueisha.co.jp/titles/100",
+                type = "MANGA"
+            ))
+        ).map {
+            CatalogueTypeEvidence("Provider: ${it.providerName}", it.type, true, it.scopeNote)
+        }
+        val result = resolveCatalogueEvidence(evidence)
+        assertEquals(MangaType.MANGA, result.type)
+        assertEquals(MangaClassificationStatus.SUPPORTED, result.status)
+    }
+
+    @Test
+    fun providerAndCatalogueConflictRequiresReview() {
+        val provider = ExclusiveProviderRegistry.classify(
+            listOf(AniExternalLink(
+                site = "MANGA Plus",
+                url = "https://mangaplus.shueisha.co.jp/titles/100",
+                type = "MANGA"
+            ))
+        ).map {
+            CatalogueTypeEvidence("Provider: ${it.providerName}", it.type, true, it.scopeNote)
+        }
+        val result = resolveCatalogueEvidence(
+            provider + CatalogueTypeEvidence("MyAnimeList", MangaType.MANHWA, true, "MAL ID 123")
+        )
+        assertEquals(MangaType.UNKNOWN, result.type)
+        assertEquals(MangaClassificationStatus.REVIEW, result.status)
+    }
+
+    @Test
+    fun lookalikeHostAndNonCanonicalProviderPathsAreRejected() {
+        val links = listOf(
+            AniExternalLink("MANGA Plus", "https://mangaplus.shueisha.co.jp.evil.example/titles/100", "MANGA"),
+            AniExternalLink("MANGA Plus", "https://mangaplus.shueisha.co.jp/creators/100", "MANGA"),
+            AniExternalLink("WEBTOON", "https://www.webtoons.com/en/series/example/list?title_no=1", "MANGA")
+        )
+        assertTrue(ExclusiveProviderRegistry.classify(links).isEmpty())
+    }
+
+    @Test
+    fun providerRuleRequiresRecognizedSiteLabel() {
+        val links = listOf(
+            AniExternalLink("Unknown", "https://mangaplus.shueisha.co.jp/titles/100", "MANGA")
+        )
+        assertTrue(ExclusiveProviderRegistry.classify(links).isEmpty())
+    }
+
     @Test
     fun unsupportedTypesDoNotBecomeMangaLabels() {
         listOf("Novel", "Light Novel", "One-shot", "Doujinshi", "OEL", "Digital")
