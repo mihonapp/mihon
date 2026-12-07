@@ -129,18 +129,10 @@ fun ProfileScreen(
         }
         if (profile != null) {
             item {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    profileTabs.forEachIndexed { index, tab ->
-                        FilterChip(
-                            selected = selectedTab == index,
-                            onClick = { selectedTab = index },
-                            label = { Text(tab.title) },
-                            leadingIcon = { Icon(tab.icon, null, Modifier.size(18.dp)) },
-                            shape = MaterialTheme.shapes.large,
-                        )
-                    }
-                }
+                ProfileTabButtonGroup(
+                    selectedTab = selectedTab,
+                    onTabSelected = { selectedTab = it },
+                )
             }
             item {
                 AnimatedContent(
@@ -151,15 +143,18 @@ fun ProfileScreen(
                     },
                     label = "AniList profile tab transition",
                 ) { tab ->
-                    when (tab) {
-                        0 -> OverviewSection(profile!!, onMediaClick)
-                        1 -> MediaLibrarySection("Anime library", profile!!, true, onMediaClick)
-                        2 -> MediaLibrarySection("Manga library", profile!!, false, onMediaClick)
-                        3 -> StatisticsSection(profile!!)
-                        4 -> ActivitySection(profile!!, onMediaClick)
-                        5 -> SocialSection(profile!!)
-                        6 -> FavoritesSection(profile!!, onMediaClick)
-                        else -> ReviewsSection(profile!!, onMediaClick)
+                    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                        ProfileTabHero(tab)
+                        when (tab) {
+                            0 -> OverviewSection(profile!!, onMediaClick)
+                            1 -> MediaLibrarySection("Anime library", profile!!, true, onMediaClick)
+                            2 -> MediaLibrarySection("Manga library", profile!!, false, onMediaClick)
+                            3 -> StatisticsSection(profile!!)
+                            4 -> ActivitySection(profile!!, onMediaClick)
+                            5 -> SocialSection(profile!!)
+                            6 -> FavoritesSection(profile!!, onMediaClick)
+                            else -> ReviewsSection(profile!!, onMediaClick)
+                        }
                     }
                 }
             }
@@ -181,6 +176,155 @@ fun ProfileScreen(
                 CircularProgressIndicator()
                 Text("Loading your AniList profile…", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+    }
+}
+
+
+@Composable
+private fun ProfileTabButtonGroup(
+    selectedTab: Int,
+    onTabSelected: (Int) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        profileTabs.forEachIndexed { index, tab ->
+            val selected = selectedTab == index
+            val buttonShape = if (selected) {
+                RoundedCornerShape(topStart = 22.dp, topEnd = 10.dp, bottomEnd = 22.dp, bottomStart = 10.dp)
+            } else {
+                RoundedCornerShape(16.dp)
+            }
+            if (selected) {
+                FilledTonalButton(
+                    onClick = { onTabSelected(index) },
+                    modifier = Modifier.height(48.dp),
+                    shape = buttonShape,
+                    contentPadding = PaddingValues(horizontal = 17.dp, vertical = 10.dp),
+                ) {
+                    Icon(tab.icon, null, Modifier.size(19.dp))
+                    Spacer(Modifier.width(9.dp))
+                    Text(tab.title, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                }
+            } else {
+                OutlinedButton(
+                    onClick = { onTabSelected(index) },
+                    modifier = Modifier.height(48.dp),
+                    shape = buttonShape,
+                    contentPadding = PaddingValues(horizontal = 17.dp, vertical = 10.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Icon(tab.icon, null, Modifier.size(19.dp))
+                    Spacer(Modifier.width(9.dp))
+                    Text(tab.title, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileTabHero(tab: Int) {
+    val title = profileTabs[tab].title
+    val subtitle = when (tab) {
+        0 -> "Your anime and manga identity"
+        1 -> "Your watchlist, progress and completed series"
+        2 -> "Your reading shelf and chapter progress"
+        3 -> "Patterns, ratings and collection insights"
+        4 -> "A timeline of what you have been watching and reading"
+        5 -> "The people connected to your AniList account"
+        6 -> "The titles and people you have chosen"
+        else -> "Your thoughts and published reviews"
+    }
+    val accent = when (tab) {
+        0 -> MaterialTheme.colorScheme.primaryContainer
+        1 -> MaterialTheme.colorScheme.tertiaryContainer
+        2 -> MaterialTheme.colorScheme.secondaryContainer
+        3 -> MaterialTheme.colorScheme.primaryContainer
+        4 -> MaterialTheme.colorScheme.surfaceContainerHigh
+        5 -> MaterialTheme.colorScheme.secondaryContainer
+        6 -> MaterialTheme.colorScheme.tertiaryContainer
+        else -> MaterialTheme.colorScheme.surfaceContainerHighest
+    }
+    val heroShape = when (tab) {
+        0 -> RoundedCornerShape(topStart = 30.dp, topEnd = 8.dp, bottomEnd = 30.dp, bottomStart = 8.dp)
+        1 -> RoundedCornerShape(28.dp, 8.dp, 28.dp, 8.dp)
+        2 -> RoundedCornerShape(8.dp, 28.dp, 8.dp, 28.dp)
+        3 -> RoundedCornerShape(34.dp)
+        4 -> RoundedCornerShape(topStart = 8.dp, topEnd = 28.dp, bottomEnd = 8.dp, bottomStart = 28.dp)
+        5 -> CircleShape
+        6 -> RoundedCornerShape(24.dp, 24.dp, 8.dp, 8.dp)
+        else -> RoundedCornerShape(8.dp, 24.dp, 24.dp, 8.dp)
+    }
+    val typography = when (tab) {
+        0 -> MaterialTheme.typography.displaySmall
+        1, 2 -> MaterialTheme.typography.headlineLarge
+        3 -> MaterialTheme.typography.displayMedium
+        4 -> MaterialTheme.typography.headlineMedium
+        5 -> MaterialTheme.typography.headlineSmall
+        6 -> MaterialTheme.typography.displaySmall
+        else -> MaterialTheme.typography.headlineLarge
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .clip(heroShape)
+            .background(accent)
+            .padding(horizontal = 20.dp, vertical = if (tab == 5) 15.dp else 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(
+                text = title.uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.8.sp,
+            )
+            Text(
+                text = title,
+                style = typography,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(if (tab == 5) 54.dp else 64.dp)
+                .clip(
+                    when (tab) {
+                        0, 6 -> CircleShape
+                        1, 3 -> RoundedCornerShape(22.dp)
+                        2, 7 -> RoundedCornerShape(8.dp, 22.dp, 8.dp, 22.dp)
+                        else -> RoundedCornerShape(18.dp)
+                    }
+                )
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = profileTabs[tab].icon,
+                contentDescription = null,
+                modifier = Modifier.size(30.dp),
+                tint = MaterialTheme.colorScheme.onSurface,
+            )
         }
     }
 }
