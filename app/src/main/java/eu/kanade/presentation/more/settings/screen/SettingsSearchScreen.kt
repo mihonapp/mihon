@@ -276,13 +276,7 @@ private fun getLocalizedBreadcrumb(path: String, node: String?, isLtr: Boolean):
     return if (node == null) {
         path
     } else {
-        if (isLtr) {
-            // This locale reads left to right.
-            "$path > $node"
-        } else {
-            // This locale reads right to left.
-            "$node < $path"
-        }
+        "$path > $node"
     }
 }
 
