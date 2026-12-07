@@ -24,8 +24,7 @@ data class AniMedia(
     val genres: List<String>, val year: String,
     val airingAt: Long?, val airingEpisode: Int?, val trailerUrl: String?,
     val externalLinks: List<AniExternalLink> = emptyList(),
-    val tags: List<AniTag> = emptyList(),
-    val countryOfOrigin: String = ""
+    val tags: List<AniTag> = emptyList()
 )
 data class AniCharacter(
     val id: Int, val name: String, val nativeName: String, val image: String,
@@ -61,7 +60,7 @@ object AniListClient {
     private const val MEDIA_FIELDS = """
         id type title { romaji english native } coverImage { large extraLarge } bannerImage
         description(asHtml: false) format status averageScore episodes chapters genres startDate { year }
-        trailer { id site } nextAiringEpisode { airingAt episode } countryOfOrigin
+        trailer { id site } nextAiringEpisode { airingAt episode }
     """
 
     suspend fun discover(type: String, sort: String = "TRENDING_DESC", page: Int = 1, forceRefresh: Boolean = false): List<AniMedia> {
@@ -334,7 +333,6 @@ object AniListClient {
                     val name = tag.optString("name").trim()
                     if (name.isBlank()) null else AniTag(name, tag.optInt("rank").coerceIn(0, 100))
                 }
-            }.orEmpty(),
-            optString("countryOfOrigin"))
+            }.orEmpty())
     }
 }

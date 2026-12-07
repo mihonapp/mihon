@@ -26,8 +26,8 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.ryko.app.data.anilist.AniListClient
 import com.ryko.app.data.anilist.AniMedia
-import com.ryko.app.data.anilist.MangaOriginClassifier
-import com.ryko.app.data.anilist.MangaOriginType
+import com.ryko.app.data.anilist.MangaTypeClassifier
+import com.ryko.app.data.anilist.MangaType
 import com.ryko.app.ui.components.RykoEmptyState
 import com.ryko.app.ui.components.RykoLoadingState
 import kotlinx.coroutines.delay
@@ -45,9 +45,9 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val context = LocalContext.current
-    val originClassifier = remember(context) { MangaOriginClassifier(context.applicationContext) }
-    var originTypes by remember { mutableStateOf<Map<Int, MangaOriginType>>(emptyMap()) }
-    var classifyingOrigins by remember { mutableStateOf(false) }
+    val mangaTypeClassifier = remember(context) { MangaTypeClassifier(context.applicationContext) }
+    var mangaTypes by remember { mutableStateOf<Map<Int, MangaType>>(emptyMap()) }
+    var classifyingTypes by remember { mutableStateOf(false) }
     val types = listOf("All", "Anime", "Manga", "Manhwa", "Manhua")
     val sortValues = listOf("Trending", "Popularity", "Recently Updated")
 
@@ -77,24 +77,24 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
         } finally { loading = false }
     }
 
-    LaunchedEffect(results, retry) {
-        val mangaResults = results.filter { it.type.equals("MANGA", ignoreCase = true) }
-        if (mangaResults.isEmpty()) {
-            originTypes = emptyMap()
-            classifyingOrigins = false
+    LaunchedEffect(results, selectedType, retry) {
+        if (selectedType !in listOf("Manhwa", "Manhua")) {
+            mangaTypes = emptyMap()
+            classifyingTypes = false
         } else {
-            classifyingOrigins = true
-            originTypes = runCatching {
-                originClassifier.classifyAll(mangaResults)
+            val mangaResults = results.filter { it.type.equals("MANGA", ignoreCase = true) }.take(12)
+            classifyingTypes = mangaResults.isNotEmpty()
+            mangaTypes = runCatching {
+                mangaTypeClassifier.classifyAll(mangaResults, forceRefresh = retry > 0)
                     .mapValues { it.value.type }
             }.getOrDefault(emptyMap())
-            classifyingOrigins = false
+            classifyingTypes = false
         }
     }
 
     val visibleResults = when (selectedType) {
-        "Manhwa" -> results.filter { originTypes[it.id] == MangaOriginType.MANHWA }
-        "Manhua" -> results.filter { originTypes[it.id] == MangaOriginType.MANHUA }
+        "Manhwa" -> results.filter { mangaTypes[it.id] == MangaType.MANHWA }
+        "Manhua" -> results.filter { mangaTypes[it.id] == MangaType.MANHUA }
         else -> results
     }
 
@@ -119,7 +119,7 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
             }
         }
         Text(
-            "Origin filters use creator-country metadata first and verified original-language matches as fallback.",
+            "Manhwa and Manhua filters use exact-title series-type records from MangaUpdates. Unverified titles are excluded.",
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -144,12 +144,12 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
             error != null && results.isEmpty() -> RykoEmptyState("Catalogue unavailable", error.orEmpty(), Modifier.weight(1f)) {
                 Button(onClick = { retry++ }) { Text("Retry") }
             }
-            classifyingOrigins && selectedType in listOf("Manhwa", "Manhua") ->
-                RykoLoadingState("Checking original origin", Modifier.weight(1f))
+            classifyingTypes && selectedType in listOf("Manhwa", "Manhua") ->
+                RykoLoadingState("Checking MangaUpdates type records", Modifier.weight(1f))
             visibleResults.isEmpty() -> RykoEmptyState(
                 "No titles found",
                 if (selectedType == "Manhwa" || selectedType == "Manhua")
-                    "No exact origin matches were found. Uncertain titles are kept out of these filters."
+                    "No exact MangaUpdates type matches were found. Uncertain titles are kept out of these filters."
                 else "Try another title or content filter.",
                 Modifier.weight(1f)
             )
@@ -170,7 +170,7 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
                                 Text(media.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 Text(
                                     if (media.type == "ANIME") "ANIME • ${media.format}"
-                                    else "${originTypes[media.id]?.name ?: "ORIGIN UNVERIFIED"} • ${media.format}",
+                                    else "${mangaTypes[media.id]?.name ?: "TYPE UNVERIFIED"} • ${media.format}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary
                                 )

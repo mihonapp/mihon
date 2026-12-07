@@ -70,8 +70,9 @@ import com.ryko.app.data.news.RykoNewsDatabase
 import com.ryko.app.data.news.AniListAccountEntryEntity
 import android.widget.Toast
 import com.ryko.app.data.anilist.AniMedia
-import com.ryko.app.data.anilist.MangaOriginClassifier
-import com.ryko.app.data.anilist.MangaOriginType
+import com.ryko.app.data.anilist.MangaTypeClassifier
+import com.ryko.app.data.anilist.MangaType
+import com.ryko.app.data.anilist.MangaTypeClassification
 import com.ryko.app.data.anilist.AniCharacter
 import com.ryko.app.data.anilist.AniRelation
 import com.ryko.app.ui.components.RykoConnectedButtonGroup
@@ -106,7 +107,7 @@ fun MediaDetailsScreen(
     onAniListConnect: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val originClassifier = remember(context) { MangaOriginClassifier(context.applicationContext) }
+    val mangaTypeClassifier = remember(context) { MangaTypeClassifier(context.applicationContext) }
     val libraryScope = rememberCoroutineScope()
     var isSaved by remember { mutableStateOf(false) }
     var isFavourite by remember { mutableStateOf(false) }
@@ -116,7 +117,7 @@ fun MediaDetailsScreen(
     val isAnime = mediaType.equals("anime", ignoreCase = true)
     val typeLabel = if (isAnime) "ANIME" else "MANGA"
     var media by remember { mutableStateOf<AniMedia?>(null) }
-    var originType by remember { mutableStateOf<MangaOriginType?>(null) }
+    var mangaTypeClassification by remember { mutableStateOf<MangaTypeClassification?>(null) }
     var characters by remember { mutableStateOf<List<AniCharacter>>(emptyList()) }
     var relations by remember { mutableStateOf<List<AniRelation>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
@@ -274,14 +275,23 @@ fun MediaDetailsScreen(
         }
     }
 
-    LaunchedEffect(media?.id, media?.countryOfOrigin) {
+    LaunchedEffect(media?.id, refreshKey) {
         val currentMedia = media
         if (isAnime || currentMedia == null) {
-            originType = null
+            mangaTypeClassification = null
         } else {
-            originType = null
-            originType = runCatching { originClassifier.classify(currentMedia).type }
-                .getOrDefault(MangaOriginType.UNKNOWN)
+            mangaTypeClassification = null
+            mangaTypeClassification = runCatching {
+                mangaTypeClassifier.classify(currentMedia, forceRefresh = refreshKey > 0)
+            }.getOrElse {
+                MangaTypeClassification(
+                    type = MangaType.UNKNOWN,
+                    confidence = 0f,
+                    source = "MangaUpdates",
+                    evidence = "Type lookup could not be completed",
+                    checkedAt = System.currentTimeMillis()
+                )
+            }
         }
     }
 
@@ -380,12 +390,23 @@ fun MediaDetailsScreen(
                                 shape = RoundedCornerShape(50)
                             ) {
                                 Text(
-                                    originType?.name ?: "CHECKING ORIGIN",
+                                    mangaTypeClassification?.type?.name ?: "CHECKING TYPE",
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
+                            Text(
+                                when {
+                                    mangaTypeClassification == null -> "Checking MangaUpdates metadata…"
+                                    mangaTypeClassification.isKnown -> "Type verified by MangaUpdates"
+                                    else -> "Type unverified · ${mangaTypeClassification.evidence}"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White.copy(alpha = 0.78f),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                         Text(media?.title ?: title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White,
                             maxLines = 3, overflow = TextOverflow.Ellipsis)
