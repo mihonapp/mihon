@@ -221,6 +221,98 @@ private fun ProfileTabButtonGroup(
     }
 }
 
+
+@Composable
+private fun MediaLibraryBanner(stats: JSONObject?, anime: Boolean) {
+    val count = stats?.optInt("count") ?: 0
+    val progress = stats?.optInt(if (anime) "episodesWatched" else "chaptersRead") ?: 0
+    val completed = statusCount(stats, "COMPLETED")
+    val mean = stats?.optDouble("meanScore") ?: 0.0
+    val accent = if (anime) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.secondaryContainer
+    Row(
+        modifier = Modifier.fillMaxWidth().clip(
+            RoundedCornerShape(topStart = 28.dp, topEnd = 8.dp, bottomEnd = 28.dp, bottomStart = 8.dp)
+        ).background(Brush.linearGradient(listOf(accent, MaterialTheme.colorScheme.surfaceContainerHigh)))
+            .padding(18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(if (anime) "IN YOUR WATCHLIST" else "ON YOUR BOOKSHELF",
+                style = MaterialTheme.typography.labelSmall, letterSpacing = 1.4.sp,
+                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(count.toString(), style = MaterialTheme.typography.displayMedium,
+                fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface)
+            Text(if (anime) "anime entries" else "manga entries",
+                style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(horizontalAlignment = Alignment.End) {
+                Text(progress.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(if (anime) "episodes" else "chapters", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(completed, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("completed", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (mean > 0.0) Text("★ ${formatScore(mean)} avg", style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface)
+        }
+    }
+}
+
+@Composable
+private fun StatisticsComparisonStrip(anime: JSONObject?, manga: JSONObject?) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(18.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Icon(Icons.Filled.Movie, null, tint = MaterialTheme.colorScheme.primary)
+            Text((anime?.optInt("count") ?: 0).toString(), style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.ExtraBold)
+            Text("Anime", style = MaterialTheme.typography.titleMedium)
+            Text("${(anime?.optInt("minutesWatched") ?: 0) / 60} hours watched",
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Box(Modifier.width(1.dp).height(88.dp).background(MaterialTheme.colorScheme.outlineVariant))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Icon(Icons.Filled.MenuBook, null, tint = MaterialTheme.colorScheme.tertiary)
+            Text((manga?.optInt("count") ?: 0).toString(), style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.ExtraBold)
+            Text("Manga", style = MaterialTheme.typography.titleMedium)
+            Text("${manga?.optInt("chaptersRead") ?: 0} chapters read",
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun SocialCountDisplay(followers: Int, following: Int) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(followers.toString(), style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+            Text("FOLLOWERS", style = MaterialTheme.typography.labelMedium,
+                letterSpacing = 1.2.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(following.toString(), style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.tertiary)
+            Text("FOLLOWING", style = MaterialTheme.typography.labelMedium,
+                letterSpacing = 1.2.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
 @Composable
 private fun ProfileTabHero(tab: Int) {
     val title = profileTabs[tab].title
@@ -460,15 +552,7 @@ private fun MediaLibrarySection(title: String, profile: JSONObject, anime: Boole
     val filtered = if (statusFilter == "ALL") entries else entries.filter { it.optString("status") == statusFilter }
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
         SectionHeading(title, "Your AniList list • latest updated entries", if (anime) Icons.Filled.Movie else Icons.Filled.MenuBook)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MetricCard("Entries", stats?.optInt("count") ?: 0, Icons.Filled.CollectionsBookmark, Modifier.weight(1f), MaterialTheme.colorScheme.primaryContainer)
-            MetricCard(if (anime) "Episodes" else "Chapters", stats?.optInt(if (anime) "episodesWatched" else "chaptersRead") ?: 0,
-                if (anime) Icons.Filled.PlayCircle else Icons.Filled.AutoStories, Modifier.weight(1f), MaterialTheme.colorScheme.secondaryContainer)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MetricCard("Mean score", stats?.optDouble("meanScore")?.let { formatScore(it) } ?: "—", Icons.Filled.Star, Modifier.weight(1f), MaterialTheme.colorScheme.tertiaryContainer)
-            MetricCard("Completed", statusCount(stats, "COMPLETED"), Icons.Filled.CheckCircle, Modifier.weight(1f), MaterialTheme.colorScheme.surfaceContainerHigh)
-        }
+        MediaLibraryBanner(stats = stats, anime = anime)
         SectionHeading("Collection status", "Distribution from AniList", Icons.Filled.DonutLarge)
         StatusDonutCard(stats?.optJSONArray("statuses"))
         SectionHeading("Your library", "${entries.size} entries loaded • sorted by last updated", Icons.Filled.ViewList)
@@ -544,14 +628,7 @@ private fun StatisticsSection(profile: JSONObject) {
     val manga = stats?.optJSONObject("manga")
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         SectionHeading("Your statistics", "A deeper look at your anime and manga history", Icons.Filled.Insights)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MetricCard("Anime watched", anime?.optInt("count") ?: 0, Icons.Filled.Movie, Modifier.weight(1f), MaterialTheme.colorScheme.primaryContainer)
-            MetricCard("Manga read", manga?.optInt("count") ?: 0, Icons.Filled.MenuBook, Modifier.weight(1f), MaterialTheme.colorScheme.secondaryContainer)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MetricCard("Hours watched", (anime?.optInt("minutesWatched") ?: 0) / 60, Icons.Filled.Schedule, Modifier.weight(1f), MaterialTheme.colorScheme.tertiaryContainer)
-            MetricCard("Chapters read", manga?.optInt("chaptersRead") ?: 0, Icons.Filled.AutoStories, Modifier.weight(1f), MaterialTheme.colorScheme.surfaceContainerHigh)
-        }
+        StatisticsComparisonStrip(anime = anime, manga = manga)
         SectionHeading("Anime status", null, Icons.Filled.DonutLarge); StatusDonutCard(anime?.optJSONArray("statuses"))
         SectionHeading("Manga status", null, Icons.Filled.DonutLarge); StatusDonutCard(manga?.optJSONArray("statuses"))
         SectionHeading("Anime score distribution", "Your scored anime entries", Icons.Filled.BarChart); ScoreDistributionCard(anime?.optJSONArray("scores"))
@@ -706,10 +783,10 @@ private fun SocialSection(profile: JSONObject) {
     val context = LocalContext.current
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         SectionHeading("Your community", "AniList followers and following", Icons.Filled.Groups)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MetricCard("Followers", followers?.optJSONObject("pageInfo")?.optInt("total") ?: 0, Icons.Filled.People, Modifier.weight(1f), MaterialTheme.colorScheme.primaryContainer)
-            MetricCard("Following", following?.optJSONObject("pageInfo")?.optInt("total") ?: 0, Icons.Filled.PersonAdd, Modifier.weight(1f), MaterialTheme.colorScheme.secondaryContainer)
-        }
+        SocialCountDisplay(
+            followers = followers?.optJSONObject("pageInfo")?.optInt("total") ?: 0,
+            following = following?.optJSONObject("pageInfo")?.optInt("total") ?: 0,
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected == "followers", { selected = "followers" }, label = { Text("Followers") })
             FilterChip(selected == "following", { selected = "following" }, label = { Text("Following") })
