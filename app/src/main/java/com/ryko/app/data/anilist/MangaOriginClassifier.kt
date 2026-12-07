@@ -265,6 +265,11 @@ class MangaTypeClassifier(context: Context) {
         )
     }
 
+    private data class CachedClassification(
+        val value: MangaTypeClassification,
+        val expiresAt: Long
+    )
+
     private data class Candidate(
         val id: Int,
         val title: String,
