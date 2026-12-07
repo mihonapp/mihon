@@ -3,6 +3,7 @@ package com.ryko.app.data.anilist
 import android.content.Context
 import com.ryko.app.data.news.AniListCacheEntity
 import com.ryko.app.data.news.RykoNewsDatabase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -194,7 +195,13 @@ class MangaTypeClassifier(context: Context) {
                 memory[media.id]?.takeIf { it.expiresAt > now }?.let {
                     return@withLock it.value
                 }
-                val cached = runCatching { dao.getAniListCache(cacheKey(media.id)) }.getOrNull()
+                val cached = try {
+                    dao.getAniListCache(cacheKey(media.id))
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
                 if (cached != null && cached.expiresAt > now) {
                     val value = decode(cached.payload)
                     memory[media.id] = CachedClassification(value, cached.expiresAt)
@@ -202,11 +209,19 @@ class MangaTypeClassifier(context: Context) {
                 }
             } else {
                 memory.remove(media.id)
-                runCatching { dao.deleteAniListCache(cacheKey(media.id)) }
+                try {
+                    dao.deleteAniListCache(cacheKey(media.id))
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // A cache deletion failure must not block a forced network refresh.
+                }
             }
 
             val result = try {
                 classifyFromSources(media, now)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (failure: Exception) {
                 unknown("Catalogue verification could not complete: ${failure.javaClass.simpleName}.")
             }
@@ -219,7 +234,7 @@ class MangaTypeClassifier(context: Context) {
             }
             val expiresAt = now + ttl
             memory[media.id] = CachedClassification(result, expiresAt)
-            runCatching {
+            try {
                 dao.saveAniListCache(
                     AniListCacheEntity(
                         cacheKey = cacheKey(media.id),
@@ -228,6 +243,10 @@ class MangaTypeClassifier(context: Context) {
                         expiresAt = expiresAt
                     )
                 )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Classification remains usable in memory if Room cache writing fails.
             }
             result
         }
@@ -268,6 +287,8 @@ class MangaTypeClassifier(context: Context) {
         val errors = ConcurrentLinkedQueue<String>()
         val mangaDex = try {
             resolveMangaDexLinks(media)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (failure: Exception) {
             errors.add("MangaDex identity lookup unavailable (${failure.javaClass.simpleName})")
             MangaDexResolution(null, false, "MangaDex identity lookup unavailable.")
@@ -342,6 +363,8 @@ class MangaTypeClassifier(context: Context) {
             val result = lookup() ?: return null
             if (result.type == MangaType.UNKNOWN) return null
             source to result.copy(exactIdentity = exactIdentity && result.exactIdentity)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (failure: Exception) {
             errors.add("$source unavailable (${failure.javaClass.simpleName})")
             null
