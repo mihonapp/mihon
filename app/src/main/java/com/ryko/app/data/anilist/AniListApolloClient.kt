@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object AniListApolloClient {
     private const val ENDPOINT = "https://graphql.anilist.co"
-    private const val MEMORY_CACHE_BYTES = 8L * 1024L * 1024L
+    private const val MEMORY_CACHE_BYTES = 8 * 1024 * 1024
 
     @Volatile
     private var appContext: Context? = null
