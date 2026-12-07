@@ -22,6 +22,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -181,50 +184,39 @@ fun ProfileScreen(
 }
 
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ProfileTabButtonGroup(
     selectedTab: Int,
     onTabSelected: (Int) -> Unit,
 ) {
-    Row(
+    ButtonGroup(
+        overflowIndicator = { menuState ->
+            ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+        },
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = 12.dp, vertical = 2.dp),
+        expandedRatio = 0f,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         profileTabs.forEachIndexed { index, tab ->
-            val selected = selectedTab == index
-            val buttonShape = if (selected) {
-                RoundedCornerShape(topStart = 22.dp, topEnd = 10.dp, bottomEnd = 22.dp, bottomStart = 10.dp)
-            } else {
-                RoundedCornerShape(16.dp)
-            }
-            if (selected) {
-                FilledTonalButton(
-                    onClick = { onTabSelected(index) },
-                    modifier = Modifier.height(48.dp),
-                    shape = buttonShape,
-                    contentPadding = PaddingValues(horizontal = 17.dp, vertical = 10.dp),
-                ) {
-                    Icon(tab.icon, null, Modifier.size(19.dp))
-                    Spacer(Modifier.width(9.dp))
-                    Text(tab.title, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                }
-            } else {
-                OutlinedButton(
-                    onClick = { onTabSelected(index) },
-                    modifier = Modifier.height(48.dp),
-                    shape = buttonShape,
-                    contentPadding = PaddingValues(horizontal = 17.dp, vertical = 10.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                ) {
-                    Icon(tab.icon, null, Modifier.size(19.dp))
-                    Spacer(Modifier.width(9.dp))
-                    Text(tab.title, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                }
-            }
+            toggleableItem(
+                checked = selectedTab == index,
+                label = tab.title,
+                onCheckedChange = { checked ->
+                    if (checked) onTabSelected(index)
+                },
+                icon = {
+                    Icon(
+                        imageVector = tab.icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(19.dp),
+                    )
+                },
+            )
         }
     }
 }
@@ -258,7 +250,7 @@ private fun ProfileTabHero(tab: Int) {
         2 -> RoundedCornerShape(8.dp, 28.dp, 8.dp, 28.dp)
         3 -> RoundedCornerShape(34.dp)
         4 -> RoundedCornerShape(topStart = 8.dp, topEnd = 28.dp, bottomEnd = 8.dp, bottomStart = 28.dp)
-        5 -> CircleShape
+        5 -> RoundedCornerShape(36.dp, 8.dp, 36.dp, 8.dp)
         6 -> RoundedCornerShape(24.dp, 24.dp, 8.dp, 8.dp)
         else -> RoundedCornerShape(8.dp, 24.dp, 24.dp, 8.dp)
     }
