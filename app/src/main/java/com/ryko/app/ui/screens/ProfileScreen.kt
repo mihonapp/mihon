@@ -36,6 +36,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.TextButton
 import com.ryko.app.ui.components.RykoConnectedButtonGroup
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -56,6 +57,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import com.ryko.app.data.anilist.AniListAccountApi
+import com.ryko.app.data.anilist.AniListTokenStore
+import com.ryko.app.data.anilist.AniListViewer
 
 private data class ProfileSection(val title: String, val icon: ImageVector)
 
@@ -71,7 +76,7 @@ private val profileSections = listOf(
 )
 
 @Composable
-fun ProfileScreen(onSettingsClick: () -> Unit = {}) {
+fun ProfileScreen(onSettingsClick: () -> Unit = {}, onAniListConnect: () -> Unit = {}) {
     var selectedSection by remember { mutableIntStateOf(0) }
 
     LazyColumn(
@@ -86,6 +91,7 @@ fun ProfileScreen(onSettingsClick: () -> Unit = {}) {
                 onSettings = onSettingsClick,
             )
         }
+        item { AniListAccountCard(onConnect = onAniListConnect) }
         item {
             ProfileSectionNavigation(
                 selectedIndex = selectedSection,
@@ -125,6 +131,66 @@ fun ProfileScreen(onSettingsClick: () -> Unit = {}) {
                     title = "Reviews",
                     description = "Reviews you publish on AniList will appear here.",
                 )
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun AniListAccountCard(onConnect: () -> Unit) {
+    val context = LocalContext.current
+    var viewer by remember { mutableStateOf<AniListViewer?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var connected by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        val token = AniListTokenStore.read(context)
+        connected = token != null
+        if (token != null) {
+            loading = true
+            runCatching { AniListAccountApi.viewer(token) }
+                .onSuccess { viewer = it }
+                .onFailure {
+                    error = it.message ?: "Unable to load AniList account."
+                    if (error?.contains("expired", ignoreCase = true) == true) {
+                        AniListTokenStore.clear(context)
+                        connected = false
+                    }
+                }
+            loading = false
+        }
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("AniList account", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            when {
+                loading -> Text("Loading your AniList profile…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                viewer != null -> {
+                    Text(viewer!!.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Connected • AniList user #${viewer!!.id}", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary)
+                }
+                connected -> Text("AniList is connected, but the profile could not be loaded.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                else -> Text("Connect your account to import and edit your anime and manga lists.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            if (!connected) {
+                TextButton(onClick = onConnect) { Text("Connect AniList") }
+            } else {
+                TextButton(onClick = {
+                    AniListTokenStore.clear(context)
+                    connected = false
+                    viewer = null
+                    error = null
+                }) { Text("Disconnect AniList") }
             }
         }
     }
