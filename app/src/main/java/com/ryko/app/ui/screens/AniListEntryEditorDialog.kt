@@ -171,7 +171,7 @@ fun AniListEntryEditorDialog(
                         onMinus = { progress = ((progress.toIntOrNull() ?: 0) - 1).coerceAtLeast(0).toString() },
                         onPlus = { progress = ((progress.toIntOrNull() ?: 0) + 1).let { if (progressLimit != null) it.coerceAtMost(progressLimit) else it }.toString() },
                         limit = progressLimit,
-                        label = progressLabel
+                        label = if (anime) "Episodes watched" else "Chapters read"
                     )
                     if (!anime) {
                         Text("VOLUMES READ", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
