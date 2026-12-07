@@ -70,6 +70,8 @@ import com.ryko.app.data.news.RykoNewsDatabase
 import com.ryko.app.data.news.AniListAccountEntryEntity
 import android.widget.Toast
 import com.ryko.app.data.anilist.AniMedia
+import com.ryko.app.data.anilist.MangaOriginClassifier
+import com.ryko.app.data.anilist.MangaOriginType
 import com.ryko.app.data.anilist.AniCharacter
 import com.ryko.app.data.anilist.AniRelation
 import com.ryko.app.ui.components.RykoConnectedButtonGroup
@@ -104,6 +106,7 @@ fun MediaDetailsScreen(
     onAniListConnect: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val originClassifier = remember(context) { MangaOriginClassifier(context.applicationContext) }
     val libraryScope = rememberCoroutineScope()
     var isSaved by remember { mutableStateOf(false) }
     var isFavourite by remember { mutableStateOf(false) }
@@ -113,6 +116,7 @@ fun MediaDetailsScreen(
     val isAnime = mediaType.equals("anime", ignoreCase = true)
     val typeLabel = if (isAnime) "ANIME" else "MANGA"
     var media by remember { mutableStateOf<AniMedia?>(null) }
+    var originType by remember { mutableStateOf<MangaOriginType?>(null) }
     var characters by remember { mutableStateOf<List<AniCharacter>>(emptyList()) }
     var relations by remember { mutableStateOf<List<AniRelation>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
@@ -270,6 +274,17 @@ fun MediaDetailsScreen(
         }
     }
 
+    LaunchedEffect(media?.id, media?.countryOfOrigin) {
+        val currentMedia = media
+        if (isAnime || currentMedia == null) {
+            originType = null
+        } else {
+            originType = null
+            originType = runCatching { originClassifier.classify(currentMedia).type }
+                .getOrDefault(MangaOriginType.UNKNOWN)
+        }
+    }
+
     LaunchedEffect(mediaId, refreshKey) {
         loading = true
         loadError = null
@@ -358,6 +373,19 @@ fun MediaDetailsScreen(
                         Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(50)) {
                             Text(typeLabel, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                 style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                        }
+                        if (!isAnime && media != null) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.tertiaryContainer,
+                                shape = RoundedCornerShape(50)
+                            ) {
+                                Text(
+                                    originType?.name ?: "CHECKING ORIGIN",
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                         Text(media?.title ?: title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White,
                             maxLines = 3, overflow = TextOverflow.Ellipsis)
