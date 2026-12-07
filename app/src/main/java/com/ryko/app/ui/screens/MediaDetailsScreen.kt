@@ -3,6 +3,7 @@ package com.ryko.app.ui.screens
 import android.content.Intent
 import android.net.Uri
 import java.net.URLEncoder
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -282,9 +283,11 @@ fun MediaDetailsScreen(
             mangaTypeClassification = null
         } else {
             mangaTypeClassification = null
-            mangaTypeClassification = runCatching {
+            mangaTypeClassification = try {
                 mangaTypeClassifier.classify(currentMedia, forceRefresh = refreshKey > 0)
-            }.getOrElse {
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
                 MangaTypeClassification(
                     type = MangaType.UNKNOWN,
                     confidence = 0f,
