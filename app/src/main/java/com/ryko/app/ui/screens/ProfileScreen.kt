@@ -66,7 +66,7 @@ private val profileSections = listOf(
 )
 
 @Composable
-fun ProfileScreen() {
+fun ProfileScreen(onSettingsClick: () -> Unit = {}) {
     var selectedSection by remember { mutableIntStateOf(0) }
 
     LazyColumn(
@@ -78,7 +78,7 @@ fun ProfileScreen() {
             ProfileHeader(
                 onEdit = { },
                 onNotifications = { },
-                onSettings = { },
+                onSettings = onSettingsClick,
             )
         }
         item {
