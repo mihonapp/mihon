@@ -3,3 +3,7 @@ CREATE TABLE anilist_wishlist_mapping(
     manga_id INTEGER NOT NULL UNIQUE,
     FOREIGN KEY(manga_id) REFERENCES manga(id) ON DELETE CASCADE
 );
+
+UPDATE chapter
+SET remote_scanlator = ''
+WHERE remote_scanlator IS NULL OR trim(remote_scanlator) = '';

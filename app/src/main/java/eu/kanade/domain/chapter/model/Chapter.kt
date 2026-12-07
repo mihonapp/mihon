@@ -22,7 +22,7 @@ fun Chapter.copyFromSChapter(sChapter: SChapter): Chapter {
         url = sChapter.url,
         dateUpload = sChapter.date_upload.toInstantOrNull(),
         chapterNumber = sChapter.chapter_number.toDouble(),
-        scanlator = sChapter.scanlator?.ifBlank { null }?.trim(),
+        scanlator = sChapter.scanlator?.trim().orEmpty(),
         memo = sChapter.memo,
     )
 }

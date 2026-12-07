@@ -51,7 +51,7 @@ class MigrateMangaUseCase(
         val flags = sourcePreferences.migrationFlags.get()
 
         try {
-            val _ = updateMangaFromRemote(target, fetchChapters = true).getOrThrow()
+            val _ = updateMangaFromRemote(target, updateChapters = true).getOrThrow()
 
             // Update chapters read, bookmark and dateFetch
             if (MigrationFlag.CHAPTER in flags) {
