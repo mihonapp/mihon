@@ -7,6 +7,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -71,7 +74,22 @@ fun RykoApp(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar(modifier = Modifier.navigationBarsPadding()) {
+                val floating = appearanceSettings.navigationStyle == AppearanceSettings.NAV_PILL
+                val minimal = appearanceSettings.navigationStyle == AppearanceSettings.NAV_MINIMAL
+                val barModifier = if (floating) {
+                    Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        .clip(RoundedCornerShape(28.dp))
+                        .navigationBarsPadding()
+                } else Modifier.navigationBarsPadding()
+                NavigationBar(
+                    modifier = barModifier,
+                    containerColor = when {
+                        floating -> androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh
+                        minimal -> androidx.compose.material3.MaterialTheme.colorScheme.background
+                        else -> androidx.compose.material3.MaterialTheme.colorScheme.surface
+                    },
+                    tonalElevation = if (minimal) 0.dp else 3.dp,
+                ) {
                     destinations.forEach { destination ->
                         val selected = currentDestination?.hierarchy?.any {
                             it.route?.startsWith(destination.route) == true
