@@ -444,6 +444,5 @@ class MangaTypeClassifier(context: Context) {
         internal fun normalizeTitle(value: String): String =
             value.lowercase().filter(Char::isLetterOrDigit)
 
-            value?.toIntOrNull()?.takeIf { it > 0 }
     }
 }
