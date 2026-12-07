@@ -154,6 +154,7 @@ fun RykoApp(
                     focusSearch = entry.arguments?.getBoolean("focus") == true,
                     initialType = entry.arguments?.getString("type") ?: "All",
                     onMediaClick = { type, id -> navController.navigate("details/$type/$id") },
+                    onAniListConnect = onAniListConnect,
                 )
             }
             composable(
