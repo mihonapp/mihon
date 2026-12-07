@@ -67,8 +67,10 @@ internal fun resolveCatalogueEvidence(
     identityConflict: Boolean = false,
     now: Long = System.currentTimeMillis()
 ): MangaTypeClassification {
-    val usable = evidence.filter { it.type != MangaType.UNKNOWN }
-    val sourceText = usable.joinToString { it.source }
+    // Non-exact title/year candidates are discovery hints only. They must never
+    // create a conflict or influence the selected type.
+    val exact = evidence.filter { it.exactIdentity && it.type != MangaType.UNKNOWN }
+    val sourceText = exact.joinToString { it.source }
 
     if (identityConflict) {
         return MangaTypeClassification(
@@ -78,17 +80,16 @@ internal fun resolveCatalogueEvidence(
         )
     }
 
-    val distinctTypes = usable.map { it.type }.distinct()
+    val distinctTypes = exact.map { it.type }.distinct()
     if (distinctTypes.size > 1) {
         return MangaTypeClassification(
             MangaType.UNKNOWN, 0f, sourceText,
-            "Linked catalogue records disagree: " +
-                usable.joinToString { "${it.source}=${it.type.name}" },
+            "Trusted exact-entry sources disagree: " +
+                exact.joinToString { "${it.source}=${it.type.name}" },
             now, MangaClassificationStatus.REVIEW
         )
     }
 
-    val exact = usable.filter { it.exactIdentity }
     val selected = exact.firstOrNull()
     if (selected == null) {
         val reason = if (usable.isEmpty()) {
@@ -106,20 +107,29 @@ internal fun resolveCatalogueEvidence(
     }
 
     val matchingExact = exact.filter { it.type == selected.type }
-    val status = if (matchingExact.size >= 2) {
-        MangaClassificationStatus.VERIFIED
-    } else {
-        MangaClassificationStatus.SUPPORTED
+    val providerEvidence = matchingExact.filter { it.source.startsWith("Provider:") }
+    val catalogueEvidence = matchingExact.filterNot { it.source.startsWith("Provider:") }
+    val status = when {
+        catalogueEvidence.size >= 2 -> MangaClassificationStatus.VERIFIED
+        catalogueEvidence.size == 1 -> MangaClassificationStatus.SUPPORTED
+        providerEvidence.isNotEmpty() -> MangaClassificationStatus.SUPPORTED
+        else -> MangaClassificationStatus.UNKNOWN
     }
-    val detail = usable.joinToString { "${it.source}: ${it.detail}" }
-    val statusText = if (status == MangaClassificationStatus.VERIFIED) {
-        "Two or more exact-ID catalogue records agree."
-    } else {
-        "One exact-ID catalogue record supports this type; independent confirmation is not yet available."
+    val detail = matchingExact.joinToString { "${it.source}: ${it.detail}" }
+    val statusText = when {
+        status == MangaClassificationStatus.VERIFIED ->
+            "Two or more exact-ID catalogue records agree."
+        catalogueEvidence.isNotEmpty() ->
+            "One exact-ID catalogue record supports this type; independent confirmation is not yet available."
+        else ->
+            "An exact entry link matched a provider with a documented exclusive catalogue scope."
     }
     return MangaTypeClassification(
         type = selected.type,
-        confidence = if (status == MangaClassificationStatus.VERIFIED) 0.96f else 0.82f,
+        confidence = when (status) {
+            MangaClassificationStatus.VERIFIED -> 0.96f
+            else -> 0.82f
+        },
         source = matchingExact.joinToString { it.source },
         evidence = "$statusText $detail",
         checkedAt = now,
@@ -187,6 +197,10 @@ class MangaTypeClassifier(context: Context) {
     ): MangaTypeClassification = withContext(Dispatchers.IO) {
         if (!media.type.equals("MANGA", ignoreCase = true)) {
             return@withContext unknown("AniList entry is not manga.")
+        }
+        if (media.format.trim().equals("novel", ignoreCase = true) ||
+            media.format.trim().equals("light novel", ignoreCase = true)) {
+            return@withContext unknown("AniList format is a novel, not a comic entry.")
         }
 
         locks.getOrPut(media.id) { Mutex() }.withLock {
@@ -295,6 +309,15 @@ class MangaTypeClassifier(context: Context) {
         }
 
         val linked = mangaDex.links
+        val providerEvidence = ExclusiveProviderRegistry.classify(media.externalLinks)
+            .map { provider ->
+                CatalogueTypeEvidence(
+                    source = "Provider: ${provider.providerName}",
+                    type = provider.type,
+                    exactIdentity = true,
+                    detail = "exact official entry URL ${provider.entryUrl}; ${provider.scopeNote}"
+                )
+            }
         val malId = media.idMal ?: linked?.malId
         val hasMalConflict = media.idMal != null &&
             linked?.malId != null &&
@@ -331,7 +354,7 @@ class MangaTypeClassifier(context: Context) {
 
         val identityConflict = hasMalConflict || mangaDex.ambiguous
         val resolved = resolveCatalogueEvidence(
-            evidence = attempts.map {
+            evidence = providerEvidence + attempts.map {
                 CatalogueTypeEvidence(it.first, it.second.type, it.second.exactIdentity, it.second.detail)
             },
             identityConflict = identityConflict,
@@ -635,7 +658,7 @@ class MangaTypeClassifier(context: Context) {
         status = status
     )
 
-    private fun cacheKey(id: Int) = "manga-type-v4-$id"
+    private fun cacheKey(id: Int) = "manga-type-v5-$id"
 
     private fun encode(value: MangaTypeClassification): String =
         JSONObject()
