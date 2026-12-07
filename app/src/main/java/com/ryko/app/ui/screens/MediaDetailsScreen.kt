@@ -328,7 +328,7 @@ fun MediaDetailsScreen(
                             activeIcon = Icons.Filled.Bookmark,
                             activeTint = MaterialTheme.colorScheme.primary,
                             description = if (isSaved) "Remove from library" else "Save to library",
-                            onClick = { toggleSaved() },
+                            onClick = { if (isSaved) toggleSaved() else openLibraryEditor() },
                         )
                     }
                 }
