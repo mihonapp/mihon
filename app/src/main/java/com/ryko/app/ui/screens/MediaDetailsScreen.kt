@@ -125,6 +125,7 @@ fun MediaDetailsScreen(
     var loading by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var refreshKey by remember { mutableIntStateOf(0) }
+    var lastClassificationRefreshKey by remember { mutableIntStateOf(0) }
     var countdownText by remember { mutableStateOf<String?>(null) }
     var synopsisExpanded by remember { mutableStateOf(false) }
     var libraryBusy by remember { mutableStateOf(false) }
@@ -278,13 +279,15 @@ fun MediaDetailsScreen(
     }
 
     LaunchedEffect(media?.id, refreshKey) {
+        val forceClassificationRefresh = refreshKey != lastClassificationRefreshKey
+        lastClassificationRefreshKey = refreshKey
         val currentMedia = media
         if (isAnime || currentMedia == null) {
             mangaTypeClassification = null
         } else {
             mangaTypeClassification = null
             mangaTypeClassification = try {
-                mangaTypeClassifier.classify(currentMedia, forceRefresh = refreshKey > 0)
+                mangaTypeClassifier.classify(currentMedia, forceRefresh = forceClassificationRefresh)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
