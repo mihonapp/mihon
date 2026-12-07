@@ -60,6 +60,24 @@ class AniListSyncRepository(context: Context) {
         return all
     }
 
+    suspend fun addEntry(token: String, mediaId: Int): Int {
+        val entryId = AniListAccountApi.addToList(token, mediaId)
+        val viewer = AniListAccountApi.viewer(token)
+        sync(token, viewer.id)
+        return entryId
+    }
+
+    suspend fun deleteEntry(token: String, mediaId: Int, mediaType: String) {
+        val daoEntry = dao.getAniListAccountEntry(mediaId, mediaType)
+            ?: throw IllegalStateException("This AniList entry is not in the local cache. Sync your library and try again.")
+        val deleted = AniListAccountApi.deleteListEntry(token, daoEntry.entryId)
+        if (!deleted) throw IllegalStateException("AniList did not confirm the removal.")
+        sync(token, AniListAccountApi.viewer(token).id)
+    }
+
+    suspend fun toggleFavourite(token: String, mediaType: String, mediaId: Int): Boolean =
+        AniListAccountApi.toggleFavourite(token, mediaType, mediaId)
+
     suspend fun saveEntry(
         token: String,
         existing: AniListAccountEntryEntity,
