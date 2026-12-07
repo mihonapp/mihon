@@ -189,6 +189,7 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
                                     media.type == "ANIME" -> "ANIME • ${media.format}"
                                     classification == null -> "CHECKING TYPE"
                                     classification.status == MangaClassificationStatus.REVIEW -> "TYPE REVIEW"
+                                    classification.status == MangaClassificationStatus.UNAVAILABLE -> "TYPE CHECK LATER"
                                     classification.type == MangaType.UNKNOWN -> "TYPE UNVERIFIED"
                                     else -> classification.type.name
                                 }
