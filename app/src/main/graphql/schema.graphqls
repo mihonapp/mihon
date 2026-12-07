@@ -1,0 +1,20 @@
+schema {
+  query: Query
+}
+
+type Query {
+  Viewer: User
+}
+
+type User {
+  id: Int!
+  name: String!
+  avatar: UserAvatar
+  bannerImage: String
+  siteUrl: String
+}
+
+type UserAvatar {
+  large: String
+  medium: String
+}
