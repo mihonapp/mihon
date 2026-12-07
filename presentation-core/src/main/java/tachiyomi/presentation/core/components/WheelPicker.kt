@@ -142,29 +142,27 @@ private fun <T> WheelPicker(
 
         var showManualInput by remember { mutableStateOf(false) }
         if (showManualInput) {
-            val value = rememberSaveable(saver = TextFieldState.Saver) {
+            val textFieldState = rememberSaveable(saver = TextFieldState.Saver) {
                 val currentString = items[internalIndex].toString()
                 TextFieldState(initialText = currentString, initialSelection = TextRange(currentString.length))
             }
 
-            LaunchedEffect(value, items, onSelectionChanged) {
-                snapshotFlow { value.text.toString() }
-                    .collectLatest { text ->
-                        val index = items.indexOfFirst { it.toString() == text }
-                        onSelectionChanged(index.takeIf { it >= 0 } ?: internalIndex)
-                    }
+            fun manualInputIndex(): Int? {
+                val text = textFieldState.text.toString()
+                return items.indexOfFirst { it.toString() == text }.takeIf { it >= 0 }
+            }
+
+            LaunchedEffect(textFieldState, items, onSelectionChanged) {
+                snapshotFlow { manualInputIndex() }.collect { onSelectionChanged(it ?: internalIndex) }
             }
 
             val scope = rememberCoroutineScope()
             val processManualInput: () -> Unit = {
                 scope.launch {
-                    items
-                        .indexOfFirst { it.toString() == value.text }
-                        .takeIf { it >= 0 }
-                        ?.apply {
-                            internalOnSelectionChanged(this)
-                            lazyListState.scrollToItem(this)
-                        }
+                    manualInputIndex()?.let { index ->
+                        internalOnSelectionChanged(index)
+                        lazyListState.scrollToItem(index)
+                    }
                     showManualInput = false
                 }
             }
@@ -175,7 +173,7 @@ private fun <T> WheelPicker(
                     .showSoftKeyboard(true)
                     .clearFocusOnSoftKeyboardHide(processManualInput),
                 onKeyboardAction = { processManualInput() },
-                state = value,
+                state = textFieldState,
                 lineLimits = TextFieldLineLimits.SingleLine,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = manualInputType!!,

@@ -364,8 +364,7 @@ class ReaderActivity : BaseActivity() {
                                     viewModel.closeDialog()
                                     if (
                                         activeState.currentChapter === dialog.chapter &&
-                                        activeState.totalPages == dialog.totalPages &&
-                                        pageIndex in 0 until activeState.totalPages
+                                        activeState.totalPages == dialog.totalPages
                                     ) {
                                         moveToPageIndex(pageIndex)
                                     }
