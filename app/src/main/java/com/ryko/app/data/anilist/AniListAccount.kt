@@ -149,6 +149,10 @@ object AniListAccountApi {
                 scores(limit: 20) { score count }
                 genres(limit: 10) { genre count meanScore }
                 tags(limit: 10) { tag { name } count meanScore }
+                lengths(limit: 10) { length count }
+                releaseYears(limit: 10) { releaseYear count }
+                startYears(limit: 10) { startYear count }
+                countries(limit: 10) { country count }
                 formats(limit: 10) { format count }
                 studios(limit: 10) { studio { name } count }
                 staff(limit: 10) { staff { name { full } } count }
@@ -156,11 +160,15 @@ object AniListAccountApi {
               }
               manga {
                 count meanScore standardDeviation chaptersRead volumesRead
-                statuses { status amount }
-                scores { score amount }
+                statuses(limit: 10) { status count }
+                scores(limit: 20) { score count }
                 genres(limit: 10) { genre count meanScore }
                 tags(limit: 10) { tag { name } count meanScore }
-                formats { format count }
+                lengths(limit: 10) { length count }
+                releaseYears(limit: 10) { releaseYear count }
+                startYears(limit: 10) { startYear count }
+                countries(limit: 10) { country count }
+                formats(limit: 10) { format count }
                 staff(limit: 10) { staff { name { full } } count }
               }
             }
