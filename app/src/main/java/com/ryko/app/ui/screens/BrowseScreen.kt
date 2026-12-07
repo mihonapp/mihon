@@ -85,7 +85,7 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
         } else {
             classifyingOrigins = true
             originTypes = runCatching {
-                originClassifier.classifyAll(mangaResults, forceRefresh = retry > 0)
+                originClassifier.classifyAll(mangaResults)
                     .mapValues { it.value.type }
             }.getOrDefault(emptyMap())
             classifyingOrigins = false
