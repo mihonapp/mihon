@@ -32,11 +32,14 @@ data class MangaTypeClassification(
 }
 
 /**
- * Uses MangaUpdates' explicit series-type metadata. It does not infer type from
- * country, language, names, artwork, genre, or the site hosting a translation.
+ * Uses independent catalogue records rather than AniList country-of-origin.
+ * MAL is matched through AniList's exact MAL ID; MangaUpdates requires an exact
+ * normalized title and compatible year; MangaDex must link back to this AniList ID.
+ * MangaDex original language is only a low-weight corroborating signal. A label
+ * is emitted only when both explicit type catalogues agree; otherwise UNKNOWN.
  *
- * MangaUpdates requests attribution, reasonable request spacing, and caching.
- * Search results are accepted only after an exact normalized title match.
+ * External metadata is cached, requests are serialized, and catalogue attribution
+ * is included in the evidence shown to users.
  */
 class MangaTypeClassifier(context: Context) {
     private val dao = RykoNewsDatabase.get(context.applicationContext).newsDao()
@@ -77,7 +80,7 @@ class MangaTypeClassifier(context: Context) {
             val result = try {
                 classifyFromSources(media, now)
             } catch (failure: Exception) {
-                unknown("MangaUpdates lookup failed: ${failure.javaClass.simpleName}", now)
+                unknown("Catalogue lookup failed: ${failure.javaClass.simpleName}", now)
             }
 
             val ttl = if (result.isKnown) KNOWN_CACHE_TTL else UNKNOWN_CACHE_TTL
@@ -289,8 +292,8 @@ class MangaTypeClassifier(context: Context) {
             if (wait > 0) delay(wait)
             lastRequestStartedAt = System.currentTimeMillis()
             http.newCall(request).execute().use { response ->
-                if (response.code == 429) throw IllegalStateException("MangaUpdates rate limit reached")
-                if (!response.isSuccessful) throw IllegalStateException("MangaUpdates returned HTTP ${response.code}")
+                if (response.code == 429) throw IllegalStateException("Catalogue rate limit reached")
+                if (!response.isSuccessful) throw IllegalStateException("Catalogue returned HTTP ${response.code}")
                 JSONObject(response.body?.string().orEmpty())
             }
         }
@@ -318,7 +321,7 @@ class MangaTypeClassifier(context: Context) {
             checkedAt = checkedAt
         )
 
-    private fun cacheKey(id: Int) = "manga-type-v2-$id"
+    private fun cacheKey(id: Int) = "manga-type-v3-$id"
 
     private fun encode(value: MangaTypeClassification): String =
         JSONObject()
