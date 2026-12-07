@@ -8,51 +8,72 @@ import org.junit.Test
 class MangaOriginClassifierTest {
 
     @Test
-    fun mapsOnlyExplicitCatalogueTypeValues() {
+    fun mapsOnlyExplicitMalMangaTypes() {
         assertEquals(MangaType.MANGA, MangaTypeClassifier.typeFromApiValue("Manga"))
         assertEquals(MangaType.MANHWA, MangaTypeClassifier.typeFromApiValue("Manhwa"))
         assertEquals(MangaType.MANHUA, MangaTypeClassifier.typeFromApiValue("Manhua"))
-        assertEquals(MangaType.MANHWA, MangaTypeClassifier.typeFromApiValue("MANHWA"))
+        assertEquals(MangaType.UNKNOWN, MangaTypeClassifier.typeFromApiValue("Novel"))
+        assertEquals(MangaType.UNKNOWN, MangaTypeClassifier.typeFromApiValue("One-shot"))
+        assertEquals(MangaType.UNKNOWN, MangaTypeClassifier.typeFromApiValue("Doujinshi"))
+        assertEquals(MangaType.UNKNOWN, MangaTypeClassifier.typeFromApiValue("Korea"))
+        assertEquals(MangaType.UNKNOWN, MangaTypeClassifier.typeFromApiValue("Webtoon"))
     }
 
     @Test
-    fun rejectsCountryLanguageAndPlatformShortcuts() {
-        listOf("JP", "KR", "CN", "TW", "HK", "ja", "ko", "zh", "zh-hk", "en", "Webtoon")
-            .forEach { hint ->
-                assertEquals(MangaType.UNKNOWN, MangaTypeClassifier.typeFromApiValue(hint))
-            }
-    }
-
-    @Test
-    fun oneExactIdSourceIsSupportedButNotVerified() {
-        val result = resolveCatalogueEvidence(
-            listOf(CatalogueTypeEvidence("MyAnimeList", MangaType.MANHWA, true, "MAL ID 123"))
+    fun exactMALTitleAliasCanMatchWhenAniListHasNoMalId() {
+        val result = resolveMalSearchCandidates(
+            candidates = listOf(
+                MalSearchCandidate(
+                    malId = 123,
+                    type = MangaType.MANHWA,
+                    titles = setOf("The Beginning After the End", "TBATE"),
+                    year = 2018
+                )
+            ),
+            aliases = setOf("TBATE", "Beginning After the End"),
+            year = 2018
         )
         assertEquals(MangaType.MANHWA, result.type)
         assertEquals(MangaClassificationStatus.SUPPORTED, result.status)
-        assertTrue(result.isKnown)
+        assertTrue(result.evidence.contains("123"))
     }
 
     @Test
-    fun twoAgreeingExactIdSourcesAreVerified() {
-        val result = resolveCatalogueEvidence(
-            listOf(
-                CatalogueTypeEvidence("MyAnimeList", MangaType.MANHWA, true, "MAL ID 123"),
-                CatalogueTypeEvidence("Kitsu", MangaType.MANHWA, true, "Kitsu ID 456")
-            )
+    fun titleMatchingIsExactAfterNormalizationAndDoesNotUseFuzzySimilarity() {
+        val result = resolveMalSearchCandidates(
+            candidates = listOf(
+                MalSearchCandidate(123, MangaType.MANHWA, setOf("Solo Leveling: Ragnarok"), 2024)
+            ),
+            aliases = setOf("Solo Leveling"),
+            year = 2024
+        )
+        assertEquals(MangaType.UNKNOWN, result.type)
+        assertEquals(MangaClassificationStatus.UNKNOWN, result.status)
+    }
+
+    @Test
+    fun yearDisambiguatesMultipleExactMALMatches() {
+        val result = resolveMalSearchCandidates(
+            candidates = listOf(
+                MalSearchCandidate(10, MangaType.MANGA, setOf("Example"), 2001),
+                MalSearchCandidate(20, MangaType.MANHWA, setOf("Example"), 2021)
+            ),
+            aliases = setOf("Example"),
+            year = 2021
         )
         assertEquals(MangaType.MANHWA, result.type)
-        assertEquals(MangaClassificationStatus.VERIFIED, result.status)
-        assertTrue(result.confidence >= 0.9f)
+        assertTrue(result.evidence.contains("20"))
     }
 
     @Test
-    fun conflictingExplicitSourcesRequireReview() {
-        val result = resolveCatalogueEvidence(
-            listOf(
-                CatalogueTypeEvidence("MyAnimeList", MangaType.MANHWA, true, "MAL ID 123"),
-                CatalogueTypeEvidence("Kitsu", MangaType.MANGA, true, "Kitsu ID 456")
-            )
+    fun ambiguousExactTitleDoesNotGuess() {
+        val result = resolveMalSearchCandidates(
+            candidates = listOf(
+                MalSearchCandidate(10, MangaType.MANGA, setOf("Example"), null),
+                MalSearchCandidate(20, MangaType.MANHWA, setOf("Example"), null)
+            ),
+            aliases = setOf("Example"),
+            year = null
         )
         assertEquals(MangaType.UNKNOWN, result.type)
         assertEquals(MangaClassificationStatus.REVIEW, result.status)
@@ -60,137 +81,27 @@ class MangaOriginClassifierTest {
     }
 
     @Test
-    fun titleAndYearCandidateCannotClassifyWithoutExactIdEvidence() {
-        val result = resolveCatalogueEvidence(
-            listOf(CatalogueTypeEvidence("MangaUpdates", MangaType.MANHUA, false, "unique title/year match"))
-        )
-        assertEquals(MangaType.UNKNOWN, result.type)
-        assertEquals(MangaClassificationStatus.UNKNOWN, result.status)
-    }
-
-    @Test
-    fun identityConflictRequiresReviewEvenWhenTypesAgree() {
-        val result = resolveCatalogueEvidence(
-            listOf(
-                CatalogueTypeEvidence("MyAnimeList", MangaType.MANHWA, true, "MAL ID 123"),
-                CatalogueTypeEvidence("MangaUpdates", MangaType.MANHWA, true, "MU ID 456")
+    fun unknownAndNovelTypesAreNotClassifiedAsComic() {
+        val result = resolveMalSearchCandidates(
+            candidates = listOf(
+                MalSearchCandidate(10, MangaType.UNKNOWN, setOf("Example Novel"), 2022)
             ),
-            identityConflict = true
+            aliases = setOf("Example Novel"),
+            year = 2022
         )
         assertEquals(MangaType.UNKNOWN, result.type)
-        assertEquals(MangaClassificationStatus.REVIEW, result.status)
     }
 
-
     @Test
-    fun nonExactCandidateCannotCreateConflictWithExactCatalogueEvidence() {
-        val result = resolveCatalogueEvidence(
-            listOf(
-                CatalogueTypeEvidence("MyAnimeList", MangaType.MANHWA, true, "MAL ID 123"),
-                CatalogueTypeEvidence("MangaUpdates title candidate", MangaType.MANGA, false, "same title/year candidate")
-            )
+    fun duplicateSearchResultsForSameMalIdAreDeduplicated() {
+        val result = resolveMalSearchCandidates(
+            candidates = listOf(
+                MalSearchCandidate(10, MangaType.MANHUA, setOf("Example"), 2022),
+                MalSearchCandidate(10, MangaType.MANHUA, setOf("Example"), 2022)
+            ),
+            aliases = setOf("Example"),
+            year = 2022
         )
-        assertEquals(MangaType.MANHWA, result.type)
-        assertEquals(MangaClassificationStatus.SUPPORTED, result.status)
-    }
-
-    @Test
-    fun providerEvidenceIsSupportedButNotMistakenForTwoCatalogueConfirmations() {
-        val evidence = ExclusiveProviderRegistry.classify(
-            listOf(AniExternalLink(
-                site = "MANGA Plus",
-                url = "https://mangaplus.shueisha.co.jp/titles/100",
-                type = "MANGA"
-            ))
-        ).map {
-            CatalogueTypeEvidence("Provider: ${it.providerName}", it.type, true, it.scopeNote)
-        }
-        val result = resolveCatalogueEvidence(evidence)
-        assertEquals(MangaType.MANGA, result.type)
-        assertEquals(MangaClassificationStatus.SUPPORTED, result.status)
-    }
-
-    @Test
-    fun providerAndCatalogueConflictRequiresReview() {
-        val provider = ExclusiveProviderRegistry.classify(
-            listOf(AniExternalLink(
-                site = "MANGA Plus",
-                url = "https://mangaplus.shueisha.co.jp/titles/100",
-                type = "MANGA"
-            ))
-        ).map {
-            CatalogueTypeEvidence("Provider: ${it.providerName}", it.type, true, it.scopeNote)
-        }
-        val result = resolveCatalogueEvidence(
-            provider + CatalogueTypeEvidence("MyAnimeList", MangaType.MANHWA, true, "MAL ID 123")
-        )
-        assertEquals(MangaType.UNKNOWN, result.type)
-        assertEquals(MangaClassificationStatus.REVIEW, result.status)
-    }
-
-    @Test
-    fun lookalikeHostAndNonCanonicalProviderPathsAreRejected() {
-        val links = listOf(
-            AniExternalLink("MANGA Plus", "https://mangaplus.shueisha.co.jp.evil.example/titles/100", "MANGA"),
-            AniExternalLink("MANGA Plus", "https://mangaplus.shueisha.co.jp/creators/100", "MANGA"),
-            AniExternalLink("WEBTOON", "https://www.webtoons.com/en/series/example/list?title_no=1", "MANGA")
-        )
-        assertTrue(ExclusiveProviderRegistry.classify(links).isEmpty())
-    }
-
-    @Test
-    fun providerRuleRequiresRecognizedSiteLabel() {
-        val links = listOf(
-            AniExternalLink("Unknown", "https://mangaplus.shueisha.co.jp/titles/100", "MANGA")
-        )
-        assertTrue(ExclusiveProviderRegistry.classify(links).isEmpty())
-    }
-
-
-    @Test
-    fun directAniListExternalLinksResolveCatalogueIdsWithoutMangaDex() {
-        val ids = extractAniListLinkedCatalogueIds(
-            listOf(
-                AniExternalLink("MyAnimeList", "https://myanimelist.net/manga/12345/Example", "INFO"),
-                AniExternalLink("MangaUpdates", "https://www.mangaupdates.com/series/67890/example", "INFO"),
-                AniExternalLink("Kitsu", "https://kitsu.io/manga/24680", "INFO")
-            )
-        )
-        assertEquals(12345, ids.malId)
-        assertEquals(67890, ids.mangaUpdatesId)
-        assertEquals("24680", ids.kitsuReference)
-        assertFalse(ids.conflictingIds)
-    }
-
-    @Test
-    fun conflictingAniListExternalIdsAreDetected() {
-        val ids = extractAniListLinkedCatalogueIds(
-            listOf(
-                AniExternalLink("MyAnimeList", "https://myanimelist.net/manga/12345/One", "INFO"),
-                AniExternalLink("MyAnimeList", "https://myanimelist.net/manga/54321/Two", "INFO")
-            )
-        )
-        assertTrue(ids.conflictingIds)
-        assertEquals(null, ids.malId)
-    }
-
-    @Test
-    fun untrustedHostsCannotSupplyCatalogueIds() {
-        val ids = extractAniListLinkedCatalogueIds(
-            listOf(
-                AniExternalLink("MyAnimeList", "https://myanimelist.net.evil.example/manga/12345", "INFO"),
-                AniExternalLink("MangaUpdates", "http://mangaupdates.com/series/67890", "INFO")
-            )
-        )
-        assertEquals(null, ids.malId)
-        assertEquals(null, ids.mangaUpdatesId)
-    }
-
-    @Test
-    fun unsupportedTypesDoNotBecomeMangaLabels() {
-        listOf("Novel", "Light Novel", "One-shot", "Doujinshi", "OEL", "Digital")
-            .forEach { value ->
-                assertEquals(MangaType.UNKNOWN, MangaTypeClassifier.typeFromApiValue(value))
-            }
+        assertEquals(MangaType.MANHUA, result.type)
     }
 }
