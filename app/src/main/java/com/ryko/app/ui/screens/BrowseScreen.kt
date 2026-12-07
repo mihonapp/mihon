@@ -170,7 +170,7 @@ fun BrowseScreen(focusSearch: Boolean, initialType: String, onMediaClick: (Strin
                                 Text(media.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 Text(
                                     if (media.type == "ANIME") "ANIME • ${media.format}"
-                                    else "${mangaTypes[media.id]?.name ?: "TYPE UNVERIFIED"} • ${media.format}",
+                                    else mangaTypes[media.id]?.name ?: "MANGA · TYPE UNVERIFIED",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary
                                 )
