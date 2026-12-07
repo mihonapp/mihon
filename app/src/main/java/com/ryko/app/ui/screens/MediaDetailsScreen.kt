@@ -550,8 +550,6 @@ fun MediaDetailsScreen(
                             isSaved = true
                             libraryStatus = values.status
                             editingLibraryEntry = null
-                            val viewer = AniListAccountApi.viewer(token)
-                            AniListSyncRepository(context).sync(token, viewer.id)
                         }.onFailure {
                             Toast.makeText(context, it.message ?: "Could not save AniList entry.", Toast.LENGTH_LONG).show()
                         }
