@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [main, ryko]
+    branches: [main, ryko, feature/anisync-social-feed]
   pull_request:
     branches: [main, ryko]
 
