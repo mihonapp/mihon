@@ -28,7 +28,16 @@ class PluginKotlinMultiplatform : Plugin<Project> {
 
         kotlin {
             @OptIn(ExperimentalKotlinGradlePluginApi::class)
-            applyDefaultHierarchyTemplate()
+            applyDefaultHierarchyTemplate {
+                common {
+                    group("jvmCommon") {
+                        withCompilations { it.target is KotlinMultiplatformAndroidLibraryTarget }
+                        withJvm()
+                    }
+                }
+            }
+
+            jvm()
 
             android {
                 minSdk = mihonx.versions.android.sdk.min.get().toInt()
