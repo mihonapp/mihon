@@ -146,6 +146,46 @@ class MangaOriginClassifierTest {
         assertTrue(ExclusiveProviderRegistry.classify(links).isEmpty())
     }
 
+
+    @Test
+    fun directAniListExternalLinksResolveCatalogueIdsWithoutMangaDex() {
+        val ids = extractAniListLinkedCatalogueIds(
+            listOf(
+                AniExternalLink("MyAnimeList", "https://myanimelist.net/manga/12345/Example", "INFO"),
+                AniExternalLink("MangaUpdates", "https://www.mangaupdates.com/series/67890/example", "INFO"),
+                AniExternalLink("Kitsu", "https://kitsu.io/manga/24680", "INFO")
+            )
+        )
+        assertEquals(12345, ids.malId)
+        assertEquals(67890, ids.mangaUpdatesId)
+        assertEquals("24680", ids.kitsuReference)
+        assertFalse(ids.conflictingIds)
+    }
+
+    @Test
+    fun conflictingAniListExternalIdsAreDetected() {
+        val ids = extractAniListLinkedCatalogueIds(
+            listOf(
+                AniExternalLink("MyAnimeList", "https://myanimelist.net/manga/12345/One", "INFO"),
+                AniExternalLink("MyAnimeList", "https://myanimelist.net/manga/54321/Two", "INFO")
+            )
+        )
+        assertTrue(ids.conflictingIds)
+        assertEquals(null, ids.malId)
+    }
+
+    @Test
+    fun untrustedHostsCannotSupplyCatalogueIds() {
+        val ids = extractAniListLinkedCatalogueIds(
+            listOf(
+                AniExternalLink("MyAnimeList", "https://myanimelist.net.evil.example/manga/12345", "INFO"),
+                AniExternalLink("MangaUpdates", "http://mangaupdates.com/series/67890", "INFO")
+            )
+        )
+        assertEquals(null, ids.malId)
+        assertEquals(null, ids.mangaUpdatesId)
+    }
+
     @Test
     fun unsupportedTypesDoNotBecomeMangaLabels() {
         listOf("Novel", "Light Novel", "One-shot", "Doujinshi", "OEL", "Digital")
