@@ -533,6 +533,28 @@ fun MediaDetailsScreen(
             entry = entry,
             onDismiss = { if (!libraryBusy) editingLibraryEntry = null },
             saving = libraryBusy,
+            maxProgress = (if (entry.mediaType == "ANIME") media?.episodes else media?.chapters)
+                ?.toIntOrNull()?.takeIf { it > 0 } ?: 0,
+            onDelete = {
+                libraryScope.launch {
+                    val token = AniListTokenStore.read(context)
+                    if (token.isNullOrBlank()) {
+                        Toast.makeText(context, "Connect AniList again before deleting.", Toast.LENGTH_LONG).show()
+                    } else {
+                        libraryBusy = true
+                        runCatching {
+                            AniListSyncRepository(context).deleteEntry(token, entry.mediaId, entry.mediaType)
+                        }.onSuccess {
+                            isSaved = false
+                            libraryStatus = "PLANNING"
+                            editingLibraryEntry = null
+                        }.onFailure {
+                            Toast.makeText(context, it.message ?: "Could not delete AniList entry.", Toast.LENGTH_LONG).show()
+                        }
+                        libraryBusy = false
+                    }
+                }
+            },
             onSave = { values ->
                 libraryScope.launch {
                     val token = AniListTokenStore.read(context)
