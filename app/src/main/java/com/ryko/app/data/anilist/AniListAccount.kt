@@ -173,36 +173,16 @@ object AniListAccountApi {
               }
             }
             favourites {
-              anime(page: 1, perPage: 6) {
-                nodes { id title { userPreferred } }
-                pageInfo { total }
-              }
-              manga(page: 1, perPage: 6) {
-                nodes { id title { userPreferred } }
-                pageInfo { total }
-              }
-              characters(page: 1, perPage: 6) {
-                nodes { id name { full } }
-                pageInfo { total }
-              }
-              staff(page: 1, perPage: 6) {
-                nodes { id name { full } }
-                pageInfo { total }
-              }
-              studios(page: 1, perPage: 6) {
-                nodes { id name }
-                pageInfo { total }
-              }
+              anime(page: 1, perPage: 6) { nodes { id title { userPreferred } } pageInfo { total } }
+              manga(page: 1, perPage: 6) { nodes { id title { userPreferred } } pageInfo { total } }
+              characters(page: 1, perPage: 6) { nodes { id name { full } } pageInfo { total } }
+              staff(page: 1, perPage: 6) { nodes { id name { full } } pageInfo { total } }
+              studios(page: 1, perPage: 6) { nodes { id name } pageInfo { total } }
             }
             followers(page: 1, perPage: 1) { pageInfo { total } }
             following(page: 1, perPage: 1) { pageInfo { total } }
             activities(page: 1, perPage: 8, sort: ID_DESC) {
-              nodes {
-                ... on ListActivity {
-                  id status progress createdAt
-                  media { type title { userPreferred } }
-                }
-              }
+              nodes { ... on ListActivity { id status progress createdAt media { type title { userPreferred } } } }
             }
             reviews(page: 1, perPage: 8, sort: ID_DESC) {
               nodes { id summary score media { title { userPreferred } } }
@@ -263,7 +243,9 @@ object AniListAccountApi {
     }
 
 
-    suspend fun saveListEntry(
+    suspend fun findListEntryId(token: String, userId: Int, mediaId: Int): Int? =
+        graph(token, """
+            query (${'userId: Int!, ${ '
         token: String,
         entryId: Int?,
         mediaId: Int,
@@ -310,129 +292,531 @@ object AniListAccountApi {
             ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
     }
 
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }mediaId: Int!) {
+              MediaList(userId: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
 
-    suspend fun findListEntryId(token: String, userId: Int, mediaId: Int): Int? =
-        graph(token, """
-            query ($userId: Int!, $mediaId: Int!) {
-              MediaList(userId: $userId, mediaId: $mediaId) { id }
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }userId, mediaId: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }mediaId) { id }
             }
         """.trimIndent(), JSONObject().put("userId", userId).put("mediaId", mediaId)) { root ->
             root.optJSONObject("data")?.optJSONObject("MediaList")?.optInt("id")?.takeIf { it > 0 }
         }
 
-    /** Creates an entry immediately with AniList's PLANNING status and no score/progress prompt. */
-    suspend fun addToList(token: String, mediaId: Int): Int = graph(token, """
-        mutation (${'
+    /** Adds immediately with AniList PLANNING status; score and progress remain unset. */
+    suspend fun addToList(token: String, mediaId: Int): Int =
+        graph(token, """
+            mutation (${ '
         token: String,
-        query: String,
-        variables: JSONObject = JSONObject(),
-        parse: (JSONObject) -> T
-    ): T = withContext(Dispatchers.IO) {
-        val payload = JSONObject().put("query", query).put("variables", variables)
-        val request = Request.Builder().url(ENDPOINT)
-            .header("Authorization", "Bearer $token")
-            .header("Accept", "application/json")
-            .post(payload.toString().toRequestBody(jsonType))
-            .build()
-        http.newCall(request).execute().use { response ->
-            val body = response.body?.string().orEmpty()
-            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
-            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
-            val result = JSONObject(body)
-            if (result.has("errors")) {
-                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
-                throw IllegalStateException(message ?: "AniList returned an error.")
-            }
-            parse(result)
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
         }
-    }
-}
-}mediaId: Int!, ${'
-        token: String,
-        query: String,
-        variables: JSONObject = JSONObject(),
-        parse: (JSONObject) -> T
-    ): T = withContext(Dispatchers.IO) {
-        val payload = JSONObject().put("query", query).put("variables", variables)
-        val request = Request.Builder().url(ENDPOINT)
-            .header("Authorization", "Bearer $token")
-            .header("Accept", "application/json")
-            .post(payload.toString().toRequestBody(jsonType))
-            .build()
-        http.newCall(request).execute().use { response ->
-            val body = response.body?.string().orEmpty()
-            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
-            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
-            val result = JSONObject(body)
-            if (result.has("errors")) {
-                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
-                throw IllegalStateException(message ?: "AniList returned an error.")
-            }
-            parse(result)
-        }
-    }
-}
-}status: MediaListStatus!) {
-          SaveMediaListEntry(mediaId: ${'
-        token: String,
-        query: String,
-        variables: JSONObject = JSONObject(),
-        parse: (JSONObject) -> T
-    ): T = withContext(Dispatchers.IO) {
-        val payload = JSONObject().put("query", query).put("variables", variables)
-        val request = Request.Builder().url(ENDPOINT)
-            .header("Authorization", "Bearer $token")
-            .header("Accept", "application/json")
-            .post(payload.toString().toRequestBody(jsonType))
-            .build()
-        http.newCall(request).execute().use { response ->
-            val body = response.body?.string().orEmpty()
-            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
-            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
-            val result = JSONObject(body)
-            if (result.has("errors")) {
-                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
-                throw IllegalStateException(message ?: "AniList returned an error.")
-            }
-            parse(result)
-        }
-    }
-}
-}mediaId, status: ${'
-        token: String,
-        query: String,
-        variables: JSONObject = JSONObject(),
-        parse: (JSONObject) -> T
-    ): T = withContext(Dispatchers.IO) {
-        val payload = JSONObject().put("query", query).put("variables", variables)
-        val request = Request.Builder().url(ENDPOINT)
-            .header("Authorization", "Bearer $token")
-            .header("Accept", "application/json")
-            .post(payload.toString().toRequestBody(jsonType))
-            .build()
-        http.newCall(request).execute().use { response ->
-            val body = response.body?.string().orEmpty()
-            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
-            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
-            val result = JSONObject(body)
-            if (result.has("errors")) {
-                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
-                throw IllegalStateException(message ?: "AniList returned an error.")
-            }
-            parse(result)
-        }
-    }
-}
-}status) { id }
-        }
-    """.trimIndent(), JSONObject().put("mediaId", mediaId).put("status", "PLANNING")) { root ->
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
         root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
-            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the new entry.")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
     }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }mediaId: Int!, ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }status: MediaListStatus!) {
+              SaveMediaListEntry(mediaId: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }mediaId, status: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }status) { id }
+            }
+        """.trimIndent(), JSONObject().put("mediaId", mediaId).put("status", "PLANNING")) { root ->
+            root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+                ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the new entry.")
+        }
 
     suspend fun deleteListEntry(token: String, entryId: Int): Boolean =
         graph(token, """
-            mutation (${'
+            mutation (${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
         token: String,
         query: String,
         variables: JSONObject = JSONObject(),
@@ -457,8 +841,54 @@ object AniListAccountApi {
         }
     }
 }
-}id: Int!) {
-              DeleteMediaListEntry(id: ${'
+ }id: Int!) { DeleteMediaListEntry(id: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
         token: String,
         query: String,
         variables: JSONObject = JSONObject(),
@@ -483,92 +913,5610 @@ object AniListAccountApi {
         }
     }
 }
-}id) { deleted }
-            }
+ }id) { deleted } }
         """.trimIndent(), JSONObject().put("id", entryId)) { root ->
-            root.optJSONObject("data")?.optJSONObject("DeleteMediaListEntry")?.optBoolean("deleted")
-                ?: false
+            root.optJSONObject("data")?.optJSONObject("DeleteMediaListEntry")?.optBoolean("deleted") ?: false
         }
 
-
-    suspend fun isFavourite(token: String, mediaType: String, mediaId: Int): Boolean =
+    suspend fun isFavourite(token: String, mediaId: Int): Boolean =
         graph(token, """
-            query ($id: Int!) {
-              Media(id: $id) { isFavourite }
+            query (${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
             }
+            parse(result)
+        }
+    }
+}
+ }id: Int!) { Media(id: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id) { isFavourite } }
         """.trimIndent(), JSONObject().put("id", mediaId)) { root ->
             root.optJSONObject("data")?.optJSONObject("Media")?.optBoolean("isFavourite") ?: false
         }
 
-    /** Toggles a favourite on AniList. Exactly one media ID must be supplied. */
     suspend fun toggleFavourite(token: String, mediaType: String, mediaId: Int): Boolean {
         require(mediaType == "ANIME" || mediaType == "MANGA") { "Unsupported favourite type." }
         val variable = if (mediaType == "ANIME") "animeId" else "mangaId"
+        val dollar = '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+
         val query = """
-            mutation (${'
-        token: String,
-        query: String,
-        variables: JSONObject = JSONObject(),
-        parse: (JSONObject) -> T
-    ): T = withContext(Dispatchers.IO) {
-        val payload = JSONObject().put("query", query).put("variables", variables)
-        val request = Request.Builder().url(ENDPOINT)
-            .header("Authorization", "Bearer $token")
-            .header("Accept", "application/json")
-            .post(payload.toString().toRequestBody(jsonType))
-            .build()
-        http.newCall(request).execute().use { response ->
-            val body = response.body?.string().orEmpty()
-            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
-            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
-            val result = JSONObject(body)
-            if (result.has("errors")) {
-                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
-                throw IllegalStateException(message ?: "AniList returned an error.")
-            }
-            parse(result)
-        }
-    }
-}
-}$variable: Int!) {
-              ToggleFavourite($variable: ${'
-        token: String,
-        query: String,
-        variables: JSONObject = JSONObject(),
-        parse: (JSONObject) -> T
-    ): T = withContext(Dispatchers.IO) {
-        val payload = JSONObject().put("query", query).put("variables", variables)
-        val request = Request.Builder().url(ENDPOINT)
-            .header("Authorization", "Bearer $token")
-            .header("Accept", "application/json")
-            .post(payload.toString().toRequestBody(jsonType))
-            .build()
-        http.newCall(request).execute().use { response ->
-            val body = response.body?.string().orEmpty()
-            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
-            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
-            val result = JSONObject(body)
-            if (result.has("errors")) {
-                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
-                throw IllegalStateException(message ?: "AniList returned an error.")
-            }
-            parse(result)
-        }
-    }
-}
-}$variable) {
+            mutation ($dollar$variable: Int!) {
+              ToggleFavourite($variable: $dollar$variable) {
                 anime { nodes { id } }
                 manga { nodes { id } }
               }
             }
         """.trimIndent()
         return graph(token, query, JSONObject().put(variable, mediaId)) { root ->
-            val favourite = root.optJSONObject("data")?.optJSONObject("ToggleFavourite")
+            val favourites = root.optJSONObject("data")?.optJSONObject("ToggleFavourite")
                 ?: throw IllegalStateException("AniList did not confirm the favourite change.")
             val key = if (mediaType == "ANIME") "anime" else "manga"
-            val nodes = favourite.optJSONObject(key)?.optJSONArray("nodes") ?: JSONArray()
+            val nodes = favourites.optJSONObject(key)?.optJSONArray("nodes") ?: JSONArray()
             (0 until nodes.length()).any { nodes.optJSONObject(it)?.optInt("id") == mediaId }
         }
+    }
+}userId: Int!, ${'mediaId: Int!) {
+              MediaList(userId: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }userId, mediaId: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }mediaId) { id }
+            }
+        """.trimIndent(), JSONObject().put("userId", userId).put("mediaId", mediaId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("MediaList")?.optInt("id")?.takeIf { it > 0 }
+        }
+
+    /** Adds immediately with AniList PLANNING status; score and progress remain unset. */
+    suspend fun addToList(token: String, mediaId: Int): Int =
+        graph(token, """
+            mutation (${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }mediaId: Int!, ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }status: MediaListStatus!) {
+              SaveMediaListEntry(mediaId: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }mediaId, status: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }status) { id }
+            }
+        """.trimIndent(), JSONObject().put("mediaId", mediaId).put("status", "PLANNING")) { root ->
+            root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+                ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the new entry.")
+        }
+
+    suspend fun deleteListEntry(token: String, entryId: Int): Boolean =
+        graph(token, """
+            mutation (${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id: Int!) { DeleteMediaListEntry(id: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id) { deleted } }
+        """.trimIndent(), JSONObject().put("id", entryId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("DeleteMediaListEntry")?.optBoolean("deleted") ?: false
+        }
+
+    suspend fun isFavourite(token: String, mediaId: Int): Boolean =
+        graph(token, """
+            query (${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id: Int!) { Media(id: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id) { isFavourite } }
+        """.trimIndent(), JSONObject().put("id", mediaId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("Media")?.optBoolean("isFavourite") ?: false
+        }
+
+    suspend fun toggleFavourite(token: String, mediaType: String, mediaId: Int): Boolean {
+        require(mediaType == "ANIME" || mediaType == "MANGA") { "Unsupported favourite type." }
+        val variable = if (mediaType == "ANIME") "animeId" else "mangaId"
+        val dollar = '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+
+        val query = """
+            mutation ($dollar$variable: Int!) {
+              ToggleFavourite($variable: $dollar$variable) {
+                anime { nodes { id } }
+                manga { nodes { id } }
+              }
+            }
+        """.trimIndent()
+        return graph(token, query, JSONObject().put(variable, mediaId)) { root ->
+            val favourites = root.optJSONObject("data")?.optJSONObject("ToggleFavourite")
+                ?: throw IllegalStateException("AniList did not confirm the favourite change.")
+            val key = if (mediaType == "ANIME") "anime" else "manga"
+            val nodes = favourites.optJSONObject(key)?.optJSONArray("nodes") ?: JSONArray()
+            (0 until nodes.length()).any { nodes.optJSONObject(it)?.optInt("id") == mediaId }
+        }
+    }
+}mediaId: Int!) {
+              MediaList(userId: ${'userId, mediaId: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }mediaId) { id }
+            }
+        """.trimIndent(), JSONObject().put("userId", userId).put("mediaId", mediaId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("MediaList")?.optInt("id")?.takeIf { it > 0 }
+        }
+
+    /** Adds immediately with AniList PLANNING status; score and progress remain unset. */
+    suspend fun addToList(token: String, mediaId: Int): Int =
+        graph(token, """
+            mutation (${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }mediaId: Int!, ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }status: MediaListStatus!) {
+              SaveMediaListEntry(mediaId: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }mediaId, status: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }status) { id }
+            }
+        """.trimIndent(), JSONObject().put("mediaId", mediaId).put("status", "PLANNING")) { root ->
+            root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+                ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the new entry.")
+        }
+
+    suspend fun deleteListEntry(token: String, entryId: Int): Boolean =
+        graph(token, """
+            mutation (${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id: Int!) { DeleteMediaListEntry(id: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id) { deleted } }
+        """.trimIndent(), JSONObject().put("id", entryId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("DeleteMediaListEntry")?.optBoolean("deleted") ?: false
+        }
+
+    suspend fun isFavourite(token: String, mediaId: Int): Boolean =
+        graph(token, """
+            query (${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id: Int!) { Media(id: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id) { isFavourite } }
+        """.trimIndent(), JSONObject().put("id", mediaId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("Media")?.optBoolean("isFavourite") ?: false
+        }
+
+    suspend fun toggleFavourite(token: String, mediaType: String, mediaId: Int): Boolean {
+        require(mediaType == "ANIME" || mediaType == "MANGA") { "Unsupported favourite type." }
+        val variable = if (mediaType == "ANIME") "animeId" else "mangaId"
+        val dollar = '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+
+        val query = """
+            mutation ($dollar$variable: Int!) {
+              ToggleFavourite($variable: $dollar$variable) {
+                anime { nodes { id } }
+                manga { nodes { id } }
+              }
+            }
+        """.trimIndent()
+        return graph(token, query, JSONObject().put(variable, mediaId)) { root ->
+            val favourites = root.optJSONObject("data")?.optJSONObject("ToggleFavourite")
+                ?: throw IllegalStateException("AniList did not confirm the favourite change.")
+            val key = if (mediaType == "ANIME") "anime" else "manga"
+            val nodes = favourites.optJSONObject(key)?.optJSONArray("nodes") ?: JSONArray()
+            (0 until nodes.length()).any { nodes.optJSONObject(it)?.optInt("id") == mediaId }
+        }
+    }
+}userId, mediaId: ${'mediaId) { id }
+            }
+        """.trimIndent(), JSONObject().put("userId", userId).put("mediaId", mediaId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("MediaList")?.optInt("id")?.takeIf { it > 0 }
+        }
+
+    /** Adds immediately with AniList PLANNING status; score and progress remain unset. */
+    suspend fun addToList(token: String, mediaId: Int): Int =
+        graph(token, """
+            mutation (${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }mediaId: Int!, ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }status: MediaListStatus!) {
+              SaveMediaListEntry(mediaId: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }mediaId, status: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }status) { id }
+            }
+        """.trimIndent(), JSONObject().put("mediaId", mediaId).put("status", "PLANNING")) { root ->
+            root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+                ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the new entry.")
+        }
+
+    suspend fun deleteListEntry(token: String, entryId: Int): Boolean =
+        graph(token, """
+            mutation (${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id: Int!) { DeleteMediaListEntry(id: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id) { deleted } }
+        """.trimIndent(), JSONObject().put("id", entryId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("DeleteMediaListEntry")?.optBoolean("deleted") ?: false
+        }
+
+    suspend fun isFavourite(token: String, mediaId: Int): Boolean =
+        graph(token, """
+            query (${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id: Int!) { Media(id: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id) { isFavourite } }
+        """.trimIndent(), JSONObject().put("id", mediaId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("Media")?.optBoolean("isFavourite") ?: false
+        }
+
+    suspend fun toggleFavourite(token: String, mediaType: String, mediaId: Int): Boolean {
+        require(mediaType == "ANIME" || mediaType == "MANGA") { "Unsupported favourite type." }
+        val variable = if (mediaType == "ANIME") "animeId" else "mangaId"
+        val dollar = '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+
+        val query = """
+            mutation ($dollar$variable: Int!) {
+              ToggleFavourite($variable: $dollar$variable) {
+                anime { nodes { id } }
+                manga { nodes { id } }
+              }
+            }
+        """.trimIndent()
+        return graph(token, query, JSONObject().put(variable, mediaId)) { root ->
+            val favourites = root.optJSONObject("data")?.optJSONObject("ToggleFavourite")
+                ?: throw IllegalStateException("AniList did not confirm the favourite change.")
+            val key = if (mediaType == "ANIME") "anime" else "manga"
+            val nodes = favourites.optJSONObject(key)?.optJSONArray("nodes") ?: JSONArray()
+            (0 until nodes.length()).any { nodes.optJSONObject(it)?.optInt("id") == mediaId }
+        }
+    }
+}mediaId) { id }
+            }
+        """.trimIndent(), JSONObject().put("userId", userId).put("mediaId", mediaId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("MediaList")?.optInt("id")?.takeIf { it > 0 }
+        }
+
+    /** Adds immediately with AniList PLANNING status; score and progress remain unset. */
+    suspend fun addToList(token: String, mediaId: Int): Int =
+        graph(token, """
+            mutation (${'mediaId: Int!, ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }status: MediaListStatus!) {
+              SaveMediaListEntry(mediaId: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }mediaId, status: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }status) { id }
+            }
+        """.trimIndent(), JSONObject().put("mediaId", mediaId).put("status", "PLANNING")) { root ->
+            root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+                ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the new entry.")
+        }
+
+    suspend fun deleteListEntry(token: String, entryId: Int): Boolean =
+        graph(token, """
+            mutation (${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id: Int!) { DeleteMediaListEntry(id: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id) { deleted } }
+        """.trimIndent(), JSONObject().put("id", entryId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("DeleteMediaListEntry")?.optBoolean("deleted") ?: false
+        }
+
+    suspend fun isFavourite(token: String, mediaId: Int): Boolean =
+        graph(token, """
+            query (${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id: Int!) { Media(id: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id) { isFavourite } }
+        """.trimIndent(), JSONObject().put("id", mediaId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("Media")?.optBoolean("isFavourite") ?: false
+        }
+
+    suspend fun toggleFavourite(token: String, mediaType: String, mediaId: Int): Boolean {
+        require(mediaType == "ANIME" || mediaType == "MANGA") { "Unsupported favourite type." }
+        val variable = if (mediaType == "ANIME") "animeId" else "mangaId"
+        val dollar = '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+
+        val query = """
+            mutation ($dollar$variable: Int!) {
+              ToggleFavourite($variable: $dollar$variable) {
+                anime { nodes { id } }
+                manga { nodes { id } }
+              }
+            }
+        """.trimIndent()
+        return graph(token, query, JSONObject().put(variable, mediaId)) { root ->
+            val favourites = root.optJSONObject("data")?.optJSONObject("ToggleFavourite")
+                ?: throw IllegalStateException("AniList did not confirm the favourite change.")
+            val key = if (mediaType == "ANIME") "anime" else "manga"
+            val nodes = favourites.optJSONObject(key)?.optJSONArray("nodes") ?: JSONArray()
+            (0 until nodes.length()).any { nodes.optJSONObject(it)?.optInt("id") == mediaId }
+        }
+    }
+}mediaId: Int!, ${'status: MediaListStatus!) {
+              SaveMediaListEntry(mediaId: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }mediaId, status: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }status) { id }
+            }
+        """.trimIndent(), JSONObject().put("mediaId", mediaId).put("status", "PLANNING")) { root ->
+            root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+                ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the new entry.")
+        }
+
+    suspend fun deleteListEntry(token: String, entryId: Int): Boolean =
+        graph(token, """
+            mutation (${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id: Int!) { DeleteMediaListEntry(id: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id) { deleted } }
+        """.trimIndent(), JSONObject().put("id", entryId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("DeleteMediaListEntry")?.optBoolean("deleted") ?: false
+        }
+
+    suspend fun isFavourite(token: String, mediaId: Int): Boolean =
+        graph(token, """
+            query (${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id: Int!) { Media(id: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id) { isFavourite } }
+        """.trimIndent(), JSONObject().put("id", mediaId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("Media")?.optBoolean("isFavourite") ?: false
+        }
+
+    suspend fun toggleFavourite(token: String, mediaType: String, mediaId: Int): Boolean {
+        require(mediaType == "ANIME" || mediaType == "MANGA") { "Unsupported favourite type." }
+        val variable = if (mediaType == "ANIME") "animeId" else "mangaId"
+        val dollar = '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+
+        val query = """
+            mutation ($dollar$variable: Int!) {
+              ToggleFavourite($variable: $dollar$variable) {
+                anime { nodes { id } }
+                manga { nodes { id } }
+              }
+            }
+        """.trimIndent()
+        return graph(token, query, JSONObject().put(variable, mediaId)) { root ->
+            val favourites = root.optJSONObject("data")?.optJSONObject("ToggleFavourite")
+                ?: throw IllegalStateException("AniList did not confirm the favourite change.")
+            val key = if (mediaType == "ANIME") "anime" else "manga"
+            val nodes = favourites.optJSONObject(key)?.optJSONArray("nodes") ?: JSONArray()
+            (0 until nodes.length()).any { nodes.optJSONObject(it)?.optInt("id") == mediaId }
+        }
+    }
+}status: MediaListStatus!) {
+              SaveMediaListEntry(mediaId: ${'mediaId, status: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }status) { id }
+            }
+        """.trimIndent(), JSONObject().put("mediaId", mediaId).put("status", "PLANNING")) { root ->
+            root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+                ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the new entry.")
+        }
+
+    suspend fun deleteListEntry(token: String, entryId: Int): Boolean =
+        graph(token, """
+            mutation (${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id: Int!) { DeleteMediaListEntry(id: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id) { deleted } }
+        """.trimIndent(), JSONObject().put("id", entryId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("DeleteMediaListEntry")?.optBoolean("deleted") ?: false
+        }
+
+    suspend fun isFavourite(token: String, mediaId: Int): Boolean =
+        graph(token, """
+            query (${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id: Int!) { Media(id: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id) { isFavourite } }
+        """.trimIndent(), JSONObject().put("id", mediaId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("Media")?.optBoolean("isFavourite") ?: false
+        }
+
+    suspend fun toggleFavourite(token: String, mediaType: String, mediaId: Int): Boolean {
+        require(mediaType == "ANIME" || mediaType == "MANGA") { "Unsupported favourite type." }
+        val variable = if (mediaType == "ANIME") "animeId" else "mangaId"
+        val dollar = '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+
+        val query = """
+            mutation ($dollar$variable: Int!) {
+              ToggleFavourite($variable: $dollar$variable) {
+                anime { nodes { id } }
+                manga { nodes { id } }
+              }
+            }
+        """.trimIndent()
+        return graph(token, query, JSONObject().put(variable, mediaId)) { root ->
+            val favourites = root.optJSONObject("data")?.optJSONObject("ToggleFavourite")
+                ?: throw IllegalStateException("AniList did not confirm the favourite change.")
+            val key = if (mediaType == "ANIME") "anime" else "manga"
+            val nodes = favourites.optJSONObject(key)?.optJSONArray("nodes") ?: JSONArray()
+            (0 until nodes.length()).any { nodes.optJSONObject(it)?.optInt("id") == mediaId }
+        }
+    }
+}mediaId, status: ${'status) { id }
+            }
+        """.trimIndent(), JSONObject().put("mediaId", mediaId).put("status", "PLANNING")) { root ->
+            root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+                ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the new entry.")
+        }
+
+    suspend fun deleteListEntry(token: String, entryId: Int): Boolean =
+        graph(token, """
+            mutation (${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id: Int!) { DeleteMediaListEntry(id: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id) { deleted } }
+        """.trimIndent(), JSONObject().put("id", entryId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("DeleteMediaListEntry")?.optBoolean("deleted") ?: false
+        }
+
+    suspend fun isFavourite(token: String, mediaId: Int): Boolean =
+        graph(token, """
+            query (${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id: Int!) { Media(id: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id) { isFavourite } }
+        """.trimIndent(), JSONObject().put("id", mediaId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("Media")?.optBoolean("isFavourite") ?: false
+        }
+
+    suspend fun toggleFavourite(token: String, mediaType: String, mediaId: Int): Boolean {
+        require(mediaType == "ANIME" || mediaType == "MANGA") { "Unsupported favourite type." }
+        val variable = if (mediaType == "ANIME") "animeId" else "mangaId"
+        val dollar = '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+
+        val query = """
+            mutation ($dollar$variable: Int!) {
+              ToggleFavourite($variable: $dollar$variable) {
+                anime { nodes { id } }
+                manga { nodes { id } }
+              }
+            }
+        """.trimIndent()
+        return graph(token, query, JSONObject().put(variable, mediaId)) { root ->
+            val favourites = root.optJSONObject("data")?.optJSONObject("ToggleFavourite")
+                ?: throw IllegalStateException("AniList did not confirm the favourite change.")
+            val key = if (mediaType == "ANIME") "anime" else "manga"
+            val nodes = favourites.optJSONObject(key)?.optJSONArray("nodes") ?: JSONArray()
+            (0 until nodes.length()).any { nodes.optJSONObject(it)?.optInt("id") == mediaId }
+        }
+    }
+}status) { id }
+            }
+        """.trimIndent(), JSONObject().put("mediaId", mediaId).put("status", "PLANNING")) { root ->
+            root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+                ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the new entry.")
+        }
+
+    suspend fun deleteListEntry(token: String, entryId: Int): Boolean =
+        graph(token, """
+            mutation (${'id: Int!) { DeleteMediaListEntry(id: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id) { deleted } }
+        """.trimIndent(), JSONObject().put("id", entryId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("DeleteMediaListEntry")?.optBoolean("deleted") ?: false
+        }
+
+    suspend fun isFavourite(token: String, mediaId: Int): Boolean =
+        graph(token, """
+            query (${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id: Int!) { Media(id: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id) { isFavourite } }
+        """.trimIndent(), JSONObject().put("id", mediaId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("Media")?.optBoolean("isFavourite") ?: false
+        }
+
+    suspend fun toggleFavourite(token: String, mediaType: String, mediaId: Int): Boolean {
+        require(mediaType == "ANIME" || mediaType == "MANGA") { "Unsupported favourite type." }
+        val variable = if (mediaType == "ANIME") "animeId" else "mangaId"
+        val dollar = '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+
+        val query = """
+            mutation ($dollar$variable: Int!) {
+              ToggleFavourite($variable: $dollar$variable) {
+                anime { nodes { id } }
+                manga { nodes { id } }
+              }
+            }
+        """.trimIndent()
+        return graph(token, query, JSONObject().put(variable, mediaId)) { root ->
+            val favourites = root.optJSONObject("data")?.optJSONObject("ToggleFavourite")
+                ?: throw IllegalStateException("AniList did not confirm the favourite change.")
+            val key = if (mediaType == "ANIME") "anime" else "manga"
+            val nodes = favourites.optJSONObject(key)?.optJSONArray("nodes") ?: JSONArray()
+            (0 until nodes.length()).any { nodes.optJSONObject(it)?.optInt("id") == mediaId }
+        }
+    }
+}id: Int!) { DeleteMediaListEntry(id: ${'id) { deleted } }
+        """.trimIndent(), JSONObject().put("id", entryId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("DeleteMediaListEntry")?.optBoolean("deleted") ?: false
+        }
+
+    suspend fun isFavourite(token: String, mediaId: Int): Boolean =
+        graph(token, """
+            query (${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id: Int!) { Media(id: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id) { isFavourite } }
+        """.trimIndent(), JSONObject().put("id", mediaId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("Media")?.optBoolean("isFavourite") ?: false
+        }
+
+    suspend fun toggleFavourite(token: String, mediaType: String, mediaId: Int): Boolean {
+        require(mediaType == "ANIME" || mediaType == "MANGA") { "Unsupported favourite type." }
+        val variable = if (mediaType == "ANIME") "animeId" else "mangaId"
+        val dollar = '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+
+        val query = """
+            mutation ($dollar$variable: Int!) {
+              ToggleFavourite($variable: $dollar$variable) {
+                anime { nodes { id } }
+                manga { nodes { id } }
+              }
+            }
+        """.trimIndent()
+        return graph(token, query, JSONObject().put(variable, mediaId)) { root ->
+            val favourites = root.optJSONObject("data")?.optJSONObject("ToggleFavourite")
+                ?: throw IllegalStateException("AniList did not confirm the favourite change.")
+            val key = if (mediaType == "ANIME") "anime" else "manga"
+            val nodes = favourites.optJSONObject(key)?.optJSONArray("nodes") ?: JSONArray()
+            (0 until nodes.length()).any { nodes.optJSONObject(it)?.optInt("id") == mediaId }
+        }
+    }
+}id) { deleted } }
+        """.trimIndent(), JSONObject().put("id", entryId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("DeleteMediaListEntry")?.optBoolean("deleted") ?: false
+        }
+
+    suspend fun isFavourite(token: String, mediaId: Int): Boolean =
+        graph(token, """
+            query (${'id: Int!) { Media(id: ${ '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+ }id) { isFavourite } }
+        """.trimIndent(), JSONObject().put("id", mediaId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("Media")?.optBoolean("isFavourite") ?: false
+        }
+
+    suspend fun toggleFavourite(token: String, mediaType: String, mediaId: Int): Boolean {
+        require(mediaType == "ANIME" || mediaType == "MANGA") { "Unsupported favourite type." }
+        val variable = if (mediaType == "ANIME") "animeId" else "mangaId"
+        val dollar = '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+
+        val query = """
+            mutation ($dollar$variable: Int!) {
+              ToggleFavourite($variable: $dollar$variable) {
+                anime { nodes { id } }
+                manga { nodes { id } }
+              }
+            }
+        """.trimIndent()
+        return graph(token, query, JSONObject().put(variable, mediaId)) { root ->
+            val favourites = root.optJSONObject("data")?.optJSONObject("ToggleFavourite")
+                ?: throw IllegalStateException("AniList did not confirm the favourite change.")
+            val key = if (mediaType == "ANIME") "anime" else "manga"
+            val nodes = favourites.optJSONObject(key)?.optJSONArray("nodes") ?: JSONArray()
+            (0 until nodes.length()).any { nodes.optJSONObject(it)?.optInt("id") == mediaId }
+        }
+    }
+}id: Int!) { Media(id: ${'id) { isFavourite } }
+        """.trimIndent(), JSONObject().put("id", mediaId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("Media")?.optBoolean("isFavourite") ?: false
+        }
+
+    suspend fun toggleFavourite(token: String, mediaType: String, mediaId: Int): Boolean {
+        require(mediaType == "ANIME" || mediaType == "MANGA") { "Unsupported favourite type." }
+        val variable = if (mediaType == "ANIME") "animeId" else "mangaId"
+        val dollar = '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+
+        val query = """
+            mutation ($dollar$variable: Int!) {
+              ToggleFavourite($variable: $dollar$variable) {
+                anime { nodes { id } }
+                manga { nodes { id } }
+              }
+            }
+        """.trimIndent()
+        return graph(token, query, JSONObject().put(variable, mediaId)) { root ->
+            val favourites = root.optJSONObject("data")?.optJSONObject("ToggleFavourite")
+                ?: throw IllegalStateException("AniList did not confirm the favourite change.")
+            val key = if (mediaType == "ANIME") "anime" else "manga"
+            val nodes = favourites.optJSONObject(key)?.optJSONArray("nodes") ?: JSONArray()
+            (0 until nodes.length()).any { nodes.optJSONObject(it)?.optInt("id") == mediaId }
+        }
+    }
+}id) { isFavourite } }
+        """.trimIndent(), JSONObject().put("id", mediaId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("Media")?.optBoolean("isFavourite") ?: false
+        }
+
+    suspend fun toggleFavourite(token: String, mediaType: String, mediaId: Int): Boolean {
+        require(mediaType == "ANIME" || mediaType == "MANGA") { "Unsupported favourite type." }
+        val variable = if (mediaType == "ANIME") "animeId" else "mangaId"
+        val dollar = '
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
+    }
+
+    private suspend fun <T> graph(
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+
+        val query = """
+            mutation ($dollar$variable: Int!) {
+              ToggleFavourite($variable: $dollar$variable) {
+                anime { nodes { id } }
+                manga { nodes { id } }
+              }
+            }
+        """.trimIndent()
+        return graph(token, query, JSONObject().put(variable, mediaId)) { root ->
+            val favourites = root.optJSONObject("data")?.optJSONObject("ToggleFavourite")
+                ?: throw IllegalStateException("AniList did not confirm the favourite change.")
+            val key = if (mediaType == "ANIME") "anime" else "manga"
+            val nodes = favourites.optJSONObject(key)?.optJSONArray("nodes") ?: JSONArray()
+            (0 until nodes.length()).any { nodes.optJSONObject(it)?.optInt("id") == mediaId }
+        }
+    }
+
+    suspend fun saveListEntry(
+        token: String,
+        entryId: Int?,
+        mediaId: Int,
+        status: String,
+        score: Double,
+        progress: Int,
+        progressVolumes: Int,
+        repeat: Int,
+        priority: Int,
+        isPrivate: Boolean,
+        notes: String,
+        hiddenFromStatusLists: Boolean,
+        customLists: List<String>
+    ): Int = graph(token, """
+        mutation(
+          ${'$'}id: Int, ${'$'}mediaId: Int, ${'$'}status: MediaListStatus!,
+          ${'$'}score: Float, ${'$'}progress: Int, ${'$'}progressVolumes: Int,
+          ${'$'}repeat: Int, ${'$'}priority: Int, ${'$'}private: Boolean,
+          ${'$'}notes: String, ${'$'}hiddenFromStatusLists: Boolean, ${'$'}customLists: [String]
+        ) {
+          SaveMediaListEntry(
+            id: ${'$'}id, mediaId: ${'$'}mediaId, status: ${'$'}status,
+            score: ${'$'}score, progress: ${'$'}progress, progressVolumes: ${'$'}progressVolumes,
+            repeat: ${'$'}repeat, priority: ${'$'}priority, private: ${'$'}private,
+            notes: ${'$'}notes, hiddenFromStatusLists: ${'$'}hiddenFromStatusLists,
+            customLists: ${'$'}customLists
+          ) { id }
+        }
+    """.trimIndent(), JSONObject().apply {
+        if (entryId != null && entryId > 0) put("id", entryId)
+        put("mediaId", mediaId)
+        put("status", status)
+        put("score", score)
+        put("progress", progress)
+        put("progressVolumes", progressVolumes)
+        put("repeat", repeat)
+        put("priority", priority)
+        put("private", isPrivate)
+        put("notes", notes)
+        put("hiddenFromStatusLists", hiddenFromStatusLists)
+        put("customLists", JSONArray(customLists))
+    }) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
     }
 
     private suspend fun <T> graph(
