@@ -412,27 +412,6 @@ fun MediaDetailsScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                             }
-                            val classificationText = classification?.let { current ->
-                                when (current.status) {
-                                    MangaClassificationStatus.VERIFIED ->
-                                        "Verified by ${current.source} · ${current.evidence}"
-                                    MangaClassificationStatus.SUPPORTED ->
-                                        "Supported by ${current.source} · ${current.evidence}"
-                                    MangaClassificationStatus.REVIEW ->
-                                        "Catalogue records need review · ${current.evidence}"
-                                    MangaClassificationStatus.UNKNOWN ->
-                                        "No reliable catalogue match · ${current.evidence}"
-                                    MangaClassificationStatus.UNAVAILABLE ->
-                                        "Tenrai temporarily unavailable · ${current.evidence}"
-                                }
-                            } ?: "Checking linked catalogue records…"
-                            Text(
-                                classificationText,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.White.copy(alpha = 0.78f),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
                         }
                         Text(media?.title ?: title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White,
                             maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -535,7 +514,7 @@ fun MediaDetailsScreen(
             }
         }
         item {
-            val sectionOptions = listOf("Overview", if (isAnime) "Characters" else "Creators", "Related")
+            val sectionOptions = listOf("Overview", if (isAnime) "Characters" else "Creators", "Social")
             RykoConnectedButtonGroup(
                 options = sectionOptions,
                 selected = sectionOptions[selectedTab],
@@ -579,6 +558,22 @@ fun MediaDetailsScreen(
                                 }
                             }
                         }
+                        if (relations.isNotEmpty()) {
+                            Text("Related titles", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            relations.forEach { relation ->
+                                Card(onClick = { onMediaClick(if (relation.type == "ANIME") "anime" else "manga", relation.id.toString()) },
+                                    shape = RoundedCornerShape(18.dp),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                                    Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        if (relation.cover.isNotBlank()) AsyncImage(relation.cover, relation.title, Modifier.size(62.dp, 86.dp), contentScale = ContentScale.Crop)
+                                        Column {
+                                            Text(relation.title, fontWeight = FontWeight.Bold)
+                                            Text(relation.relation, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                     1 -> {
                         if (isAnime) {
@@ -590,16 +585,9 @@ fun MediaDetailsScreen(
                         }
                     }
                     else -> {
-                        if (relations.isEmpty()) Text("No related titles available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        relations.forEach { relation ->
-                            Card(onClick = { onMediaClick(if (relation.type == "ANIME") "anime" else "manga", relation.id.toString()) }, shape = RoundedCornerShape(18.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-                                Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    if (relation.cover.isNotBlank()) AsyncImage(relation.cover, relation.title, Modifier.size(62.dp, 86.dp), contentScale = ContentScale.Crop)
-                                    Column { Text(relation.title, fontWeight = FontWeight.Bold); Text(relation.relation, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
-                                }
-                            }
-                        }
+                        Text("Social", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("Following, reviews and title discussions will appear here.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
