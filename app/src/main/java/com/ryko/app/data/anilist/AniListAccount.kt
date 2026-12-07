@@ -253,23 +253,25 @@ object AniListAccountApi {
         return profile
     }
 
-    private suspend fun socialData(token: String, userId: Int): JSONObject =
-        graph(token, """
-            query (§userId: Int!) {
-              User(id: §userId) {
-                followers(page: 1, perPage: 20) {
-                  pageInfo { total }
-                  nodes { id name avatar { medium } }
+    private suspend fun socialData(token: String, userId: Int): JSONObject {
+        suspend fun connection(field: String): JSONObject =
+            graph(token, """
+                query (§userId: Int!) {
+                  Page(page: 1, perPage: 20) {
+                    $field(userId: §userId, sort: ID) { id name avatar { medium } }
+                    pageInfo { total }
+                  }
                 }
-                following(page: 1, perPage: 20) {
-                  pageInfo { total }
-                  nodes { id name avatar { medium } }
-                }
-              }
+            """.trimIndent().replace("§", GQL_DOLLAR), JSONObject().put("userId", userId)) { root ->
+                val page = root.optJSONObject("data")?.optJSONObject("Page") ?: JSONObject()
+                JSONObject()
+                    .put("pageInfo", page.optJSONObject("pageInfo") ?: JSONObject().put("total", 0))
+                    .put("nodes", page.optJSONArray(field) ?: JSONArray())
             }
-        """.trimIndent().replace("§", GQL_DOLLAR), JSONObject().put("userId", userId)) { root ->
-            root.optJSONObject("data")?.optJSONObject("User") ?: JSONObject()
-        }
+        return JSONObject()
+            .put("followers", connection("followers"))
+            .put("following", connection("following"))
+    }
 
     private fun List<AniListRemoteEntry>.toJsonArray(): JSONArray = JSONArray().apply {
         forEach { entry ->
