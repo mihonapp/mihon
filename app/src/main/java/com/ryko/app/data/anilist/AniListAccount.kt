@@ -145,11 +145,11 @@ object AniListAccountApi {
             statistics {
               anime {
                 count meanScore standardDeviation minutesWatched episodesWatched
-                statuses { status amount }
-                scores { score amount }
+                statuses(limit: 10) { status count }
+                scores(limit: 20) { score count }
                 genres(limit: 10) { genre count meanScore }
                 tags(limit: 10) { tag { name } count meanScore }
-                formats { format count }
+                formats(limit: 10) { format count }
                 studios(limit: 10) { studio { name } count }
                 staff(limit: 10) { staff { name { full } } count }
                 voiceActors(limit: 10) { voiceActor { name { full } } count }
