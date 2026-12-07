@@ -41,6 +41,8 @@ import com.ryko.app.ui.screens.MediaDetailsScreen
 import com.ryko.app.ui.screens.NewsScreen
 import com.ryko.app.ui.screens.PlaceholderScreen
 import com.ryko.app.ui.screens.ProfileScreen
+import com.ryko.app.ui.screens.SettingsScreen
+import com.ryko.app.ui.theme.AppearanceSettings
 
 private data class Destination(
     val route: String,
@@ -49,10 +51,14 @@ private data class Destination(
 )
 
 @Composable
-fun RykoApp() {
+fun RykoApp(
+    appearanceSettings: AppearanceSettings,
+    onAppearanceSettingsChange: (AppearanceSettings) -> Unit,
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
+    val showBottomBar = currentDestination?.route != "settings"
     val destinations = listOf(
         Destination("home", "Home", Icons.Filled.Home),
         Destination("browse", "Browse", Icons.Filled.Explore),
@@ -64,35 +70,37 @@ fun RykoApp() {
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            NavigationBar(modifier = Modifier.navigationBarsPadding()) {
-                destinations.forEach { destination ->
-                    val selected = currentDestination?.hierarchy?.any {
-                        it.route?.startsWith(destination.route) == true
-                    } == true
-                    val iconScale by animateFloatAsState(
-                        targetValue = if (selected) 1.12f else 1f,
-                        animationSpec = tween(220, easing = FastOutSlowInEasing),
-                        label = "navigation-icon-scale",
-                    )
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = {
-                            val route = if (destination.route == "browse") "browse?focus=false&type=All" else destination.route
-                            navController.navigate(route) {
-                                popUpTo(navController.graph.startDestinationId) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = {
-                            Icon(
-                                destination.icon,
-                                contentDescription = destination.label,
-                                modifier = Modifier.graphicsLayer { scaleX = iconScale; scaleY = iconScale },
-                            )
-                        },
-                        label = { Text(destination.label) },
-                    )
+            if (showBottomBar) {
+                NavigationBar(modifier = Modifier.navigationBarsPadding()) {
+                    destinations.forEach { destination ->
+                        val selected = currentDestination?.hierarchy?.any {
+                            it.route?.startsWith(destination.route) == true
+                        } == true
+                        val iconScale by animateFloatAsState(
+                            targetValue = if (selected) 1.12f else 1f,
+                            animationSpec = tween(220, easing = FastOutSlowInEasing),
+                            label = "navigation-icon-scale",
+                        )
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = {
+                                val route = if (destination.route == "browse") "browse?focus=false&type=All" else destination.route
+                                navController.navigate(route) {
+                                    popUpTo(navController.graph.startDestinationId) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = {
+                                Icon(
+                                    destination.icon,
+                                    contentDescription = destination.label,
+                                    modifier = Modifier.graphicsLayer { scaleX = iconScale; scaleY = iconScale },
+                                )
+                            },
+                            label = { Text(destination.label) },
+                        )
+                    }
                 }
             }
         },
@@ -156,7 +164,16 @@ fun RykoApp() {
             }
             composable("library") { PlaceholderScreen("Library", "Your anime and manga collection will live here.") }
             composable("news") { NewsScreen() }
-            composable("profile") { ProfileScreen() }
+            composable("profile") {
+                ProfileScreen(onSettingsClick = { navController.navigate("settings") })
+            }
+            composable("settings") {
+                SettingsScreen(
+                    settings = appearanceSettings,
+                    onSettingsChange = onAppearanceSettingsChange,
+                    onBack = { navController.popBackStack() },
+                )
+            }
         }
     }
 }
