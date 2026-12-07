@@ -397,12 +397,15 @@ fun MediaDetailsScreen(
                                 )
                             }
                             val classification = mangaTypeClassification
+                            val classificationText = classification?.let { current ->
+                                if (current.isKnown) {
+                                    "Type verified by MangaUpdates"
+                                } else {
+                                    "Type unverified · ${current.evidence}"
+                                }
+                            } ?: "Checking MangaUpdates metadata…"
                             Text(
-                                when {
-                                    classification == null -> "Checking MangaUpdates metadata…"
-                                    classification.isKnown -> "Type verified by MangaUpdates"
-                                    else -> "Type unverified · ${classification.evidence}"
-                                },
+                                classificationText,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color.White.copy(alpha = 0.78f),
                                 maxLines = 2,
