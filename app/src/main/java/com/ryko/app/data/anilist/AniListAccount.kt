@@ -234,6 +234,15 @@ object AniListAccountApi {
     }
 
 
+    suspend fun findListEntryId(token: String, userId: Int, mediaId: Int): Int? =
+        graph(token, """
+            query ($userId: Int!, $mediaId: Int!) {
+              MediaList(userId: $userId, mediaId: $mediaId) { id }
+            }
+        """.trimIndent(), JSONObject().put("userId", userId).put("mediaId", mediaId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("MediaList")?.optInt("id")?.takeIf { it > 0 }
+        }
+
     /** Creates an entry immediately with AniList's PLANNING status and no score/progress prompt. */
     suspend fun addToList(token: String, mediaId: Int): Int = graph(token, """
         mutation (${'
