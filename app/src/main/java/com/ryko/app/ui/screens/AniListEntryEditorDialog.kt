@@ -195,10 +195,13 @@ fun AniListEntryEditorDialog(
                     }
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("DATES", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                    DatePlaceholder("Started date")
-                    DatePlaceholder("Finished date")
+                    Text(
+                        "Date editing is not connected to the current AniList sync model yet.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
 
                 Surface(onClick = { more = !more }, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
