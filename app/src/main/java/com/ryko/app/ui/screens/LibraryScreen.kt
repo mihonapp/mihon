@@ -1,6 +1,8 @@
 package com.ryko.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,7 +26,6 @@ import com.ryko.app.data.anilist.AniListSyncRepository
 import com.ryko.app.data.news.AniListAccountEntryEntity
 import com.ryko.app.data.news.RykoNewsDatabase
 import com.ryko.app.data.news.MediaLibraryEntity
-import com.ryko.app.ui.components.RykoConnectedButtonGroup
 import com.ryko.app.ui.components.RykoEmptyState
 import kotlinx.coroutines.launch
 
@@ -82,16 +83,40 @@ fun LibraryScreen(onMediaClick: (String, String) -> Unit) {
             }
             Icon(Icons.Filled.Bookmark, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         }
-        RykoConnectedButtonGroup(
-            options = listOf("All", "Watching", "Reading", "Completed", "Planning", "Paused", "Dropped", "Repeating"),
-            selected = selectedStatus,
-            onSelect = { selectedStatus = it },
-        )
-        RykoConnectedButtonGroup(
-            options = listOf("All", "Anime", "Manga"),
-            selected = selectedType,
-            onSelect = { selectedType = it },
-        )
+        // Content type comes first; keep the status filters on the row below it.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf("All", "Anime", "Manga").forEach { type ->
+                FilterChip(
+                    selected = selectedType == type,
+                    onClick = { selectedType = type },
+                    modifier = Modifier.weight(1f),
+                    label = {
+                        Text(type, maxLines = 1, softWrap = false)
+                    },
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf("All", "Watching", "Reading", "Completed", "Planning", "Paused", "Dropped", "Repeating")
+                .forEach { status ->
+                    FilterChip(
+                        selected = selectedStatus == status,
+                        onClick = { selectedStatus = status },
+                        modifier = Modifier.widthIn(min = 112.dp),
+                        label = {
+                            Text(status, maxLines = 1, softWrap = false)
+                        },
+                    )
+                }
+        }
         syncMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
         editError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         if (visible.isEmpty() && visibleRemote.isEmpty()) {
