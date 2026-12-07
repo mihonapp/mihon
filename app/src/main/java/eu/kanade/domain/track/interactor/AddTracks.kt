@@ -31,7 +31,7 @@ class AddTracks(
     suspend fun bind(tracker: Tracker, item: Track, mangaId: Long) = withContext(Dispatchers.IO) {
         val allChapters = getChaptersByMangaId.await(mangaId)
         val hasReadChapters = allChapters.any { it.read }
-        tracker.bind(item, hasReadChapters)
+        val _ = tracker.bind(item, hasReadChapters)
 
         var track = item.toDomainTrack(idRequired = false) ?: return@withContext
 
@@ -79,7 +79,7 @@ class AddTracks(
                 try {
                     service.match(manga)?.let { track ->
                         track.manga_id = manga.id
-                        (service as Tracker).bind(track)
+                        val _ = (service as Tracker).bind(track)
                         upsertTrack.await(track.toDomainTrack(idRequired = false)!!)
 
                         syncChapterProgressWithTrack.await(
