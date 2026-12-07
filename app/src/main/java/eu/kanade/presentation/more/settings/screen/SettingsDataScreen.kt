@@ -1,5 +1,6 @@
 package eu.kanade.presentation.more.settings.screen
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.ManagedActivityResultLauncher
@@ -52,7 +53,9 @@ import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import logcat.LogPriority
 import mihon.app.di.appGraph
@@ -115,30 +118,63 @@ data object SettingsDataScreen : SearchableSettings {
         storageDirPref: tachiyomi.core.common.preference.Preference<String>,
     ): ManagedActivityResultLauncher<Uri?, Uri?> {
         val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+        val storageManager = remember { context.appGraph.storageManager }
+        var storageCheckJob by remember { mutableStateOf<Job?>(null) }
+        var showStorageUnavailableDialog by remember { mutableStateOf(false) }
+
+        if (showStorageUnavailableDialog) {
+            AlertDialog(
+                onDismissRequest = { showStorageUnavailableDialog = false },
+                title = { Text(text = stringResource(MR.strings.storage_location_unavailable)) },
+                text = { Text(text = stringResource(MR.strings.storage_location_unavailable_message)) },
+                confirmButton = {
+                    TextButton(onClick = { showStorageUnavailableDialog = false }) {
+                        Text(text = stringResource(MR.strings.action_ok))
+                    }
+                },
+            )
+        }
 
         return rememberLauncherForActivityResult(
             contract = ActivityResultContracts.OpenDocumentTree(),
         ) { uri ->
-            if (uri != null) {
-                val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            storageCheckJob?.cancel()
+            showStorageUnavailableDialog = false
+            storageCheckJob = uri?.let { selectedUri ->
+                scope.launch {
+                    try {
+                        val directory = withContext(Dispatchers.IO) {
+                            UniFile.fromUri(context, selectedUri)?.takeIf(storageManager::canWriteTo)
+                        }
 
-                // For some reason InkBook devices do not implement the SAF properly. Persistable URI grants do not
-                // work. However, simply retrieving the URI and using it works fine for these devices. Access is not
-                // revoked after the app is closed or the device is restarted.
-                // This also holds for some Samsung devices. Thus, we simply execute inside of a try-catch block and
-                // ignore the exception if it is thrown.
-                try {
-                    context.contentResolver.takePersistableUriPermission(uri, flags)
-                } catch (e: SecurityException) {
-                    logcat(LogPriority.ERROR, e)
-                    context.toast(MR.strings.file_picker_uri_permission_unsupported)
-                }
+                        if (directory == null) {
+                            showStorageUnavailableDialog = true
+                            return@launch
+                        }
 
-                UniFile.fromUri(context, uri)?.let {
-                    storageDirPref.set(it.uri.toString())
+                        takeStoragePermission(context, selectedUri)
+                        storageDirPref.set(directory.uri.toString())
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                        logcat(LogPriority.ERROR, e)
+                        showStorageUnavailableDialog = true
+                    }
                 }
             }
+        }
+    }
+
+    private fun takeStoragePermission(context: Context, uri: Uri) {
+        val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
+            Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+
+        // InkBook and some Samsung devices can access the selected URI even when persistable grants are unsupported.
+        try {
+            context.contentResolver.takePersistableUriPermission(uri, flags)
+        } catch (e: SecurityException) {
+            logcat(LogPriority.ERROR, e)
+            context.toast(MR.strings.file_picker_uri_permission_unsupported)
         }
     }
 
