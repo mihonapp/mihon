@@ -17,7 +17,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.text.LocalTextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -77,7 +76,9 @@ fun RykoTheme(
     }
 
     val baseDensity = LocalDensity.current
-    val scale = AppearanceSettings.displayScale(settings.displaySize)
+    val displayScale = AppearanceSettings.displayScale(settings.displaySize)
+    val spacingScale = if (settings.spacing == AppearanceSettings.SPACING_COMPACT) 0.94f else 1f
+    val scale = displayScale * spacingScale
     val scaledDensity = remember(baseDensity, scale) {
         Density(
             density = baseDensity.density * scale,
