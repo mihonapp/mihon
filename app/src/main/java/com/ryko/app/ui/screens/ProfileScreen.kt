@@ -182,7 +182,7 @@ fun ProfileScreen(
         if (loading && profile == null) item {
             Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                androidx.compose.material3.LoadingIndicator()
+                CircularProgressIndicator()
                 Text("Loading your AniList profile…", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Your saved account data stays visible while updates load.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
