@@ -36,6 +36,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +51,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import kotlinx.coroutines.launch
 import mihon.desktop.DesktopAppContainer
 import mihon.desktop.ui.browse.BrowseScreen
+import mihon.desktop.ui.browse.GlobalSearchScreen
 import mihon.desktop.ui.browse.SourceBrowseScreen
 import mihon.desktop.ui.history.HistoryScreen
 import mihon.desktop.ui.library.LibraryScreen
@@ -75,6 +77,7 @@ enum class MainTab(
 sealed interface OverlayRoute {
     data class MangaDetail(val mangaId: Long) : OverlayRoute
     data class SourceBrowse(val sourceId: Long) : OverlayRoute
+    data class GlobalSearch(val query: String) : OverlayRoute
     data class Reader(val mangaId: Long, val chapterId: Long) : OverlayRoute
 }
 
@@ -103,6 +106,7 @@ fun MihonDesktopApp(container: DesktopAppContainer) {
     val darkTheme by darkThemePref.changes().collectAsState(initial = darkThemePref.get())
 
     var currentTab by remember { mutableStateOf(MainTab.Library) }
+    var browseInitialTab by remember { mutableIntStateOf(0) }
     val backStack = remember { mutableStateListOf<OverlayRoute>() }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -161,6 +165,25 @@ fun MihonDesktopApp(container: DesktopAppContainer) {
                                 onBack = ::popRoute,
                                 onOpenManga = { mangaId ->
                                     pushRoute(OverlayRoute.MangaDetail(mangaId))
+                                },
+                                onShowMessage = ::showMessage,
+                                onCloudflareChallenge = ::requestCloudflare,
+                            )
+
+                            is OverlayRoute.GlobalSearch -> GlobalSearchScreen(
+                                container = container,
+                                initialQuery = activeOverlay.query,
+                                onBack = ::popRoute,
+                                onOpenManga = { mangaId ->
+                                    pushRoute(OverlayRoute.MangaDetail(mangaId))
+                                },
+                                onOpenSource = { sourceId ->
+                                    pushRoute(OverlayRoute.SourceBrowse(sourceId))
+                                },
+                                onBrowseRepositories = {
+                                    backStack.clear()
+                                    currentTab = MainTab.Browse
+                                    browseInitialTab = 1
                                 },
                                 onShowMessage = ::showMessage,
                                 onCloudflareChallenge = ::requestCloudflare,
@@ -231,8 +254,12 @@ fun MihonDesktopApp(container: DesktopAppContainer) {
 
                                     MainTab.Browse -> BrowseScreen(
                                         container = container,
+                                        initialTab = browseInitialTab,
                                         onOpenSource = { sourceId ->
                                             pushRoute(OverlayRoute.SourceBrowse(sourceId))
+                                        },
+                                        onGlobalSearch = { query ->
+                                            pushRoute(OverlayRoute.GlobalSearch(query))
                                         },
                                         onShowMessage = ::showMessage,
                                     )

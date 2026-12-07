@@ -53,6 +53,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.extension.model.Extension
@@ -72,10 +77,12 @@ import java.io.File
 @Composable
 fun BrowseScreen(
     container: DesktopAppContainer,
+    initialTab: Int = 0,
     onOpenSource: (Long) -> Unit,
+    onGlobalSearch: (String) -> Unit,
     onShowMessage: (String) -> Unit,
 ) {
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab) }
     val tabs = listOf("Fontes", "Extensões")
 
     Column(
@@ -103,6 +110,8 @@ fun BrowseScreen(
             0 -> SourcesTab(
                 container = container,
                 onOpenSource = onOpenSource,
+                onGlobalSearch = onGlobalSearch,
+                onOpenExtensionsTab = { selectedTab = 1 },
             )
 
             1 -> ExtensionsTab(
@@ -117,33 +126,136 @@ fun BrowseScreen(
 private fun SourcesTab(
     container: DesktopAppContainer,
     onOpenSource: (Long) -> Unit,
+    onGlobalSearch: (String) -> Unit,
+    onOpenExtensionsTab: () -> Unit,
 ) {
     val sources by container.sourceManager.sources.collectAsState(initial = emptyList())
+    var query by remember { mutableStateOf("") }
 
-    if (sources.isEmpty()) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = "Nenhuma fonte carregada.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    val filteredSources = remember(sources, query) {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) {
+            sources
+        } else {
+            sources.filter { source ->
+                source.name.contains(trimmed, ignoreCase = true) ||
+                    source.lang.contains(trimmed, ignoreCase = true)
+            }
         }
-        return
     }
 
-    LazyColumn(
+    Column(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(sources, key = { it.id }) { source ->
-            SourceRow(
-                source = source,
-                onClick = { onOpenSource(source.id) },
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                singleLine = true,
+                placeholder = { Text("Digite o nome do mangá ou filtre fontes...") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                modifier = Modifier
+                    .weight(1f)
+                    .onPreviewKeyEvent { event ->
+                        if (event.type == KeyEventType.KeyUp &&
+                            (event.key == Key.Enter || event.key == Key.NumPadEnter) &&
+                            query.isNotBlank()
+                        ) {
+                            onGlobalSearch(query.trim())
+                            true
+                        } else {
+                            false
+                        }
+                    },
             )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+            Button(
+                enabled = query.isNotBlank(),
+                onClick = { onGlobalSearch(query.trim()) },
+            ) {
+                Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Buscar nas fontes")
+            }
+        }
+
+        if (query.isNotBlank()) {
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    FilledTonalButton(onClick = { onGlobalSearch(query.trim()) }) {
+                        Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Pesquisar \"${query.trim()}\" em todas as fontes")
+                    }
+                    OutlinedButton(onClick = onOpenExtensionsTab) {
+                        Icon(Icons.Default.Extension, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Pesquisar nos repositórios")
+                    }
+                }
+            }
+        }
+
+        if (filteredSources.isEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = if (query.isBlank()) {
+                            "Nenhuma fonte carregada."
+                        } else {
+                            "Nenhuma fonte chamada \"${query.trim()}\"."
+                        },
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (query.isNotBlank()) {
+                            Button(onClick = { onGlobalSearch(query.trim()) }) {
+                                Text("Buscar \"${query.trim()}\" nas fontes")
+                            }
+                        }
+                        OutlinedButton(onClick = onOpenExtensionsTab) {
+                            Text("Pesquisar nos repositórios")
+                        }
+                    }
+                }
+            }
+            return
+        }
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 24.dp),
+        ) {
+            items(filteredSources, key = { it.id }) { source ->
+                SourceRow(
+                    source = source,
+                    onClick = { onOpenSource(source.id) },
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            }
         }
     }
 }
