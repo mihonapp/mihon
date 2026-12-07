@@ -6,6 +6,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
@@ -17,7 +18,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.materialkolor.PaletteStyle
@@ -36,6 +36,32 @@ private fun shapeFor(settings: AppearanceSettings): Shapes {
         medium = RoundedCornerShape(radius),
         large = RoundedCornerShape(radius + 8.dp),
         extraLarge = RoundedCornerShape(radius + 16.dp),
+    )
+}
+
+private fun parseAppearanceColor(hex: String, fallback: Color): Color =
+    if (hex.isBlank()) fallback else runCatching {
+        Color(android.graphics.Color.parseColor(if (hex.startsWith("#")) hex else "#$hex"))
+    }.getOrDefault(fallback)
+
+private fun Typography.withFontFamily(family: FontFamily?): Typography {
+    if (family == null) return this
+    return Typography(
+        displayLarge = displayLarge.copy(fontFamily = family),
+        displayMedium = displayMedium.copy(fontFamily = family),
+        displaySmall = displaySmall.copy(fontFamily = family),
+        headlineLarge = headlineLarge.copy(fontFamily = family),
+        headlineMedium = headlineMedium.copy(fontFamily = family),
+        headlineSmall = headlineSmall.copy(fontFamily = family),
+        titleLarge = titleLarge.copy(fontFamily = family),
+        titleMedium = titleMedium.copy(fontFamily = family),
+        titleSmall = titleSmall.copy(fontFamily = family),
+        bodyLarge = bodyLarge.copy(fontFamily = family),
+        bodyMedium = bodyMedium.copy(fontFamily = family),
+        bodySmall = bodySmall.copy(fontFamily = family),
+        labelLarge = labelLarge.copy(fontFamily = family),
+        labelMedium = labelMedium.copy(fontFamily = family),
+        labelSmall = labelSmall.copy(fontFamily = family),
     )
 }
 
@@ -87,7 +113,10 @@ fun RykoTheme(
     }
     val customFontFamily = remember(settings.fontPath) {
         if (settings.fontPath.isNotBlank()) {
-            runCatching { FontFamily(Font(File(settings.fontPath))) }.getOrNull()
+            runCatching {
+                val fontFile = File(settings.fontPath)
+                if (fontFile.exists() && fontFile.length() > 0L) FontFamily(Font(fontFile)) else null
+            }.getOrNull()
         } else null
     }
 
@@ -99,12 +128,24 @@ fun RykoTheme(
         shapes = shapeFor(settings),
         animate = settings.animationMode == AppearanceSettings.ANIMATION_FULL,
     ) {
-        CompositionLocalProvider(
-            LocalDensity provides scaledDensity,
-            LocalTextStyle provides LocalTextStyle.current.merge(
-                TextStyle(fontFamily = customFontFamily),
-            ),
-            content = content,
+        val baseScheme = MaterialTheme.colorScheme
+        val customBackground = parseAppearanceColor(settings.backgroundHex, baseScheme.background)
+        val customCard = parseAppearanceColor(settings.cardHex, baseScheme.surfaceVariant)
+        val customScheme = baseScheme.copy(
+            background = customBackground,
+            surface = customBackground,
+            surfaceVariant = customCard,
         )
+        val customTypography = MaterialTheme.typography.withFontFamily(customFontFamily)
+        MaterialTheme(
+            colorScheme = customScheme,
+            typography = customTypography,
+            shapes = MaterialTheme.shapes,
+        ) {
+            CompositionLocalProvider(
+                LocalDensity provides scaledDensity,
+                content = content,
+            )
+        }
     }
 }
