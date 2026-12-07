@@ -109,7 +109,7 @@ fun LibraryScreen(onMediaClick: (String, String) -> Unit) {
                         onClick = { onMediaClick(if (item.mediaType.equals("ANIME", true)) "anime" else "manga", item.mediaId.toString()) },
                     )
                 }
-                items(visibleRemote, key = { "anilist-\${it.mediaType}-\${it.mediaId}" }) { entry ->
+                items(visibleRemote, key = { "anilist-${it.mediaType}-${it.mediaId}" }) { entry ->
                     AniListLibraryRow(
                         entry = entry,
                         displayStatus = remoteStatus(entry),
@@ -176,8 +176,8 @@ private fun AniListLibraryRow(
                     color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                 Text(displayStatus, style = MaterialTheme.typography.labelMedium)
                 Text(
-                    if (entry.mediaType == "ANIME") "Progress: \${entry.progress} • Score: \${entry.score}"
-                    else "Chapters: \${entry.progress} • Volumes: \${entry.progressVolumes} • Score: \${entry.score}",
+                    if (entry.mediaType == "ANIME") "Progress: ${entry.progress} • Score: ${entry.score}"
+                    else "Chapters: ${entry.progress} • Volumes: ${entry.progressVolumes} • Score: ${entry.score}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
