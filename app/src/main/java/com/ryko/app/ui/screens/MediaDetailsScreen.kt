@@ -380,30 +380,36 @@ fun MediaDetailsScreen(
                         modifier = Modifier.weight(1f).padding(bottom = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(7.dp),
                     ) {
-                        Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(50)) {
-                            Text(typeLabel, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                        }
-                        if (!isAnime && media != null) {
+                        if (isAnime) {
+                            Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(50)) {
+                                Text("ANIME", modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            }
+                        } else if (media != null) {
+                            val classification = mangaTypeClassification
+                            val badgeText = when {
+                                classification == null -> "CHECKING TYPE"
+                                classification.isKnown -> classification.type.name
+                                else -> "MANGA · TYPE UNVERIFIED"
+                            }
                             Surface(
                                 color = MaterialTheme.colorScheme.tertiaryContainer,
                                 shape = RoundedCornerShape(50)
                             ) {
                                 Text(
-                                    mangaTypeClassification?.type?.name ?: "CHECKING TYPE",
+                                    badgeText,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
-                            val classification = mangaTypeClassification
                             val classificationText = classification?.let { current ->
                                 if (current.isKnown) {
-                                    "Type verified by MangaUpdates"
+                                    "Cross-checked catalogue result · ${current.evidence}"
                                 } else {
-                                    "Type unverified · ${current.evidence}"
+                                    "Not enough independent evidence · ${current.evidence}"
                                 }
-                            } ?: "Checking MangaUpdates metadata…"
+                            } ?: "Checking independent catalogue records…"
                             Text(
                                 classificationText,
                                 style = MaterialTheme.typography.labelSmall,
@@ -414,9 +420,11 @@ fun MediaDetailsScreen(
                         }
                         Text(media?.title ?: title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White,
                             maxLines = 3, overflow = TextOverflow.Ellipsis)
-                        Text(media?.format?.takeIf { it.isNotBlank() } ?: "Loading catalogue information…",
-                            style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.88f),
-                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (isAnime) {
+                            Text(media?.format?.takeIf { it.isNotBlank() } ?: "Loading catalogue information…",
+                                style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.88f),
+                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }
