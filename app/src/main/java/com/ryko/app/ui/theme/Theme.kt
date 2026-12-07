@@ -5,6 +5,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -144,6 +145,7 @@ fun RykoTheme(
         ) {
             CompositionLocalProvider(
                 LocalDensity provides scaledDensity,
+                LocalTextStyle provides TextStyle(fontFamily = customFontFamily),
                 content = content,
             )
         }
