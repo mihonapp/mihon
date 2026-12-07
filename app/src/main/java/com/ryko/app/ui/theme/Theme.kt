@@ -2,6 +2,7 @@ package com.ryko.app.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -12,7 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.isSystemInDarkTheme
-import com.materialkolor.DynamicMaterialExpressiveTheme
+import com.materialkolor.material3.DynamicMaterialExpressiveTheme
 import com.materialkolor.PaletteStyle
 
 private val RykoShapes = Shapes(
@@ -23,6 +24,7 @@ private val RykoShapes = Shapes(
     extraLarge = RoundedCornerShape(36.dp),
 )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun RykoTheme(
     settings: AppearanceSettings,
