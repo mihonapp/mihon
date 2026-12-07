@@ -170,14 +170,19 @@ class MangaTypeClassifier(context: Context) {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                unknown("MAL lookup could not complete: ${failure.javaClass.simpleName}.")
+                unavailable("Tenrai lookup temporarily failed: ${failure.javaClass.simpleName}.")
             }
 
+            if (result.status == MangaClassificationStatus.UNAVAILABLE) {
+                // Never persist a transport/API failure as a catalogue mismatch.
+                return@withLock result
+            }
             val ttl = when (result.status) {
                 MangaClassificationStatus.VERIFIED -> VERIFIED_CACHE_TTL
                 MangaClassificationStatus.SUPPORTED -> SUPPORTED_CACHE_TTL
                 MangaClassificationStatus.REVIEW -> REVIEW_CACHE_TTL
                 MangaClassificationStatus.UNKNOWN -> UNKNOWN_CACHE_TTL
+                MangaClassificationStatus.UNAVAILABLE -> 0L
             }
             val expiresAt = now + ttl
             memory[media.id] = CachedClassification(result, expiresAt)
@@ -233,18 +238,12 @@ class MangaTypeClassifier(context: Context) {
     ): MangaTypeClassification {
         val directMalId = media.idMal?.takeIf { it > 0 }
         if (directMalId != null) {
-            val direct = try {
-                getMalType(directMalId)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                null
-            }
+            val direct = getMalType(directMalId)
             if (direct != null) {
                 return MangaTypeClassification(
                     type = direct.type,
                     confidence = 0.94f,
-                    source = "MyAnimeList",
+                    source = "Tenrai / MyAnimeList",
                     evidence = "Exact AniList idMal to MAL ID $directMalId match. ${direct.detail}",
                     checkedAt = now,
                     status = MangaClassificationStatus.SUPPORTED
@@ -298,12 +297,12 @@ class MangaTypeClassifier(context: Context) {
 
     private suspend fun getMalType(malId: Int): SourceLookup? {
         val request = Request.Builder()
-            .url("https://api.jikan.moe/v4/manga/$malId")
+            .url("https://api.tenrai.org/v1/manga/$malId")
             .get()
             .header("Accept", "application/json")
             .header("User-Agent", USER_AGENT)
             .build()
-        val root = execute("jikan", request) ?: return null
+        val root = execute("tenrai", request) ?: return null
         val record = root.optJSONObject("data") ?: return null
         val type = typeFromApiValue(record.optString("type"))
         if (type == MangaType.UNKNOWN) return null
@@ -313,8 +312,8 @@ class MangaTypeClassifier(context: Context) {
     private suspend fun searchMal(query: String): JSONArray? {
         val url = HttpUrl.Builder()
             .scheme("https")
-            .host("api.jikan.moe")
-            .addPathSegments("v4/manga")
+            .host("api.tenrai.org")
+            .addPathSegments("v1/manga")
             .addQueryParameter("q", query.take(64))
             .addQueryParameter("limit", "10")
             .addQueryParameter("sfw", "true")
@@ -325,7 +324,7 @@ class MangaTypeClassifier(context: Context) {
             .header("Accept", "application/json")
             .header("User-Agent", USER_AGENT)
             .build()
-        return execute("jikan", request)?.optJSONArray("data")
+        return execute("tenrai", request)?.optJSONArray("data")
     }
 
     private suspend fun execute(provider: String, request: Request): JSONObject? =
@@ -371,7 +370,7 @@ class MangaTypeClassifier(context: Context) {
             }
         }
 
-    private fun requestInterval(provider: String): Long = JIKAN_INTERVAL_MS
+    private fun requestInterval(provider: String): Long = TENRAI_INTERVAL_MS
 
     private fun unknown(
         detail: String,
@@ -380,13 +379,22 @@ class MangaTypeClassifier(context: Context) {
     ) = MangaTypeClassification(
         type = MangaType.UNKNOWN,
         confidence = 0f,
-        source = "MyAnimeList",
+        source = "Tenrai / MyAnimeList",
         evidence = detail,
         checkedAt = checkedAt,
         status = status
     )
 
-    private fun cacheKey(id: Int) = "manga-type-mal-v6-$id"
+    private fun unavailable(detail: String) = MangaTypeClassification(
+        type = MangaType.UNKNOWN,
+        confidence = 0f,
+        source = "Tenrai / MyAnimeList",
+        evidence = detail,
+        checkedAt = System.currentTimeMillis(),
+        status = MangaClassificationStatus.UNAVAILABLE
+    )
+
+    private fun cacheKey(id: Int) = "manga-type-tenrai-v7-$id"
 
     private fun encode(value: MangaTypeClassification): String =
         JSONObject()
@@ -421,13 +429,13 @@ class MangaTypeClassifier(context: Context) {
     }
 
     companion object {
-        private const val USER_AGENT = "Ryko-Android/1.0 (Manga classification; source attribution: MyAnimeList)"
+        private const val USER_AGENT = "Ryko-Android/1.0 (Manga classification; source: Tenrai, catalogue: MyAnimeList)"
         private const val MAX_PARALLEL_TITLES = 3
         private const val MAX_TITLE_ALIASES = 4
         private const val MAX_HTTP_ATTEMPTS = 3
         private const val BASE_RETRY_DELAY_MS = 800L
         private const val MAX_RETRY_DELAY_MS = 8_000L
-        private const val JIKAN_INTERVAL_MS = 1_100L
+        private const val TENRAI_INTERVAL_MS = 500L
         private const val VERIFIED_CACHE_TTL = 90L * 24L * 60L * 60L * 1000L
         private const val SUPPORTED_CACHE_TTL = 30L * 24L * 60L * 60L * 1000L
         private const val REVIEW_CACHE_TTL = 7L * 24L * 60L * 60L * 1000L
