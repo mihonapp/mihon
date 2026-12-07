@@ -119,7 +119,6 @@ private val styleOptions = listOf(
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsScreen(
     settings: AppearanceSettings,
