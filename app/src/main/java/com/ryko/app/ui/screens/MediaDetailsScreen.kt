@@ -531,7 +531,8 @@ fun MediaDetailsScreen(
     editingLibraryEntry?.let { entry ->
         AniListEntryEditorDialog(
             entry = entry,
-            onDismiss = { editingLibraryEntry = null },
+            onDismiss = { if (!libraryBusy) editingLibraryEntry = null },
+            saving = libraryBusy,
             onSave = { values ->
                 libraryScope.launch {
                     val token = AniListTokenStore.read(context)
