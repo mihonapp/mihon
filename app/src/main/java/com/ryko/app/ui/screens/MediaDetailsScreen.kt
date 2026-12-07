@@ -73,6 +73,7 @@ import com.ryko.app.data.anilist.AniMedia
 import com.ryko.app.data.anilist.MangaTypeClassifier
 import com.ryko.app.data.anilist.MangaType
 import com.ryko.app.data.anilist.MangaTypeClassification
+import com.ryko.app.data.anilist.MangaClassificationStatus
 import com.ryko.app.data.anilist.AniCharacter
 import com.ryko.app.data.anilist.AniRelation
 import com.ryko.app.ui.components.RykoConnectedButtonGroup
@@ -287,7 +288,7 @@ fun MediaDetailsScreen(
                 MangaTypeClassification(
                     type = MangaType.UNKNOWN,
                     confidence = 0f,
-                    source = "MangaUpdates",
+                    source = "Catalogue verification",
                     evidence = "Type lookup could not be completed",
                     checkedAt = System.currentTimeMillis()
                 )
@@ -389,6 +390,7 @@ fun MediaDetailsScreen(
                             val classification = mangaTypeClassification
                             val badgeText = when {
                                 classification == null -> "CHECKING TYPE"
+                                classification.status == MangaClassificationStatus.REVIEW -> "TYPE REVIEW"
                                 classification.isKnown -> classification.type.name
                                 else -> "MANGA · TYPE UNVERIFIED"
                             }
@@ -404,12 +406,17 @@ fun MediaDetailsScreen(
                                 )
                             }
                             val classificationText = classification?.let { current ->
-                                if (current.isKnown) {
-                                    "Cross-checked catalogue result · ${current.evidence}"
-                                } else {
-                                    "Not enough independent evidence · ${current.evidence}"
+                                when (current.status) {
+                                    MangaClassificationStatus.VERIFIED ->
+                                        "Verified by ${current.source} · ${current.evidence}"
+                                    MangaClassificationStatus.SUPPORTED ->
+                                        "Supported by ${current.source} · ${current.evidence}"
+                                    MangaClassificationStatus.REVIEW ->
+                                        "Catalogue records need review · ${current.evidence}"
+                                    MangaClassificationStatus.UNKNOWN ->
+                                        "Not enough exact-ID evidence · ${current.evidence}"
                                 }
-                            } ?: "Checking independent catalogue records…"
+                            } ?: "Checking linked catalogue records…"
                             Text(
                                 classificationText,
                                 style = MaterialTheme.typography.labelSmall,
