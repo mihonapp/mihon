@@ -24,7 +24,8 @@ data class AniMedia(
     val genres: List<String>, val year: String,
     val airingAt: Long?, val airingEpisode: Int?, val trailerUrl: String?,
     val externalLinks: List<AniExternalLink> = emptyList(),
-    val tags: List<AniTag> = emptyList()
+    val tags: List<AniTag> = emptyList(),
+    val idMal: Int? = null
 )
 data class AniCharacter(
     val id: Int, val name: String, val nativeName: String, val image: String,
@@ -58,7 +59,7 @@ object AniListClient {
     private val http = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS).callTimeout(25, TimeUnit.SECONDS).build()
     private const val MEDIA_FIELDS = """
-        id type title { romaji english native } coverImage { large extraLarge } bannerImage
+        id idMal type title { romaji english native } coverImage { large extraLarge } bannerImage
         description(asHtml: false) format status averageScore episodes chapters genres startDate { year }
         trailer { id site } nextAiringEpisode { airingAt episode }
     """
@@ -333,6 +334,7 @@ object AniListClient {
                     val name = tag.optString("name").trim()
                     if (name.isBlank()) null else AniTag(name, tag.optInt("rank").coerceIn(0, 100))
                 }
-            }.orEmpty())
+            }.orEmpty(),
+            optInt("idMal").takeIf { it > 0 })
     }
 }
