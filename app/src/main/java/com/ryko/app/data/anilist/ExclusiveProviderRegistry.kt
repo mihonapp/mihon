@@ -20,7 +20,8 @@ internal data class ExclusiveProviderRule(
     val pathPrefixes: List<String>,
     val acceptedSiteLabels: Set<String>,
     val type: MangaType,
-    val scopeNote: String
+    val scopeNote: String,
+    val documentationUrl: String
 )
 
 internal data class ProviderTypeEvidence(
@@ -28,7 +29,8 @@ internal data class ProviderTypeEvidence(
     val providerName: String,
     val type: MangaType,
     val entryUrl: String,
-    val scopeNote: String
+    val scopeNote: String,
+    val documentationUrl: String
 )
 
 internal object ExclusiveProviderRegistry {
@@ -43,7 +45,8 @@ internal object ExclusiveProviderRegistry {
             pathPrefixes = listOf("/titles/"),
             acceptedSiteLabels = setOf("manga plus", "manga plus by shueisha", "mangaplus"),
             type = MangaType.MANGA,
-            scopeNote = "Official MANGA Plus FAQ limits service comics to titles published by Shueisha."
+            scopeNote = "Official MANGA Plus FAQ limits service comics to titles published by Shueisha.",
+            documentationUrl = "https://mangaplus.shueisha.co.jp/faq/eng/"
         )
     )
 
@@ -66,7 +69,8 @@ internal object ExclusiveProviderRegistry {
                 providerName = match.displayName,
                 type = match.type,
                 entryUrl = uri.toASCIIString(),
-                scopeNote = match.scopeNote
+                scopeNote = match.scopeNote,
+                documentationUrl = match.documentationUrl
             )
         }.distinctBy { it.ruleId to it.entryUrl }
 
