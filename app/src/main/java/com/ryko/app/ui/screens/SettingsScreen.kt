@@ -50,6 +50,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -119,6 +122,7 @@ private val styleOptions = listOf(
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsScreen(
     settings: AppearanceSettings,
@@ -173,17 +177,10 @@ fun SettingsScreen(
             SettingsHeading("Theme")
             SettingsCard {
                 Text("App theme", style = MaterialTheme.typography.titleMedium)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ThemeChoice("System", settings.themeMode == AppearanceSettings.THEME_SYSTEM, Modifier.weight(1f)) {
-                        onSettingsChange(settings.copy(themeMode = AppearanceSettings.THEME_SYSTEM))
-                    }
-                    ThemeChoice("Light", settings.themeMode == AppearanceSettings.THEME_LIGHT, Modifier.weight(1f)) {
-                        onSettingsChange(settings.copy(themeMode = AppearanceSettings.THEME_LIGHT))
-                    }
-                    ThemeChoice("Dark", settings.themeMode == AppearanceSettings.THEME_DARK, Modifier.weight(1f)) {
-                        onSettingsChange(settings.copy(themeMode = AppearanceSettings.THEME_DARK))
-                    }
-                }
+                ChoiceRow(
+                    listOf("System" to AppearanceSettings.THEME_SYSTEM, "Light" to AppearanceSettings.THEME_LIGHT, "Dark" to AppearanceSettings.THEME_DARK),
+                    settings.themeMode,
+                ) { onSettingsChange(settings.copy(themeMode = it)) }
             }
 
             SettingsHeading("Colour")
@@ -551,11 +548,21 @@ private fun SettingsSwitchRow(title: String, description: String, checked: Boole
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ChoiceRow(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-        options.forEach { (label, value) ->
-            ThemeChoice(label, selected == value, Modifier.weight(1f)) { onSelect(value) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+        options.forEachIndexed { index, (label, value) ->
+            ToggleButton(
+                checked = selected == value,
+                onCheckedChange = { if (it) onSelect(value) },
+                modifier = Modifier.weight(1f),
+                shapes = when (index) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+            ) { Text(label, maxLines = 1) }
         }
     }
 }
