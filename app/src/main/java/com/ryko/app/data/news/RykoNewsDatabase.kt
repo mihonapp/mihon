@@ -13,6 +13,7 @@ import androidx.room.Room
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
 import androidx.room.Upsert
 import androidx.paging.PagingSource
 import kotlinx.coroutines.flow.Flow
@@ -149,6 +150,21 @@ interface RykoNewsDao {
     @Query("UPDATE media_library SET status = :status WHERE mediaId = :mediaId")
     suspend fun updateMediaLibraryStatus(mediaId: Int, status: String)
 
+    @Query("SELECT * FROM anilist_account_entries ORDER BY mediaType, title COLLATE NOCASE")
+    fun observeAniListAccountEntries(): Flow<List<AniListAccountEntryEntity>>
+
+    @Query("DELETE FROM anilist_account_entries WHERE mediaType = :mediaType")
+    suspend fun deleteAniListEntriesForType(mediaType: String)
+
+    @Upsert
+    suspend fun upsertAniListAccountEntries(entries: List<AniListAccountEntryEntity>)
+
+    @Transaction
+    suspend fun replaceAniListEntries(mediaType: String, entries: List<AniListAccountEntryEntity>) {
+        deleteAniListEntriesForType(mediaType)
+        if (entries.isNotEmpty()) upsertAniListAccountEntries(entries)
+    }
+
     @Query("SELECT COUNT(*) FROM news_articles")
     suspend fun articleCount(): Int
 }
@@ -181,9 +197,34 @@ data class MediaLibraryEntity(
     val savedAt: Long = System.currentTimeMillis(),
 )
 
+
+@Entity(
+    tableName = "anilist_account_entries",
+    primaryKeys = ["mediaId", "mediaType"],
+    indices = [Index(value = ["status"]), Index(value = ["mediaType"])]
+)
+data class AniListAccountEntryEntity(
+    val mediaId: Int,
+    val mediaType: String,
+    val entryId: Int,
+    val title: String,
+    val cover: String,
+    val status: String,
+    val score: Double,
+    val progress: Int,
+    val progressVolumes: Int,
+    val repeat: Int,
+    val priority: Int,
+    val notes: String,
+    val isPrivate: Boolean,
+    val hiddenFromStatusLists: Boolean,
+    val customListsJson: String,
+    val syncedAt: Long
+)
+
 @Database(
-    entities = [NewsArticleEntity::class, NewsFeedStateEntity::class, NewsBookmarkEntity::class, AniListCacheEntity::class, MediaLibraryEntity::class],
-    version = 4,
+    entities = [NewsArticleEntity::class, NewsFeedStateEntity::class, NewsBookmarkEntity::class, AniListCacheEntity::class, MediaLibraryEntity::class, AniListAccountEntryEntity::class],
+    version = 5,
     exportSchema = false
 )
 abstract class RykoNewsDatabase : RoomDatabase() {
@@ -210,6 +251,35 @@ abstract class RykoNewsDatabase : RoomDatabase() {
             }
         }
 
+
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS anilist_account_entries (
+                        mediaId INTEGER NOT NULL,
+                        mediaType TEXT NOT NULL,
+                        entryId INTEGER NOT NULL,
+                        title TEXT NOT NULL,
+                        cover TEXT NOT NULL,
+                        status TEXT NOT NULL,
+                        score REAL NOT NULL,
+                        progress INTEGER NOT NULL,
+                        progressVolumes INTEGER NOT NULL,
+                        repeat INTEGER NOT NULL,
+                        priority INTEGER NOT NULL,
+                        notes TEXT NOT NULL,
+                        isPrivate INTEGER NOT NULL,
+                        hiddenFromStatusLists INTEGER NOT NULL,
+                        customListsJson TEXT NOT NULL,
+                        syncedAt INTEGER NOT NULL,
+                        PRIMARY KEY(mediaId, mediaType)
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_anilist_account_entries_status ON anilist_account_entries(status)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_anilist_account_entries_mediaType ON anilist_account_entries(mediaType)")
+            }
+        }
+
         @Volatile private var INSTANCE: RykoNewsDatabase? = null
 
         fun get(context: Context): RykoNewsDatabase =
@@ -218,7 +288,7 @@ abstract class RykoNewsDatabase : RoomDatabase() {
                     context.applicationContext,
                     RykoNewsDatabase::class.java,
                     "ryko-news.db"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build().also { INSTANCE = it }
             }
     }
 }
