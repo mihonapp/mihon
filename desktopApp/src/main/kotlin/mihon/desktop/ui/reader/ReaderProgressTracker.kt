@@ -3,6 +3,7 @@ package mihon.desktop.ui.reader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import mihon.desktop.DesktopAppContainer
+import mihon.desktop.ui.manga.lastChapterPreference
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterUpdate
 import tachiyomi.domain.history.model.HistoryUpdate
@@ -44,6 +45,7 @@ class ReaderProgressTracker(
 
         currentChapter = chapter
         sessionStartMillis = System.currentTimeMillis()
+        lastChapterPreference(container.preferenceStore, mangaId).set(chapter.id)
 
         ReaderSessionContext(
             manga = manga,
