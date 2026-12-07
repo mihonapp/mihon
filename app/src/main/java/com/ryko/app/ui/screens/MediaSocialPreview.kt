@@ -6,6 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -221,17 +226,27 @@ fun MediaSocialPreview(mediaId: Int) {
                                 containerColor = MaterialTheme.colorScheme.surfaceContainer
                             ),
                         ) {
-                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text(entry.name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(entry.status, color = MaterialTheme.colorScheme.primary,
-                                    style = MaterialTheme.typography.labelMedium)
-                                Text("Progress: ${entry.progress} · Score: ${entry.score}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                if (entry.notes.isNotBlank()) {
-                                    Text(entry.notes, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                        style = MaterialTheme.typography.bodySmall)
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                if (entry.avatar.isNotBlank()) {
+                                    AsyncImage(
+                                        model = entry.avatar,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(42.dp).clip(CircleShape),
+                                        contentScale = ContentScale.Crop,
+                                    )
                                 }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text(entry.name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(entry.status, color = MaterialTheme.colorScheme.primary,
+                                        style = MaterialTheme.typography.labelMedium)
+                                    Text("Progress: ${entry.progress} · Score: ${entry.score}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                            if (entry.notes.isNotBlank()) {
+                                Text(entry.notes, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
