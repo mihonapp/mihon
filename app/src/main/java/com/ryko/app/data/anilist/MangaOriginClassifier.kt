@@ -69,7 +69,8 @@ internal fun resolveCatalogueEvidence(
 ): MangaTypeClassification {
     // Non-exact title/year candidates are discovery hints only. They must never
     // create a conflict or influence the selected type.
-    val exact = evidence.filter { it.exactIdentity && it.type != MangaType.UNKNOWN }
+    val usable = evidence.filter { it.type != MangaType.UNKNOWN }
+    val exact = usable.filter { it.exactIdentity }
     val sourceText = exact.joinToString { it.source }
 
     if (identityConflict) {
