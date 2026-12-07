@@ -6,6 +6,7 @@ import eu.kanade.domain.track.model.toDomainTrack
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.Tracker
 import logcat.LogPriority
+import mihon.domain.track.interactor.MarkChaptersReadFromTrack
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.interactor.UpdateChapter
@@ -19,6 +20,7 @@ class SyncChapterProgressWithTrack(
     private val updateChapter: UpdateChapter,
     private val upsertTrack: UpsertTrack,
     private val getChaptersByMangaId: GetChaptersByMangaId,
+    private val markChaptersReadFromTrack: MarkChaptersReadFromTrack,
 ) {
 
     suspend fun await(
@@ -27,6 +29,7 @@ class SyncChapterProgressWithTrack(
         tracker: Tracker,
     ) {
         if (tracker !is EnhancedTracker) {
+            markChaptersReadFromTrack.await(remoteTrack)
             return
         }
 

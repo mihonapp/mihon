@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
+import mihon.domain.track.interactor.MarkChaptersReadFromTrack
 import okhttp3.OkHttpClient
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.track.interactor.UpsertTrack
@@ -35,6 +36,7 @@ abstract class BaseTracker(
     private val context: Context = dependencies.context
     private val addTracks: AddTracks by dependencies.addTracks
     private val upsertTrack: UpsertTrack by dependencies.upsertTrack
+    private val markChaptersReadFromTrack: MarkChaptersReadFromTrack by dependencies.markChaptersReadFromTrack
 
     override val client: OkHttpClient
         get() = networkService.client
@@ -166,6 +168,7 @@ abstract class BaseTracker(
             val _ = update(track)
             track.toDomainTrack(idRequired = false)?.let {
                 upsertTrack.await(it)
+                markChaptersReadFromTrack.await(it)
             }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Failed to update remote track data id=$id" }
