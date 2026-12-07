@@ -331,13 +331,11 @@ object AniListAccountApi {
               }
             }
         """.trimIndent().replace("§", GQL_DOLLAR)
-        return graph(token, query, JSONObject().put(variable, mediaId)) { root ->
-            val favourites = root.optJSONObject("data")?.optJSONObject("ToggleFavourite")
+        graph(token, query, JSONObject().put(variable, mediaId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("ToggleFavourite")
                 ?: throw IllegalStateException("AniList did not confirm the favourite change.")
-            val key = if (mediaType == "ANIME") "anime" else "manga"
-            val nodes = favourites.optJSONObject(key)?.optJSONArray("nodes") ?: JSONArray()
-            (0 until nodes.length()).any { nodes.optJSONObject(it)?.optInt("id") == mediaId }
         }
+        return isFavourite(token, mediaId)
     }
 
     suspend fun saveListEntry(
