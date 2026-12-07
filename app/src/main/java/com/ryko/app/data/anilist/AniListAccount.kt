@@ -233,6 +233,248 @@ object AniListAccountApi {
             ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the list update.")
     }
 
+
+    /** Creates an entry immediately with AniList's PLANNING status and no score/progress prompt. */
+    suspend fun addToList(token: String, mediaId: Int): Int = graph(token, """
+        mutation (${'
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+}mediaId: Int!, ${'
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+}status: MediaListStatus!) {
+          SaveMediaListEntry(mediaId: ${'
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+}mediaId, status: ${'
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+}status) { id }
+        }
+    """.trimIndent(), JSONObject().put("mediaId", mediaId).put("status", "PLANNING")) { root ->
+        root.optJSONObject("data")?.optJSONObject("SaveMediaListEntry")?.optInt("id")
+            ?.takeIf { it > 0 } ?: throw IllegalStateException("AniList did not confirm the new entry.")
+    }
+
+    suspend fun deleteListEntry(token: String, entryId: Int): Boolean =
+        graph(token, """
+            mutation (${'
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+}id: Int!) {
+              DeleteMediaListEntry(id: ${'
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+}id) { deleted }
+            }
+        """.trimIndent(), JSONObject().put("id", entryId)) { root ->
+            root.optJSONObject("data")?.optJSONObject("DeleteMediaListEntry")?.optBoolean("deleted")
+                ?: false
+        }
+
+    /** Toggles a favourite on AniList. Exactly one media ID must be supplied. */
+    suspend fun toggleFavourite(token: String, mediaType: String, mediaId: Int): Boolean {
+        require(mediaType == "ANIME" || mediaType == "MANGA") { "Unsupported favourite type." }
+        val variable = if (mediaType == "ANIME") "animeId" else "mangaId"
+        val query = """
+            mutation (${'
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+}$variable: Int!) {
+              ToggleFavourite($variable: ${'
+        token: String,
+        query: String,
+        variables: JSONObject = JSONObject(),
+        parse: (JSONObject) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("query", query).put("variables", variables)
+        val request = Request.Builder().url(ENDPOINT)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code == 401) throw IllegalStateException("AniList login expired. Please reconnect your account.")
+            if (!response.isSuccessful) throw IllegalStateException("AniList request failed (${response.code}).")
+            val result = JSONObject(body)
+            if (result.has("errors")) {
+                val message = result.optJSONArray("errors")?.optJSONObject(0)?.optString("message")
+                throw IllegalStateException(message ?: "AniList returned an error.")
+            }
+            parse(result)
+        }
+    }
+}
+}$variable) {
+                anime { nodes { id } }
+                manga { nodes { id } }
+              }
+            }
+        """.trimIndent()
+        return graph(token, query, JSONObject().put(variable, mediaId)) { root ->
+            val favourite = root.optJSONObject("data")?.optJSONObject("ToggleFavourite")
+                ?: throw IllegalStateException("AniList did not confirm the favourite change.")
+            val key = if (mediaType == "ANIME") "anime" else "manga"
+            val nodes = favourite.optJSONObject(key)?.optJSONArray("nodes") ?: JSONArray()
+            (0 until nodes.length()).any { nodes.optJSONObject(it)?.optInt("id") == mediaId }
+        }
+    }
+
     private suspend fun <T> graph(
         token: String,
         query: String,
