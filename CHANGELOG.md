@@ -71,6 +71,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix the theme, dark mode and pure black settings from a restored backup only applying after restarting the app ([@AntsyLich](https://github.com/AntsyLich))
 - Fix long text not scrolling while moving the cursor in category names, text settings, source filters and the extra migration search ([@AntsyLich](https://github.com/AntsyLich))
 
+### Other
+- Read archive entries into the requested part of the buffer ([@hazptr](https://github.com/hazptr)) ([#4417](https://github.com/mihonapp/mihon/pull/4417))
+
 ## [v0.21.3] - 2026-10-26
 ### Added
 - Add a Time Format setting to customize how times are displayed ([@MajorTanya](https://github.com/MajorTanya)) ([#4118](https://github.com/mihonapp/mihon/pull/4118))
