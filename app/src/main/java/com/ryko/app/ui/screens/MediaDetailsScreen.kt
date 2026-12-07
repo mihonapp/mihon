@@ -67,6 +67,7 @@ import com.ryko.app.data.anilist.AniListAccountApi
 import com.ryko.app.data.anilist.AniListTokenStore
 import com.ryko.app.data.anilist.AniListSyncRepository
 import com.ryko.app.data.news.RykoNewsDatabase
+import com.ryko.app.data.news.AniListAccountEntryEntity
 import android.widget.Toast
 import com.ryko.app.data.anilist.AniMedia
 import com.ryko.app.data.anilist.AniCharacter
@@ -120,6 +121,7 @@ fun MediaDetailsScreen(
     var countdownText by remember { mutableStateOf<String?>(null) }
     var synopsisExpanded by remember { mutableStateOf(false) }
     var libraryBusy by remember { mutableStateOf(false) }
+    var editingLibraryEntry by remember { mutableStateOf<AniListAccountEntryEntity?>(null) }
     LaunchedEffect(media?.airingAt) {
         val airingAt = media?.airingAt ?: return@LaunchedEffect
         while (true) {
@@ -186,6 +188,50 @@ fun MediaDetailsScreen(
             libraryBusy = false
         }
     }
+    fun openLibraryEditor() {
+        if (libraryBusy) return
+        libraryScope.launch {
+            val token = AniListTokenStore.read(context)
+            if (token.isNullOrBlank()) {
+                Toast.makeText(context, "Connect your AniList account to use your library.", Toast.LENGTH_LONG).show()
+                onAniListConnect()
+                return@launch
+            }
+            libraryBusy = true
+            runCatching {
+                val dao = RykoNewsDatabase.get(context.applicationContext).newsDao()
+                val existing = dao.getAniListAccountEntry(mediaId, typeLabel)
+                if (existing != null) existing else {
+                    val viewer = AniListAccountApi.viewer(token)
+                    val remoteId = AniListAccountApi.findListEntryId(token, viewer.id, mediaId)
+                    if (remoteId != null) {
+                        AniListSyncRepository(context).sync(token, viewer.id)
+                        dao.getAniListAccountEntry(mediaId, typeLabel)
+                    } else null
+                } ?: AniListAccountEntryEntity(
+                    mediaId = mediaId,
+                    mediaType = typeLabel,
+                    entryId = 0,
+                    title = media?.title?.ifBlank { title } ?: title,
+                    cover = media?.cover.orEmpty(),
+                    status = "PLANNING",
+                    score = 0.0,
+                    progress = 0,
+                    progressVolumes = 0,
+                    repeat = 0,
+                    priority = 0,
+                    notes = "",
+                    isPrivate = false,
+                    hiddenFromStatusLists = false,
+                    customListsJson = "[]",
+                    syncedAt = 0L
+                )
+            }.onSuccess { editingLibraryEntry = it }
+                .onFailure { Toast.makeText(context, it.message ?: "Could not open AniList editor.", Toast.LENGTH_LONG).show() }
+            libraryBusy = false
+        }
+    }
+
     fun toggleFavourite() {
         if (libraryBusy) return
         libraryScope.launch {
@@ -330,7 +376,7 @@ fun MediaDetailsScreen(
                     MetaPill(if (isAnime) "Episodes ${media?.episodes ?: "—"}" else "Chapters ${media?.chapters ?: "—"}")
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { toggleSaved() }, modifier = Modifier.weight(1f)) {
+                    Button(onClick = { openLibraryEditor() }, enabled = !libraryBusy, modifier = Modifier.weight(1f)) {
                         AnimatedContent(targetState = isSaved, transitionSpec = {
                             fadeIn(tween(180)) togetherWith fadeOut(tween(120))
                         }, label = "library-button-content") { saved ->
@@ -338,7 +384,7 @@ fun MediaDetailsScreen(
                                 Icon(if (saved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
                                     contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.size(8.dp))
-                                Text(if (saved) "In Library" else "Add to Library")
+                                Text(if (saved) "Edit Library Entry" else "Add to Library")
                             }
                         }
                     }
@@ -481,6 +527,39 @@ fun MediaDetailsScreen(
                 }
             }
         }
+    }
+    editingLibraryEntry?.let { entry ->
+        AniListEntryEditorDialog(
+            entry = entry,
+            onDismiss = { editingLibraryEntry = null },
+            onSave = { values ->
+                libraryScope.launch {
+                    val token = AniListTokenStore.read(context)
+                    if (token.isNullOrBlank()) {
+                        Toast.makeText(context, "Connect AniList again before saving.", Toast.LENGTH_LONG).show()
+                    } else {
+                        libraryBusy = true
+                        runCatching {
+                            AniListSyncRepository(context).saveEntry(
+                                token, entry, values.status, values.score, values.progress,
+                                values.progressVolumes, values.repeat, values.priority,
+                                values.isPrivate, values.notes, values.hiddenFromStatusLists,
+                                values.customLists
+                            )
+                        }.onSuccess {
+                            isSaved = true
+                            libraryStatus = values.status
+                            editingLibraryEntry = null
+                            val viewer = AniListAccountApi.viewer(token)
+                            AniListSyncRepository(context).sync(token, viewer.id)
+                        }.onFailure {
+                            Toast.makeText(context, it.message ?: "Could not save AniList entry.", Toast.LENGTH_LONG).show()
+                        }
+                        libraryBusy = false
+                    }
+                }
+            }
+        )
     }
 }
 
