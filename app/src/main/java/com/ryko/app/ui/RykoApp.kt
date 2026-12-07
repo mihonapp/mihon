@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
-import androidx.compose.material.icons.filled.DynamicFeed
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Newspaper
 import androidx.compose.material.icons.filled.Person
@@ -69,7 +69,7 @@ fun RykoApp(
     val showBottomBar = currentDestination?.route != "settings"
     val destinations = listOf(
         Destination("home", "Home", Icons.Filled.Home),
-        Destination("feed", "Feed", Icons.Filled.DynamicFeed),
+        Destination("feed", "Feed", Icons.Filled.Explore),
         Destination("library", "Library", Icons.Filled.Bookmarks),
         Destination("news", "News", Icons.Filled.Newspaper),
         Destination("profile", "Profile", Icons.Filled.Person),
