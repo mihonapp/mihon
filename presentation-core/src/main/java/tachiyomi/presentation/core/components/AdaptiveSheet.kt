@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidthIn
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
@@ -76,7 +76,7 @@ fun AdaptiveSheet(
                             indication = null,
                             onClick = {},
                         )
-                        .systemBarsPadding()
+                        .safeDrawingPadding()
                         .padding(vertical = 16.dp)
                         .then(modifier),
                     shape = MaterialTheme.shapes.extraLarge,
@@ -116,7 +116,7 @@ fun AdaptiveSheet(
 
 private val dialogProperties = DialogProperties(
     usePlatformDefaultWidth = false,
-    decorFitsSystemWindows = true,
+    decorFitsSystemWindows = false,
 )
 
 private val sheetAnimationSpec = tween<Float>(durationMillis = 350)
