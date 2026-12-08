@@ -209,6 +209,7 @@ fun RykoApp(
                         navController.navigate("video/player/$id?title=${Uri.encode(title)}&subtitle=${Uri.encode(subtitle)}")
                     },
                     onAniListConnect = onAniListConnect,
+                    onUserClick = { username -> navController.navigate("profile/user/${Uri.encode(username)}") },
                 )
             }
             composable(
@@ -218,6 +219,7 @@ fun RykoApp(
                 ForumThreadScreen(
                     threadId = entry.arguments?.getInt("threadId") ?: -1,
                     onBack = { navController.popBackStack() },
+                    onUserClick = { username -> navController.navigate("profile/user/${Uri.encode(username)}") },
                 )
             }
             composable(
@@ -240,7 +242,22 @@ fun RykoApp(
             }
             composable("news") { NewsScreen() }
             composable("profile") {
-                ProfileScreen(onSettingsClick = { navController.navigate("settings") }, onAniListConnect = onAniListConnect, onMediaClick = { type, id -> navController.navigate("details/$type/$id") })
+                ProfileScreen(
+                    onSettingsClick = { navController.navigate("settings") },
+                    onAniListConnect = onAniListConnect,
+                    onMediaClick = { type, id -> navController.navigate("details/$type/$id") },
+                    onUserClick = { username -> navController.navigate("profile/user/${Uri.encode(username)}") },
+                )
+            }
+            composable(
+                route = "profile/user/{username}",
+                arguments = listOf(navArgument("username") { type = NavType.StringType }),
+            ) { entry ->
+                ProfileScreen(
+                    targetUsername = entry.arguments?.getString("username"),
+                    onMediaClick = { type, id -> navController.navigate("details/$type/$id") },
+                    onUserClick = { username -> navController.navigate("profile/user/${Uri.encode(username)}") },
+                )
             }
             composable("private") {
                 PrivateScreen(
