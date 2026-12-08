@@ -1,5 +1,15 @@
 package com.ryko.app.ui.screens
 
+import com.anisync.android.presentation.details.MediaStatsState
+import com.anisync.android.presentation.details.components.mediaStatsTabContent
+import com.anisync.android.domain.MediaStats as AniSyncMediaStats
+import com.anisync.android.domain.MediaRanking as AniSyncMediaRanking
+import com.anisync.android.domain.MediaRankingType as AniSyncMediaRankingType
+import com.anisync.android.domain.MediaTrendPoint as AniSyncMediaTrendPoint
+import com.anisync.android.domain.MediaAiringTrend as AniSyncMediaAiringTrend
+import com.anisync.android.domain.MediaScoreSlice as AniSyncMediaScoreSlice
+import com.anisync.android.domain.MediaStatusSlice as AniSyncMediaStatusSlice
+
 import android.content.Intent
 import android.net.Uri
 import java.net.URLEncoder
@@ -146,11 +156,61 @@ fun MediaDetailsScreen(
     var loading by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var refreshKey by remember { mutableIntStateOf(0) }
+    var mediaStatsState by remember(mediaId) { mutableStateOf(MediaStatsState()) }
+    var statsRefreshKey by remember(mediaId) { mutableIntStateOf(0) }
     var lastClassificationRefreshKey by remember { mutableIntStateOf(0) }
     var countdownText by remember { mutableStateOf<String?>(null) }
     var synopsisExpanded by remember { mutableStateOf(false) }
     var libraryBusy by remember { mutableStateOf(false) }
     var editingLibraryEntry by remember { mutableStateOf<AniListAccountEntryEntity?>(null) }
+    LaunchedEffect(mediaId, selectedTab, statsRefreshKey) {
+        if (selectedTab != 2 || mediaId <= 0) return@LaunchedEffect
+        mediaStatsState = mediaStatsState.copy(isLoading = true, isError = false)
+        try {
+            val source = AniListClient.mediaStats(mediaId, forceRefresh = statsRefreshKey > 0)
+            val mapped = AniSyncMediaStats(
+                rankings = source.rankings.map { ranking ->
+                    AniSyncMediaRanking(
+                        rank = ranking.rank,
+                        type = if (ranking.type.equals("POPULAR", ignoreCase = true))
+                            AniSyncMediaRankingType.POPULAR else AniSyncMediaRankingType.RATED,
+                        year = ranking.year,
+                        season = ranking.season,
+                        allTime = ranking.allTime,
+                        context = ranking.context
+                    )
+                },
+                recentActivity = source.recentActivity.map {
+                    AniSyncMediaTrendPoint(dateSeconds = it.date, activity = it.trending)
+                },
+                airingProgression = source.airingProgression.map {
+                    AniSyncMediaAiringTrend(
+                        episode = it.episode,
+                        dateSeconds = it.date,
+                        averageScore = it.averageScore,
+                        watching = it.inProgress
+                    )
+                },
+                scoreDistribution = source.scoreDistribution.map {
+                    AniSyncMediaScoreSlice(score = it.score, amount = it.amount)
+                },
+                statusDistribution = source.statusDistribution.map {
+                    AniSyncMediaStatusSlice(status = it.status, amount = it.amount)
+                }
+            )
+            mediaStatsState = MediaStatsState(
+                stats = mapped,
+                isLoading = false,
+                isError = false,
+                initialized = true
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            mediaStatsState = mediaStatsState.copy(isLoading = false, isError = true)
+        }
+    }
+
     LaunchedEffect(media?.airingAt) {
         val airingAt = media?.airingAt ?: return@LaunchedEffect
         while (true) {
@@ -548,71 +608,76 @@ fun MediaDetailsScreen(
                 ),
             )
         }
-        item {
-            Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                when (selectedTab) {
-                    0 -> {
-                        ExpandableInfoCard(
-                            title = "Synopsis",
-                            text = media?.description?.replace(Regex("<[^>]*>"), "")
-                                ?.replace("&quot;", "\"")
-                                ?.replace("&amp;", "&")
-                                ?.replace("&lt;", "<")
-                                ?.replace("&gt;", ">")
-                                ?.trim()
-                                ?.takeIf { it.isNotBlank() }
-                                ?: if (loading) "Loading synopsis…" else "No synopsis available.",
-                            expanded = synopsisExpanded,
-                            onExpandedChange = { synopsisExpanded = it }
-                        )
-                        media?.let { GenreAnalyticsCard(it) }
-                        DetailsInfoCard("Information", listOf(
-                            "Format" to (media?.format ?: "—"),
-                            "Release year" to (media?.year ?: "—"),
-                            "Status" to (media?.status ?: "—"),
-                            "Score" to (media?.score ?: "—"),
-                        ))
-                        if (isAnime && !media?.trailerUrl.isNullOrBlank()) {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = MaterialTheme.shapes.extraLarge,
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
-                            ) {
-                                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Text("Trailer", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                    EmbeddedTrailerPlayer(media?.trailerUrl.orEmpty())
+        if (selectedTab == 2) {
+            com.anisync.android.presentation.details.components.mediaStatsTabContent(
+                state = mediaStatsState,
+                meanScore = media?.score?.toIntOrNull(),
+                isManga = !isAnime,
+                onRetry = { statsRefreshKey++ }
+            )
+        } else {
+            item {
+                Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    when (selectedTab) {
+                        0 -> {
+                            ExpandableInfoCard(
+                                title = "Synopsis",
+                                text = media?.description?.replace(Regex("<[^>]*>"), "")
+                                    ?.replace("&quot;", "\"")
+                                    ?.replace("&amp;", "&")
+                                    ?.replace("&lt;", "<")
+                                    ?.replace("&gt;", ">")
+                                    ?.trim()
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?: if (loading) "Loading synopsis…" else "No synopsis available.",
+                                expanded = synopsisExpanded,
+                                onExpandedChange = { synopsisExpanded = it }
+                            )
+                            media?.let { GenreAnalyticsCard(it) }
+                            DetailsInfoCard("Information", listOf(
+                                "Format" to (media?.format ?: "—"),
+                                "Release year" to (media?.year ?: "—"),
+                                "Status" to (media?.status ?: "—"),
+                                "Score" to (media?.score ?: "—"),
+                            ))
+                            if (isAnime && !media?.trailerUrl.isNullOrBlank()) {
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = MaterialTheme.shapes.extraLarge,
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+                                ) {
+                                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Text("Trailer", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                        EmbeddedTrailerPlayer(media?.trailerUrl.orEmpty())
+                                    }
                                 }
                             }
-                        }
-                        if (relations.isNotEmpty()) {
-                            Text("Related titles", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            relations.forEach { relation ->
-                                Card(onClick = { onMediaClick(if (relation.type == "ANIME") "anime" else "manga", relation.id.toString()) },
-                                    shape = RoundedCornerShape(18.dp),
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-                                    Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        if (relation.cover.isNotBlank()) AsyncImage(relation.cover, relation.title, Modifier.size(62.dp, 86.dp), contentScale = ContentScale.Crop)
-                                        Column {
-                                            Text(relation.title, fontWeight = FontWeight.Bold)
-                                            Text(relation.relation, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                            if (relations.isNotEmpty()) {
+                                Text("Related titles", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                relations.forEach { relation ->
+                                    Card(onClick = { onMediaClick(if (relation.type == "ANIME") "anime" else "manga", relation.id.toString()) },
+                                        shape = RoundedCornerShape(18.dp),
+                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            if (relation.cover.isNotBlank()) AsyncImage(relation.cover, relation.title, Modifier.size(62.dp, 86.dp), contentScale = ContentScale.Crop)
+                                            Column {
+                                                Text(relation.title, fontWeight = FontWeight.Bold)
+                                                Text(relation.relation, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
-                    1 -> {
-                        if (isAnime) {
-                            Text("Characters", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            if (characters.isEmpty()) Text(if (loading) "Loading characters…" else "No character data available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            characters.forEach { character -> AniCharacterCard(character) { onCharacterClick(character.id.toString()) } }
-                        } else {
-                            DetailsInfoCard("Creators", listOf("Author / Artist" to "Creator credits are not available in this response."))
+                        1 -> {
+                            if (isAnime) {
+                                Text("Characters", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                if (characters.isEmpty()) Text(if (loading) "Loading characters…" else "No character data available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                characters.forEach { character -> AniCharacterCard(character) { onCharacterClick(character.id.toString()) } }
+                            } else {
+                                DetailsInfoCard("Creators", listOf("Author / Artist" to "Creator credits are not available in this response."))
+                            }
                         }
-                    }
-                    else -> {
-                        if (mediaId > 0) MediaStatsSection(mediaId = mediaId, isManga = !isAnime)
-                        else Text("Statistics are unavailable for this title.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
