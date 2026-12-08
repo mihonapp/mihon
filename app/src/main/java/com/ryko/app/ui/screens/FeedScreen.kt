@@ -110,7 +110,7 @@ private object FeedForumRepository {
 }
 
 @Composable
-fun FeedScreen(onMediaClick: (String, String) -> Unit, onThreadClick: (Int) -> Unit, onVideoClick: (videoId: String, title: String, subtitle: String) -> Unit) {
+fun FeedScreen(onMediaClick: (String, String) -> Unit, onThreadClick: (Int) -> Unit, onVideoClick: (videoId: String, title: String, subtitle: String) -> Unit, onAniListConnect: () -> Unit) {
     var section by rememberSaveable { mutableStateOf("Forum") }
     var threads by remember { mutableStateOf<List<FeedForumThread>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
@@ -150,7 +150,7 @@ fun FeedScreen(onMediaClick: (String, String) -> Unit, onThreadClick: (Int) -> U
         )
         if (section == "Video") {
             Box(Modifier.weight(1f)) {
-                VideoScreen(onMediaClick = onMediaClick, onVideoClick = onVideoClick)
+                VideoScreen(onMediaClick = onMediaClick, onVideoClick = onVideoClick, onAniListConnect = onAniListConnect)
             }
         } else {
             when {

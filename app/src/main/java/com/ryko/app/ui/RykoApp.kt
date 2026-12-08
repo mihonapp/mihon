@@ -207,6 +207,7 @@ fun RykoApp(
                     onVideoClick = { id, title, subtitle ->
                         navController.navigate("video/player/$id?title=${Uri.encode(title)}&subtitle=${Uri.encode(subtitle)}")
                     },
+                    onAniListConnect = onAniListConnect,
                 )
             }
             composable(
