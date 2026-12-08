@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -114,6 +115,7 @@ internal fun AniSyncMediaSocialTabRoute(
  * 848b67e1dcf01ecf17584df690ffef101c1abdb0. The original AniSync cards,
  * section headers, icons, strings, dimensions, sheets and data models are reused.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AniSyncMediaSocialTab(
     mediaId: Int,
