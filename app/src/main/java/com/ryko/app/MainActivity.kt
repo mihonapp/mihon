@@ -6,7 +6,7 @@ import android.net.Uri
 import android.widget.Toast
 import com.ryko.app.data.anilist.AniListAccountApi
 import com.ryko.app.data.anilist.AniListTokenStore
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
@@ -19,7 +19,7 @@ import com.ryko.app.ui.theme.RykoTheme
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
