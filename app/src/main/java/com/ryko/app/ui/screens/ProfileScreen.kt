@@ -112,7 +112,7 @@ fun ProfileScreen(
     LaunchedEffect(authConnected, targetUsername) {
         val token = AniListTokenStore.read(context)
         connected = !token.isNullOrBlank()
-        if (connected) loadProfile(false) else profile = null
+        if (connected || !targetUsername.isNullOrBlank()) loadProfile(false) else profile = null
     }
 
     LazyColumn(
