@@ -175,7 +175,7 @@ class CloudflareInterceptor(
                     object {
                         @Suppress("unused")
                         @JavascriptInterface
-                        fun postMessage(event: String) = onChallengeEvent(event)
+                        fun postMessage(event: String) = executor.execute { onChallengeEvent(event) }
                     },
                     "mihon",
                 )
