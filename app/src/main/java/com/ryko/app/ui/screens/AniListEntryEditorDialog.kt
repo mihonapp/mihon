@@ -30,6 +30,7 @@ data class AniListEntryEditValues(
 @Composable
 fun AniListEntryEditorDialog(
     entry: AniListAccountEntryEntity,
+    availableCustomLists: List<String> = emptyList(),
     onDismiss: () -> Unit,
     onSave: (AniListEntryEditValues) -> Unit,
     saving: Boolean = false,
@@ -46,6 +47,7 @@ fun AniListEntryEditorDialog(
     var repeat by remember(entry.mediaId, entry.entryId) { mutableStateOf(entry.repeat.toString()) }
     var priority by remember(entry.mediaId, entry.entryId) { mutableIntStateOf(entry.priority.coerceIn(0, 2)) }
     var notes by remember(entry.mediaId, entry.entryId) { mutableStateOf(entry.notes) }
+    var newCustomListName by remember(entry.mediaId, entry.entryId) { mutableStateOf("") }
     var customLists by remember(entry.mediaId, entry.entryId) {
         mutableStateOf(runCatching {
             val a = org.json.JSONArray(entry.customListsJson)
@@ -230,6 +232,40 @@ fun AniListEntryEditorDialog(
                             { repeat = ((repeat.toIntOrNull() ?: 0) + 1).toString() })
                         OutlinedTextField(customLists, { customLists = it }, Modifier.fillMaxWidth(),
                             label = { Text("Custom lists") }, supportingText = { Text("List names separated by commas") })
+                        val selectedNames = customLists.split(",").map { it.trim() }.filter { it.isNotBlank() }
+                        val quickLists = (availableCustomLists + selectedNames).distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
+                        if (quickLists.isNotEmpty()) {
+                            Text("QUICK SELECT", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                            quickLists.chunked(3).forEach { row ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    row.forEach { listName ->
+                                        val chosen = selectedNames.any { it.equals(listName, true) }
+                                        FilterChip(
+                                            selected = chosen,
+                                            onClick = {
+                                                val updated = if (chosen) selectedNames.filterNot { it.equals(listName, true) }
+                                                    else selectedNames + listName
+                                                customLists = updated.distinctBy { it.lowercase() }.joinToString(", ")
+                                            },
+                                            label = { Text(listName, maxLines = 1) },
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                                }
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(value = newCustomListName, onValueChange = { newCustomListName = it },
+                                modifier = Modifier.weight(1f), singleLine = true, label = { Text("Create a custom list") })
+                            Button(onClick = {
+                                val name = newCustomListName.trim()
+                                if (name.isNotBlank() && selectedNames.none { it.equals(name, true) }) {
+                                    customLists = (selectedNames + name).joinToString(", ")
+                                }
+                                newCustomListName = ""
+                            }, enabled = newCustomListName.isNotBlank()) { Text("Add") }
+                        }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.VisibilityOff, null)
                             Spacer(Modifier.width(10.dp))
