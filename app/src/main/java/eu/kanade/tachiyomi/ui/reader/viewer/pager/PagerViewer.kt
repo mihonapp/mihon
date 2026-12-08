@@ -89,8 +89,24 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
      */
     private val adapter = PagerViewerAdapter(this, pagerItems)
 
+    /**
+     * Page whose panel cursor should be reset once the pager settles, so it doesn't visibly snap
+     * back to full view while sliding out.
+     */
+    private var pendingPanelReset: ReaderPage? = null
+
+    /**
+     * Page to open on its last panel when it becomes active, set when moving backwards turns the page.
+     */
+    private var pendingEnterLastPanel: ReaderPage? = null
+
     private val tracker = PagerPageTracker(activity, pagerItems, ::setChaptersInternal) { page, forward ->
-        getPageHolder(page)?.onPageSelected(forward)
+        val holder = getPageHolder(page)
+        holder?.onPageSelected(forward)
+        if (pendingEnterLastPanel == page) {
+            val _ = holder?.enterAtLastPanel()
+        }
+        pendingEnterLastPanel = null
     }
 
     private val pagerListener = object : ViewPager.SimpleOnPageChangeListener() {
@@ -98,11 +114,12 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
             if (!activity.isScrollingThroughPages) {
                 activity.hideMenu()
             }
-            tracker.onPageChange(position)
+            onPageChange(position)
         }
 
         override fun onPageScrollStateChanged(state: Int) {
             tracker.isIdle = state == ViewPager.SCROLL_STATE_IDLE
+            if (tracker.isIdle) resetPendingPanelCursor()
         }
     }
 
@@ -204,6 +221,21 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
             .firstOrNull { it.item == page }
 
     /**
+     * Tells the tracker the pager is on [position], queueing the panel cursor of the page it
+     * leaves to reset.
+     */
+    private fun onPageChange(position: Int) {
+        val previous = tracker.currentPage
+        val page = adapter.items.getOrNull(position)
+        if (page != null && page != previous) {
+            (previous as? ReaderPage)?.let { pendingPanelReset = it }
+            // Without a page transition the pager never leaves idle, so reset straight away
+            if (tracker.isIdle) resetPendingPanelCursor()
+        }
+        tracker.onPageChange(position)
+    }
+
+    /**
      * Tells this viewer to set the given [chapters] as active. If the pager is currently idle,
      * it sets the chapters immediately, otherwise they are saved and set when it becomes idle.
      */
@@ -232,7 +264,7 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
 
         pager.addOnPageChangeListener(pagerListener)
         // Manually call onPageChange to update the UI
-        tracker.onPageChange(pager.currentItem)
+        onPageChange(pager.currentItem)
     }
 
     /**
@@ -245,7 +277,7 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
             pager.setCurrentItem(position, true)
             // manually call onPageChange since ViewPager listener is not triggered in this case
             if (currentPosition == position) {
-                tracker.onPageChange(position)
+                onPageChange(position)
             }
         } else {
             logcat { "Page $page not found in adapter" }
@@ -265,12 +297,13 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
      * Moves to the page at the right.
      */
     private fun moveRight() {
+        val holder = (tracker.currentPage as? ReaderPage)?.let(::getPageHolder)
+        if (stepPanel(holder, forward = !isReversed)) return
         if (pager.currentItem != adapter.count - 1) {
-            val holder = (tracker.currentPage as? ReaderPage)?.let(::getPageHolder)
-            if (holder != null && paged.navigateToPan && holder.canPanRight()) {
+            if (holder != null && canNavigateToPan(holder) && holder.canPanRight()) {
                 holder.panRight()
             } else {
-                pager.setCurrentItem(pager.currentItem + 1, general.usePageTransitions)
+                turnPage(pager.currentItem + 1, forward = !isReversed)
             }
         }
     }
@@ -279,14 +312,42 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
      * Moves to the page at the left.
      */
     private fun moveLeft() {
+        val holder = (tracker.currentPage as? ReaderPage)?.let(::getPageHolder)
+        if (stepPanel(holder, forward = isReversed)) return
         if (pager.currentItem != 0) {
-            val holder = (tracker.currentPage as? ReaderPage)?.let(::getPageHolder)
-            if (holder != null && paged.navigateToPan && holder.canPanLeft()) {
+            if (holder != null && canNavigateToPan(holder) && holder.canPanLeft()) {
                 holder.panLeft()
             } else {
-                pager.setCurrentItem(pager.currentItem - 1, general.usePageTransitions)
+                turnPage(pager.currentItem - 1, forward = isReversed)
             }
         }
+    }
+
+    /**
+     * Steps the panel cursor of [holder] when panel navigation is enabled. Returns true if the
+     * move was consumed and the page must not turn.
+     */
+    private fun stepPanel(holder: PagerPageHolder?, forward: Boolean): Boolean {
+        if (holder == null || !paged.page.panelNavigation) return false
+        return if (forward) holder.stepPanelForward() else holder.stepPanelBackward()
+    }
+
+    /**
+     * Panning would otherwise take over the page turn after the last panel.
+     */
+    private fun canNavigateToPan(holder: PagerPageHolder): Boolean =
+        paged.navigateToPan && !(paged.page.panelNavigation && holder.hasPanels)
+
+    private fun turnPage(position: Int, forward: Boolean) {
+        if (paged.page.panelNavigation && !forward) {
+            pendingEnterLastPanel = adapter.items.getOrNull(position) as? ReaderPage
+        }
+        pager.setCurrentItem(position, general.usePageTransitions)
+    }
+
+    private fun resetPendingPanelCursor() {
+        pendingPanelReset?.let { getPageHolder(it)?.resetPanelCursor() }
+        pendingPanelReset = null
     }
 
     /**
