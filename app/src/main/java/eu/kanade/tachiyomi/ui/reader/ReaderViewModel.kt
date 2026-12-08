@@ -1,7 +1,9 @@
 package eu.kanade.tachiyomi.ui.reader
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -52,6 +54,8 @@ import eu.kanade.tachiyomi.util.lang.byteSize
 import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.storage.cacheImageDir
 import eu.kanade.tachiyomi.util.system.activeNetworkState
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -928,8 +932,8 @@ class ReaderViewModel(
         mutableState.update { it.copy(dialog = Dialog.OrientationModeSelect) }
     }
 
-    fun openPageDialog(page: ReaderPage) {
-        mutableState.update { it.copy(dialog = Dialog.PageActions(page)) }
+    fun openPageDialog(page: ReaderPage, fromRight: Boolean) {
+        mutableState.update { it.copy(dialog = Dialog.PageActions(page, fromRight)) }
     }
 
     fun openSettingsDialog() {
@@ -955,13 +959,7 @@ class ReaderViewModel(
         val filename = generateFilename(manga, page)
 
         // Pictures directory.
-        val relativePath = if (readerPreferences.folderPerManga.get()) {
-            DiskUtil.buildValidFilename(
-                manga.title,
-            )
-        } else {
-            ""
-        }
+        val relativePath = picturesRelativePath(manga)
 
         // The save and its notification outlive the reader, the result event doesn't
         viewModelScope.launch {
@@ -982,6 +980,63 @@ class ReaderViewModel(
                 }
             }.await()
             eventChannel.send(Event.SavedImage(result))
+        }
+    }
+
+    /**
+     * Saves what the viewer is showing, losslessly, and notifies the UI of the result like [saveImage] does.
+     */
+    fun saveScreenshot(bitmap: Bitmap, page: ReaderPage) {
+        val manga = manga ?: return
+
+        val notifier = SaveImageNotifier(context)
+        notifier.onClear()
+
+        val captureSuffix = " (captura)"
+        // Leaves room for the extension the saver appends after this
+        val filename = DiskUtil.buildValidFilename(
+            generateFilename(manga, page),
+            DiskUtil.MAX_FILE_NAME_BYTES - captureSuffix.byteSize() - 5,
+        ) + captureSuffix
+        val relativePath = picturesRelativePath(manga)
+
+        // Lossless WebP needs API 30, PNG keeps it lossless before that
+        val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Bitmap.CompressFormat.WEBP_LOSSLESS
+        } else {
+            Bitmap.CompressFormat.PNG
+        }
+
+        viewModelScope.launch {
+            val result = appScope.async {
+                try {
+                    val bytes = ByteArrayOutputStream().use { output ->
+                        bitmap.compress(format, 100, output)
+                        output.toByteArray()
+                    }
+                    val uri = imageSaver.save(
+                        image = Image.Page(
+                            inputStream = { ByteArrayInputStream(bytes) },
+                            name = filename,
+                            location = Location.Pictures.create(relativePath),
+                        ),
+                    )
+                    withContext(Dispatchers.Main) { notifier.onComplete(uri) }
+                    SaveImageResult.Success(uri)
+                } catch (e: Throwable) {
+                    notifier.onError(e.message)
+                    SaveImageResult.Error(e)
+                }
+            }.await()
+            eventChannel.send(Event.SavedImage(result))
+        }
+    }
+
+    private fun picturesRelativePath(manga: Manga): String {
+        return if (readerPreferences.folderPerManga.get()) {
+            DiskUtil.buildValidFilename(manga.title)
+        } else {
+            ""
         }
     }
 
@@ -1116,7 +1171,7 @@ class ReaderViewModel(
         data object Settings : Dialog
         data object ReadingModeSelect : Dialog
         data object OrientationModeSelect : Dialog
-        data class PageActions(val page: ReaderPage) : Dialog
+        data class PageActions(val page: ReaderPage, val fromRight: Boolean) : Dialog
     }
 
     sealed interface Event {
