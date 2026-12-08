@@ -119,6 +119,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelStoreOwner
 
 @Composable
 fun MediaDetailsScreen(
@@ -127,6 +128,7 @@ fun MediaDetailsScreen(
     onBack: () -> Unit,
     onCharacterClick: (String) -> Unit,
     mediaId: Int,
+    viewModelStoreOwner: ViewModelStoreOwner,
     onMediaClick: (String, String) -> Unit,
     onAniListConnect: () -> Unit = {},
     onUserClick: (String) -> Unit = {},
@@ -627,6 +629,7 @@ fun MediaDetailsScreen(
             item {
                 AniSyncMediaSocialTabRoute(
                     mediaId = mediaId,
+                    viewModelStoreOwner = viewModelStoreOwner,
                     onDiscussionClick = { thread -> onForumThreadClick(thread.id) },
                     onViewAllDiscussions = { onForumMediaClick(mediaId, media?.title ?: title) },
                     onStartDiscussion = { onForumCreateThreadClick(mediaId, media?.title ?: title, media?.cover) },
