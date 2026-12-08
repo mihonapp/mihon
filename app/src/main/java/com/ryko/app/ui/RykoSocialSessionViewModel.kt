@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.anisync.android.data.AppSettings
-import com.anisync.android.data.AuthRepository
 import com.anisync.android.data.account.AccountManager
 import com.anisync.android.data.account.AccountStore
 import com.anisync.android.data.network.RateLimitMonitor

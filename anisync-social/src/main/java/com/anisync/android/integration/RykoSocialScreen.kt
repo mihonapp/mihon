@@ -7,11 +7,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.weight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DynamicFeed
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,7 +28,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -37,6 +36,7 @@ import com.anisync.android.data.network.RateLimitMonitor
 import com.anisync.android.domain.LinkPreviewProvider
 import com.anisync.android.presentation.components.alert.ProvideToastManager
 import com.anisync.android.presentation.components.alert.RateLimitNotice
+import com.anisync.android.presentation.components.alert.LocalRateLimitMonitor
 import com.anisync.android.presentation.components.alert.ToastManager
 import com.anisync.android.presentation.components.alert.TopToastHost
 import com.anisync.android.presentation.navigation.AniSyncNavHost
@@ -47,12 +47,10 @@ import com.anisync.android.presentation.navigation.navigateSafely
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalAppSettings
 import com.anisync.android.presentation.util.LocalMainNavBarInset
-import com.anisync.android.presentation.util.LocalRateLimitMonitor
 import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.presentation.util.rememberAdaptiveInfo
 import com.anisync.android.presentation.util.LocalLinkPreviewProvider
 import com.anisync.android.ui.theme.AppTheme
-import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
  * AniSync social experience hosted inside Ryko's existing Feed tab.
@@ -61,6 +59,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
  * forum threads, comments and other users' profiles continues through the original destinations.
  * Ryko's outer Home / Feed / Library / News / Profile navigation is not replaced.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RykoSocialScreen(
     appSettings: AppSettings,
