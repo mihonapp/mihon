@@ -70,7 +70,7 @@ fun VideoScreen(
         hasMore = true
         needsAniListLogin = false
         try {
-            val firstPage = when (category) {
+            val rawFirstPage = when (category) {
                 "For You" -> {
                     if (AniListTokenStore.read(context) == null) {
                         needsAniListLogin = true
@@ -82,9 +82,10 @@ fun VideoScreen(
                 "Catalogue" -> AniListClient.discover("ANIME", "POPULARITY_DESC", page = 1)
                 "Latest" -> AniListClient.discover("ANIME", "UPDATED_AT_DESC", page = 1)
                 else -> AniListClient.discover("ANIME", "TRENDING_DESC", page = 1)
-            }.filter { youtubeVideoId(it.trailerUrl) != null }
+            }
+            val firstPage = rawFirstPage.filter { youtubeVideoId(it.trailerUrl) != null }
             results = firstPage.distinctBy { it.id }
-            hasMore = category != "For You" && firstPage.size >= 18
+            hasMore = category != "For You" && rawFirstPage.size >= 18
         } catch (e: Exception) {
             error = e.message ?: "Unable to load anime trailers."
             results = emptyList()
@@ -107,12 +108,13 @@ fun VideoScreen(
                 else -> "TRENDING_DESC"
             }
             val nextPage = page + 1
-            val next = AniListClient.discover("ANIME", sort, page = nextPage)
+            val rawNext = AniListClient.discover("ANIME", sort, page = nextPage)
+            val next = rawNext
                 .filter { youtubeVideoId(it.trailerUrl) != null }
                 .filterNot { candidate -> results.any { it.id == candidate.id } }
             results = results + next
             page = nextPage
-            hasMore = next.size >= 18
+            hasMore = rawNext.size >= 18
         } catch (e: Exception) {
             error = e.message ?: "Could not load more trailers."
         } finally {
