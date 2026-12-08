@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -52,16 +53,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import mihon.desktop.DesktopAppContainer
 import mihon.desktop.ui.components.CoverCard
-import mihon.desktop.ui.components.CoverImage
+import mihon.desktop.ui.components.MangaBook3D
 import mihon.desktop.ui.components.TintColors
 import mihon.desktop.ui.components.rememberTintColors
 import mihon.desktop.ui.components.tintedBackground
@@ -84,9 +85,12 @@ private const val SHELF_LIMIT = 30
 private const val RECENT_SEEDS = 2
 private const val GENRE_ROWS = 4
 private const val GENRE_CHIPS = 16
-private const val PLACEHOLDER_COUNT = 8
-private const val PAGE_SCROLL_FRACTION = 0.8f
-private val COVER_WIDTH = 158.dp
+private const val PLACEHOLDER_COUNT = 6
+private const val RECOMMENDATIONS_PER_PAGE = 6
+private const val PAGE_SCROLL_FRACTION = 1f
+private const val COVER_TEXT_SCALE = 1.25f
+private val COVER_WIDTH = 198.dp
+private val SHELF_ITEM_SPACING = 12.dp
 
 @Composable
 fun HomeScreen(
@@ -194,7 +198,7 @@ fun HomeScreen(
                 onOpenChapter = { chapterId -> onOpenChapter(selected.mangaId, chapterId) },
             )
 
-            CoverShelf(title = "Na sua estante") {
+            CoverShelf(title = "Na sua estante") { cardWidth ->
                 items(shelf, key = { it.mangaId }) { item ->
                     val isSelected = item.mangaId == selected.mangaId
                     CoverCard(
@@ -205,7 +209,8 @@ fun HomeScreen(
                         onClick = {
                             if (isSelected) onOpenManga(item.mangaId) else onSelectManga(item.mangaId)
                         },
-                        modifier = Modifier.width(COVER_WIDTH),
+                        titleScale = COVER_TEXT_SCALE,
+                        modifier = Modifier.width(cardWidth),
                     )
                 }
             }
@@ -223,16 +228,20 @@ fun HomeScreen(
                 val visibleItems = row.items?.let { visibleRecommendations(it, libraryManga, contentFilter) }
                 if (visibleItems?.isEmpty() == true) return@forEach
 
-                CoverShelf(title = row.title) {
+                CoverShelf(
+                    title = row.title,
+                    visibleItemsPerPage = RECOMMENDATIONS_PER_PAGE,
+                ) { cardWidth ->
                     if (visibleItems == null) {
-                        items(PLACEHOLDER_COUNT) { CoverPlaceholder() }
+                        items(PLACEHOLDER_COUNT) { CoverPlaceholder(width = cardWidth) }
                     } else {
                         items(visibleItems, key = { it.title }) { item ->
                             CoverCard(
                                 title = item.title,
                                 coverUrl = item.coverUrl,
                                 onClick = { openRecommendation(item.target) },
-                                modifier = Modifier.width(COVER_WIDTH),
+                                titleScale = COVER_TEXT_SCALE,
+                                modifier = Modifier.width(cardWidth),
                             )
                         }
                     }
@@ -243,7 +252,11 @@ fun HomeScreen(
 }
 
 @Composable
-private fun CoverShelf(title: String, content: LazyListScope.() -> Unit) {
+private fun CoverShelf(
+    title: String,
+    visibleItemsPerPage: Int? = null,
+    content: LazyListScope.(cardWidth: Dp) -> Unit,
+) {
     Text(text = title, style = MaterialTheme.typography.titleLarge)
     val rowState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -254,10 +267,16 @@ private fun CoverShelf(title: String, content: LazyListScope.() -> Unit) {
     }
 
     Column(modifier = Modifier.padding(bottom = 16.dp)) {
-        Box {
+        BoxWithConstraints {
+            val cardWidth = if (visibleItemsPerPage != null && visibleItemsPerPage > 0) {
+                val totalSpacing = SHELF_ITEM_SPACING * (visibleItemsPerPage - 1)
+                ((maxWidth - totalSpacing) / visibleItemsPerPage).coerceAtLeast(160.dp)
+            } else {
+                COVER_WIDTH
+            }
             LazyRow(
                 state = rowState,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(SHELF_ITEM_SPACING),
                 contentPadding = PaddingValues(bottom = 8.dp),
                 // Desktop LazyRow only scrolls with the wheel; this adds click-and-drag with the mouse.
                 modifier = Modifier.draggable(
@@ -267,7 +286,7 @@ private fun CoverShelf(title: String, content: LazyListScope.() -> Unit) {
                         rowState.scroll { with(flingBehavior) { performFling(-velocity) } }
                     },
                 ),
-                content = content,
+                content = { content(cardWidth) },
             )
             if (rowState.canScrollBackward) {
                 ShelfArrow(
@@ -315,13 +334,13 @@ private fun ShelfArrow(
 }
 
 @Composable
-private fun CoverPlaceholder() {
+private fun CoverPlaceholder(width: Dp = COVER_WIDTH) {
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         modifier = Modifier
             .padding(4.dp)
-            .width(COVER_WIDTH)
+            .width(width)
             .aspectRatio(2f / 3f),
     ) {}
 }
@@ -416,14 +435,13 @@ private fun HomeHero(
             }
         }
 
-        CoverImage(
+        MangaBook3D(
+            title = item.title,
             coverUrl = item.coverUrl,
-            contentDescription = item.title,
+            tintColors = colors,
             modifier = Modifier
-                .padding(end = 40.dp)
-                .size(width = 220.dp, height = 326.dp)
-                .rotate(5f)
-                .shadow(24.dp, MaterialTheme.shapes.medium),
+                .padding(end = 24.dp)
+                .size(width = 250.dp, height = 350.dp),
         )
     }
 }

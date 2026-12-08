@@ -12,6 +12,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Added
+- Show 3D book covers with interactive tilt in the computer app
+- Add jump-to-start and jump-to-end buttons next to the chapter scrollbar in the computer app
 - Give the computer app a new look: a home screen to pick up where you left off, colors that follow each cover, and a menu at the top
 - Search, sort and see chapters as a list or a grid in the computer app
 - Choose your preferred languages in the computer app: search shows each manga once, and its page picks the first language available

@@ -62,8 +62,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mihon.desktop.DesktopAppContainer
-import mihon.desktop.ui.components.CoverImage
 import mihon.desktop.ui.components.DesktopVerticalScrollbar
+import mihon.desktop.ui.components.MangaBook3D
 import mihon.desktop.ui.components.TintColors
 import mihon.desktop.ui.components.glassPanel
 import mihon.desktop.ui.components.rememberTintColors
@@ -265,7 +265,9 @@ fun MangaDetailScreen(
         }
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val listWidth = maxWidth - 80.dp
+            val contentStartPadding = 40.dp
+            val contentEndPadding = 72.dp
+            val listWidth = maxWidth - contentStartPadding - contentEndPadding
             val columns = if (showGrid) {
                 ((listWidth + CHAPTER_CELL_SPACING) / (CHAPTER_CELL_MIN_WIDTH + CHAPTER_CELL_SPACING))
                     .toInt()
@@ -291,7 +293,12 @@ fun MangaDetailScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 40.dp, vertical = 16.dp),
+                contentPadding = PaddingValues(
+                    start = contentStartPadding,
+                    end = contentEndPadding,
+                    top = 16.dp,
+                    bottom = 16.dp,
+                ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item(key = "header") {
@@ -493,6 +500,61 @@ fun MangaDetailScreen(
                 }
             }
 
+            if (sortedChapters.isNotEmpty()) {
+                val totalChapterRows = if (showGrid) {
+                    (shownChapters.size + columns - 1) / columns
+                } else {
+                    shownChapters.size
+                }
+                val jumpVisibility by remember(
+                    shownChapters.size,
+                    headerItemCount,
+                    chaptersHeaderIndex,
+                ) {
+                    derivedStateOf {
+                        val visibleIndices = listState.layoutInfo.visibleItemsInfo.map { it.index }
+                        val effectiveFirstIndex = resolveCurrentScrollIndex(
+                            visibleIndices = visibleIndices,
+                            stickyHeaderIndex = chaptersHeaderIndex,
+                            fallbackIndex = listState.firstVisibleItemIndex,
+                        )
+                        chapterJumpVisibility(
+                            hasChapters = shownChapters.isNotEmpty(),
+                            firstVisibleItemIndex = effectiveFirstIndex,
+                            firstVisibleItemScrollOffset = listState.firstVisibleItemScrollOffset,
+                            firstChapterItemIndex = headerItemCount,
+                            canScrollForward = listState.canScrollForward,
+                        )
+                    }
+                }
+                val lastChapterItemIndex = (headerItemCount + totalChapterRows - 1)
+                    .coerceAtLeast(chaptersHeaderIndex)
+
+                ChapterJumpControls(
+                    canJumpToStart = jumpVisibility.showJumpToStart,
+                    onJumpToStart = {
+                        scope.launch {
+                            listState.fastScrollToItem(
+                                targetIndex = chaptersHeaderIndex,
+                                stickyHeaderIndex = chaptersHeaderIndex,
+                            )
+                        }
+                    },
+                    canJumpToEnd = jumpVisibility.showJumpToEnd,
+                    onJumpToEnd = {
+                        scope.launch {
+                            listState.fastScrollToItem(
+                                targetIndex = lastChapterItemIndex,
+                                stickyHeaderIndex = chaptersHeaderIndex,
+                            )
+                        }
+                    },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 20.dp, bottom = 20.dp),
+                )
+            }
+
             DesktopVerticalScrollbar(
                 listState = listState,
                 modifier = Modifier
@@ -517,11 +579,12 @@ private fun MangaHeaderSection(
         horizontalArrangement = Arrangement.spacedBy(20.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        CoverImage(
+        MangaBook3D(
+            title = manga.title,
             coverUrl = manga.thumbnailUrl,
-            contentDescription = manga.title,
+            tintColors = colors,
             modifier = Modifier
-                .width(208.dp)
+                .width(236.dp)
                 .aspectRatio(2f / 3f),
         )
 
