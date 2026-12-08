@@ -54,6 +54,7 @@ class RykoSocialSessionViewModel @Inject constructor(
         if (syncJob?.isActive == true) return
         syncJob = viewModelScope.launch {
             _sessionReady.value = false
+            _sessionAvailable.value = false
             try {
                 val rykoToken = withContext(Dispatchers.IO) {
                     AniListTokenStore.read(context)
@@ -65,17 +66,20 @@ class RykoSocialSessionViewModel @Inject constructor(
                     }
                     if (activeToken != rykoToken) {
                         val result = accountManager.addAccount(rykoToken, 0L)
-                        _sessionAvailable.value =
-                            result is AccountManager.AddResult.Success
+                        val accepted = result is AccountManager.AddResult.Success
+                        _sessionAvailable.value = accepted
+                        if (!accepted) accountManager.logoutActive()
                     } else {
-                        accountManager.restoreSignedInAccount()
                         _sessionAvailable.value = true
                     }
                 } else {
-                    accountManager.restoreSignedInAccount()
-                    _sessionAvailable.value = accountStore.activeAccount.value != null
+                    // Ryko owns sign-in. Never resurrect a previously bridged AniSync token after
+                    // the user signs out of Ryko.
+                    accountManager.logoutActive()
+                    _sessionAvailable.value = false
                 }
             } catch (_: Exception) {
+                accountManager.logoutActive()
                 _sessionAvailable.value = false
             } finally {
                 _sessionReady.value = true
