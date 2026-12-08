@@ -45,9 +45,11 @@ class RykoSocialSessionViewModel @Inject constructor(
     @Synchronized
     fun syncFromRyko() {
         if (syncJob?.isActive == true) return
+        // Publish the loading state before launching so a returning route cannot
+        // briefly render AniSync with a stale account session.
+        _sessionReady.value = false
+        _sessionAvailable.value = false
         syncJob = viewModelScope.launch {
-            _sessionReady.value = false
-            _sessionAvailable.value = false
             try {
                 _sessionAvailable.value =
                     sessionProvider.refreshFromRyko() == SocialSessionState.ReadySignedIn
