@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -102,7 +101,6 @@ fun ReaderPageActionsMenu(
                 shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = MaterialTheme.colorScheme.onSurface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 tonalElevation = 3.dp,
             ) {
                 Column {
@@ -115,14 +113,14 @@ fun ReaderPageActionsMenu(
                                 dismiss()
                             },
                         )
-                        VerticalDivider()
+                        VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         ActionCell(
                             title = stringResource(MR.strings.action_cover),
                             icon = MaterialSymbols.Rounded.Photo,
                             onClick = { showSetCoverDialog = true },
                         )
                     }
-                    HorizontalDivider()
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     Row(Modifier.height(IntrinsicSize.Min)) {
                         ActionCell(
                             title = stringResource(MR.strings.action_copy),
@@ -132,7 +130,7 @@ fun ReaderPageActionsMenu(
                                 dismiss()
                             },
                         )
-                        VerticalDivider()
+                        VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         ActionCell(
                             title = stringResource(MR.strings.action_save),
                             icon = MaterialSymbols.Rounded.Save,
@@ -141,7 +139,7 @@ fun ReaderPageActionsMenu(
                                 dismiss()
                             },
                         )
-                        VerticalDivider()
+                        VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         ActionCell(
                             title = stringResource(MR.strings.action_capture),
                             icon = MaterialSymbols.Rounded.Crop,
