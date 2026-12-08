@@ -206,6 +206,48 @@ fun AniListEntryEditorDialog(
                     )
                 }
 
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("CUSTOM LISTS", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Text("Select one or more lists for quick organisation.", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val selectedNames = customLists.split(",").map { it.trim() }.filter { it.isNotBlank() }
+                    val quickLists = (availableCustomLists + selectedNames).distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
+                    if (quickLists.isNotEmpty()) {
+                        quickLists.chunked(3).forEach { row ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                row.forEach { listName ->
+                                    val chosen = selectedNames.any { it.equals(listName, true) }
+                                    FilterChip(
+                                        selected = chosen,
+                                        onClick = {
+                                            val updated = if (chosen) selectedNames.filterNot { it.equals(listName, true) }
+                                                else selectedNames + listName
+                                            customLists = updated.distinctBy { it.lowercase() }.joinToString(", ")
+                                        },
+                                        label = { Text(listName, maxLines = 1) },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                (row.size until 3).forEach { Spacer(Modifier.weight(1f)) }
+                            }
+                        }
+                    } else {
+                        Text("No custom lists yet. Create your first one below.", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(value = newCustomListName, onValueChange = { newCustomListName = it },
+                            modifier = Modifier.weight(1f), singleLine = true, label = { Text("New list name") })
+                        Button(onClick = {
+                            val name = newCustomListName.trim()
+                            if (name.isNotBlank() && selectedNames.none { it.equals(name, true) }) {
+                                customLists = (selectedNames + name).joinToString(", ")
+                            }
+                            newCustomListName = ""
+                        }, enabled = newCustomListName.isNotBlank()) { Text("Add") }
+                    }
+                }
+
                 Surface(onClick = { more = !more }, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
                     Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -232,40 +274,6 @@ fun AniListEntryEditorDialog(
                             { repeat = ((repeat.toIntOrNull() ?: 0) + 1).toString() })
                         OutlinedTextField(customLists, { customLists = it }, Modifier.fillMaxWidth(),
                             label = { Text("Custom lists") }, supportingText = { Text("List names separated by commas") })
-                        val selectedNames = customLists.split(",").map { it.trim() }.filter { it.isNotBlank() }
-                        val quickLists = (availableCustomLists + selectedNames).distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
-                        if (quickLists.isNotEmpty()) {
-                            Text("QUICK SELECT", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                            quickLists.chunked(3).forEach { row ->
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    row.forEach { listName ->
-                                        val chosen = selectedNames.any { it.equals(listName, true) }
-                                        FilterChip(
-                                            selected = chosen,
-                                            onClick = {
-                                                val updated = if (chosen) selectedNames.filterNot { it.equals(listName, true) }
-                                                    else selectedNames + listName
-                                                customLists = updated.distinctBy { it.lowercase() }.joinToString(", ")
-                                            },
-                                            label = { Text(listName, maxLines = 1) },
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
-                                    (row.size until 3).forEach { Spacer(Modifier.weight(1f)) }
-                                }
-                            }
-                        }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedTextField(value = newCustomListName, onValueChange = { newCustomListName = it },
-                                modifier = Modifier.weight(1f), singleLine = true, label = { Text("Create a custom list") })
-                            Button(onClick = {
-                                val name = newCustomListName.trim()
-                                if (name.isNotBlank() && selectedNames.none { it.equals(name, true) }) {
-                                    customLists = (selectedNames + name).joinToString(", ")
-                                }
-                                newCustomListName = ""
-                            }, enabled = newCustomListName.isNotBlank()) { Text("Add") }
-                        }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.VisibilityOff, null)
                             Spacer(Modifier.width(10.dp))
