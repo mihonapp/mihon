@@ -83,6 +83,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix global search hiding one of two sources that share a name and language ([@cuong-tran](https://github.com/cuong-tran))
 - Fix the reader's chapter navigator going under the navigation buttons or display cutout in landscape ([@cuong-tran](https://github.com/cuong-tran))
 - Fix the keyboard staying open or opening again after searching from a search bar ([@cuong-tran](https://github.com/cuong-tran))
+- Fix an extension install sometimes ending too early after a previous one failed or was cancelled ([@cuong-tran](https://github.com/cuong-tran))
 
 ## [v0.21.3] - 2026-10-26
 ### Added
