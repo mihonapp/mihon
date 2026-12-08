@@ -80,19 +80,60 @@ internal fun AniSyncMediaSocialTabRoute(
     onReviewClick: (MediaReview) -> Unit,
     onUserClick: (String) -> Unit,
 ) {
-    val aniSyncDetailsViewModel: AniSyncMediaDetailsViewModel = hiltViewModel(viewModelStoreOwner = viewModelStoreOwner)
-    val socialSessionViewModel: RykoSocialSessionViewModel = hiltViewModel(viewModelStoreOwner = viewModelStoreOwner)
+    // Synchronise Ryko's token before constructing AniSync's media ViewModel.
+    // AniSync starts account-scoped flows during ViewModel initialisation, so
+    // creating it first can race the account activation on a fresh install.
+    val socialSessionViewModel: RykoSocialSessionViewModel =
+        hiltViewModel(viewModelStoreOwner = viewModelStoreOwner)
+    val sessionReady by socialSessionViewModel.sessionReady.collectAsStateWithLifecycle()
+
+    LaunchedEffect(mediaId) {
+        socialSessionViewModel.syncFromRyko()
+    }
+
+    if (sessionReady) {
+        AniSyncMediaSocialTabContent(
+            mediaId = mediaId,
+            viewModelStoreOwner = viewModelStoreOwner,
+            onDiscussionClick = onDiscussionClick,
+            onViewAllDiscussions = onViewAllDiscussions,
+            onStartDiscussion = onStartDiscussion,
+            onWriteReview = onWriteReview,
+            onReviewClick = onReviewClick,
+            onUserClick = onUserClick,
+        )
+    } else {
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            AppCircularProgressIndicator()
+        }
+    }
+}
+
+@Composable
+private fun AniSyncMediaSocialTabContent(
+    mediaId: Int,
+    viewModelStoreOwner: ViewModelStoreOwner,
+    onDiscussionClick: (ForumThread) -> Unit,
+    onViewAllDiscussions: () -> Unit,
+    onStartDiscussion: () -> Unit,
+    onWriteReview: () -> Unit,
+    onReviewClick: (MediaReview) -> Unit,
+    onUserClick: (String) -> Unit,
+) {
+    val aniSyncDetailsViewModel: AniSyncMediaDetailsViewModel =
+        hiltViewModel(viewModelStoreOwner = viewModelStoreOwner)
     val detailsState by aniSyncDetailsViewModel.uiState.collectAsStateWithLifecycle()
     val following by aniSyncDetailsViewModel.following.collectAsStateWithLifecycle()
     val hasMoreFollowing by aniSyncDetailsViewModel.hasMoreFollowing.collectAsStateWithLifecycle()
     val discussions by aniSyncDetailsViewModel.discussions.collectAsStateWithLifecycle()
     val discussionsLoad by aniSyncDetailsViewModel.discussionsLoad.collectAsStateWithLifecycle()
-    val sessionReady by socialSessionViewModel.sessionReady.collectAsStateWithLifecycle()
     val details = (detailsState as? AniSyncDetailsUiState.Success)?.details
 
-    LaunchedEffect(mediaId) { socialSessionViewModel.syncFromRyko() }
-    LaunchedEffect(mediaId, sessionReady) {
-        if (sessionReady) aniSyncDetailsViewModel.ensureSocialLoaded()
+    LaunchedEffect(mediaId) {
+        aniSyncDetailsViewModel.ensureSocialLoaded()
     }
 
     AniSyncMediaSocialTab(
