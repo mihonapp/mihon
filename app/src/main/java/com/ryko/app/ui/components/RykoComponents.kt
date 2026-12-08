@@ -9,6 +9,11 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -147,20 +152,38 @@ fun RykoConnectedButtonGroup(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+    if (options.isEmpty()) return
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(
+            androidx.compose.material3.ButtonGroupDefaults.ConnectedSpaceBetween
+        ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         options.forEachIndexed { index, option ->
             androidx.compose.material3.ToggleButton(
                 checked = selected == option,
-                onCheckedChange = { checked -> if (checked) onSelect(option) },
-                modifier = Modifier.weight(1f),
+                onCheckedChange = { checked ->
+                    if (checked) onSelect(option)
+                },
+                modifier = Modifier
+                    .widthIn(min = 88.dp)
+                    .semantics { role = Role.RadioButton },
                 shapes = when (index) {
                     0 -> androidx.compose.material3.ButtonGroupDefaults.connectedLeadingButtonShapes()
                     options.lastIndex -> androidx.compose.material3.ButtonGroupDefaults.connectedTrailingButtonShapes()
                     else -> androidx.compose.material3.ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
             ) {
-                Text(option, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.labelLarge)
+                Text(
+                    text = option,
+                    maxLines = 1,
+                    softWrap = false,
+                    style = MaterialTheme.typography.labelLarge,
+                )
             }
         }
     }
