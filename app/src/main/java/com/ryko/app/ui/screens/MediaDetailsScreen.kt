@@ -6,7 +6,12 @@ import java.net.URLEncoder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.viewinterop.AndroidView
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFramePlayerOptions
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.WebChromeClient
@@ -59,6 +64,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import coil3.compose.AsyncImage
 import com.ryko.app.ui.components.RykoMediaPoster
@@ -832,32 +838,54 @@ private fun EmbeddedTrailerPlayer(trailerUrl: String) {
     val uri = Uri.parse(trailerUrl)
     val host = uri.host.orEmpty().lowercase()
     val videoId = when {
-        host.contains("youtube.com") -> uri.getQueryParameter("v") ?: uri.lastPathSegment.orEmpty()
+        host.contains("youtube.com") -> uri.getQueryParameter("v")
+            ?: uri.pathSegments.let { segments ->
+                val index = segments.indexOfFirst { it == "embed" || it == "shorts" || it == "live" }
+                if (index >= 0) segments.getOrNull(index + 1) else null
+            }.orEmpty()
         host.contains("youtu.be") -> uri.lastPathSegment.orEmpty()
         host.contains("dailymotion.com") -> uri.lastPathSegment.orEmpty()
         else -> ""
     }
-    val embedUrl = when {
-        videoId.isBlank() -> null
-        host.contains("youtube") || host.contains("youtu.be") -> "https://www.youtube-nocookie.com/embed/$videoId"
-        host.contains("dailymotion.com") -> "https://www.dailymotion.com/embed/video/$videoId"
-        else -> null
+
+    if (host.contains("youtube") || host.contains("youtu.be")) {
+        if (!videoId.matches(Regex("[A-Za-z0-9_-]{11}"))) {
+            Text("This YouTube trailer link is invalid.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            return
+        }
+        val lifecycleOwner = LocalLifecycleOwner.current
+        var youtubePlayer by remember(videoId) { mutableStateOf<YouTubePlayer?>(null) }
+        var youtubePlayerView by remember(videoId) { mutableStateOf<YouTubePlayerView?>(null) }
+        LaunchedEffect(youtubePlayer, videoId) { youtubePlayer?.cueVideo(videoId, 0f) }
+        DisposableEffect(lifecycleOwner, youtubePlayerView) {
+            onDispose {
+                youtubePlayer?.pause()
+                youtubePlayerView?.let { lifecycleOwner.lifecycle.removeObserver(it) }
+            }
+        }
+        AndroidView(
+            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.large),
+            factory = { viewContext ->
+                YouTubePlayerView(viewContext).apply {
+                    enableAutomaticInitialization = false
+                    lifecycleOwner.lifecycle.addObserver(this)
+                    val options = IFramePlayerOptions.Builder(viewContext)
+                        .controls(1).fullscreen(0).autoplay(0).build()
+                    initialize(object : AbstractYouTubePlayerListener() {
+                        override fun onReady(player: YouTubePlayer) { youtubePlayer = player }
+                    }, options)
+                    youtubePlayerView = this
+                }
+            },
+        )
+        return
     }
-    if (embedUrl == null) {
+
+    if (!host.contains("dailymotion.com") || videoId.isBlank()) {
         Text("This trailer format cannot be embedded.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
-    val playableUrl = when {
-        host.contains("youtube") || host.contains("youtu.be") ->
-            "https://www.youtube.com/embed/$videoId?playsinline=1&rel=0"
-        host.contains("dailymotion.com") ->
-            "https://www.dailymotion.com/embed/video/$videoId"
-        else -> null
-    }
-    if (playableUrl == null) {
-        Text("This trailer format cannot be embedded.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        return
-    }
+    val playableUrl = "https://www.dailymotion.com/embed/video/$videoId"
     val html = """
         <!doctype html><html><head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
@@ -866,16 +894,16 @@ private fun EmbeddedTrailerPlayer(trailerUrl: String) {
         </head><body>
         <iframe src="$playableUrl" title="Trailer"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+          allowfullscreen></iframe>
         </body></html>
     """.trimIndent()
     AndroidView(
-        modifier = Modifier.fillMaxWidth().height(220.dp).clip(MaterialTheme.shapes.large),
+        modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.large),
         factory = { viewContext ->
             WebView(viewContext).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
-                settings.mediaPlaybackRequiresUserGesture = false
+                settings.mediaPlaybackRequiresUserGesture = true
                 settings.loadsImagesAutomatically = true
                 settings.javaScriptCanOpenWindowsAutomatically = true
                 settings.setSupportMultipleWindows(false)
@@ -886,13 +914,13 @@ private fun EmbeddedTrailerPlayer(trailerUrl: String) {
                 setBackgroundColor(android.graphics.Color.BLACK)
                 setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
                 tag = playableUrl
-                loadDataWithBaseURL("https://www.youtube.com/", html, "text/html", "UTF-8", null)
+                loadDataWithBaseURL("https://www.dailymotion.com/", html, "text/html", "UTF-8", null)
             }
         },
         update = { webView ->
             if (webView.tag != playableUrl) {
                 webView.tag = playableUrl
-                webView.loadDataWithBaseURL("https://www.youtube.com/", html, "text/html", "UTF-8", null)
+                webView.loadDataWithBaseURL("https://www.dailymotion.com/", html, "text/html", "UTF-8", null)
             }
         }
     )
