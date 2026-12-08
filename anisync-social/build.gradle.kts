@@ -34,6 +34,9 @@ android {
     sourceSets {
         getByName("main") {
             java.directories.add(aniSyncRoot.dir("java").asFile.absolutePath)
+            // This is an app-only @HiltAndroidApp entry point. Exclude it at the Android
+            // source-set level because AniSync's Kotlin files are registered through java.srcDirs.
+            java.exclude("**/AniSyncApplication.kt")
             res.directories.add(aniSyncRoot.dir("res").asFile.absolutePath)
             assets.directories.add(aniSyncRoot.dir("assets").asFile.absolutePath)
             manifest.srcFile("src/main/AndroidManifest.xml")
@@ -53,11 +56,6 @@ android {
 }
 
 kotlin {
-    // AniSync's original Application is app-only (@HiltAndroidApp). Exclude that one
-    // Kotlin source from this library and provide a non-Hilt compatibility class locally.
-    sourceSets.getByName("main").kotlin.exclude(
-        "**/com/anisync/android/AniSyncApplication.kt"
-    )
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
     }
