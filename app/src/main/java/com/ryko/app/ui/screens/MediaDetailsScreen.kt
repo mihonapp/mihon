@@ -91,6 +91,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -116,6 +117,16 @@ fun MediaDetailsScreen(
     onAniListConnect: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val accountDao = remember(context) { RykoNewsDatabase.get(context.applicationContext).newsDao() }
+    val accountEntries by accountDao.observeAniListAccountEntries().collectAsState(initial = emptyList())
+    val availableCustomLists = remember(accountEntries) {
+        accountEntries.filterNot { it.isPrivate }.flatMap { entry ->
+            runCatching {
+                val json = org.json.JSONArray(entry.customListsJson)
+                (0 until json.length()).map { json.optString(it).trim() }.filter { it.isNotBlank() }
+            }.getOrDefault(emptyList())
+        }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
+    }
     val mangaTypeClassifier = remember(context) { MangaTypeClassifier(context.applicationContext) }
     val libraryScope = rememberCoroutineScope()
     var isSaved by remember { mutableStateOf(false) }
@@ -605,6 +616,7 @@ fun MediaDetailsScreen(
     editingLibraryEntry?.let { entry ->
         AniListEntryEditorDialog(
             entry = entry,
+            availableCustomLists = availableCustomLists,
             onDismiss = { if (!libraryBusy) editingLibraryEntry = null },
             saving = libraryBusy,
             maxProgress = (if (entry.mediaType == "ANIME") media?.episodes else media?.chapters)
