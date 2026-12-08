@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,10 +37,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.foundation.layout.PaddingValues
 import com.anisync.android.R
 import com.anisync.android.domain.ForumThread
 import com.anisync.android.domain.MediaDetails
@@ -52,6 +54,8 @@ import com.anisync.android.presentation.components.SectionHeader
 import com.anisync.android.presentation.components.HeaderLevel
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.details.PreviewLoad
+import com.anisync.android.presentation.details.MediaDetailsViewModel as AniSyncMediaDetailsViewModel
+import com.anisync.android.presentation.details.DetailsUiState as AniSyncDetailsUiState
 import com.anisync.android.presentation.details.components.FollowingListSheet
 import com.anisync.android.presentation.details.components.FollowingRow
 import com.anisync.android.presentation.details.components.ReviewsListSheet
@@ -62,7 +66,49 @@ import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.ProfileHandoffs
 import com.anisync.android.presentation.review.ReviewHandoffs
-import com.anisync.android.type.MediaType
+import com.ryko.app.ui.RykoSocialSessionViewModel
+
+@Composable
+internal fun AniSyncMediaSocialTabRoute(
+    mediaId: Int,
+    onDiscussionClick: (ForumThread) -> Unit,
+    onViewAllDiscussions: () -> Unit,
+    onStartDiscussion: () -> Unit,
+    onWriteReview: () -> Unit,
+    onReviewClick: (MediaReview) -> Unit,
+    onUserClick: (String) -> Unit,
+) {
+    val aniSyncDetailsViewModel: AniSyncMediaDetailsViewModel = hiltViewModel()
+    val socialSessionViewModel: RykoSocialSessionViewModel = hiltViewModel()
+    val detailsState by aniSyncDetailsViewModel.uiState.collectAsStateWithLifecycle()
+    val following by aniSyncDetailsViewModel.following.collectAsStateWithLifecycle()
+    val hasMoreFollowing by aniSyncDetailsViewModel.hasMoreFollowing.collectAsStateWithLifecycle()
+    val discussions by aniSyncDetailsViewModel.discussions.collectAsStateWithLifecycle()
+    val discussionsLoad by aniSyncDetailsViewModel.discussionsLoad.collectAsStateWithLifecycle()
+    val sessionReady by socialSessionViewModel.sessionReady.collectAsStateWithLifecycle()
+    val details = (detailsState as? AniSyncDetailsUiState.Success)?.details
+
+    LaunchedEffect(mediaId) { socialSessionViewModel.syncFromRyko() }
+    LaunchedEffect(mediaId, sessionReady) {
+        if (sessionReady) aniSyncDetailsViewModel.ensureSocialLoaded()
+    }
+
+    AniSyncMediaSocialTab(
+        mediaId = mediaId,
+        details = details,
+        following = following,
+        hasMoreFollowing = hasMoreFollowing,
+        discussions = discussions,
+        discussionsLoad = discussionsLoad,
+        onRetryDiscussions = { aniSyncDetailsViewModel.retryDiscussions() },
+        onDiscussionClick = onDiscussionClick,
+        onViewAllDiscussions = onViewAllDiscussions,
+        onStartDiscussion = onStartDiscussion,
+        onWriteReview = onWriteReview,
+        onReviewClick = onReviewClick,
+        onUserClick = onUserClick,
+    )
+}
 
 /**
  * The Social tab body is ported from AniSync's MediaDetailsScreen.kt at
