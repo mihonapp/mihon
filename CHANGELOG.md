@@ -73,6 +73,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix a backup made within a minute of another not following the usual file name format ([@ama6erry](https://github.com/ama6erry)) ([#4403](https://github.com/mihonapp/mihon/pull/4403))
 - Fix the theme, dark mode and pure black settings from a restored backup only applying after restarting the app ([@AntsyLich](https://github.com/AntsyLich))
 - Fix long text not scrolling while moving the cursor in category names, text settings, source filters and the extra migration search ([@AntsyLich](https://github.com/AntsyLich))
+- Fix a crash when opening a link to an entry from a source that leaves out the entry's title ([@jobobby04](https://github.com/jobobby04))
 
 ## [v0.21.3] - 2026-10-26
 ### Added

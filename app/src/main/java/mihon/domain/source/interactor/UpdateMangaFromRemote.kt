@@ -98,11 +98,7 @@ class UpdateMangaFromRemote(
         remoteManga: SManga,
         manualFetch: Boolean,
     ): Boolean {
-        val remoteTitle = try {
-            remoteManga.title
-        } catch (_: UninitializedPropertyAccessException) {
-            ""
-        }
+        val remoteTitle = remoteManga.title
 
         // if the manga isn't a favorite (or 'update titles' preference is enabled), set its title from source and update in db
         val title =
