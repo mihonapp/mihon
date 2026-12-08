@@ -99,7 +99,7 @@ fun VideoScreen(
         loadingMore = true
     }
 
-    LaunchedEffect(loadingMore, category, page) {
+    LaunchedEffect(loadingMore, category) {
         if (!loadingMore) return@LaunchedEffect
         try {
             val sort = when (category) {
