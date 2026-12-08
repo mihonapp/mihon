@@ -58,7 +58,15 @@ import com.ryko.app.ui.screens.SettingsScreen
 import com.ryko.app.ui.screens.VideoPlayerScreen
 import com.ryko.app.ui.theme.AppearanceSettings
 import com.ryko.app.ui.RykoSocialSessionViewModel
-import com.anisync.android.integration.RykoSocialScreen\nimport com.anisync.android.integration.RykoSocialThreadScreen
+import com.anisync.android.integration.RykoSocialScreen
+import com.anisync.android.integration.RykoSocialThreadScreen
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberSaveable
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,6 +76,47 @@ private data class Destination(
     val label: String,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
 )
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun NewsHubScreen(onAniListConnect: () -> Unit) {
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    val socialSession: RykoSocialSessionViewModel = hiltViewModel()
+    val sessionReady by socialSession.sessionReady.collectAsStateWithLifecycle()
+    val sessionAvailable by socialSession.sessionAvailable.collectAsStateWithLifecycle()
+
+    LifecycleResumeEffect(socialSession) {
+        socialSession.syncFromRyko()
+        onPauseOrDispose { }
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        TabRow(selectedTabIndex = selectedTab) {
+            listOf("News", "Feed", "Forum").forEachIndexed { index, label ->
+                Tab(
+                    selected = selectedTab == index,
+                    onClick = { selectedTab = index },
+                    text = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                )
+            }
+        }
+        when (selectedTab) {
+            0 -> NewsScreen()
+            1, 2 -> RykoSocialScreen(
+                appSettings = socialSession.appSettings,
+                toastManager = socialSession.toastManager,
+                whatsNewStore = socialSession.whatsNewStore,
+                rateLimitMonitor = socialSession.rateLimitMonitor,
+                linkPreviewProvider = socialSession.linkPreviewProvider,
+                sessionReady = sessionReady,
+                sessionAvailable = sessionAvailable,
+                onConnectAniList = onAniListConnect,
+                showTabs = false,
+                initialTab = selectedTab - 1,
+            )
+        }
+    }
+}
 
 @Composable
 fun RykoApp(
@@ -341,7 +390,7 @@ fun RykoApp(
                     },
                 )
             }
-            composable("news") { NewsScreen() }
+            composable("news") { NewsHubScreen(onAniListConnect = onAniListConnect) }
             composable("profile") {
                 ProfileScreen(
                     onSettingsClick = { navController.navigate("settings") },
