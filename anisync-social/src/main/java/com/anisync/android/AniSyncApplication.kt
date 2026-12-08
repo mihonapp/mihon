@@ -1,8 +1,4 @@
 package com.anisync.android
 
-import android.app.Application
-
-/** Compatibility shell for upstream classes; RykoApplication owns Hilt and process startup. */
-class AniSyncApplication : Application() {
-    fun runDeferredInit() = Unit
-}
+// Intentionally empty. The upstream file with this name is excluded from this library's
+// source set because its @HiltAndroidApp class belongs only in an application module.

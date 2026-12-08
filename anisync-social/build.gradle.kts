@@ -35,6 +35,8 @@ android {
     sourceSets {
         getByName("main") {
             java.directories.add(aniSyncRoot.dir("java").asFile.absolutePath)
+            // Do not process upstream @HiltAndroidApp from a library module.
+            java.exclude("**/AniSyncApplication.kt")
             res.directories.add(aniSyncRoot.dir("res").asFile.absolutePath)
             assets.directories.add(aniSyncRoot.dir("assets").asFile.absolutePath)
             manifest.srcFile("src/main/AndroidManifest.xml")
@@ -66,7 +68,7 @@ kotlin {
 }
 
 ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
+    arg("room.schemaLocation", rootProject.file("vendor/AniSync/app/schemas").absolutePath)
 }
 
 apollo {
