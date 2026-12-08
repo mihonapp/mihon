@@ -87,6 +87,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix a failed Cloudflare check sometimes counting as solved on older WebView versions ([@cuong-tran](https://github.com/cuong-tran))
 - Fix the Kavita tracker crashing when a Kavita source is missing, and staying logged out after a failed login until restarting the app ([@cuong-tran](https://github.com/cuong-tran))
 - Fix settings search results showing their path in the wrong order in right-to-left languages ([@ama6erry](https://github.com/ama6erry)) ([#4413](https://github.com/mihonapp/mihon/pull/4413))
+- Fix wrong plural wording in some messages, such as "1 files deleted" after clearing the chapter cache ([@ama6erry](https://github.com/ama6erry)) ([#4420](https://github.com/mihonapp/mihon/pull/4420))
 
 ## [v0.21.3] - 2026-10-26
 ### Added
