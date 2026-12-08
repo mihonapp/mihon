@@ -47,6 +47,7 @@ import com.ryko.app.ui.screens.MediaDetailsScreen
 import com.ryko.app.ui.screens.NewsScreen
 import com.ryko.app.ui.screens.PlaceholderScreen
 import com.ryko.app.ui.screens.ProfileScreen
+import com.ryko.app.ui.screens.PrivateScreen
 import com.ryko.app.ui.screens.LibraryScreen
 import com.ryko.app.ui.screens.FeedScreen
 import com.ryko.app.ui.screens.ForumThreadScreen
@@ -69,7 +70,7 @@ fun RykoApp(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
-    val showBottomBar = currentDestination?.route != "settings" && currentDestination?.route != "video/player/{videoId}?title={title}&subtitle={subtitle}"
+    val showBottomBar = currentDestination?.route != "settings" && currentDestination?.route != "private" && currentDestination?.route != "video/player/{videoId}?title={title}&subtitle={subtitle}"
     val destinations = listOf(
         Destination("home", "Home", Icons.Filled.Home),
         Destination("feed", "Feed", Icons.Filled.Explore),
@@ -241,11 +242,18 @@ fun RykoApp(
             composable("profile") {
                 ProfileScreen(onSettingsClick = { navController.navigate("settings") }, onAniListConnect = onAniListConnect, onMediaClick = { type, id -> navController.navigate("details/$type/$id") })
             }
+            composable("private") {
+                PrivateScreen(
+                    onBack = { navController.popBackStack() },
+                    onMediaClick = { type, id -> navController.navigate("details/$type/$id") },
+                )
+            }
             composable("settings") {
                 SettingsScreen(
                     settings = appearanceSettings,
                     onSettingsChange = onAppearanceSettingsChange,
                     onBack = { navController.popBackStack() },
+                    onPrivateClick = { navController.navigate("private") },
                 )
             }
         }
