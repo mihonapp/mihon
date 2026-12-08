@@ -58,7 +58,7 @@ import com.ryko.app.ui.screens.SettingsScreen
 import com.ryko.app.ui.screens.VideoPlayerScreen
 import com.ryko.app.ui.theme.AppearanceSettings
 import com.ryko.app.ui.RykoSocialSessionViewModel
-import com.anisync.android.integration.RykoSocialScreen
+import com.anisync.android.integration.RykoSocialScreen\nimport com.anisync.android.integration.RykoSocialThreadScreen
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -301,9 +301,26 @@ fun RykoApp(
                 route = "forum/thread/{threadId}",
                 arguments = listOf(navArgument("threadId") { type = NavType.IntType }),
             ) { entry ->
-                RykoDiscussionScreen(
+                val socialSession: RykoSocialSessionViewModel = hiltViewModel()
+                val sessionReady by socialSession.sessionReady.collectAsStateWithLifecycle()
+                val sessionAvailable by socialSession.sessionAvailable.collectAsStateWithLifecycle()
+
+                LifecycleResumeEffect(socialSession) {
+                    socialSession.syncFromRyko()
+                    onPauseOrDispose { }
+                }
+
+                RykoSocialThreadScreen(
                     threadId = entry.arguments?.getInt("threadId") ?: -1,
+                    appSettings = socialSession.appSettings,
+                    toastManager = socialSession.toastManager,
+                    whatsNewStore = socialSession.whatsNewStore,
+                    rateLimitMonitor = socialSession.rateLimitMonitor,
+                    linkPreviewProvider = socialSession.linkPreviewProvider,
+                    sessionReady = sessionReady,
+                    sessionAvailable = sessionAvailable,
                     onBack = { navController.popBackStack() },
+                    onConnectAniList = onAniListConnect,
                 )
             }
             composable(
