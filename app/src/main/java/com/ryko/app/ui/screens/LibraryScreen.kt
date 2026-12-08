@@ -44,6 +44,7 @@ fun LibraryScreen(onMediaClick: (String, String) -> Unit) {
     var editError by remember { mutableStateOf<String?>(null) }
     var selectedStatus by rememberSaveable { mutableStateOf("All") }
     var selectedType by rememberSaveable { mutableStateOf("All") }
+    var selectedCustomList by rememberSaveable { mutableStateOf("All lists") }
     var syncMessage by remember { mutableStateOf<String?>(null) }
     var syncing by remember { mutableStateOf(false) }
 
@@ -63,8 +64,17 @@ fun LibraryScreen(onMediaClick: (String, String) -> Unit) {
         }
     }
 
+    val availableCustomLists = remember(remote) {
+        remote.filterNot { it.isPrivate }.flatMap { entry ->
+            runCatching {
+                val json = org.json.JSONArray(entry.customListsJson)
+                (0 until json.length()).map { json.optString(it).trim() }.filter { it.isNotBlank() }
+            }.getOrDefault(emptyList())
+        }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
+    }
     val visible = saved.filter { item ->
-        (selectedStatus == "All" || item.status == selectedStatus) &&
+        selectedCustomList == "All lists" &&
+            (selectedStatus == "All" || item.status == selectedStatus) &&
             (selectedType == "All" || item.mediaType.equals(if (selectedType == "Anime") "ANIME" else "MANGA", true))
     }
     fun remoteStatus(entry: AniListAccountEntryEntity): String = when (entry.status) {
@@ -77,8 +87,13 @@ fun LibraryScreen(onMediaClick: (String, String) -> Unit) {
         else -> entry.status
     }
     val visibleRemote = remote.filter { entry ->
-        (selectedStatus == "All" || remoteStatus(entry) == selectedStatus) &&
-            (selectedType == "All" || entry.mediaType.equals(if (selectedType == "Anime") "ANIME" else "MANGA", true))
+        !entry.isPrivate &&
+            (selectedStatus == "All" || remoteStatus(entry) == selectedStatus) &&
+            (selectedType == "All" || entry.mediaType.equals(if (selectedType == "Anime") "ANIME" else "MANGA", true)) &&
+            (selectedCustomList == "All lists" || runCatching {
+                val json = org.json.JSONArray(entry.customListsJson)
+                (0 until json.length()).any { json.optString(it).equals(selectedCustomList, ignoreCase = true) }
+            }.getOrDefault(false))
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 16.dp),
@@ -87,7 +102,7 @@ fun LibraryScreen(onMediaClick: (String, String) -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween) {
             Column {
                 Text("My Library", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-                Text("${saved.size + remote.size} titles • ${remote.size} synced from AniList", color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Text("${saved.size + remote.count { !it.isPrivate }} titles • ${remote.count { !it.isPrivate }} synced from AniList", color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall)
             }
             Icon(Icons.Filled.Bookmark, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -98,6 +113,14 @@ fun LibraryScreen(onMediaClick: (String, String) -> Unit) {
             onSelect = { selectedType = it },
             modifier = Modifier.fillMaxWidth(),
         )
+        if (availableCustomLists.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = selectedCustomList == "All lists", onClick = { selectedCustomList = "All lists" }, label = { Text("All lists") })
+                availableCustomLists.forEach { listName ->
+                    FilterChip(selected = selectedCustomList.equals(listName, true), onClick = { selectedCustomList = if (selectedCustomList.equals(listName, true)) "All lists" else listName }, label = { Text(listName) })
+                }
+            }
+        }
         RykoConnectedButtonGroup(
             options = listOf("All", "Watching", "Reading", "Completed", "Planning", "Paused", "Dropped", "Repeating"),
             selected = selectedStatus,
@@ -152,6 +175,7 @@ fun LibraryScreen(onMediaClick: (String, String) -> Unit) {
     editingEntry?.let { entry ->
         AniListEntryEditorDialog(
             entry = entry,
+            availableCustomLists = availableCustomLists,
             onDismiss = { editingEntry = null },
             onSave = { values ->
                 scope.launch {
