@@ -65,6 +65,7 @@ fun ProfileScreen(
     onMediaClick: (String, Int) -> Unit = { _, _ -> },
     targetUsername: String? = null,
     onUserClick: (String) -> Unit = {},
+    onBack: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -120,6 +121,17 @@ fun ProfileScreen(
         contentPadding = PaddingValues(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        if (!targetUsername.isNullOrBlank() && onBack != null) {
+            item {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back") }
+                    Text("User profile", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
         if (loading && profile != null) {
             item {
                 LinearProgressIndicator(
