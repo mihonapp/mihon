@@ -49,6 +49,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -539,9 +542,9 @@ fun MediaDetailsScreen(
                 onSelect = { label -> selectedTab = sectionOptions.indexOf(label) },
                 modifier = Modifier.padding(horizontal = 16.dp),
                 icons = listOf(
-                    androidx.compose.material.icons.Icons.Outlined.Info,
-                    androidx.compose.material.icons.Icons.Default.Group,
-                    androidx.compose.material.icons.Icons.Default.BarChart,
+                    androidx.compose.material.icons.Icons.Filled.Info,
+                    androidx.compose.material.icons.Icons.Filled.Group,
+                    androidx.compose.material.icons.Icons.Filled.BarChart,
                 ),
             )
         }
