@@ -64,6 +64,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.util.collectAsState
 
 @Composable
 fun MangaScreen(
@@ -102,6 +103,8 @@ fun MangaScreen(
             }
         }
     }
+
+    val showChapterGrid by viewModel.chapterGridPreference.collectAsState()
 
     MangaScreen(
         state = successState,
@@ -173,6 +176,8 @@ fun MangaScreen(
         onChapterSelected = viewModel::toggleSelection,
         onAllChapterSelected = viewModel::toggleAllSelection,
         onInvertSelection = viewModel::invertSelection,
+        showChapterGrid = showChapterGrid,
+        onShowChapterGridChange = viewModel.chapterGridPreference::set,
     )
 
     var showScanlatorsDialog by remember { mutableStateOf(false) }

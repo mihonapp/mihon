@@ -1128,4 +1128,18 @@
     <string name="home_empty_summary">Explore the sources or restore a backup in Settings.</string>
     <string name="home_explore_sources">Explore sources</string>
     <string name="home_open_failed">Could not open manga: %1$s</string>
+
+    <!-- Manga details -->
+    <string name="manga_author_line">Author: %1$s</string>
+    <string name="manga_artist_line">Artist: %1$s</string>
+    <string name="manga_status_line">Status: %1$s</string>
+    <string name="manga_refresh_from_source">Update from source</string>
+    <string name="manga_refreshing">Updating…</string>
+    <string name="manga_synopsis">Synopsis</string>
+    <string name="manga_continue_chapter">Continue: %1$s</string>
+    <string name="manga_chapters_shown">%1$d of %2$d chapters</string>
+    <string name="manga_search_chapter">Search chapter</string>
+    <string name="manga_chapters_as_list">Show as list</string>
+    <string name="manga_chapters_as_grid">Show as grid</string>
+    <string name="manga_no_chapter_matches">No chapters found for “%1$s”.</string>
 </resources>

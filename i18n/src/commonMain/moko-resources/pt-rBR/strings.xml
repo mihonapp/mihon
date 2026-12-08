@@ -945,4 +945,16 @@
     <string name="home_empty_summary">Explore as fontes ou restaure um backup em Ajustes.</string>
     <string name="home_explore_sources">Explorar fontes</string>
     <string name="home_open_failed">Erro ao abrir mangá: %1$s</string>
+    <string name="manga_author_line">Autor: %1$s</string>
+    <string name="manga_artist_line">Artista: %1$s</string>
+    <string name="manga_status_line">Status: %1$s</string>
+    <string name="manga_refresh_from_source">Atualizar da Fonte</string>
+    <string name="manga_refreshing">Atualizando…</string>
+    <string name="manga_synopsis">Sinopse</string>
+    <string name="manga_continue_chapter">Continuar: %1$s</string>
+    <string name="manga_chapters_shown">%1$d de %2$d capítulos</string>
+    <string name="manga_search_chapter">Buscar capítulo</string>
+    <string name="manga_chapters_as_list">Ver em lista</string>
+    <string name="manga_chapters_as_grid">Ver em grade</string>
+    <string name="manga_no_chapter_matches">Nenhum capítulo encontrado para “%1$s”.</string>
 </resources>
