@@ -227,6 +227,8 @@ class DesktopAppContainer(
         JvmInjektBootstrap.initialize(
             networkHelper = networkHelper,
             application = shimApplication,
+            protoBuf = protoBuf,
+            xml = xml,
             json = json,
         )
 

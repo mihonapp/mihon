@@ -1,45 +1,41 @@
 package mihon.desktop.ui.browse
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -52,18 +48,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import eu.kanade.tachiyomi.source.CatalogueSource
-import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.SManga
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -74,12 +65,22 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import mihon.desktop.DesktopAppContainer
+import mihon.desktop.ui.components.CoverCard
 import mihon.desktop.ui.components.DesktopVerticalScrollbar
+import mihon.desktop.ui.language.MangaGroup
+import mihon.desktop.ui.language.MangaRef
+import mihon.desktop.ui.language.MangaVariantLinks
+import mihon.desktop.ui.language.SourceHit
+import mihon.desktop.ui.language.groupByTitle
+import mihon.desktop.ui.language.languagePriorityPreference
+import mihon.desktop.ui.language.sortedByLanguage
 import mihon.desktop.ui.util.ContentFilterConfig
 import mihon.desktop.ui.util.findCloudflareChallenge
+import mihon.desktop.ui.util.foldedForSearch
 import mihon.desktop.ui.util.hideHentaiPreference
 import mihon.desktop.ui.util.hideViolencePreference
-import mihon.desktop.ui.util.toDomainManga
+import mihon.desktop.ui.util.saveNetworkManga
+import mihon.desktop.ui.util.searchFilters
 import tachiyomi.source.local.LocalSource
 
 private sealed interface SourceSearchState {
@@ -88,6 +89,7 @@ private sealed interface SourceSearchState {
     data class Error(val message: String, val cloudflareUrl: String?) : SourceSearchState
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GlobalSearchScreen(
     container: DesktopAppContainer,
@@ -100,8 +102,11 @@ fun GlobalSearchScreen(
     onCloudflareChallenge: (url: String, onRetry: () -> Unit) -> Unit,
 ) {
     val allSources by container.sourceManager.sources.collectAsState(initial = emptyList())
-    val searchableSources = remember(allSources) {
+    val priorityPref = remember(container) { languagePriorityPreference(container.preferenceStore) }
+    val languagePriority by priorityPref.changes().collectAsState(initial = priorityPref.get())
+    val searchableSources = remember(allSources, languagePriority) {
         allSources.filterIsInstance<CatalogueSource>()
+            .sortedByLanguage(languagePriority) { it.lang }
             .sortedBy { it.id == LocalSource.ID }
     }
 
@@ -109,8 +114,18 @@ fun GlobalSearchScreen(
     var activeQuery by remember(initialQuery) { mutableStateOf(initialQuery.trim()) }
     var searchNonce by remember { mutableIntStateOf(0) }
     val results = remember { mutableStateMapOf<Long, SourceSearchState>() }
-    val listState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
+    val libraryFlow = remember(container) { container.getLibraryManga.subscribe() }
+    val library by libraryFlow.collectAsState(initial = emptyList())
+    val libraryMatches = remember(library, activeQuery) {
+        val foldedQuery = activeQuery.foldedForSearch()
+        if (foldedQuery.isEmpty()) {
+            emptyList()
+        } else {
+            library.map { it.manga }.filter { it.title.foldedForSearch().contains(foldedQuery) }
+        }
+    }
 
     val hideHentaiPref = remember(container) { hideHentaiPreference(container.preferenceStore) }
     val hideViolencePref = remember(container) { hideViolencePreference(container.preferenceStore) }
@@ -140,21 +155,7 @@ fun GlobalSearchScreen(
             searchableSources.map { source ->
                 async {
                     semaphore.withPermit {
-                        val state = try {
-                            val filters = source.getFilterList()
-                            contentFilter.applyToFilterList(filters)
-                            val page = source.getSearchManga(1, activeQuery, filters)
-                            SourceSearchState.Success(page.mangas)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Throwable) {
-                            val cf = e.findCloudflareChallenge()
-                            SourceSearchState.Error(
-                                message = cf?.let { "Bloqueado pelo Cloudflare" }
-                                    ?: (e.message ?: e::class.simpleName ?: "Erro desconhecido"),
-                                cloudflareUrl = cf?.url,
-                            )
-                        }
+                        val state = searchSource(source, activeQuery, contentFilter)
                         withContext(Dispatchers.Main) {
                             results[source.id] = state
                         }
@@ -168,14 +169,44 @@ fun GlobalSearchScreen(
         val state = results[source.id]
         state != null && state !is SourceSearchState.Loading
     }
-    val totalMatches = searchableSources.sumOf { source ->
+    val visibleHits = searchableSources.associate { source ->
         val mangas = (results[source.id] as? SourceSearchState.Success)?.mangas.orEmpty()
-        mangas.count { manga ->
-            !contentFilter.shouldHideManga(
+        source.id to mangas.filterNot { manga ->
+            contentFilter.shouldHideManga(
                 title = manga.title,
                 genre = manga.genre,
                 description = manga.description,
             )
+        }
+    }
+    val groups = groupByTitle(
+        hits = searchableSources.flatMap { source ->
+            visibleHits[source.id].orEmpty().map { SourceHit(source.id, source.lang, it) }
+        },
+        priority = languagePriority,
+    )
+
+    fun openGroup(group: MangaGroup) {
+        scope.launch {
+            try {
+                val saved = group.entries.map { hit ->
+                    saveNetworkManga(container, hit.sourceId, hit.manga)
+                }
+                MangaVariantLinks(container.preferenceStore)
+                    .link(saved.map { MangaRef(it.source, it.url) })
+                onOpenManga(saved.first().id)
+            } catch (e: Exception) {
+                onShowMessage("Erro ao abrir mangá: ${e.message ?: e::class.simpleName}")
+            }
+        }
+    }
+
+    fun retrySource(source: CatalogueSource) {
+        scope.launch {
+            results[source.id] = SourceSearchState.Loading
+            results[source.id] = withContext(Dispatchers.IO) {
+                searchSource(source, activeQuery, contentFilter)
+            }
         }
     }
 
@@ -263,130 +294,87 @@ fun GlobalSearchScreen(
         }
 
         Box(modifier = Modifier.fillMaxSize()) {
-            LazyColumn(
-                state = listState,
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(150.dp),
+                state = gridState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(end = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (allFinished && totalMatches == 0) {
-                    item(key = "no_global_results") {
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    Text(
-                                        text = "Nenhum resultado para \"$activeQuery\" nas fontes instaladas",
-                                        style = MaterialTheme.typography.titleSmall,
-                                    )
-                                    Text(
-                                        text = "Você pode instalar novas extensões diretamente dos seus repositórios.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Button(onClick = onBrowseRepositories) {
-                                    Icon(
-                                        imageVector = Icons.Default.Extension,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Pesquisar nos repositórios")
-                                }
+                if (libraryMatches.isNotEmpty()) {
+                    item(key = "library_header", span = { GridItemSpan(maxLineSpan) }) {
+                        SectionTitle("Na sua biblioteca")
+                    }
+                    items(libraryMatches, key = { "library:${it.id}" }) { manga ->
+                        CoverCard(
+                            title = manga.title,
+                            coverUrl = manga.thumbnailUrl,
+                            onClick = { onOpenManga(manga.id) },
+                        )
+                    }
+                }
+
+                item(key = "sources_header", span = { GridItemSpan(maxLineSpan) }) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        SectionTitle("Nas fontes")
+                        if (!allFinished) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    }
+                }
+
+                if (allFinished && groups.isEmpty()) {
+                    item(key = "no_global_results", span = { GridItemSpan(maxLineSpan) }) {
+                        NoResultsCard(query = activeQuery, onBrowseRepositories = onBrowseRepositories)
+                    }
+                }
+
+                items(groups, key = { group -> group.entries.first().run { "$sourceId:${manga.url}" } }) { group ->
+                    val preferred = group.entries.first()
+                    CoverCard(
+                        title = preferred.manga.title,
+                        coverUrl = preferred.manga.thumbnail_url,
+                        badge = group.entries.map { it.lang.uppercase() }.distinct().joinToString(" · "),
+                        onClick = { openGroup(group) },
+                    )
+                }
+
+                item(key = "searched_sources_header", span = { GridItemSpan(maxLineSpan) }) {
+                    SectionTitle("Fontes pesquisadas", modifier = Modifier.padding(top = 12.dp))
+                }
+
+                item(key = "sources", span = { GridItemSpan(maxLineSpan) }) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        searchableSources.forEach { source ->
+                            val found = when (results[source.id]) {
+                                is SourceSearchState.Success -> visibleHits[source.id].orEmpty().size.toString()
+                                is SourceSearchState.Error -> "erro"
+                                else -> "…"
                             }
+                            AssistChip(
+                                onClick = { onOpenSource(source.id) },
+                                label = { Text("${source.name} (${source.lang.uppercase()}): $found") },
+                            )
                         }
                     }
                 }
 
-                items(searchableSources, key = { it.id }) { source ->
-                    val rawState = results[source.id] ?: SourceSearchState.Loading
-                    val filteredState = when (rawState) {
-                        is SourceSearchState.Success -> SourceSearchState.Success(
-                            rawState.mangas.filterNot { manga ->
-                                contentFilter.shouldHideManga(
-                                    title = manga.title,
-                                    genre = manga.genre,
-                                    description = manga.description,
-                                )
-                            },
+                searchableSources.forEach { source ->
+                    val error = results[source.id] as? SourceSearchState.Error ?: return@forEach
+                    item(key = "error_${source.id}", span = { GridItemSpan(maxLineSpan) }) {
+                        SourceErrorRow(
+                            message = "${source.name}: ${error.message}",
+                            cloudflareUrl = error.cloudflareUrl,
+                            onRetry = { retrySource(source) },
+                            onSolveCloudflare = { url -> onCloudflareChallenge(url) { searchNonce++ } },
                         )
-
-                        else -> rawState
                     }
-                    GlobalSearchSourceSection(
-                        source = source,
-                        state = filteredState,
-                        onOpenSource = { onOpenSource(source.id) },
-                        onSelectManga = { sManga ->
-                            scope.launch {
-                                try {
-                                    val mangaId = withContext(Dispatchers.IO) {
-                                        val existing = container.mangaRepository.getMangaByUrlAndSourceId(
-                                            url = sManga.url,
-                                            sourceId = source.id,
-                                        )
-                                        if (existing != null) {
-                                            existing.id
-                                        } else {
-                                            container.mangaRepository.insertNetworkManga(
-                                                listOf(sManga.toDomainManga(source.id)),
-                                            ).first().id
-                                        }
-                                    }
-                                    onOpenManga(mangaId)
-                                } catch (e: Exception) {
-                                    onShowMessage("Erro ao abrir mangá: ${e.message ?: e::class.simpleName}")
-                                }
-                            }
-                        },
-                        onRetrySource = {
-                            scope.launch {
-                                results[source.id] = SourceSearchState.Loading
-                                val updated = withContext(Dispatchers.IO) {
-                                    try {
-                                        SourceSearchState.Success(
-                                            source.getSearchManga(1, activeQuery, FilterList()).mangas,
-                                        )
-                                    } catch (e: CancellationException) {
-                                        throw e
-                                    } catch (e: Throwable) {
-                                        val cf = e.findCloudflareChallenge()
-                                        SourceSearchState.Error(
-                                            message = cf?.let { "Bloqueado pelo Cloudflare" }
-                                                ?: (e.message ?: e::class.simpleName ?: "Erro"),
-                                            cloudflareUrl = cf?.url,
-                                        )
-                                    }
-                                }
-                                results[source.id] = updated
-                            }
-                        },
-                        onSolveCloudflare = { url ->
-                            onCloudflareChallenge(url) {
-                                searchNonce++
-                            }
-                        },
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 }
 
-                if (allFinished && totalMatches > 0) {
-                    item(key = "more_repos_footer") {
+                if (allFinished && groups.isNotEmpty()) {
+                    item(key = "more_repos_footer", span = { GridItemSpan(maxLineSpan) }) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -408,7 +396,7 @@ fun GlobalSearchScreen(
             }
 
             DesktopVerticalScrollbar(
-                listState = listState,
+                gridState = gridState,
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .fillMaxHeight(),
@@ -417,153 +405,99 @@ fun GlobalSearchScreen(
     }
 }
 
-@Composable
-private fun GlobalSearchSourceSection(
+private suspend fun searchSource(
     source: CatalogueSource,
-    state: SourceSearchState,
-    onOpenSource: () -> Unit,
-    onSelectManga: (SManga) -> Unit,
-    onRetrySource: () -> Unit,
-    onSolveCloudflare: (String) -> Unit,
-) {
-    Column(
+    query: String,
+    contentFilter: ContentFilterConfig,
+): SourceSearchState {
+    return try {
+        val filters = source.searchFilters(contentFilter)
+        SourceSearchState.Success(source.getSearchManga(1, query, filters).mangas)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        val challenge = e.findCloudflareChallenge()
+        SourceSearchState.Error(
+            message = challenge?.let { "Bloqueado pelo Cloudflare" }
+                ?: (e.message ?: e::class.simpleName ?: "Erro desconhecido"),
+            cloudflareUrl = challenge?.url,
+        )
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+    Text(text = text, style = MaterialTheme.typography.titleLarge, modifier = modifier)
+}
+
+@Composable
+private fun NoResultsCard(query: String, onBrowseRepositories: () -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = source.name,
-                    style = MaterialTheme.typography.titleMedium,
+                    text = "Nenhum resultado para \"$query\" nas fontes instaladas",
+                    style = MaterialTheme.typography.titleSmall,
                 )
-                if (source.lang.isNotBlank()) {
-                    Text(
-                        text = source.lang.uppercase(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(
+                    text = "Você pode instalar novas extensões diretamente dos seus repositórios.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-
-            TextButton(onClick = onOpenSource) {
-                Text("Abrir fonte")
-                Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(12.dp))
+            Button(onClick = onBrowseRepositories) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    imageVector = Icons.Default.Extension,
                     contentDescription = null,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(18.dp),
                 )
-            }
-        }
-
-        when (state) {
-            is SourceSearchState.Loading -> {
-                Row(
-                    modifier = Modifier.padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Text(
-                        text = "Pesquisando...",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            is SourceSearchState.Error -> {
-                Row(
-                    modifier = Modifier.padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(
-                        text = state.message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (state.cloudflareUrl != null) {
-                        FilledTonalButton(onClick = { onSolveCloudflare(state.cloudflareUrl) }) {
-                            Text("Cloudflare")
-                        }
-                    } else {
-                        OutlinedButton(onClick = onRetrySource) {
-                            Text("Tentar novamente")
-                        }
-                    }
-                }
-            }
-
-            is SourceSearchState.Success -> {
-                if (state.mangas.isEmpty()) {
-                    Text(
-                        text = "Nenhum resultado encontrado.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 4.dp),
-                    )
-                } else {
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        items(
-                            items = state.mangas,
-                            key = { "${source.id}:${it.url}" },
-                        ) { manga ->
-                            GlobalSearchMangaCard(
-                                manga = manga,
-                                onClick = { onSelectManga(manga) },
-                            )
-                        }
-                    }
-                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Pesquisar nos repositórios")
             }
         }
     }
 }
 
 @Composable
-private fun GlobalSearchMangaCard(
-    manga: SManga,
-    onClick: () -> Unit,
+private fun SourceErrorRow(
+    message: String,
+    cloudflareUrl: String?,
+    onRetry: () -> Unit,
+    onSolveCloudflare: (String) -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .width(132.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
-            .padding(4.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(2f / 3f)
-                .clip(RoundedCornerShape(8.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
-            AsyncImage(
-                model = manga.thumbnail_url,
-                contentDescription = manga.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
         Text(
-            text = manga.title,
+            text = message,
             style = MaterialTheme.typography.bodySmall,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.height(34.dp),
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.weight(1f),
         )
+        if (cloudflareUrl != null) {
+            FilledTonalButton(onClick = { onSolveCloudflare(cloudflareUrl) }) {
+                Text("Cloudflare")
+            }
+        } else {
+            OutlinedButton(onClick = onRetry) {
+                Text("Tentar novamente")
+            }
+        }
     }
 }

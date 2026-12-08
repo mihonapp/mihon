@@ -61,6 +61,14 @@ fun SManga.toDomainManga(sourceId: Long): Manga = Manga.create().copy(
     memo = memo,
 )
 
+/** Returns the stored entry of a source result, creating it when the manga is new. */
+suspend fun saveNetworkManga(container: DesktopAppContainer, sourceId: Long, sManga: SManga): Manga {
+    return withContext(Dispatchers.IO) {
+        container.mangaRepository.getMangaByUrlAndSourceId(url = sManga.url, sourceId = sourceId)
+            ?: container.mangaRepository.insertNetworkManga(listOf(sManga.toDomainManga(sourceId))).first()
+    }
+}
+
 data class MangaSyncResult(
     val addedChapters: Int,
     val totalChapters: Int,

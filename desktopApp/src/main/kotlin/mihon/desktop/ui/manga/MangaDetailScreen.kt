@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -24,7 +25,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -33,20 +33,18 @@ import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -57,15 +55,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mihon.desktop.DesktopAppContainer
+import mihon.desktop.ui.components.CoverImage
 import mihon.desktop.ui.components.DesktopVerticalScrollbar
+import mihon.desktop.ui.components.TintColors
+import mihon.desktop.ui.components.glassPanel
+import mihon.desktop.ui.components.rememberTintColors
+import mihon.desktop.ui.components.tintedBackground
 import mihon.desktop.ui.util.findCloudflareChallenge
 import mihon.desktop.ui.util.mangaStatusLabel
 import mihon.desktop.ui.util.syncMangaFromSource
@@ -80,21 +82,29 @@ import kotlin.time.Clock
 
 private val CHAPTER_DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MangaDetailScreen(
     container: DesktopAppContainer,
-    mangaId: Long,
+    openedMangaId: Long,
     onBack: () -> Unit,
+    onOpenGenre: (String) -> Unit,
     onOpenChapter: (Long, Long) -> Unit,
     onShowMessage: (String) -> Unit,
     onCloudflareChallenge: (url: String, onRetry: () -> Unit) -> Unit,
 ) {
+    val selection = rememberVariantSelection(container, openedMangaId)
+    val mangaId = selection.selected?.mangaId ?: openedMangaId
     val mangaFlow = remember(mangaId) { container.mangaRepository.getMangaByIdAsFlow(mangaId) }
 
     val manga by mangaFlow.collectAsState(initial = null)
-    val chapters by produceState<List<Chapter>>(initialValue = emptyList(), key1 = mangaId) {
-        container.chapterRepository.getChapterByMangaIdAsFlow(mangaId).collect { value = it }
+    val loadedChapters by produceState<Pair<Long, List<Chapter>>?>(initialValue = null, key1 = mangaId) {
+        container.chapterRepository.getChapterByMangaIdAsFlow(mangaId).collect { value = mangaId to it }
+    }
+    // The previous language's list stays loaded for a moment after switching.
+    val ownChapters = loadedChapters?.takeIf { it.first == mangaId }?.second
+    val chapters = remember(ownChapters, manga?.title) {
+        ownChapters.orEmpty().map { it.forBrowsing(manga?.title.orEmpty()) }
     }
 
     val scope = rememberCoroutineScope()
@@ -126,44 +136,106 @@ fun MangaDetailScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = manga?.title ?: "Detalhes",
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Voltar",
-                        )
-                    }
-                },
-            )
-        },
-    ) { padding ->
+    var isSearchingVariants by remember { mutableStateOf(false) }
+
+    fun searchOtherLanguages(title: String) {
+        scope.launch {
+            isSearchingVariants = true
+            try {
+                val result = findOtherVariants(container, title, selection.variants)
+                val failures = if (result.failedSources > 0) " (${result.failedSources} com erro)" else ""
+                onShowMessage(
+                    if (result.found > 0) {
+                        "Encontrado em mais ${result.found} fonte(s)$failures"
+                    } else {
+                        "Nenhuma outra fonte tem este título$failures"
+                    },
+                )
+            } finally {
+                isSearchingVariants = false
+            }
+        }
+    }
+
+    // A source that was only found by search has no chapters until they are fetched.
+    val needsChapters = selection.variants.size > 1 &&
+        ownChapters?.isEmpty() == true &&
+        mangaId !in selection.withoutChapters
+    LaunchedEffect(mangaId, needsChapters) {
+        if (!needsChapters) return@LaunchedEffect
+        val target = container.mangaRepository.getMangaById(mangaId)
+        isSyncing = true
+        try {
+            if (syncMangaFromSource(container, target).totalChapters == 0) {
+                selection.markWithoutChapters(mangaId)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val challenge = e.findCloudflareChallenge()
+            if (challenge != null) {
+                onCloudflareChallenge(challenge.url) { refreshFromSource(target) }
+            } else {
+                onShowMessage("Erro ao buscar capítulos: ${e.message ?: e::class.simpleName}")
+                selection.markWithoutChapters(mangaId)
+            }
+        } finally {
+            isSyncing = false
+        }
+    }
+
+    val colors = rememberTintColors(manga?.thumbnailUrl)
+    val listState = rememberLazyListState()
+    val headerScrolledAway by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .tintedBackground(colors.tint),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 12.dp, top = 12.dp, end = 40.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Voltar",
+                )
+            }
+            if (headerScrolledAway) {
+                Text(
+                    text = manga?.title.orEmpty(),
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
         val currentManga = manga
         if (currentManga == null) {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
+                modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator()
             }
-            return@Scaffold
+            return@Column
         }
 
         val sortedChapters = remember(chapters) {
             chapters.sortedBy { it.sourceOrder }
         }
-        val listState = rememberLazyListState()
+        val sortPref = remember(container) { chapterSortPreference(container.preferenceStore) }
+        val chapterSort by sortPref.changes().collectAsState(initial = sortPref.get())
+        val gridPref = remember(container) { chapterGridPreference(container.preferenceStore) }
+        val showGrid by gridPref.changes().collectAsState(initial = gridPref.get())
+        var chapterQuery by remember(openedMangaId) { mutableStateOf("") }
+        val shownChapters = remember(chapters, chapterSort, chapterQuery) {
+            chapters.matchingSearch(chapterQuery).sortedFor(chapterSort)
+        }
         val lastChapterPref = remember(container, mangaId) {
             lastChapterPreference(container.preferenceStore, mangaId)
         }
@@ -178,31 +250,54 @@ fun MangaDetailScreen(
             count
         }
         var lastAutoScrolledTarget by remember(mangaId) { mutableStateOf<Long?>(null) }
+        val chaptersHeaderIndex = headerItemCount - 1
+        val toolbarIsStuck by remember(chaptersHeaderIndex) {
+            derivedStateOf { listState.firstVisibleItemIndex >= chaptersHeaderIndex }
+        }
 
-        LaunchedEffect(sortedChapters.size, targetChapterId) {
-            val targetId = targetChapterId ?: return@LaunchedEffect
-            if (sortedChapters.isEmpty() || lastAutoScrolledTarget == targetId) return@LaunchedEffect
-            val idx = sortedChapters.indexOfFirst { it.id == targetId }
-            if (idx >= 0) {
-                listState.scrollToItem(computeLazyColumnScrollIndex(headerItemCount, idx))
-                lastAutoScrolledTarget = targetId
+        // Switching language empties the list for a moment, which would leave the reader back at the top.
+        var returnToChapters by remember(openedMangaId) { mutableStateOf(false) }
+        LaunchedEffect(mangaId, chapters.isNotEmpty()) {
+            if (returnToChapters && chapters.isNotEmpty()) {
+                listState.scrollToItem(chaptersHeaderIndex)
+                returnToChapters = false
             }
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-        ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val listWidth = maxWidth - 80.dp
+            val columns = if (showGrid) {
+                ((listWidth + CHAPTER_CELL_SPACING) / (CHAPTER_CELL_MIN_WIDTH + CHAPTER_CELL_SPACING))
+                    .toInt()
+                    .coerceAtLeast(1)
+            } else {
+                1
+            }
+
+            LaunchedEffect(sortedChapters.size, targetChapterId) {
+                val targetId = targetChapterId ?: return@LaunchedEffect
+                if (lastAutoScrolledTarget == targetId) return@LaunchedEffect
+                val position = shownChapters.indexOfFirst { it.id == targetId }
+                if (position >= 0) {
+                    listState.scrollToItem(computeLazyColumnScrollIndex(headerItemCount, position / columns))
+                    lastAutoScrolledTarget = targetId
+                }
+            }
+
+            LaunchedEffect(chapterQuery) {
+                if (chapterQuery.isNotEmpty()) listState.scrollToItem(chaptersHeaderIndex)
+            }
+
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+                contentPadding = PaddingValues(horizontal = 40.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item(key = "header") {
                     MangaHeaderSection(
                         manga = currentManga,
+                        colors = colors,
                         isSyncing = isSyncing,
                         onToggleFavorite = {
                             scope.launch {
@@ -251,7 +346,7 @@ fun MangaDetailScreen(
                         ) {
                             genres.forEach { genre ->
                                 AssistChip(
-                                    onClick = {},
+                                    onClick = { onOpenGenre(genre) },
                                     label = { Text(genre) },
                                 )
                             }
@@ -259,23 +354,34 @@ fun MangaDetailScreen(
                     }
                 }
 
-                item(key = "chapters_header") {
-                    Column {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        HorizontalDivider()
-                        Spacer(modifier = Modifier.height(12.dp))
+                stickyHeader(key = "chapters_header") {
+                    Column(
+                        modifier = Modifier
+                            .glassPanel()
+                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            val countLabel = if (chapterQuery.isBlank()) {
+                                "${sortedChapters.size} capítulo(s)"
+                            } else {
+                                "${shownChapters.size} de ${sortedChapters.size} capítulo(s)"
+                            }
                             Text(
-                                text = "${sortedChapters.size} capítulo(s)",
+                                text = countLabel,
                                 style = MaterialTheme.typography.titleMedium,
                             )
                             val resumeChapter = sortedChapters.firstOrNull { it.id == targetChapterId }
                             if (resumeChapter != null) {
-                                FilledTonalButton(
+                                Button(
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = colors.accent,
+                                        contentColor = colors.onAccent,
+                                    ),
                                     onClick = {
                                         lastChapterPref.set(resumeChapter.id)
                                         onOpenChapter(currentManga.id, resumeChapter.id)
@@ -295,38 +401,92 @@ fun MangaDetailScreen(
                                 }
                             }
                         }
+                        LanguageBar(
+                            selection = selection,
+                            shownMangaId = mangaId,
+                            onSelect = { variant ->
+                                returnToChapters = toolbarIsStuck
+                                selection.select(variant)
+                            },
+                            isSearching = isSearchingVariants,
+                            onSearchOtherLanguages = { searchOtherLanguages(currentManga.title) },
+                        )
+                        if (sortedChapters.isNotEmpty()) {
+                            ChapterToolbar(
+                                query = chapterQuery,
+                                onQueryChange = { chapterQuery = it },
+                                sort = chapterSort,
+                                onSortChange = { sortPref.set(it) },
+                                grid = showGrid,
+                                onGridChange = { gridPref.set(it) },
+                            )
+                        }
+                    }
+                }
+
+                fun openChapter(chapter: Chapter) {
+                    lastChapterPref.set(chapter.id)
+                    onOpenChapter(currentManga.id, chapter.id)
+                }
+
+                fun toggleRead(chapter: Chapter) {
+                    scope.launch {
+                        withContext(Dispatchers.IO) {
+                            container.updateChapter.await(
+                                ChapterUpdate(chapter.id) {
+                                    read = !chapter.read
+                                },
+                            )
+                        }
                     }
                 }
 
                 if (sortedChapters.isEmpty()) {
                     item(key = "empty_chapters") {
                         Text(
-                            text = "Nenhum capítulo carregado. Clique em \"Atualizar da Fonte\" para buscar capítulos.",
+                            text = if (isSyncing) {
+                                "Buscando capítulos..."
+                            } else {
+                                "Nenhum capítulo carregado. Clique em \"Atualizar da Fonte\" para buscar capítulos."
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(vertical = 12.dp),
                         )
                     }
+                } else if (shownChapters.isEmpty()) {
+                    item(key = "no_chapter_matches") {
+                        Text(
+                            text = "Nenhum capítulo encontrado para \"${chapterQuery.trim()}\".",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 12.dp),
+                        )
+                    }
+                } else if (showGrid) {
+                    items(shownChapters.chunked(columns), key = { row -> row.first().id }) { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(CHAPTER_CELL_SPACING)) {
+                            row.forEach { chapter ->
+                                ChapterCell(
+                                    chapter = chapter,
+                                    isLastReadTarget = chapter.id == targetChapterId,
+                                    onClick = { openChapter(chapter) },
+                                    onToggleRead = { toggleRead(chapter) },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            repeat(columns - row.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
                 } else {
-                    items(sortedChapters, key = { it.id }) { chapter ->
+                    items(shownChapters, key = { it.id }) { chapter ->
                         ChapterRow(
                             chapter = chapter,
                             isLastReadTarget = chapter.id == targetChapterId,
-                            onClick = {
-                                lastChapterPref.set(chapter.id)
-                                onOpenChapter(currentManga.id, chapter.id)
-                            },
-                            onToggleRead = {
-                                scope.launch {
-                                    withContext(Dispatchers.IO) {
-                                        container.updateChapter.await(
-                                            ChapterUpdate(chapter.id) {
-                                                read = !chapter.read
-                                            },
-                                        )
-                                    }
-                                }
-                            },
+                            onClick = { openChapter(chapter) },
+                            onToggleRead = { toggleRead(chapter) },
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     }
@@ -347,6 +507,7 @@ fun MangaDetailScreen(
 @Composable
 private fun MangaHeaderSection(
     manga: Manga,
+    colors: TintColors,
     isSyncing: Boolean,
     onToggleFavorite: () -> Unit,
     onRefresh: () -> Unit,
@@ -356,33 +517,13 @@ private fun MangaHeaderSection(
         horizontalArrangement = Arrangement.spacedBy(20.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        CoverImage(
+            coverUrl = manga.thumbnailUrl,
+            contentDescription = manga.title,
             modifier = Modifier
-                .width(156.dp)
-                .aspectRatio(2f / 3f)
-                .clip(RoundedCornerShape(10.dp)),
-        ) {
-            val coverUrl = manga.thumbnailUrl
-            if (!coverUrl.isNullOrBlank()) {
-                AsyncImage(
-                    model = coverUrl,
-                    contentDescription = manga.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Default.Book,
-                        contentDescription = null,
-                        modifier = Modifier.size(40.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
+                .width(208.dp)
+                .aspectRatio(2f / 3f),
+        )
 
         Column(
             modifier = Modifier.weight(1f),
@@ -390,7 +531,7 @@ private fun MangaHeaderSection(
         ) {
             Text(
                 text = manga.title,
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.displayMedium,
             )
 
             val metadataLines = buildList {
@@ -402,14 +543,19 @@ private fun MangaHeaderSection(
                 Text(
                     text = line,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
             Spacer(modifier = Modifier.height(4.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = onToggleFavorite) {
+                Button(
+                    onClick = onToggleFavorite,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.accent,
+                        contentColor = colors.onAccent,
+                    ),
+                ) {
                     Icon(
                         imageVector = if (manga.favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                         contentDescription = null,

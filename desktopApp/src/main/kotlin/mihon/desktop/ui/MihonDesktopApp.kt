@@ -3,9 +3,7 @@ package mihon.desktop.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,15 +13,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.NewReleases
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.OpenInBrowser
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -32,7 +29,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -54,7 +50,10 @@ import mihon.desktop.DesktopAppContainer
 import mihon.desktop.ui.browse.BrowseScreen
 import mihon.desktop.ui.browse.GlobalSearchScreen
 import mihon.desktop.ui.browse.SourceBrowseScreen
+import mihon.desktop.ui.genre.GenreBrowseScreen
 import mihon.desktop.ui.history.HistoryScreen
+import mihon.desktop.ui.home.HomeRecommendationsState
+import mihon.desktop.ui.home.HomeScreen
 import mihon.desktop.ui.library.LibraryScreen
 import mihon.desktop.ui.manga.MangaDetailScreen
 import mihon.desktop.ui.reader.ReaderScreen
@@ -68,11 +67,12 @@ enum class MainTab(
     val label: String,
     val icon: ImageVector,
 ) {
+    Home("Início", Icons.Default.Home),
     Library("Biblioteca", Icons.AutoMirrored.Filled.LibraryBooks),
-    Updates("Atualizações", Icons.Default.NewReleases),
+    Updates("Atualizações", Icons.Default.Notifications),
     History("Histórico", Icons.Default.History),
     Browse("Navegar", Icons.Default.Explore),
-    Settings("Configurações", Icons.Default.Settings),
+    Settings("Ajustes", Icons.Default.Tune),
 }
 
 data class PipReaderSession(
@@ -85,6 +85,7 @@ sealed interface OverlayRoute {
     data class MangaDetail(val mangaId: Long) : OverlayRoute
     data class SourceBrowse(val sourceId: Long) : OverlayRoute
     data class GlobalSearch(val query: String) : OverlayRoute
+    data class GenreBrowse(val genre: String) : OverlayRoute
     data class Reader(val mangaId: Long, val chapterId: Long, val initialPage: Int? = null) : OverlayRoute
 }
 
@@ -117,12 +118,14 @@ fun MihonDesktopApp(
     }
     val darkTheme by darkThemePref.changes().collectAsState(initial = darkThemePref.get())
 
-    var currentTab by remember { mutableStateOf(MainTab.Library) }
+    var currentTab by remember { mutableStateOf(MainTab.Home) }
     var browseInitialTab by remember { mutableIntStateOf(0) }
+    var homeSelectedMangaId by remember { mutableStateOf<Long?>(null) }
     val backStack = remember { mutableStateListOf<OverlayRoute>() }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var cloudflareRequest by remember { mutableStateOf<CloudflareChallengeRequest?>(null) }
+    val homeRecommendations = remember(container) { HomeRecommendationsState(container, scope) }
 
     fun showMessage(message: String) {
         scope.launch {
@@ -176,8 +179,9 @@ fun MihonDesktopApp(
                         when (activeOverlay) {
                             is OverlayRoute.MangaDetail -> MangaDetailScreen(
                                 container = container,
-                                mangaId = activeOverlay.mangaId,
+                                openedMangaId = activeOverlay.mangaId,
                                 onBack = ::popRoute,
+                                onOpenGenre = { genre -> pushRoute(OverlayRoute.GenreBrowse(genre)) },
                                 onOpenChapter = { mangaId, chapterId ->
                                     pushRoute(OverlayRoute.Reader(mangaId, chapterId))
                                 },
@@ -215,6 +219,17 @@ fun MihonDesktopApp(
                                 onCloudflareChallenge = ::requestCloudflare,
                             )
 
+                            is OverlayRoute.GenreBrowse -> GenreBrowseScreen(
+                                container = container,
+                                genre = activeOverlay.genre,
+                                onBack = ::popRoute,
+                                onOpenManga = { mangaId ->
+                                    pushRoute(OverlayRoute.MangaDetail(mangaId))
+                                },
+                                onShowMessage = ::showMessage,
+                                onCloudflareChallenge = ::requestCloudflare,
+                            )
+
                             is OverlayRoute.Reader -> ReaderScreen(
                                 container = container,
                                 mangaId = activeOverlay.mangaId,
@@ -236,81 +251,88 @@ fun MihonDesktopApp(
                             )
                         }
                     } else {
-                        Row(modifier = Modifier.fillMaxSize()) {
-                            NavigationRail(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                modifier = Modifier.fillMaxHeight(),
-                            ) {
-                                MainTab.entries.forEach { tab ->
-                                    NavigationRailItem(
-                                        selected = currentTab == tab,
-                                        onClick = { currentTab = tab },
-                                        icon = {
-                                            Icon(
-                                                imageVector = tab.icon,
-                                                contentDescription = tab.label,
-                                            )
-                                        },
-                                        label = { Text(tab.label) },
-                                    )
-                                }
-                            }
+                        val topBar = @Composable {
+                            TopNavBar(
+                                currentTab = currentTab,
+                                onSelectTab = { currentTab = it },
+                                onSearch = { query -> pushRoute(OverlayRoute.GlobalSearch(query)) },
+                            )
+                        }
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            // Home draws the bar itself, so its cover color reaches behind it.
+                            if (currentTab != MainTab.Home) topBar()
 
-                            VerticalDivider()
+                            when (currentTab) {
+                                MainTab.Home -> HomeScreen(
+                                    container = container,
+                                    selectedMangaId = homeSelectedMangaId,
+                                    onSelectManga = { homeSelectedMangaId = it },
+                                    onOpenManga = { mangaId ->
+                                        pushRoute(OverlayRoute.MangaDetail(mangaId))
+                                    },
+                                    onOpenChapter = { mangaId, chapterId ->
+                                        pushRoute(OverlayRoute.Reader(mangaId, chapterId))
+                                    },
+                                    onBrowse = { currentTab = MainTab.Browse },
+                                    onGlobalSearch = { query ->
+                                        pushRoute(OverlayRoute.GlobalSearch(query))
+                                    },
+                                    onOpenGenre = { genre -> pushRoute(OverlayRoute.GenreBrowse(genre)) },
+                                    onShowMessage = ::showMessage,
+                                    recommendations = homeRecommendations,
+                                    topBar = topBar,
+                                )
 
-                            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                                when (currentTab) {
-                                    MainTab.Library -> LibraryScreen(
-                                        container = container,
-                                        onOpenManga = { mangaId ->
-                                            pushRoute(OverlayRoute.MangaDetail(mangaId))
-                                        },
-                                    )
+                                MainTab.Library -> LibraryScreen(
+                                    container = container,
+                                    onOpenManga = { mangaId ->
+                                        pushRoute(OverlayRoute.MangaDetail(mangaId))
+                                    },
+                                )
 
-                                    MainTab.Updates -> UpdatesScreen(
-                                        container = container,
-                                        onOpenManga = { mangaId ->
-                                            pushRoute(OverlayRoute.MangaDetail(mangaId))
-                                        },
-                                        onOpenChapter = { mangaId, chapterId ->
-                                            pushRoute(OverlayRoute.Reader(mangaId, chapterId))
-                                        },
-                                        onShowMessage = ::showMessage,
-                                        onCloudflareChallenge = ::requestCloudflare,
-                                    )
+                                MainTab.Updates -> UpdatesScreen(
+                                    container = container,
+                                    onOpenManga = { mangaId ->
+                                        pushRoute(OverlayRoute.MangaDetail(mangaId))
+                                    },
+                                    onOpenChapter = { mangaId, chapterId ->
+                                        pushRoute(OverlayRoute.Reader(mangaId, chapterId))
+                                    },
+                                    onShowMessage = ::showMessage,
+                                    onCloudflareChallenge = ::requestCloudflare,
+                                )
 
-                                    MainTab.History -> HistoryScreen(
-                                        container = container,
-                                        onOpenManga = { mangaId ->
-                                            pushRoute(OverlayRoute.MangaDetail(mangaId))
-                                        },
-                                        onContinueReading = { mangaId, chapterId ->
-                                            pushRoute(OverlayRoute.Reader(mangaId, chapterId))
-                                        },
-                                        onShowMessage = ::showMessage,
-                                    )
+                                MainTab.History -> HistoryScreen(
+                                    container = container,
+                                    onOpenManga = { mangaId ->
+                                        pushRoute(OverlayRoute.MangaDetail(mangaId))
+                                    },
+                                    onContinueReading = { mangaId, chapterId ->
+                                        pushRoute(OverlayRoute.Reader(mangaId, chapterId))
+                                    },
+                                    onShowMessage = ::showMessage,
+                                )
 
-                                    MainTab.Browse -> BrowseScreen(
-                                        container = container,
-                                        initialTab = browseInitialTab,
-                                        onOpenSource = { sourceId ->
-                                            pushRoute(OverlayRoute.SourceBrowse(sourceId))
-                                        },
-                                        onGlobalSearch = { query ->
-                                            pushRoute(OverlayRoute.GlobalSearch(query))
-                                        },
-                                        onShowMessage = ::showMessage,
-                                    )
+                                MainTab.Browse -> BrowseScreen(
+                                    container = container,
+                                    initialTab = browseInitialTab,
+                                    onOpenSource = { sourceId ->
+                                        pushRoute(OverlayRoute.SourceBrowse(sourceId))
+                                    },
+                                    onGlobalSearch = { query ->
+                                        pushRoute(OverlayRoute.GlobalSearch(query))
+                                    },
+                                    onShowMessage = ::showMessage,
+                                )
 
-                                    MainTab.Settings -> SettingsScreen(
-                                        container = container,
-                                        darkTheme = darkTheme,
-                                        onDarkThemeChange = { enabled ->
-                                            darkThemePref.set(enabled)
-                                        },
-                                        onShowMessage = ::showMessage,
-                                    )
-                                }
+                                MainTab.Settings -> SettingsScreen(
+                                    container = container,
+                                    darkTheme = darkTheme,
+                                    onDarkThemeChange = { enabled ->
+                                        darkThemePref.set(enabled)
+                                    },
+                                    onShowMessage = ::showMessage,
+                                )
                             }
                         }
                     }

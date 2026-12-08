@@ -1,37 +1,42 @@
 package mihon.desktop.ui.theme
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.platform.Font
 
 const val DESKTOP_DARK_THEME_KEY = "desktop_dark_theme"
 
 private val MihonDarkColorScheme = darkColorScheme(
-    primary = Color(0xFFADC6FF),
-    onPrimary = Color(0xFF002E69),
-    primaryContainer = Color(0xFF004494),
-    onPrimaryContainer = Color(0xFFD8E2FF),
+    primary = Color(0xFFBDB2FF),
+    onPrimary = Color(0xFF1F1650),
+    primaryContainer = Color(0xFF3A2F73),
+    onPrimaryContainer = Color(0xFFE5DEFF),
     secondary = Color(0xFFBFC6DC),
     onSecondary = Color(0xFF293041),
-    secondaryContainer = Color(0xFF3F4759),
-    onSecondaryContainer = Color(0xFFDBE2F9),
+    secondaryContainer = Color(0xFF2C2A38),
+    onSecondaryContainer = Color(0xFFE6E3F2),
     tertiary = Color(0xFFDEBCDF),
     onTertiary = Color(0xFF402843),
     tertiaryContainer = Color(0xFF583E5B),
     onTertiaryContainer = Color(0xFFFBD7FC),
-    background = Color(0xFF111318),
-    onBackground = Color(0xFFE2E2E9),
-    surface = Color(0xFF111318),
-    onSurface = Color(0xFFE2E2E9),
+    background = Color(0xFF0E0E12),
+    onBackground = Color(0xFFF6F5F9),
+    surface = Color(0xFF0E0E12),
+    onSurface = Color(0xFFF6F5F9),
     surfaceVariant = Color(0xFF44474F),
     onSurfaceVariant = Color(0xFFC4C6D0),
-    surfaceContainerLowest = Color(0xFF0C0E13),
-    surfaceContainerLow = Color(0xFF191C20),
-    surfaceContainer = Color(0xFF1D2024),
-    surfaceContainerHigh = Color(0xFF282A2F),
-    surfaceContainerHighest = Color(0xFF33353A),
+    surfaceContainerLowest = Color(0xFF09090C),
+    surfaceContainerLow = Color(0xFF131318),
+    surfaceContainer = Color(0xFF17171D),
+    surfaceContainerHigh = Color(0xFF202028),
+    surfaceContainerHighest = Color(0xFF2A2A33),
     outline = Color(0xFF8E9099),
     outlineVariant = Color(0xFF44474F),
     error = Color(0xFFFFB4AB),
@@ -72,6 +77,39 @@ private val MihonLightColorScheme = lightColorScheme(
     onErrorContainer = Color(0xFF410002),
 )
 
+private val Geist = FontFamily(
+    Font("fonts/Geist-Regular.ttf", FontWeight.Normal),
+    Font("fonts/Geist-Medium.ttf", FontWeight.Medium),
+    Font("fonts/Geist-SemiBold.ttf", FontWeight.SemiBold),
+    Font("fonts/Geist-Bold.ttf", FontWeight.Bold),
+    Font("fonts/Geist-ExtraBold.ttf", FontWeight.ExtraBold),
+)
+
+private val GeistSerif = FontFamily(Font("fonts/GeistSerif-Regular.ttf", FontWeight.Normal))
+
+// Geist Serif only ships a regular weight; asking it for bold would fake one.
+private fun TextStyle.serif() = copy(fontFamily = GeistSerif, fontWeight = FontWeight.Normal)
+
+private val MihonTypography = Typography().let { base ->
+    Typography(
+        displayLarge = base.displayLarge.serif(),
+        displayMedium = base.displayMedium.serif(),
+        displaySmall = base.displaySmall.serif(),
+        headlineLarge = base.headlineLarge.serif(),
+        headlineMedium = base.headlineMedium.serif(),
+        headlineSmall = base.headlineSmall.serif(),
+        titleLarge = base.titleLarge.serif(),
+        titleMedium = base.titleMedium.copy(fontFamily = Geist, fontWeight = FontWeight.SemiBold),
+        titleSmall = base.titleSmall.copy(fontFamily = Geist),
+        bodyLarge = base.bodyLarge.copy(fontFamily = Geist),
+        bodyMedium = base.bodyMedium.copy(fontFamily = Geist),
+        bodySmall = base.bodySmall.copy(fontFamily = Geist),
+        labelLarge = base.labelLarge.copy(fontFamily = Geist),
+        labelMedium = base.labelMedium.copy(fontFamily = Geist),
+        labelSmall = base.labelSmall.copy(fontFamily = Geist),
+    )
+}
+
 @Composable
 fun MihonTheme(
     darkTheme: Boolean,
@@ -79,6 +117,7 @@ fun MihonTheme(
 ) {
     MaterialTheme(
         colorScheme = if (darkTheme) MihonDarkColorScheme else MihonLightColorScheme,
+        typography = MihonTypography,
         content = content,
     )
 }

@@ -51,6 +51,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mihon.desktop.DesktopAppContainer
 import mihon.desktop.ui.components.DesktopVerticalScrollbar
+import mihon.desktop.ui.language.LanguagePriorityEditor
 import mihon.desktop.ui.util.FileDialogs
 import mihon.desktop.ui.util.hideHentaiPreference
 import mihon.desktop.ui.util.hideViolencePreference
@@ -91,7 +92,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Text(
-                text = "Configurações",
+                text = "Ajustes",
                 style = MaterialTheme.typography.headlineMedium,
             )
 
@@ -307,6 +308,10 @@ fun SettingsScreen(
                         Text("Limpar Cookies")
                     }
                 }
+            }
+
+            SettingsSectionCard(title = "Idiomas") {
+                LanguagePriorityEditor(container)
             }
 
             SettingsSectionCard(title = "Filtros de Conteúdo (+18)") {

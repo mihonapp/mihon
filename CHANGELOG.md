@@ -12,6 +12,11 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Added
+- Give the computer app a new look: a home screen to pick up where you left off, colors that follow each cover, and a menu at the top
+- Search, sort and see chapters as a list or a grid in the computer app
+- Choose your preferred languages in the computer app: search shows each manga once, and its page picks the first language available
+- Search in the computer app shows the manga you already have first, then what your sources found, and the list of sources last
+- Get suggestions on the computer app's home screen: titles like the ones you read, more of your favorite genres and what is popular in your sources
 - Add experimental high quality reader renderer (Settings → Advanced → Use high quality renderer) with better image scaling, page transition animations, dual page view and display cutout handling ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3388](https://github.com/mihonapp/mihon/pull/3388))
   - Match background and transition page colors to the old reader ([@AntsyLich](https://github.com/AntsyLich)) ([#3765](https://github.com/mihonapp/mihon/pull/3765))
   - Support the Fit width, Fit height and Original size scale types and the zoom start position ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3801](https://github.com/mihonapp/mihon/pull/3801))
