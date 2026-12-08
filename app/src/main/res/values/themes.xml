@@ -85,6 +85,44 @@
     <!-- Monet theme only support S+ -->
     <style name="Theme.Tachiyomi.Monet" />
 
+    <!--== Kybio Theme ==-->
+    <style name="Theme.Tachiyomi.Kybio">
+        <!-- Theme Colors -->
+        <item name="colorPrimary">@color/kybio_primary</item>
+        <item name="colorOnPrimary">@color/kybio_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/kybio_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/kybio_onPrimaryContainer</item>
+        <item name="colorPrimaryInverse">@color/kybio_inversePrimary</item>
+        <item name="colorSecondary">@color/kybio_secondary</item>
+        <item name="colorOnSecondary">@color/kybio_onSecondary</item>
+        <item name="colorSecondaryContainer">@color/kybio_secondaryContainer</item>
+        <item name="colorOnSecondaryContainer">@color/kybio_onSecondaryContainer</item>
+        <item name="colorTertiary">@color/kybio_tertiary</item>
+        <item name="colorOnTertiary">@color/kybio_onTertiary</item>
+        <item name="colorTertiaryContainer">@color/kybio_tertiaryContainer</item>
+        <item name="colorOnTertiaryContainer">@color/kybio_onTertiaryContainer</item>
+        <item name="android:colorBackground">@color/kybio_background</item>
+        <item name="colorOnBackground">@color/kybio_onBackground</item>
+        <item name="colorSurface">@color/kybio_surface</item>
+        <item name="colorOnSurface">@color/kybio_onSurface</item>
+        <item name="colorSurfaceVariant">@color/kybio_surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/kybio_onSurfaceVariant</item>
+        <item name="elevationOverlayColor">@color/kybio_surfaceTint</item>
+        <item name="colorSurfaceInverse">@color/kybio_inverseSurface</item>
+        <item name="colorOnSurfaceInverse">@color/kybio_inverseOnSurface</item>
+        <item name="colorError">@color/kybio_error</item>
+        <item name="colorOnError">@color/kybio_onError</item>
+        <item name="colorErrorContainer">@color/kybio_errorContainer</item>
+        <item name="colorOnErrorContainer">@color/kybio_onErrorContainer</item>
+        <item name="colorOutline">@color/kybio_outline</item>
+        <item name="colorOutlineVariant">@color/kybio_outlineVariant</item>
+        <item name="colorSurfaceContainer">@color/kybio_surfaceContainer</item>
+        <item name="colorSurfaceContainerHigh">@color/kybio_surfaceContainerHigh</item>
+        <item name="colorSurfaceContainerHighest">@color/kybio_surfaceContainerHighest</item>
+        <item name="colorSurfaceContainerLow">@color/kybio_surfaceContainerLow</item>
+        <item name="colorSurfaceContainerLowest">@color/kybio_surfaceContainerLowest</item>
+    </style>
+
     <!--== Catppuccin Theme ==-->
     <style name="Theme.Tachiyomi.Catppuccin">
         <!-- Theme Colors -->
