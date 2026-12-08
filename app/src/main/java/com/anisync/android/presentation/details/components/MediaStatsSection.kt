@@ -75,7 +75,6 @@ import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.HeaderLevel
 import com.anisync.android.presentation.components.SectionHeader
 import com.anisync.android.presentation.details.MediaStatsState
-import com.anisync.android.presentation.statistics.StatPreviewSurface
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.formatCompactNumber
 import com.anisync.android.ui.theme.LocalExpressiveTypography
