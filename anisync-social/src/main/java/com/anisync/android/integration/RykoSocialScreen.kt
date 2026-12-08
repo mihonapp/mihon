@@ -171,3 +171,81 @@ fun RykoSocialScreen(
         }
     }
 }
+
+
+/**
+ * Hosts AniSync's original thread-detail destination in its complete navigation and composition
+ * environment. This keeps the upstream screen, ViewModel, repository, rich text, comment tree,
+ * sorting, pagination and edit/reply actions intact inside Ryko.
+ */
+@Composable
+fun RykoSocialThreadScreen(
+    threadId: Int,
+    appSettings: AppSettings,
+    toastManager: ToastManager,
+    whatsNewStore: WhatsNewStore,
+    rateLimitMonitor: RateLimitMonitor,
+    linkPreviewProvider: LinkPreviewProvider,
+    sessionReady: Boolean,
+    sessionAvailable: Boolean,
+    onBack: () -> Unit,
+    onConnectAniList: () -> Unit,
+) {
+    val navController = rememberNavController()
+    AppTheme {
+        CompositionLocalProvider(
+            LocalAdaptiveInfo provides rememberAdaptiveInfo(),
+            LocalAppSettings provides appSettings,
+            LocalWhatsNew provides whatsNewStore,
+            LocalMainNavBarInset provides 0.dp,
+            LocalLinkPreviewProvider provides linkPreviewProvider,
+            LocalRateLimitMonitor provides rateLimitMonitor,
+            LocalTitleLanguage provides appSettings.titleLanguage.value,
+        ) {
+            ProvideToastManager(toastManager = toastManager) {
+                if (sessionReady && sessionAvailable) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background)
+                    ) {
+                        AniSyncNavHost(
+                            navController = navController,
+                            startDestination = com.anisync.android.presentation.navigation.ForumThreadDetail(
+                                threadId = threadId
+                            ),
+                            modifier = Modifier.fillMaxSize(),
+                            onMediaClick = { mediaId, source ->
+                                navController.navigateSafely(MediaDetails(mediaId, source))
+                            },
+                        )
+                        TopToastHost(toastManager = toastManager)
+                    }
+                    RateLimitNotice(monitor = rateLimitMonitor, toastManager = toastManager)
+                } else {
+                    Box(
+                        modifier = Modifier.fillMaxSize().padding(24.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (!sessionReady) {
+                            CircularProgressIndicator()
+                        } else {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = "Connect AniList to view this discussion.",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                                Button(
+                                    onClick = onConnectAniList,
+                                    modifier = Modifier.padding(top = 16.dp),
+                                ) {
+                                    Text("Connect AniList")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
