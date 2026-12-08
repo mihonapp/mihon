@@ -1037,22 +1037,25 @@ class ReaderViewModel(
 
     /**
      * Cuts the rows and columns at the edges that are entirely [backgroundColor], keeping the page content.
+     * The captured layer does not paint the reader background, so its margins are fully transparent.
      */
     private fun Bitmap.trimBackground(backgroundColor: Int, cropSidesOnly: Boolean): Bitmap {
         val pixels = IntArray(width * height)
         getPixels(pixels, 0, width, 0, 0, width, height)
 
+        fun isBackground(pixel: Int): Boolean = pixel == backgroundColor || pixel ushr 24 == 0
+
         fun rowIsBackground(y: Int): Boolean {
             val rowStart = y * width
             for (x in 0 until width) {
-                if (pixels[rowStart + x] != backgroundColor) return false
+                if (!isBackground(pixels[rowStart + x])) return false
             }
             return true
         }
 
         fun columnIsBackground(x: Int, fromY: Int, toY: Int): Boolean {
             for (y in fromY..toY) {
-                if (pixels[y * width + x] != backgroundColor) return false
+                if (!isBackground(pixels[y * width + x])) return false
             }
             return true
         }
