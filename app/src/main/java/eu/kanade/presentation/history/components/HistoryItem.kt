@@ -2,10 +2,12 @@ package eu.kanade.presentation.history.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -87,6 +89,14 @@ fun HistoryItem(
                 modifier = Modifier.padding(top = 4.dp),
                 style = textStyle,
             )
+        }
+
+        FilledTonalButton(
+            onClick = onClickResume,
+            contentPadding = PaddingValues(horizontal = 14.dp),
+            modifier = Modifier.padding(end = 4.dp),
+        ) {
+            Text(text = stringResource(MR.strings.action_resume), maxLines = 1)
         }
 
         if (!history.coverData.isMangaFavorite) {
