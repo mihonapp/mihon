@@ -40,11 +40,6 @@ abstract class StageAniSyncSources : DefaultTask() {
 }
 
 val aniSyncRoot = layout.projectDirectory.dir("../vendor/AniSync/app/src/main")
-val generatedAniSyncSources = layout.buildDirectory.dir("generated/anisync/kotlin")
-val syncAniSyncSources = tasks.register<StageAniSyncSources>("syncAniSyncSources") {
-    sourceDirectory.set(aniSyncRoot.dir("java"))
-    outputDirectory.set(generatedAniSyncSources)
-}
 
 android {
     namespace = "com.anisync.android"
@@ -86,9 +81,14 @@ android {
 
 androidComponents {
     onVariants { variant ->
-        // AniSync consists of Kotlin sources. Register them through AGP 9's Kotlin variant API.
+        // Each variant gets its own generated source directory and staging task.
+        val variantName = variant.name.replaceFirstChar { it.uppercase() }
+        val syncTask = tasks.register<StageAniSyncSources>("syncAniSync${variantName}Sources") {
+            sourceDirectory.set(aniSyncRoot.dir("java"))
+        }
+        // AniSync consists of Kotlin sources; use AGP 9's Kotlin variant source API.
         variant.sources.kotlin?.addGeneratedSourceDirectory(
-            syncAniSyncSources,
+            syncTask,
             StageAniSyncSources::outputDirectory,
         )
     }
@@ -110,7 +110,7 @@ apollo {
         srcDir(aniSyncRoot.dir("graphql"))
         schemaFile.set(aniSyncRoot.file("graphql/schema.graphqls"))
         generateKotlinModels.set(true)
-        plugin("com.apollographql.cache:normalized-cache-apollo-compiler-plugin:1.0.9")
+        plugin("com.apollographql.cache:normalized-cache-apollo-compiler-plugin:${libs.versions.apolloCache.get()}")
         pluginArgument("com.apollographql.cache.packageName", "com.anisync.android")
         mapScalar("Json", "kotlin.Any", "com.apollographql.apollo.api.AnyAdapter")
         mapScalar("CountryCode", "kotlin.String", "com.apollographql.apollo.api.StringAdapter")
@@ -148,8 +148,8 @@ dependencies {
     implementation("androidx.hilt:hilt-navigation-compose:1.4.0")
     implementation("androidx.hilt:hilt-lifecycle-viewmodel-compose:1.4.0")
     implementation("com.apollographql.apollo:apollo-runtime:5.2.0")
-    implementation("com.apollographql.cache:normalized-cache:1.0.9")
-    implementation("com.apollographql.cache:normalized-cache-sqlite:1.0.9")
+    implementation(libs.apollo.cache)
+    implementation(libs.apollo.cache.sqlite)
     implementation("io.coil-kt.coil3:coil-compose:3.6.3")
     implementation("io.coil-kt.coil3:coil-gif:3.6.3")
     implementation("io.coil-kt.coil3:coil-svg:3.6.3")
