@@ -257,6 +257,7 @@ fun RykoApp(
                     targetUsername = entry.arguments?.getString("username"),
                     onMediaClick = { type, id -> navController.navigate("details/$type/$id") },
                     onUserClick = { username -> navController.navigate("profile/user/${Uri.encode(username)}") },
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable("private") {
