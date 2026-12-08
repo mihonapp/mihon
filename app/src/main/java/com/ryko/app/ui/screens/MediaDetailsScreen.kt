@@ -532,7 +532,7 @@ fun MediaDetailsScreen(
             }
         }
         item {
-            val sectionOptions = listOf("Overview", if (isAnime) "Characters" else "Creators", "Social")
+            val sectionOptions = listOf("Overview", if (isAnime) "Characters" else "Creators", "Stats")
             RykoConnectedButtonGroup(
                 options = sectionOptions,
                 selected = sectionOptions[selectedTab],
@@ -603,11 +603,8 @@ fun MediaDetailsScreen(
                         }
                     }
                     else -> {
-                        if (mediaId > 0) {
-                            MediaSocialPreview(mediaId = mediaId)
-                        } else {
-                            Text("Social is unavailable for this title.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+                        if (mediaId > 0) MediaStatsSection(mediaId = mediaId, isManga = !isAnime)
+                        else Text("Statistics are unavailable for this title.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
