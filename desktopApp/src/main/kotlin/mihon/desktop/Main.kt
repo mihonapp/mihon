@@ -23,6 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.onPointerEvent
@@ -40,6 +42,7 @@ import mihon.desktop.ui.reader.ReaderScreen
 import mihon.desktop.ui.theme.DESKTOP_DARK_THEME_KEY
 import mihon.desktop.ui.theme.MihonTheme
 import java.awt.Cursor
+import javax.imageio.ImageIO
 
 private val DEFAULT_WINDOW_SIZE = DpSize(1280.dp, 820.dp)
 private val PIP_WINDOW_SIZE = DpSize(440.dp, 660.dp)
@@ -47,6 +50,11 @@ private val PIP_MIN_WIDTH = 260.dp
 private val PIP_MAX_WIDTH = 1000.dp
 private val PIP_MIN_HEIGHT = 340.dp
 private val PIP_MAX_HEIGHT = 1200.dp
+
+private fun loadAppIcon(): BitmapPainter {
+    val image = object {}.javaClass.getResourceAsStream("/kybio.png").use { stream -> ImageIO.read(stream) }
+    return BitmapPainter(image.toComposeImageBitmap())
+}
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
@@ -64,6 +72,7 @@ fun main() {
             container.preferenceStore.getBoolean(DESKTOP_DARK_THEME_KEY, true)
         }
         val darkTheme by darkThemePref.changes().collectAsState(initial = darkThemePref.get())
+        val appIcon = remember { loadAppIcon() }
 
         Window(
             onCloseRequest = {
@@ -71,7 +80,8 @@ fun main() {
                 container.close()
                 exitApplication()
             },
-            title = "Mihon",
+            title = "Kybio",
+            icon = appIcon,
             state = mainWindowState,
         ) {
             MihonDesktopApp(
@@ -92,7 +102,8 @@ fun main() {
             )
             Window(
                 onCloseRequest = { pipSession = null },
-                title = "Mihon — Leitor PiP",
+                title = "Kybio — Leitor PiP",
+                icon = appIcon,
                 state = pipWindowState,
                 undecorated = true,
                 alwaysOnTop = true,

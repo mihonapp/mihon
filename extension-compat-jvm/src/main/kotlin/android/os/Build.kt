@@ -5,7 +5,7 @@ object Build {
     const val MODEL: String = "JVM"
     const val BRAND: String = "Desktop"
     const val DEVICE: String = "JVM"
-    const val PRODUCT: String = "MihonDesktop"
+    const val PRODUCT: String = "KybioDesktop"
 
     object VERSION {
         const val SDK_INT: Int = 34

@@ -29,8 +29,23 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
-            packageName = "Mihon"
+            packageName = "Kybio"
             packageVersion = "1.0.0"
+            description = "Manga reader"
+            vendor = "Kybio"
+            licenseFile.set(rootProject.file("LICENSE"))
+            windows {
+                // Fixed so new installers upgrade existing installs instead of adding a second copy.
+                upgradeUuid = "9498725e-e643-45a2-bd7b-6bdc26cc75d7"
+                menuGroup = "Kybio"
+                iconFile.set(project.file("packaging/kybio.ico"))
+            }
+            macOS {
+                iconFile.set(project.file("packaging/kybio.icns"))
+            }
+            linux {
+                iconFile.set(project.file("packaging/kybio.png"))
+            }
         }
     }
 }
