@@ -4,6 +4,7 @@ kotlin = "2.4.21"
 ksp = "2.3.12"
 composeBom = "2026.11.01"
 activityCompose = "1.13.0"
+biometric = "1.1.0"
 navigationCompose = "2.10.2"
 lifecycle = "2.11.0"
 youtubePlayer = "13.1.0"
@@ -23,6 +24,7 @@ materialKolor = "6.1.0"
 
 [libraries]
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
 androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
