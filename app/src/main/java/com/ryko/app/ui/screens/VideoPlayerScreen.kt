@@ -124,10 +124,9 @@ fun VideoPlayerScreen(
     val latestPlayer = rememberUpdatedState(youTubePlayer)
     DisposableEffect(lifecycleOwner) {
         onDispose {
-            latestPlayer.current?.pause()
-            latestPlayerView.current?.let { view ->
+            latestPlayer.value?.pause()
+            latestPlayerView.value?.let { view ->
                 lifecycleOwner.lifecycle.removeObserver(view)
-                view.release()
             }
         }
     }
