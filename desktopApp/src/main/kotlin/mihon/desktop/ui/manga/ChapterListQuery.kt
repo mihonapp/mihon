@@ -1,12 +1,10 @@
 package mihon.desktop.ui.manga
 
-import mihon.domain.discover.foldedForSearch
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.service.ChapterRecognition
-import kotlin.math.floor
 
 enum class ChapterSort(val label: String) {
     NewestFirst("Mais novos primeiro"),
@@ -17,10 +15,6 @@ enum class ChapterSort(val label: String) {
 
 fun chapterSortPreference(preferenceStore: PreferenceStore): Preference<ChapterSort> {
     return preferenceStore.getEnum("desktop_chapter_sort", ChapterSort.NewestFirst)
-}
-
-fun chapterGridPreference(preferenceStore: PreferenceStore): Preference<Boolean> {
-    return preferenceStore.getBoolean("desktop_chapter_grid", false)
 }
 
 /**
@@ -35,27 +29,6 @@ fun Chapter.forBrowsing(mangaTitle: String): Chapter {
         name = shortName,
         chapterNumber = ChapterRecognition.parseChapterNumber(mangaTitle, shortName, chapterNumber),
     )
-}
-
-/**
- * A number finds that chapter (and, for a whole number, its parts such as 12.5); any other text is looked up in
- * the name and scanlator.
- */
-fun List<Chapter>.matchingSearch(query: String): List<Chapter> {
-    val text = query.trim().foldedForSearch()
-    if (text.isEmpty()) return this
-    val wantedNumber = text.replace(',', '.').toDoubleOrNull()
-
-    return filter { chapter ->
-        if (wantedNumber != null && chapter.isRecognizedNumber) {
-            val isWholeNumber = wantedNumber == floor(wantedNumber)
-            val compared = if (isWholeNumber) floor(chapter.chapterNumber) else chapter.chapterNumber
-            compared == wantedNumber
-        } else {
-            text in chapter.name.foldedForSearch() ||
-                text in chapter.scanlator.orEmpty().foldedForSearch()
-        }
-    }
 }
 
 // Sources list the newest chapter first, so a higher source order means an older chapter.
