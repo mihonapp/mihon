@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -71,6 +72,7 @@ import com.ryko.app.ui.RykoSocialSessionViewModel
 @Composable
 internal fun AniSyncMediaSocialTabRoute(
     mediaId: Int,
+    viewModelStoreOwner: ViewModelStoreOwner,
     onDiscussionClick: (ForumThread) -> Unit,
     onViewAllDiscussions: () -> Unit,
     onStartDiscussion: () -> Unit,
@@ -78,8 +80,8 @@ internal fun AniSyncMediaSocialTabRoute(
     onReviewClick: (MediaReview) -> Unit,
     onUserClick: (String) -> Unit,
 ) {
-    val aniSyncDetailsViewModel: AniSyncMediaDetailsViewModel = hiltViewModel()
-    val socialSessionViewModel: RykoSocialSessionViewModel = hiltViewModel()
+    val aniSyncDetailsViewModel: AniSyncMediaDetailsViewModel = hiltViewModel(viewModelStoreOwner = viewModelStoreOwner)
+    val socialSessionViewModel: RykoSocialSessionViewModel = hiltViewModel(viewModelStoreOwner = viewModelStoreOwner)
     val detailsState by aniSyncDetailsViewModel.uiState.collectAsStateWithLifecycle()
     val following by aniSyncDetailsViewModel.following.collectAsStateWithLifecycle()
     val hasMoreFollowing by aniSyncDetailsViewModel.hasMoreFollowing.collectAsStateWithLifecycle()
