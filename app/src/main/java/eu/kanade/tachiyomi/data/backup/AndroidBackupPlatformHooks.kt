@@ -46,7 +46,7 @@ class AndroidBackupRestoreHooks(
     }
 
     override fun writeErrorLog(lines: List<String>): BackupRestoreHooks.ErrorLogLocation {
-        val file = context.createFileInCacheDir("mihon_restore_error.txt")
+        val file = context.createFileInCacheDir("kybio_restore_error.txt")
         file.bufferedWriter().use { out ->
             lines.forEach { line ->
                 out.write("$line\n")

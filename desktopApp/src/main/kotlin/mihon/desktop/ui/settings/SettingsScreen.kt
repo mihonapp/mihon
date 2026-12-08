@@ -98,7 +98,7 @@ fun SettingsScreen(
 
             SettingsSectionCard(title = "Backup e Progresso (.tachibk)") {
                 Text(
-                    text = "Compatível com o Mihon no Android. Exporta ou restaura biblioteca, " +
+                    text = "Compatível com o Kybio no Android. Exporta ou restaura biblioteca, " +
                         "categorias, capítulos lidos e histórico.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

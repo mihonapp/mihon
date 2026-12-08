@@ -824,7 +824,6 @@
     <string name="pref_download_concurrent_pages">Téléchargements simultanés de pages</string>
     <string name="pref_download_concurrent_pages_summary">Pages téléchargées simultanément par source</string>
     <string name="action_filter_excluded_scanlators">Filtrer les scantrads exclus</string>
-    <string name="label_support_us">Nous Soutenir</string>
     <string name="extensionStores">Magasin d\'extensions</string>
     <string name="action.addExtensionStore">Ajouter un magasin d\'extension</string>
     <string name="extensionStoresScreen.emptyLabel">Vous n\'avez pas encore ajouté de magasin d\'extension</string>
@@ -837,16 +836,4 @@
     <string name="extensionStoresScreen.deleteStore.body">Souhaitez-vous retirer le magasin d\'extension \"%1$s\" (%2$s) ?</string>
     <string name="pref_webtoon_vertical_navigator_on_left">Placer le menu de navigation à gauche</string>
     <string name="download_bookmarked">Mis en favoris</string>
-    <string name="supportUsScreen.perks">Les donnateurs ont accès à des canaux exclusifs, avec plus d\'avantages à venir.</string>
-    <string name="supportUsScreen.donationPlatform.patreon">Patreon (de préférence)</string>
-    <string name="supportUsScreen.donationPlatform.opencollective">OpenCollective</string>
-    <string name="supportUsScreen.currentlySupportedBy">Mihon est actuellement soutenu par %d+ donnateurs. Nous souhaitons remercier chacun d\'entre vous. Rendons Mihon encore meilleur tous ensemble.</string>
-    <string name="supportUsScreen.contactForDetailsMessage">Pour d\'autres options ou pour poser une question, rejoignez notre serveur Discord.</string>
-    <string name="supportUsScreen.contactPlatform">Discord</string>
-    <string name="donationCampaign.title">Vous appréciez l\'application ?</string>
-    <string name="donationCampaign.paragraph1">Salut ! Je suis le développeur principal derrière Mihon, et je voudrais vous proposer de soutenir financièrement le développement. Avec suffisement de soutient, je serais capable de travailler sur Mihon à plein temps pour corriger les bugs long-terme et ajouter les fonctionnalités les plus demandées.</string>
-    <string name="donationCampaign.paragraph2">Vous pouvez donner soit via Patreon (de préférence) soit via OpenCollective. Si vous avez une question ou que vous souhaitez donner via une autre méthode, venez m\'en parler sur le serveur Discord de Mihon.</string>
-    <string name="donationCampaign.paragraph3">Quoi qu\'il en soit, Mihon continuera d\'être maintenu par les contributeurs et moi-même, et restera open-source.</string>
-    <string name="donationCampaign.contactPlatform">Discord</string>
-    <string name="donationCampaign.dismiss">Faire disparaitre</string>
 </resources>

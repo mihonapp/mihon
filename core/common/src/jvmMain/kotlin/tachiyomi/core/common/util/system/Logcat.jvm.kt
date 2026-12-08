@@ -5,7 +5,7 @@ actual inline fun Any.logcat(
     throwable: Throwable?,
     message: () -> String,
 ) {
-    val tag = this::class.simpleName ?: "Mihon"
+    val tag = this::class.simpleName ?: "Kybio"
     val msg = message()
     val stream = if (priority >= LogPriority.WARN) System.err else System.out
     val line = buildString {

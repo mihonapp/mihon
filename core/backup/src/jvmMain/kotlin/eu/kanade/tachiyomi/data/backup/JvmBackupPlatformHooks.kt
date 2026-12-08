@@ -21,5 +21,5 @@ class JvmBackupStringProvider : BackupStringProvider {
 @ContributesBinding(AppScope::class)
 class JvmBackupAppInfo : BackupAppInfo {
 
-    override val applicationId: String = "app.mihon"
+    override val applicationId: String = "io.github.angabss.kybio"
 }

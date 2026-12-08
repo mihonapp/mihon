@@ -823,7 +823,6 @@
     <string name="pref_download_concurrent_pages">Muat turun halaman serentak</string>
     <string name="pref_download_concurrent_pages_summary">Halaman dimuat turun serentak per sumber</string>
     <string name="action_webview_close_tab">Tab Tutup</string>
-    <string name="label_support_us">Bantu Kami</string>
     <string name="downloading_with_progress">Memuat turun... (%d%%)</string>
     <string name="extensionStores">Gudang sambungan</string>
     <string name="action.addExtensionStore">Tambah gudang sambungan</string>
@@ -844,16 +843,4 @@
     <string name="action_filter_excluded_scanlators">Tapis scanlator dikecualikan</string>
     <string name="pref_filter_update_categories_details">Kemas kini dalam kategori yang dikecualikan tidak akan ditunjuk walaupun ia ada dalam kategori yang disertakan.</string>
     <string name="pref_filter_upcoming_categories_details">Tajuk dalam kategori yang dikecualikan tidak akan ditunjuk, walaupun ia juga terdapat dalam kategori yang disertakan.</string>
-    <string name="supportUsScreen.perks">Patron mendapat akses ke saluran eksklusif, dengan lebih faedah akan datang.</string>
-    <string name="supportUsScreen.donationPlatform.patreon">Patreon (diutamakan)</string>
-    <string name="supportUsScreen.donationPlatform.opencollective">OpenCollective</string>
-    <string name="supportUsScreen.currentlySupportedBy">Mihon sedang disokong oleh %d+ penaung. Kami mahu berterima kasih kepada setiap anda semua. Marilah kita membuat Mihon lebih bagus bersama-sama.</string>
-    <string name="supportUsScreen.contactForDetailsMessage">Untuk pilihan alternatif ataupun soalan berkaitan, sertai pelayan Discord kami.</string>
-    <string name="donationCampaign.title">Suka app ini?</string>
-    <string name="donationCampaign.paragraph1">Hai! Saya ialah pembangun utama di sebalik Mihon, dan saya ingin meminta anda untuk membuat pertimbangan dalam menyokong pembangunan Mihon dari segi kewangan. Dengan sumbangan yang cukup, saya boleh bekerja membangunkan Mihon secara sepenuh masa dan fokus sepenuhnya kepada isu-isu yang sudah lama berlarutan serta ciri-ciri yang amat diminta.</string>
-    <string name="donationCampaign.paragraph2">Anda boleh menyumbang sama ada melalui Patreon (diutamakan) atau OpenCollective. Sekiranya anda mempunyai pertanyaan atau ingin menyokong menggunakan kaedah alternatif, anda amat dialu-alukan untuk menghubungi saya melalui pelayan Discord Mihon.</string>
-    <string name="donationCampaign.paragraph3">Walau bagaimana sekalipun, Mihon akan tetap diselenggara oleh saya dan sukarelawan lain, dan ia akan kekal sebagai sumber terbuka.</string>
-    <string name="donationCampaign.dismiss">Tutup</string>
-    <string name="donationCampaign.contactPlatform">Discord</string>
-    <string name="supportUsScreen.contactPlatform">Discord</string>
 </resources>

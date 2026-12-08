@@ -484,7 +484,7 @@
     <string name="categorized_display_settings">הגדרות מיון לכל קטגוריה בנפרד</string>
     <string name="source_empty_screen">מקור לא נמצא</string>
     <string name="update_check_eol">גרסת האנדרואיד הזאת כבר לא נתמכת</string>
-    <string name="information_webview_required">WebView נצרך ל-Mihon</string>
+    <string name="information_webview_required">WebView נצרך ל-Kybio</string>
     <string name="action_display_cover_only_grid">רשת כריכות בלבד</string>
     <string name="pref_landscape_zoom">בצע קירוב לתמונות אופקיות באופן אוטומטי</string>
     <string name="skipped_reason_completed">דולג בגלל שהסדרה נגמרה</string>
@@ -704,7 +704,6 @@
     <string name="upcoming_calendar_next">החודש הבא</string>
     <string name="upcoming_calendar_prev">החודש שעבר</string>
     <string name="pref_filter_upcoming_categories_details">פריטים בקטגוריות מוחרגות לא יוצגו, גם אם הם מופיעים בקטגוריות נבחרות.</string>
-    <string name="label_support_us">תמיכה בפרויקט</string>
     <string name="unlock_app_title">פתיחת %s</string>
     <string name="clear_database_text">פעולה זו תסיר פריטים ממסד הנתונים</string>
     <string name="pref_mark_duplicate_read_chapter_read">סימון פרקים כפולים כ\'נקרא\'</string>

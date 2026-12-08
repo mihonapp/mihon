@@ -36,11 +36,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
-import mihon.desktop.ui.MihonDesktopApp
+import mihon.desktop.ui.KybioDesktopApp
 import mihon.desktop.ui.PipReaderSession
 import mihon.desktop.ui.reader.ReaderScreen
 import mihon.desktop.ui.theme.DESKTOP_DARK_THEME_KEY
-import mihon.desktop.ui.theme.MihonTheme
+import mihon.desktop.ui.theme.KybioTheme
 import java.awt.Cursor
 import javax.imageio.ImageIO
 
@@ -84,7 +84,7 @@ fun main() {
             icon = appIcon,
             state = mainWindowState,
         ) {
-            MihonDesktopApp(
+            KybioDesktopApp(
                 container = container,
                 redockRequest = redockRequest,
                 onConsumeRedockRequest = { redockRequest = null },
@@ -111,7 +111,7 @@ fun main() {
                 var isHovered by remember { mutableStateOf(false) }
                 val density = LocalDensity.current
 
-                MihonTheme(darkTheme = darkTheme) {
+                KybioTheme(darkTheme = darkTheme) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()

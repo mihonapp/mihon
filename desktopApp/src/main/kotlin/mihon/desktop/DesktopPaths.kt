@@ -17,7 +17,7 @@ class DesktopPaths(
     val sourcePrefsDir: File = File(prefsDir, "sources")
     val dbDir: File = File(dataDir, "db")
 
-    val appPrefsFile: File = File(prefsDir, "mihon_prefs.json")
+    val appPrefsFile: File = File(prefsDir, "kybio_prefs.json")
     val databaseFile: File = File(dbDir, "tachiyomi.db")
     val httpCacheDir: File = File(cacheDir, "http")
     val cookiesFile: File = File(cacheDir, "cookies.json")
@@ -41,6 +41,7 @@ class DesktopPaths(
     internal fun adoptLegacyData(legacy: DesktopPaths) {
         moveIfOnlyLegacyExists(from = legacy.dataDir, to = dataDir)
         moveIfOnlyLegacyExists(from = legacy.cacheDir, to = cacheDir)
+        moveIfOnlyLegacyExists(from = File(prefsDir, "mihon_prefs.json"), to = appPrefsFile)
     }
 
     private fun moveIfOnlyLegacyExists(from: File, to: File) {

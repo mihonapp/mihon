@@ -74,7 +74,7 @@ import tachiyomi.source.local.image.LocalCoverManager
 import tachiyomi.source.local.io.LocalSourceFileSystem
 
 /**
- * Manual dependency container wiring Mihon Desktop to the shared KMP services.
+ * Manual dependency container wiring Kybio Desktop to the shared KMP services.
  */
 class DesktopAppContainer(
     val paths: DesktopPaths = DesktopPaths.default(),

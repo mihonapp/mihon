@@ -40,6 +40,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Scroll or turn pages on their own in the reader, at a set speed, from controls in the reader menu (Settings → Reader → Auto scroll) ([@Guzmazow](https://github.com/Guzmazow), [@AntsyLich](https://github.com/AntsyLich)) ([#2291](https://github.com/mihonapp/mihon/pull/2291))
 
 ### Changed
+- Replace remaining Mihon links, texts, exported filenames and support prompts with Kybio
 - The computer app is now called Kybio and has a new icon; your library and settings come along automatically
 - The phone app is now called Kybio and has a new icon; it installs as a separate app next to Mihon
 - Look for app updates in the Kybio releases instead of Mihon's

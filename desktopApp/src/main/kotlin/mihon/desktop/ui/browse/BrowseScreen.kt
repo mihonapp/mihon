@@ -696,7 +696,7 @@ private fun ExtensionsTab(
                                     try {
                                         val installed = withContext(Dispatchers.IO) {
                                             val tmpApk = File.createTempFile(
-                                                "mihon_ext_${available.pkgName.replace('.', '_')}_",
+                                                "kybio_ext_${available.pkgName.replace('.', '_')}_",
                                                 ".apk",
                                                 container.paths.cacheDir,
                                             )

@@ -30,7 +30,7 @@ class BangumiInterceptor(
         return originalRequest.newBuilder()
             .header(
                 "User-Agent",
-                "antsylich/Mihon/v${BuildConfig.VERSION_NAME} (Android) (http://github.com/mihonapp/mihon)",
+                "AnGabSS/Kybio/v${BuildConfig.VERSION_NAME} (Android) (https://github.com/AnGabSS/Kybio)",
             )
             .addHeader("Authorization", "Bearer ${currAuth.accessToken}")
             .build()

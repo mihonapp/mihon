@@ -13,7 +13,7 @@ import androidx.compose.ui.text.platform.Font
 
 const val DESKTOP_DARK_THEME_KEY = "desktop_dark_theme"
 
-private val MihonDarkColorScheme = darkColorScheme(
+private val KybioDarkColorScheme = darkColorScheme(
     primary = Color(0xFFBDB2FF),
     onPrimary = Color(0xFF1F1650),
     primaryContainer = Color(0xFF3A2F73),
@@ -45,7 +45,7 @@ private val MihonDarkColorScheme = darkColorScheme(
     onErrorContainer = Color(0xFFFFDAD6),
 )
 
-private val MihonLightColorScheme = lightColorScheme(
+private val KybioLightColorScheme = lightColorScheme(
     primary = Color(0xFF2B5BB5),
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFD8E2FF),
@@ -90,7 +90,7 @@ private val GeistSerif = FontFamily(Font("fonts/GeistSerif-Regular.ttf", FontWei
 // Geist Serif only ships a regular weight; asking it for bold would fake one.
 private fun TextStyle.serif() = copy(fontFamily = GeistSerif, fontWeight = FontWeight.Normal)
 
-private val MihonTypography = Typography().let { base ->
+private val KybioTypography = Typography().let { base ->
     Typography(
         displayLarge = base.displayLarge.serif(),
         displayMedium = base.displayMedium.serif(),
@@ -111,13 +111,13 @@ private val MihonTypography = Typography().let { base ->
 }
 
 @Composable
-fun MihonTheme(
+fun KybioTheme(
     darkTheme: Boolean,
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
-        colorScheme = if (darkTheme) MihonDarkColorScheme else MihonLightColorScheme,
-        typography = MihonTypography,
+        colorScheme = if (darkTheme) KybioDarkColorScheme else KybioLightColorScheme,
+        typography = KybioTypography,
         content = content,
     )
 }

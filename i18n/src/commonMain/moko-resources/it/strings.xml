@@ -830,7 +830,6 @@
     <string name="downloading_with_progress">Scaricamento… (%d%%)</string>
     <string name="ext_info_warning">Avviso</string>
     <string name="ext_content_warning_nsfw">Per maggiorenni</string>
-    <string name="label_support_us">Supportaci</string>
     <string name="pref_allowed_content_warnings">Avvisi sui contenuti consentiti</string>
     <string name="ext_content_warning_nsfw_description">Le fonti per questa estensione sono dirette principalmente a contenuti 18+.</string>
     <string name="theme_tokyonight">Tokyo Notte</string>

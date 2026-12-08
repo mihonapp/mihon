@@ -22,12 +22,14 @@ class DesktopPathsTest {
     fun `moves data and cache left by Mihon builds to the Kybio folders`(@TempDir home: File) {
         val legacy = windowsPaths("Mihon", home)
         File(legacy.dbDir.apply { mkdirs() }, "tachiyomi.db").writeText("library")
+        File(legacy.prefsDir.apply { mkdirs() }, "mihon_prefs.json").writeText("{\"dark\":true}")
         File(legacy.cacheDir.apply { mkdirs() }, "cookies.json").writeText("cookies")
         val current = windowsPaths("Kybio", home)
 
         current.adoptLegacyData(legacy)
 
         current.databaseFile.readText() shouldBe "library"
+        current.appPrefsFile.readText() shouldBe "{\"dark\":true}"
         current.cookiesFile.readText() shouldBe "cookies"
         legacy.dataDir.exists().shouldBeFalse()
     }

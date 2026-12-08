@@ -59,7 +59,7 @@ import mihon.desktop.ui.manga.MangaDetailScreen
 import mihon.desktop.ui.reader.ReaderScreen
 import mihon.desktop.ui.settings.SettingsScreen
 import mihon.desktop.ui.theme.DESKTOP_DARK_THEME_KEY
-import mihon.desktop.ui.theme.MihonTheme
+import mihon.desktop.ui.theme.KybioTheme
 import mihon.desktop.ui.updates.UpdatesScreen
 import mihon.desktop.ui.util.FileDialogs
 
@@ -95,7 +95,7 @@ private data class CloudflareChallengeRequest(
 )
 
 @Composable
-fun MihonDesktopApp(
+fun KybioDesktopApp(
     container: DesktopAppContainer,
     redockRequest: PipReaderSession? = null,
     onConsumeRedockRequest: () -> Unit = {},
@@ -147,7 +147,7 @@ fun MihonDesktopApp(
         cloudflareRequest = CloudflareChallengeRequest(url = url, onRetry = onRetry)
     }
 
-    MihonTheme(darkTheme = darkTheme) {
+    KybioTheme(darkTheme = darkTheme) {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background,
