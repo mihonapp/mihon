@@ -67,6 +67,7 @@ private fun BaseTachiyomiTheme(
             )
         },
         typography = KybioTypography,
+        shapes = KybioShapes,
         content = content,
     )
 }
