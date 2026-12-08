@@ -26,4 +26,6 @@ Open this repository in Android Studio and run the `:app` configuration, or use:
 
 This is a clean project foundation. Features will be introduced in small, testable steps.
 
-AniSync is an architectural and product reference only. No AniSync application source code is copied into this project: https://github.com/Marco-9456/AniSync
+## Social features and third-party licensing
+
+Ryko incorporates and adapts portions of [AniSync](https://github.com/Marco-9456/AniSync), an AniList client by Marco-9456 and contributors. Those adapted portions are licensed under GNU GPL v3.0; see [`LICENSE`](LICENSE) and [`THIRD_PARTY_NOTICES/AniSync-NOTICE.txt`](THIRD_PARTY_NOTICES/AniSync-NOTICE.txt). Required upstream copyright and licence notices are retained. Ryko uses its own name and branding and is not affiliated with AniList or the AniSync project.

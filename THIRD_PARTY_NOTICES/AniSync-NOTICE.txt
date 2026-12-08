@@ -1,0 +1,8 @@
+AniSync source-code attribution
+
+This project incorporates and adapts source code from AniSync:
+https://github.com/Marco-9456/AniSync
+
+AniSync is a native Android AniList client created by Marco-9456 and contributors. The upstream source code is licensed under the GNU General Public License, version 3 (GPL-3.0-only). The full licence text is provided in the repository-root LICENSE file. Copyright and licence notices in copied or adapted source files must be retained.
+
+This derivative application is branded Ryko. It does not use the AniSync name, logo, or brand identity and is not affiliated with AniSync or AniList.
