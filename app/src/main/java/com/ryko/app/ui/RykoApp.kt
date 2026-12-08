@@ -49,11 +49,14 @@ import com.ryko.app.ui.screens.PlaceholderScreen
 import com.ryko.app.ui.screens.ProfileScreen
 import com.ryko.app.ui.screens.PrivateScreen
 import com.ryko.app.ui.screens.LibraryScreen
-import com.ryko.app.ui.screens.FeedScreen
-import com.ryko.app.ui.screens.ForumThreadScreen
 import com.ryko.app.ui.screens.SettingsScreen
 import com.ryko.app.ui.screens.VideoPlayerScreen
 import com.ryko.app.ui.theme.AppearanceSettings
+import com.ryko.app.ui.RykoSocialSessionViewModel
+import com.anisync.android.integration.RykoSocialScreen
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private data class Destination(
     val route: String,
@@ -202,14 +205,23 @@ fun RykoApp(
                 LibraryScreen(onMediaClick = { type, id -> navController.navigate("details/$type/$id") })
             }
             composable("feed") {
-                FeedScreen(
-                    onMediaClick = { type, id -> navController.navigate("details/$type/$id") },
-                    onThreadClick = { id -> navController.navigate("forum/thread/$id") },
-                    onVideoClick = { id, title, subtitle ->
-                        navController.navigate("video/player/$id?title=${Uri.encode(title)}&subtitle=${Uri.encode(subtitle)}")
-                    },
-                    onAniListConnect = onAniListConnect,
-                    onUserClick = { username -> navController.navigate("profile/user/${Uri.encode(username)}") },
+                val socialSession: RykoSocialSessionViewModel = hiltViewModel()
+                val sessionReady by socialSession.sessionReady.collectAsStateWithLifecycle()
+                val sessionAvailable by socialSession.sessionAvailable.collectAsStateWithLifecycle()
+
+                LifecycleResumeEffect(socialSession) {
+                    socialSession.syncFromRyko()
+                    onPauseOrDispose { }
+                }
+
+                RykoSocialScreen(
+                    appSettings = socialSession.appSettings,
+                    toastManager = socialSession.toastManager,
+                    rateLimitMonitor = socialSession.rateLimitMonitor,
+                    linkPreviewProvider = socialSession.linkPreviewProvider,
+                    sessionReady = sessionReady,
+                    sessionAvailable = sessionAvailable,
+                    onConnectAniList = onAniListConnect,
                 )
             }
             composable(
