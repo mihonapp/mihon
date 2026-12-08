@@ -188,8 +188,7 @@ fun SettingsScreen(
                             Text("Open your private AniList entries with your phone screen lock.",
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null,
-                            modifier = Modifier.graphicsLayer { rotationZ = 180f })
+                        Text("Open", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
