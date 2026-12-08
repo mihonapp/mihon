@@ -1,8 +1,6 @@
 package com.ryko.app.ui.screens
 
 import com.anisync.android.presentation.details.MediaStatsState
-import com.anisync.android.presentation.details.MediaDetailsViewModel as AniSyncMediaDetailsViewModel
-import com.anisync.android.presentation.details.DetailsUiState as AniSyncDetailsUiState
 import com.anisync.android.presentation.details.components.mediaStatsTabContent
 import com.anisync.android.domain.MediaStats as AniSyncMediaStats
 import com.anisync.android.domain.MediaRanking as AniSyncMediaRanking
@@ -19,8 +17,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.ui.viewinterop.AndroidView
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
@@ -87,8 +83,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import coil3.compose.AsyncImage
 import com.ryko.app.ui.components.RykoMediaPoster
-import com.ryko.app.ui.RykoSocialSessionViewModel
-import com.anisync.android.presentation.review.ReviewHandoffs
 import androidx.compose.ui.layout.ContentScale
 import com.ryko.app.data.anilist.AniListClient
 import com.ryko.app.data.anilist.AniListAccountApi
@@ -169,19 +163,6 @@ fun MediaDetailsScreen(
     var loadError by remember { mutableStateOf<String?>(null) }
     var refreshKey by remember { mutableIntStateOf(0) }
     var mediaStatsState by remember(mediaId) { mutableStateOf(MediaStatsState()) }
-    val aniSyncDetailsViewModel: AniSyncMediaDetailsViewModel = hiltViewModel()
-    val socialSessionViewModel: RykoSocialSessionViewModel = hiltViewModel()
-    val aniSyncDetailsState by aniSyncDetailsViewModel.uiState.collectAsStateWithLifecycle()
-    val socialFollowing by aniSyncDetailsViewModel.following.collectAsStateWithLifecycle()
-    val socialHasMoreFollowing by aniSyncDetailsViewModel.hasMoreFollowing.collectAsStateWithLifecycle()
-    val socialDiscussions by aniSyncDetailsViewModel.discussions.collectAsStateWithLifecycle()
-    val socialDiscussionsLoad by aniSyncDetailsViewModel.discussionsLoad.collectAsStateWithLifecycle()
-    val socialSessionReady by socialSessionViewModel.sessionReady.collectAsStateWithLifecycle()
-    val aniSyncMediaDetails = (aniSyncDetailsState as? AniSyncDetailsUiState.Success)?.details
-    LaunchedEffect(mediaId) { socialSessionViewModel.syncFromRyko() }
-    LaunchedEffect(mediaId, selectedTab, socialSessionReady) {
-        if (selectedTab == 3 && socialSessionReady) aniSyncDetailsViewModel.ensureSocialLoaded()
-    }
     var statsRefreshKey by remember(mediaId) { mutableIntStateOf(0) }
     var lastClassificationRefreshKey by remember { mutableIntStateOf(0) }
     var countdownText by remember { mutableStateOf<String?>(null) }
@@ -643,22 +624,13 @@ fun MediaDetailsScreen(
             )
         } else if (selectedTab == 3) {
             item {
-                AniSyncMediaSocialTab(
+                AniSyncMediaSocialTabRoute(
                     mediaId = mediaId,
-                    details = aniSyncMediaDetails,
-                    following = socialFollowing,
-                    hasMoreFollowing = socialHasMoreFollowing,
-                    discussions = socialDiscussions,
-                    discussionsLoad = socialDiscussionsLoad,
-                    onRetryDiscussions = { aniSyncDetailsViewModel.retryDiscussions() },
                     onDiscussionClick = { thread -> onForumThreadClick(thread.id) },
                     onViewAllDiscussions = { onForumMediaClick(mediaId, media?.title ?: title) },
                     onStartDiscussion = { onForumMediaClick(mediaId, media?.title ?: title) },
                     onWriteReview = { onWriteReviewClick(mediaId, media?.title ?: title) },
-                    onReviewClick = { review ->
-                        ReviewHandoffs.offer(review)
-                        onReviewClick(review.id, mediaType)
-                    },
+                    onReviewClick = { review -> onReviewClick(review.id, mediaType) },
                     onUserClick = onUserClick,
                 )
             }
