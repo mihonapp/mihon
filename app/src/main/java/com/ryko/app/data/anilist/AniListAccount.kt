@@ -146,11 +146,13 @@ object AniListAccountApi {
 
 
     /** Loads core profile data first; optional sections fail independently. */
-    suspend fun profile(token: String): JSONObject {
+    suspend fun profile(token: String, username: String? = null): JSONObject {
+        val targetName = username?.trim()?.takeIf { it.isNotEmpty() }
+        val isViewer = targetName == null
         val profile = graph(token, """
-            query {
-              Viewer {
-                id name about createdAt avatar { large } bannerImage siteUrl unreadNotificationCount
+            ${if (isViewer) "query {" else "query (§username: String!) {"}
+              ${if (isViewer) "Viewer" else "User(name: §username)"} {
+                id name about createdAt avatar { large } bannerImage siteUrl ${if (isViewer) "unreadNotificationCount" else "isFollowing isFollower isLocked"}
                 statistics {
                   anime {
                     count meanScore standardDeviation minutesWatched episodesWatched
@@ -190,9 +192,11 @@ object AniListAccountApi {
                 }
               }
             }
-        """.trimIndent()) { root ->
-            root.optJSONObject("data")?.optJSONObject("Viewer")
-                ?: throw IllegalStateException("AniList did not return a profile. Please reconnect.")
+        """.trimIndent().replace("§", GQL_DOLLAR),
+            if (isViewer) JSONObject() else JSONObject().put("username", targetName)
+        ) { root ->
+            root.optJSONObject("data")?.optJSONObject(if (isViewer) "Viewer" else "User")
+                ?: throw IllegalStateException("AniList did not return this profile. It may be unavailable or private.")
         }
 
         val userId = profile.optInt("id")
@@ -466,8 +470,8 @@ object AniListAccountApi {
     ): T = withContext(Dispatchers.IO) {
         val payload = JSONObject().put("query", query).put("variables", variables)
         val request = Request.Builder().url(ENDPOINT)
-            .header("Authorization", "Bearer $token")
             .header("Accept", "application/json")
+            .apply { if (token.isNotBlank()) header("Authorization", "Bearer $token") }
             .post(payload.toString().toRequestBody(jsonType))
             .build()
         http.newCall(request).execute().use { response ->
