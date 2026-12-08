@@ -8,6 +8,7 @@ import com.anisync.android.data.WhatsNewStore
 import com.anisync.android.data.account.AccountManager
 import com.anisync.android.data.account.AccountStore
 import com.anisync.android.data.network.RateLimitMonitor
+import com.anisync.android.data.network.ApiErrorMessages
 import com.anisync.android.presentation.components.alert.ToastManager
 import com.anisync.android.domain.LinkPreviewProvider
 import com.ryko.app.data.anilist.AniListTokenStore
@@ -37,6 +38,8 @@ class RykoSocialSessionViewModel @Inject constructor(
     val toastManager: ToastManager,
     val whatsNewStore: WhatsNewStore,
     val rateLimitMonitor: RateLimitMonitor,
+    // Construction registers AniSync's localized API-error mapper used by safeApiCall.
+    val apiErrorMessages: ApiErrorMessages,
     val linkPreviewProvider: LinkPreviewProvider,
 ) : ViewModel() {
 
