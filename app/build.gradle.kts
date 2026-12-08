@@ -10,7 +10,7 @@ apollo {
     service("anilist") {
         packageName.set("com.ryko.app.data.anilist.graphql")
         schemaFile.set(file("src/main/graphql/schema.graphqls"))
-        plugin("com.apollographql.cache:normalized-cache-apollo-compiler-plugin:1.0.6")
+        plugin("com.apollographql.cache:normalized-cache-apollo-compiler-plugin:${libs.versions.apolloCache.get()}")
         pluginArgument("com.apollographql.cache.packageName", "com.ryko.app.data.anilist.graphql")
     }
 }
