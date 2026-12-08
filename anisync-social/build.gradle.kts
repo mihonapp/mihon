@@ -60,6 +60,9 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        // AGP 9 disables generated resource values by default.
+        // Required for the resValue("string", "app_name", "Ryko") above.
+        resValues = true
     }
 
     sourceSets {
