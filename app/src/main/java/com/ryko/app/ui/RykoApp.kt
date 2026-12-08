@@ -43,6 +43,7 @@ import androidx.navigation.navArgument
 import com.ryko.app.ui.screens.BrowseScreen
 import com.ryko.app.ui.screens.CharacterScreen
 import com.ryko.app.ui.screens.HomeScreen
+import com.ryko.app.ui.screens.ForumThreadScreen
 import com.ryko.app.ui.screens.MediaDetailsScreen
 import com.ryko.app.ui.screens.NewsScreen
 import com.ryko.app.ui.screens.PlaceholderScreen
