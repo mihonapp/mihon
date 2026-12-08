@@ -1,8 +1,6 @@
-package mihon.desktop.ui.home
+package mihon.domain.discover
 
 import eu.kanade.tachiyomi.source.model.SManga
-import mihon.desktop.ui.util.ContentFilterConfig
-import mihon.desktop.ui.util.foldedForSearch
 import tachiyomi.domain.manga.model.Manga
 
 sealed interface RecommendationTarget {
@@ -20,8 +18,16 @@ data class RecommendedItem(
     val target: RecommendationTarget,
 )
 
+/** Why a row is shown; each app words its title in its own language. */
+sealed interface RecommendationReason {
+    data object Trending : RecommendationReason
+    data class BecauseYouRead(val title: String) : RecommendationReason
+    data class MoreOfGenre(val genre: String) : RecommendationReason
+    data class PopularIn(val sourceName: String) : RecommendationReason
+}
+
 /** [items] is null while the row is still loading. */
-data class RecommendationRow(val key: String, val title: String, val items: List<RecommendedItem>?)
+data class RecommendationRow(val key: String, val reason: RecommendationReason, val items: List<RecommendedItem>?)
 
 /** The genres that appear most often in the library, spelled as the first entry that has them. */
 fun topGenres(library: List<Manga>, limit: Int): List<String> {

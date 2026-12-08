@@ -30,6 +30,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import mihon.domain.discover.containsGenre
+import mihon.domain.discover.toggledFavorite
 
 /** Genres to browse, favorites marked with a star, plus a chip to manage the favorites. */
 @OptIn(ExperimentalLayoutApi::class)

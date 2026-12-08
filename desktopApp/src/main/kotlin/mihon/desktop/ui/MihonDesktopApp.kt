@@ -52,7 +52,6 @@ import mihon.desktop.ui.browse.GlobalSearchScreen
 import mihon.desktop.ui.browse.SourceBrowseScreen
 import mihon.desktop.ui.genre.GenreBrowseScreen
 import mihon.desktop.ui.history.HistoryScreen
-import mihon.desktop.ui.home.HomeRecommendationsState
 import mihon.desktop.ui.home.HomeScreen
 import mihon.desktop.ui.library.LibraryScreen
 import mihon.desktop.ui.manga.MangaDetailScreen
@@ -62,6 +61,7 @@ import mihon.desktop.ui.theme.DESKTOP_DARK_THEME_KEY
 import mihon.desktop.ui.theme.MihonTheme
 import mihon.desktop.ui.updates.UpdatesScreen
 import mihon.desktop.ui.util.FileDialogs
+import mihon.domain.discover.HomeRecommendationsState
 
 enum class MainTab(
     val label: String,
@@ -125,7 +125,8 @@ fun MihonDesktopApp(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var cloudflareRequest by remember { mutableStateOf<CloudflareChallengeRequest?>(null) }
-    val homeRecommendations = remember(container) { HomeRecommendationsState(container, scope) }
+    val homeRecommendations =
+        remember(container) { HomeRecommendationsState(container.networkHelper.client, container.json, scope) }
 
     fun showMessage(message: String) {
         scope.launch {

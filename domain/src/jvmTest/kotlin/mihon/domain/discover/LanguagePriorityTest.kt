@@ -1,4 +1,4 @@
-package mihon.desktop.ui.language
+package mihon.domain.discover
 
 import io.kotest.matchers.shouldBe
 import okio.Path.Companion.toOkioPath

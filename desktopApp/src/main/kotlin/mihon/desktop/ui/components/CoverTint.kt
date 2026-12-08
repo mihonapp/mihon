@@ -21,8 +21,8 @@ import coil3.request.SuccessResult
 import coil3.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import mihon.desktop.ui.theme.coverPalette
-import mihon.desktop.ui.theme.dominantVividColor
+import mihon.domain.discover.coverPalette
+import mihon.domain.discover.dominantVividColor
 
 private const val SAMPLE_SIZE = 64
 private const val COLOR_FADE_MILLIS = 600

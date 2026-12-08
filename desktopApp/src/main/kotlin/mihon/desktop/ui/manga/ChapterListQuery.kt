@@ -1,6 +1,6 @@
 package mihon.desktop.ui.manga
 
-import mihon.desktop.ui.util.foldedForSearch
+import mihon.domain.discover.foldedForSearch
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum

@@ -1,11 +1,10 @@
-package mihon.desktop.ui.theme
+package mihon.domain.discover
 
 import io.kotest.matchers.doubles.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
-import java.awt.Color
 import kotlin.math.pow
 
 class CoverColorsTest {
@@ -29,8 +28,7 @@ class CoverColorsTest {
     }
 
     private fun hueDegrees(argb: Int): Float {
-        val color = Color(argb)
-        return Color.RGBtoHSB(color.red, color.green, color.blue, null)[0] * 360f
+        return argbToHsv(argb).hue * 360f
     }
 
     @Test
@@ -65,7 +63,7 @@ class CoverColorsTest {
     @Test
     fun `text stays readable for every hue in both themes`() {
         for (degrees in 0 until 360 step 5) {
-            val source = Color.HSBtoRGB(degrees / 360f, 1f, 1f)
+            val source = hsvToArgb(degrees / 360f, 1f, 1f)
 
             val dark = coverPalette(source, darkTheme = true)
             contrast(dark.tint, white).shouldBeGreaterThanOrEqual(4.5)
@@ -83,5 +81,13 @@ class CoverColorsTest {
 
         // Rounding to 8-bit channels moves the hue by less than a degree.
         hueDegrees(palette.tint) shouldBe (hueDegrees(blue) plusOrMinus 1f)
+    }
+
+    @Test
+    fun `converting to hsv and back keeps the color`() {
+        for (color in listOf(red, blue, gray, white, 0xFF000000.toInt(), 0xFF20D040.toInt(), 0xFFD020C0.toInt())) {
+            val (hue, saturation, value) = argbToHsv(color)
+            hsvToArgb(hue, saturation, value) shouldBe color
+        }
     }
 }

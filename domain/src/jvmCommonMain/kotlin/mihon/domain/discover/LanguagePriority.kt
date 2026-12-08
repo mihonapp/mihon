@@ -1,4 +1,4 @@
-package mihon.desktop.ui.language
+package mihon.domain.discover
 
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore

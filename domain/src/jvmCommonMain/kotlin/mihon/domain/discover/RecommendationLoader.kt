@@ -1,8 +1,5 @@
-package mihon.desktop.ui.home
+package mihon.domain.discover
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import eu.kanade.tachiyomi.network.POST
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.source.CatalogueSource
@@ -12,8 +9,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
@@ -23,10 +24,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
-import mihon.desktop.DesktopAppContainer
-import mihon.desktop.ui.genre.searchGenre
-import mihon.desktop.ui.util.ContentFilterConfig
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
 
 private const val ANILIST_URL = "https://graphql.anilist.co"
@@ -77,11 +76,12 @@ data class RecommendationSeeds(
 
 /** Kept above the tabs so that coming back to the home screen does not fetch everything again. */
 class HomeRecommendationsState(
-    private val container: DesktopAppContainer,
+    private val client: OkHttpClient,
+    private val json: Json,
     private val scope: CoroutineScope,
 ) {
-    var rows by mutableStateOf<List<RecommendationRow>>(emptyList())
-        private set
+    private val _rows = MutableStateFlow<List<RecommendationRow>>(emptyList())
+    val rows: StateFlow<List<RecommendationRow>> = _rows.asStateFlow()
 
     private var loadedSeeds: RecommendationSeeds? = null
     private var jobs: List<Job> = emptyList()
@@ -91,29 +91,37 @@ class HomeRecommendationsState(
         loadedSeeds = seeds
         jobs.forEach { it.cancel() }
 
-        val newRows = mutableListOf(RecommendationRow(TRENDING_KEY, "Em alta agora", null))
+        val newRows = mutableListOf(RecommendationRow(TRENDING_KEY, RecommendationReason.Trending, null))
         val fetches = mutableMapOf<String, suspend () -> List<RecommendedItem>>()
         fetches[TRENDING_KEY] = { trending() }
         seeds.recentTitles.forEach { title ->
             val key = "read:$title"
-            newRows += RecommendationRow(key, "Porque você leu $title", null)
+            newRows += RecommendationRow(key, RecommendationReason.BecauseYouRead(title), null)
             fetches[key] = { anilistRecommendations(title) }
         }
-        seeds.genres.forEach { genre -> newRows += RecommendationRow("genre:$genre", "Mais de $genre", null) }
+        seeds.genres.forEach { genre ->
+            newRows += RecommendationRow("genre:$genre", RecommendationReason.MoreOfGenre(genre), null)
+        }
         val popularSources = seeds.sources.take(SOURCE_ATTEMPTS)
-        popularSources.firstOrNull()?.let { newRows += RecommendationRow(POPULAR_KEY, "Popular em ${it.name}", null) }
-        rows = newRows
+        popularSources.firstOrNull()?.let {
+            newRows += RecommendationRow(POPULAR_KEY, RecommendationReason.PopularIn(it.name), null)
+        }
+        _rows.value = newRows
 
         val anilistJobs = fetches.map { (key, fetch) -> scope.launch { finish(key, attempt(fetch)) } }
         val genreJobs = seeds.genres.map { genre ->
             scope.launch {
-                loadSourceRow("genre:$genre", seeds.sources, rowTitle = { null }) { page ->
+                loadSourceRow("genre:$genre", seeds.sources, rowReason = { null }) { page ->
                     searchGenre(genre, page, seeds.contentFilter)
                 }
             }
         }
         val popularJob = scope.launch {
-            loadSourceRow(POPULAR_KEY, popularSources, rowTitle = { "Popular em ${it.name}" }) { page ->
+            loadSourceRow(
+                POPULAR_KEY,
+                popularSources,
+                rowReason = { RecommendationReason.PopularIn(it.name) },
+            ) { page ->
                 getPopularManga(page)
             }
         }
@@ -122,12 +130,12 @@ class HomeRecommendationsState(
 
     /**
      * Tries the preferred sources in turn and keeps the first that lists something, showing each page as it
-     * arrives. A non-null [rowTitle] renames the row after the source that answered.
+     * arrives. A non-null [rowReason] renames the row after the source that answered.
      */
     private suspend fun loadSourceRow(
         key: String,
         sources: List<CatalogueSource>,
-        rowTitle: (CatalogueSource) -> String?,
+        rowReason: (CatalogueSource) -> RecommendationReason?,
         fetchPage: suspend CatalogueSource.(page: Int) -> MangasPage,
     ) {
         for (source in sources.take(SOURCE_ATTEMPTS)) {
@@ -135,7 +143,7 @@ class HomeRecommendationsState(
             for (page in 1..SOURCE_PAGES) {
                 val result = attempt { source.fetchPage(page) } ?: break
                 found += result.mangas.map { it.toRecommendation(source.id) }
-                if (found.isNotEmpty()) show(key, found.toList(), rowTitle(source))
+                if (found.isNotEmpty()) show(key, found.toList(), rowReason(source))
                 if (!result.hasNextPage) break
             }
             if (found.isNotEmpty()) return
@@ -143,16 +151,18 @@ class HomeRecommendationsState(
         finish(key, null)
     }
 
-    private fun show(key: String, items: List<RecommendedItem>, title: String?) {
-        rows = rows.map { if (it.key == key) it.copy(title = title ?: it.title, items = items) else it }
+    private fun show(key: String, items: List<RecommendedItem>, reason: RecommendationReason?) {
+        _rows.value = _rows.value.map { row ->
+            if (row.key == key) row.copy(reason = reason ?: row.reason, items = items) else row
+        }
     }
 
     /** A row that fails or finds nothing is dropped, without bothering the reader with an error. */
     private fun finish(key: String, items: List<RecommendedItem>?) {
-        rows = if (items.isNullOrEmpty()) {
-            rows.filterNot { it.key == key }
+        _rows.value = if (items.isNullOrEmpty()) {
+            _rows.value.filterNot { it.key == key }
         } else {
-            rows.map { if (it.key == key) it.copy(items = items) else it }
+            _rows.value.map { if (it.key == key) it.copy(items = items) else it }
         }
     }
 
@@ -190,8 +200,8 @@ class HomeRecommendationsState(
             putJsonObject("variables") { if (search != null) put("search", search) }
         }
         val body = payload.toString().toRequestBody("application/json".toMediaType())
-        val response = container.networkHelper.client.newCall(POST(ANILIST_URL, body = body)).awaitSuccess()
-        val root = response.use { container.json.parseToJsonElement(it.body.string()).jsonObject }
+        val response = client.newCall(POST(ANILIST_URL, body = body)).awaitSuccess()
+        val root = response.use { json.parseToJsonElement(it.body.string()).jsonObject }
         return root["data"]?.jsonObject ?: JsonObject(emptyMap())
     }
 }

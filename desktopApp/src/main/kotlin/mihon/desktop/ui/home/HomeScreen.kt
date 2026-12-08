@@ -68,14 +68,24 @@ import mihon.desktop.ui.components.tintedBackground
 import mihon.desktop.ui.genre.FavoriteGenresDialog
 import mihon.desktop.ui.genre.GenreChips
 import mihon.desktop.ui.genre.browsableSources
-import mihon.desktop.ui.genre.favoriteGenresPreference
-import mihon.desktop.ui.genre.mergeGenres
-import mihon.desktop.ui.language.languagePriorityPreference
 import mihon.desktop.ui.manga.lastChapterPreference
-import mihon.desktop.ui.util.ContentFilterConfig
-import mihon.desktop.ui.util.hideHentaiPreference
-import mihon.desktop.ui.util.hideViolencePreference
 import mihon.desktop.ui.util.saveNetworkManga
+import mihon.domain.discover.ContentFilterConfig
+import mihon.domain.discover.HomeItem
+import mihon.domain.discover.HomeRecommendationsState
+import mihon.domain.discover.RecommendationReason
+import mihon.domain.discover.RecommendationSeeds
+import mihon.domain.discover.RecommendationTarget
+import mihon.domain.discover.favoriteGenresPreference
+import mihon.domain.discover.hideHentaiPreference
+import mihon.domain.discover.hideViolencePreference
+import mihon.domain.discover.languagePriorityPreference
+import mihon.domain.discover.mergeGenres
+import mihon.domain.discover.mergeHomeItems
+import mihon.domain.discover.resolveResumeChapter
+import mihon.domain.discover.seedTitles
+import mihon.domain.discover.topGenres
+import mihon.domain.discover.visibleRecommendations
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.history.model.HistoryWithRelations
 import tachiyomi.domain.library.model.LibraryManga
@@ -106,6 +116,8 @@ fun HomeScreen(
     val libraryFlow = remember(container) { container.getLibraryManga.subscribe() }
     val history by historyFlow.collectAsState(initial = null as List<HistoryWithRelations>?)
     val library by libraryFlow.collectAsState(initial = null as List<LibraryManga>?)
+
+    val recommendationRows by recommendations.rows.collectAsState()
 
     val shelf = mergeHomeItems(
         recentlyRead = history.orEmpty().map { HomeItem(it.mangaId, it.title, it.coverData.url) },
@@ -219,11 +231,11 @@ fun HomeScreen(
                 onEditFavorites = { isEditingFavorites = true },
             )
 
-            recommendations.rows.forEach { row ->
+            recommendationRows.forEach { row ->
                 val visibleItems = row.items?.let { visibleRecommendations(it, libraryManga, contentFilter) }
                 if (visibleItems?.isEmpty() == true) return@forEach
 
-                CoverShelf(title = row.title) {
+                CoverShelf(title = row.reason.title()) {
                     if (visibleItems == null) {
                         items(PLACEHOLDER_COUNT) { CoverPlaceholder() }
                     } else {
@@ -445,5 +457,14 @@ private fun EmptyHome(onBrowse: () -> Unit) {
                 Text("Explorar fontes")
             }
         }
+    }
+}
+
+private fun RecommendationReason.title(): String {
+    return when (this) {
+        RecommendationReason.Trending -> "Em alta agora"
+        is RecommendationReason.BecauseYouRead -> "Porque você leu $title"
+        is RecommendationReason.MoreOfGenre -> "Mais de $genre"
+        is RecommendationReason.PopularIn -> "Popular em $sourceName"
     }
 }

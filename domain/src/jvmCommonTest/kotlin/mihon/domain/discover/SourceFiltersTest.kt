@@ -1,4 +1,4 @@
-package mihon.desktop.ui.util
+package mihon.domain.discover
 
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.model.Filter

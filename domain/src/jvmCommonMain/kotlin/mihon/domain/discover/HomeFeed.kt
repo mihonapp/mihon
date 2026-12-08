@@ -1,4 +1,4 @@
-package mihon.desktop.ui.home
+package mihon.domain.discover
 
 import tachiyomi.domain.chapter.model.Chapter
 

@@ -1,4 +1,4 @@
-package mihon.desktop.ui.home
+package mihon.domain.discover
 
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test

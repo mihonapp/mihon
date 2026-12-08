@@ -1,8 +1,7 @@
-package mihon.desktop.ui.home
+package mihon.domain.discover
 
 import eu.kanade.tachiyomi.source.model.SManga
 import io.kotest.matchers.shouldBe
-import mihon.desktop.ui.util.ContentFilterConfig
 import org.junit.jupiter.api.Test
 import tachiyomi.domain.manga.model.Manga
 

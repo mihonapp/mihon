@@ -72,15 +72,15 @@ import mihon.desktop.ui.language.MangaRef
 import mihon.desktop.ui.language.MangaVariantLinks
 import mihon.desktop.ui.language.SourceHit
 import mihon.desktop.ui.language.groupByTitle
-import mihon.desktop.ui.language.languagePriorityPreference
-import mihon.desktop.ui.language.sortedByLanguage
-import mihon.desktop.ui.util.ContentFilterConfig
 import mihon.desktop.ui.util.findCloudflareChallenge
-import mihon.desktop.ui.util.foldedForSearch
-import mihon.desktop.ui.util.hideHentaiPreference
-import mihon.desktop.ui.util.hideViolencePreference
 import mihon.desktop.ui.util.saveNetworkManga
-import mihon.desktop.ui.util.searchFilters
+import mihon.domain.discover.ContentFilterConfig
+import mihon.domain.discover.foldedForSearch
+import mihon.domain.discover.hideHentaiPreference
+import mihon.domain.discover.hideViolencePreference
+import mihon.domain.discover.languagePriorityPreference
+import mihon.domain.discover.searchFilters
+import mihon.domain.discover.sortedByLanguage
 import tachiyomi.source.local.LocalSource
 
 private sealed interface SourceSearchState {

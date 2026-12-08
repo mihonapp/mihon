@@ -29,6 +29,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import mihon.desktop.DesktopAppContainer
+import mihon.domain.discover.COMMON_LANGUAGES
+import mihon.domain.discover.languageDisplayName
+import mihon.domain.discover.languagePriorityPreference
 import java.util.Collections
 
 /** Lets the reader order the languages used to search and to pick chapters. */

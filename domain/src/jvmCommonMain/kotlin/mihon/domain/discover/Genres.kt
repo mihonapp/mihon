@@ -1,17 +1,11 @@
-package mihon.desktop.ui.genre
+package mihon.domain.discover
 
 import eu.kanade.tachiyomi.source.CatalogueSource
-import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
-import mihon.desktop.ui.language.sortedByLanguage
-import mihon.desktop.ui.util.ContentFilterConfig
-import mihon.desktop.ui.util.foldedForSearch
-import mihon.desktop.ui.util.searchFilters
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
-import tachiyomi.source.local.LocalSource
 
 fun favoriteGenresPreference(preferenceStore: PreferenceStore): Preference<List<String>> {
     return preferenceStore.getObjectFromString(
@@ -75,16 +69,4 @@ suspend fun CatalogueSource.searchGenre(genre: String, page: Int, contentFilter:
     // Without a genre filter, searching the genre's name is the closest the source offers.
     val query = if (includeGenreFilter(filters, genre)) "" else genre
     return getSearchManga(page, query, filters)
-}
-
-/** Installed catalogues a reader can browse, preferred languages first. */
-fun browsableSources(
-    sources: List<Source>,
-    languagePriority: List<String>,
-    contentFilter: ContentFilterConfig,
-): List<CatalogueSource> {
-    return sources
-        .filterIsInstance<CatalogueSource>()
-        .filterNot { it.id == LocalSource.ID || contentFilter.shouldHideExtension(false, it.name) }
-        .sortedByLanguage(languagePriority) { it.lang }
 }

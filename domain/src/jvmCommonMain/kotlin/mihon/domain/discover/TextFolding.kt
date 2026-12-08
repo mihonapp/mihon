@@ -1,4 +1,4 @@
-package mihon.desktop.ui.util
+package mihon.domain.discover
 
 import java.text.Normalizer
 
