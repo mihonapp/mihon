@@ -44,6 +44,9 @@ import com.ryko.app.ui.screens.BrowseScreen
 import com.ryko.app.ui.screens.CharacterScreen
 import com.ryko.app.ui.screens.HomeScreen
 import com.ryko.app.ui.screens.ForumThreadScreen
+import com.anisync.android.presentation.forum.ForumMediaThreadsScreen
+import com.anisync.android.presentation.review.ReviewDetailScreen
+import com.anisync.android.presentation.review.WriteReviewScreen
 import com.ryko.app.ui.screens.MediaDetailsScreen
 import com.ryko.app.ui.screens.NewsScreen
 import com.ryko.app.ui.screens.PlaceholderScreen
@@ -177,20 +180,25 @@ fun RykoApp(
                 popExitTransition = { slideOutHorizontally(tween(180)) { it / 24 } + fadeOut(tween(160)) },
                 arguments = listOf(
                     navArgument("mediaType") { type = NavType.StringType },
-                    navArgument("mediaId") { type = NavType.StringType },
+                    navArgument("mediaId") { type = NavType.IntType },
                 ),
             ) { entry ->
                 val mediaType = entry.arguments?.getString("mediaType") ?: "anime"
-                val mediaId = entry.arguments?.getString("mediaId") ?: "preview"
-                val title = mediaId.replace("-", " ").replaceFirstChar { it.uppercase() }
+                val mediaId = entry.arguments?.getInt("mediaId") ?: -1
+                val title = mediaId.toString()
                 MediaDetailsScreen(
                     title = title,
                     mediaType = mediaType,
                     onBack = { navController.popBackStack() },
                     onCharacterClick = { id -> navController.navigate("character/$id") },
-                    mediaId = mediaId.toIntOrNull() ?: -1,
+                    mediaId = mediaId,
                     onMediaClick = { type, id -> navController.navigate("details/$type/$id") },
                     onAniListConnect = onAniListConnect,
+                    onUserClick = { username -> navController.navigate("profile/user/" + Uri.encode(username)) },
+                    onForumMediaClick = { id, mediaTitle -> navController.navigate("forum/media/" + id + "/" + Uri.encode(mediaTitle)) },
+                    onForumThreadClick = { threadId -> navController.navigate("forum/thread/" + threadId) },
+                    onReviewClick = { reviewId, type -> navController.navigate("review/" + reviewId + "/" + type) },
+                    onWriteReviewClick = { id, mediaTitle -> navController.navigate("write-review/" + id + "/" + Uri.encode(mediaTitle)) },
                 )
             }
             composable(
@@ -224,6 +232,49 @@ fun RykoApp(
                     sessionReady = sessionReady,
                     sessionAvailable = sessionAvailable,
                     onConnectAniList = onAniListConnect,
+                )
+            }
+            composable(
+                route = "forum/media/{mediaId}/{mediaTitle}",
+                arguments = listOf(
+                    navArgument("mediaId") { type = NavType.IntType },
+                    navArgument("mediaTitle") { type = NavType.StringType },
+                ),
+            ) { entry ->
+                ForumMediaThreadsScreen(
+                    mediaTitle = entry.arguments?.getString("mediaTitle").orEmpty(),
+                    onBackClick = { navController.popBackStack() },
+                    onThreadClick = { threadId, _ -> navController.navigate("forum/thread/" + threadId) },
+                    onThreadCommentClick = { threadId, _ -> navController.navigate("forum/thread/" + threadId) },
+                    onUserClick = { username -> navController.navigate("profile/user/" + Uri.encode(username)) },
+                    onCreateThread = { navController.navigate("feed") },
+                )
+            }
+            composable(
+                route = "review/{reviewId}/{mediaType}",
+                arguments = listOf(
+                    navArgument("reviewId") { type = NavType.IntType },
+                    navArgument("mediaType") { type = NavType.StringType },
+                ),
+            ) { entry ->
+                val mediaType = entry.arguments?.getString("mediaType") ?: "anime"
+                ReviewDetailScreen(
+                    reviewId = entry.arguments?.getInt("reviewId") ?: -1,
+                    onBackClick = { navController.popBackStack() },
+                    onUserClick = { username -> navController.navigate("profile/user/" + Uri.encode(username)) },
+                    onMediaClick = { id -> navController.navigate("details/" + mediaType + "/" + id) },
+                )
+            }
+            composable(
+                route = "write-review/{mediaId}/{mediaTitle}",
+                arguments = listOf(
+                    navArgument("mediaId") { type = NavType.IntType },
+                    navArgument("mediaTitle") { type = NavType.StringType },
+                ),
+            ) {
+                WriteReviewScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onReviewSaved = { navController.popBackStack() },
                 )
             }
             composable(
