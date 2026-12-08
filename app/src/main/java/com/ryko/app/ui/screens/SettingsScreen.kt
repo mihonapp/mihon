@@ -124,6 +124,7 @@ fun SettingsScreen(
     settings: AppearanceSettings,
     onSettingsChange: (AppearanceSettings) -> Unit,
     onBack: () -> Unit,
+    onPrivateClick: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val wallpaperColorsSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -167,6 +168,29 @@ fun SettingsScreen(
                 Column {
                     Text("Appearance", style = MaterialTheme.typography.headlineMedium)
                     Text("Make Ryko look the way you like", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+
+            SettingsHeading("Privacy")
+            SettingsCard {
+                Surface(
+                    onClick = onPrivateClick,
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(androidx.compose.material.icons.Icons.Filled.Lock, contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary)
+                        Column(Modifier.weight(1f)) {
+                            Text("Private", style = MaterialTheme.typography.titleMedium)
+                            Text("Open your private AniList entries with your phone screen lock.",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null,
+                            modifier = Modifier.graphicsLayer { rotationZ = 180f })
+                    }
                 }
             }
 
