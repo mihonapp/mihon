@@ -1102,4 +1102,30 @@
     <string name="donationCampaign.paragraph3">Regardless, Mihon will continue to be maintained by me and the volunteers, and it will stay open source.</string>
     <string name="donationCampaign.contactPlatform">Discord</string>
     <string name="donationCampaign.dismiss">Dismiss</string>
+
+    <!-- Home -->
+    <string name="label_home">Home</string>
+    <string name="home_search_placeholder">Search manga</string>
+    <string name="home_pick_up">Pick up where you left off</string>
+    <string name="home_start">Start reading</string>
+    <string name="home_action_continue">Continue reading</string>
+    <string name="home_action_start">Start reading</string>
+    <string name="home_action_details">View details</string>
+    <string name="home_page_number">page %1$d</string>
+    <string name="home_all_read">all read</string>
+    <string name="home_shelf">On your shelf</string>
+    <string name="home_explore_genres">Explore by genre</string>
+    <string name="home_row_trending">Trending now</string>
+    <string name="home_row_because_you_read">Because you read %1$s</string>
+    <string name="home_row_more_of_genre">More %1$s</string>
+    <string name="home_row_popular_in">Popular in %1$s</string>
+    <string name="home_favorite_genres">Favorite genres</string>
+    <string name="home_favorite_genres_summary">Your favorites come first in the home screen suggestions.</string>
+    <string name="home_no_favorite_genres">No favorites yet.</string>
+    <string name="home_genre_hint">E.g. Romance</string>
+    <string name="home_genres_from_shelf">From your shelf</string>
+    <string name="home_empty_title">Your shelf is empty</string>
+    <string name="home_empty_summary">Explore the sources or restore a backup in Settings.</string>
+    <string name="home_explore_sources">Explore sources</string>
+    <string name="home_open_failed">Could not open manga: %1$s</string>
 </resources>

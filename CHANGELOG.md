@@ -14,6 +14,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ### Added
 - Give the computer app a new look: a home screen to pick up where you left off, colors that follow each cover, and a menu at the top
 - Give the phone app the computer app's look: its colors and fonts, and the tabs in a floating bar at the bottom
+- Add a home screen to the phone app, like the computer app's: pick up where you left off, your shelf, genres and suggestions
 - Search, sort and see chapters as a list or a grid in the computer app
 - Choose your preferred languages in the computer app: search shows each manga once, and its page picks the first language available
 - Search in the computer app shows the manga you already have first, then what your sources found, and the list of sources last

@@ -115,4 +115,9 @@
         <item quantity="many">%1$d atualizações falharam</item>
         <item quantity="other">%1$d atualizações falharam</item>
     </plurals>
+    <plurals name="home_unread_chapters">
+        <item quantity="one">%1$d capítulo não lido</item>
+        <item quantity="many">%1$d capítulos não lidos</item>
+        <item quantity="other">%1$d capítulos não lidos</item>
+    </plurals>
 </resources>

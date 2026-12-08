@@ -75,6 +75,7 @@ import mihon.core.navigation.rememberNavigator
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.roundedfilled.Explore
 import mihon.icons.materialsymbols.roundedfilled.History
+import mihon.icons.materialsymbols.roundedfilled.Home
 import mihon.icons.materialsymbols.roundedfilled.LibraryBooks
 import mihon.icons.materialsymbols.roundedfilled.Notifications
 import mihon.icons.materialsymbols.roundedfilled.Tune
@@ -92,6 +93,15 @@ sealed interface TopLevelRoute : NavKey {
 
     @Composable
     fun options(): TabOptions
+
+    @Serializable
+    data object Home : TopLevelRoute {
+        @Composable
+        override fun options() = TabOptions(
+            title = stringResource(MR.strings.label_home),
+            icon = MaterialSymbols.RoundedFilled.Home,
+        )
+    }
 
     @Serializable
     data object Library : TopLevelRoute {
@@ -141,7 +151,7 @@ sealed interface TopLevelRoute : NavKey {
 
 @Composable
 fun HomeScreen() {
-    val tabNavigator = rememberNavigator(TopLevelRoute.Library)
+    val tabNavigator = rememberNavigator(TopLevelRoute.Home)
     val navigator = LocalNavigator.current
     val resultEventBus = LocalResultEventBus.current
     var isTabBarVisible by remember { mutableStateOf(true) }
@@ -172,6 +182,10 @@ fun HomeScreen() {
                 popTransitionSpec = { spec },
                 predictivePopTransitionSpec = { spec },
                 entryProvider = entryProvider {
+                    entry<TopLevelRoute.Home> {
+                        HomeTab(onBrowse = { tabNavigator.replaceAll(TopLevelRoute.Browse) })
+                    }
+
                     entry<TopLevelRoute.Library> {
                         LibraryTab()
                     }
@@ -385,6 +399,7 @@ private val spec = materialFadeThroughIn(
 ) togetherWith materialFadeThroughOut(durationMillis = TabFadeDuration)
 
 private val TABS: List<TopLevelRoute> = listOf(
+    TopLevelRoute.Home,
     TopLevelRoute.Library,
     TopLevelRoute.Updates,
     TopLevelRoute.History,
