@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Ryko"
-include(":app")
+include(":app", ":anisync-social")

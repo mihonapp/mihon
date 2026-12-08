@@ -1,0 +1,3 @@
+[submodule "vendor/AniSync"]
+	path = vendor/AniSync
+	url = https://github.com/Marco-9456/AniSync.git
