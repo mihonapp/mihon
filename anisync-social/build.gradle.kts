@@ -9,6 +9,15 @@ import org.gradle.api.tasks.TaskAction
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import javax.inject.Inject
 
+plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.dagger.hilt)
+    alias(libs.plugins.apollo)
+    alias(libs.plugins.ksp)
+}
+
 abstract class StageAniSyncSources : DefaultTask() {
     @get:InputDirectory
     abstract val sourceDirectory: DirectoryProperty
@@ -28,15 +37,6 @@ abstract class StageAniSyncSources : DefaultTask() {
             exclude("**/AniSyncApplication.kt")
         }
     }
-}
-
-plugins {
-    alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.dagger.hilt)
-    alias(libs.plugins.apollo)
-    alias(libs.plugins.ksp)
 }
 
 val aniSyncRoot = layout.projectDirectory.dir("../vendor/AniSync/app/src/main")
