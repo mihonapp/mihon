@@ -211,14 +211,20 @@ fun RykoSocialThreadScreen(
                     ) {
                         AniSyncNavHost(
                             navController = navController,
-                            startDestination = com.anisync.android.presentation.navigation.ForumThreadDetail(
-                                threadId = threadId
-                            ),
+                            startDestination = Feed,
                             modifier = Modifier.fillMaxSize(),
                             onMediaClick = { mediaId, source ->
                                 navController.navigateSafely(MediaDetails(mediaId, source))
                             },
                         )
+                        // Keep a real previous entry so AniSync's original back action works.
+                        LaunchedEffect(navController, threadId) {
+                            navController.navigate(
+                                com.anisync.android.presentation.navigation.ForumThreadDetail(
+                                    threadId = threadId
+                                )
+                            )
+                        }
                         TopToastHost(toastManager = toastManager)
                     }
                     RateLimitNotice(monitor = rateLimitMonitor, toastManager = toastManager)
