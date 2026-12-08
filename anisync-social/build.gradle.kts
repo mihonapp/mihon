@@ -12,6 +12,14 @@ plugins {
 }
 
 val aniSyncRoot = layout.projectDirectory.dir("../vendor/AniSync/app/src/main")
+val generatedAniSyncSources = layout.buildDirectory.dir("generated/anisync/kotlin")
+val syncAniSyncSources = tasks.register<Sync>("syncAniSyncSources") {
+    from(aniSyncRoot.dir("java"))
+    into(generatedAniSyncSources)
+    // AniSync's original Application is an app-only @HiltAndroidApp entry point.
+    // This library uses RykoApplication and a local non-Hilt compatibility class instead.
+    exclude("**/AniSyncApplication.kt")
+}
 
 android {
     namespace = "com.anisync.android"
@@ -33,10 +41,7 @@ android {
 
     sourceSets {
         getByName("main") {
-            java.directories.add(aniSyncRoot.dir("java").asFile.absolutePath)
-            // This is an app-only @HiltAndroidApp entry point. Exclude it at the Android
-            // source-set level because AniSync's Kotlin files are registered through java.srcDirs.
-            java.exclude("**/AniSyncApplication.kt")
+            java.srcDir(generatedAniSyncSources)
             res.directories.add(aniSyncRoot.dir("res").asFile.absolutePath)
             assets.directories.add(aniSyncRoot.dir("assets").asFile.absolutePath)
             manifest.srcFile("src/main/AndroidManifest.xml")
@@ -53,6 +58,10 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(syncAniSyncSources)
 }
 
 kotlin {
