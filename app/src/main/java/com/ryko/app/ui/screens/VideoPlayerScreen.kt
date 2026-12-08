@@ -38,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
@@ -53,7 +54,6 @@ import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.FullscreenListener
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFramePlayerOptions
-import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.utils.loadOrCueVideo
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
 import com.ryko.app.data.anilist.AniListClient
 import com.ryko.app.data.anilist.AniMedia
@@ -98,7 +98,13 @@ fun VideoPlayerScreen(
     var recommendationsLoading by remember { mutableStateOf(true) }
 
     LaunchedEffect(youTubePlayer, videoId) {
-        youTubePlayer?.loadOrCueVideo(lifecycleOwner.lifecycle, videoId, 0f)
+        val player = youTubePlayer ?: return@LaunchedEffect
+        if (videoId.matches(Regex("[A-Za-z0-9_-]{11}"))) {
+            player.loadVideo(videoId, 0f)
+        } else {
+            playerError = "This video link is invalid."
+            playbackState = "Invalid video"
+        }
     }
 
     LaunchedEffect(videoId) {
@@ -114,18 +120,15 @@ fun VideoPlayerScreen(
         recommendationsLoading = false
     }
 
-    DisposableEffect(lifecycleOwner, playerView, activity) {
-        val activeView = playerView
+    val latestPlayerView = rememberUpdatedState(playerView)
+    val latestPlayer = rememberUpdatedState(youTubePlayer)
+    DisposableEffect(lifecycleOwner) {
         onDispose {
-            val decor = activity?.window?.decorView as? ViewGroup
-            activeView?.let { view ->
+            latestPlayer.current?.pause()
+            latestPlayerView.current?.let { view ->
                 lifecycleOwner.lifecycle.removeObserver(view)
                 view.release()
             }
-            // The fullscreen view is owned by the library and is removed by its listener.
-            decor?.let { /* keep the host decor reference scoped to this screen */ }
-            playerView = null
-            youTubePlayer = null
         }
     }
 
