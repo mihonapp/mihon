@@ -1,7 +1,6 @@
 @file:Suppress("UnstableApiUsage")
 
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
     alias(libs.plugins.android.library)
@@ -35,8 +34,6 @@ android {
     sourceSets {
         getByName("main") {
             java.directories.add(aniSyncRoot.dir("java").asFile.absolutePath)
-            // Do not process upstream @HiltAndroidApp from a library module.
-            java.exclude("**/AniSyncApplication.kt")
             res.directories.add(aniSyncRoot.dir("res").asFile.absolutePath)
             assets.directories.add(aniSyncRoot.dir("assets").asFile.absolutePath)
             manifest.srcFile("src/main/AndroidManifest.xml")
@@ -55,12 +52,6 @@ android {
     }
 }
 
-// Keep AniSync's application class out of this library: Ryko supplies the sole
-// @HiltAndroidApp application entry point.
-tasks.withType<KotlinCompile>().configureEach {
-    exclude("**/AniSyncApplication.kt")
-}
-
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
@@ -68,6 +59,11 @@ kotlin {
 }
 
 ksp {
+    // The upstream activity references AniSyncApplication, so keep it in Kotlin compilation.
+    // Exclude it only from Hilt KSP because this is a library and Ryko owns the app entry point.
+    excludedSources.from(
+        file("../vendor/AniSync/app/src/main/java/com/anisync/android/AniSyncApplication.kt")
+    )
     arg("room.schemaLocation", rootProject.file("vendor/AniSync/app/schemas").absolutePath)
 }
 
