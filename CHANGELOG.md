@@ -80,6 +80,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix a failed download only saying "Unknown error" when its CBZ file couldn't be created ([@null2264](https://github.com/null2264))
 - Fix MyAnimeList results in tracker search showing no cover when only a smaller one is available ([@null2264](https://github.com/null2264))
 - Fix MangaUpdates wish-list entries showing chapter 1 as read, which kept reading chapter 1 from moving them to Reading ([@cuong-tran](https://github.com/cuong-tran), [@AntsyLich](https://github.com/AntsyLich))
+- Fix global search hiding one of two sources that share a name and language ([@cuong-tran](https://github.com/cuong-tran))
 
 ## [v0.21.3] - 2026-10-26
 ### Added
