@@ -63,6 +63,8 @@ fun ProfileScreen(
     onSettingsClick: () -> Unit = {},
     onAniListConnect: () -> Unit = {},
     onMediaClick: (String, Int) -> Unit = { _, _ -> },
+    targetUsername: String? = null,
+    onUserClick: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -76,8 +78,9 @@ fun ProfileScreen(
     var selectedTab by remember { mutableIntStateOf(0) }
 
     suspend fun loadProfile(syncLibrary: Boolean) {
+        val viewingOtherProfile = !targetUsername.isNullOrBlank()
         val token = AniListTokenStore.read(context)
-        if (token.isNullOrBlank()) {
+        if (token.isNullOrBlank() && !viewingOtherProfile) {
             connected = false
             profile = null
             onAniListConnect()
@@ -87,13 +90,13 @@ fun ProfileScreen(
         error = null
         message = null
         try {
-            if (syncLibrary) {
-                val viewer = AniListAccountApi.viewer(token)
-                AniListSyncRepository(context).sync(token, viewer.id)
+            if (syncLibrary && !viewingOtherProfile) {
+                val viewer = AniListAccountApi.viewer(token.orEmpty())
+                AniListSyncRepository(context).sync(token.orEmpty(), viewer.id)
             }
-            profile = AniListAccountApi.profile(token)
-            connected = true
-            if (syncLibrary) message = "AniList profile and library refreshed."
+            profile = AniListAccountApi.profile(token.orEmpty(), targetUsername)
+            connected = if (viewingOtherProfile) !token.isNullOrBlank() else true
+            if (syncLibrary && !viewingOtherProfile) message = "AniList profile and library refreshed."
         } catch (failure: Exception) {
             error = failure.message ?: "Unable to load your AniList profile."
             if (error.orEmpty().contains("expired", true) || error.orEmpty().contains("reconnect", true)) {
@@ -106,7 +109,7 @@ fun ProfileScreen(
         }
     }
 
-    LaunchedEffect(authConnected) {
+    LaunchedEffect(authConnected, targetUsername) {
         val token = AniListTokenStore.read(context)
         connected = !token.isNullOrBlank()
         if (connected) loadProfile(false) else profile = null
@@ -127,6 +130,7 @@ fun ProfileScreen(
         item {
             ProfileAccountHeader(
                 profile, connected, loading, syncing, error, message, onSettingsClick, onAniListConnect,
+                isOwnProfile = targetUsername.isNullOrBlank(),
                 onSync = {
                     scope.launch {
                         syncing = true
@@ -160,7 +164,7 @@ fun ProfileScreen(
                             2 -> MediaLibrarySection("Manga library", profile!!, false, onMediaClick)
                             3 -> StatisticsSection(profile!!)
                             4 -> ActivitySection(profile!!, onMediaClick)
-                            5 -> SocialSection(profile!!)
+                            5 -> SocialSection(profile!!, onUserClick)
                             6 -> FavoritesSection(profile!!, onMediaClick)
                             else -> ReviewsSection(profile!!, onMediaClick)
                         }
@@ -326,6 +330,7 @@ private fun SocialCountDisplay(followers: Int, following: Int) {
 private fun ProfileAccountHeader(
     profile: JSONObject?, connected: Boolean, loading: Boolean, syncing: Boolean,
     error: String?, message: String?, onSettings: () -> Unit, onConnect: () -> Unit,
+    isOwnProfile: Boolean,
     onSync: () -> Unit, onRetry: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -345,12 +350,15 @@ private fun ProfileAccountHeader(
                 AsyncImage(banner, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.42f)))))
             }
-            Text("YOUR ANILIST SPACE", Modifier.align(Alignment.BottomStart).padding(20.dp),
+            Text(if (isOwnProfile) "YOUR ANILIST SPACE" else "ANILIST PROFILE",
+                Modifier.align(Alignment.BottomStart).padding(20.dp),
                 color = if (banner.isNotBlank()) Color.White else MaterialTheme.colorScheme.onPrimaryContainer,
                 style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-            IconButton(onClick = onSettings, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
-                Icon(Icons.Filled.Settings, "Profile settings",
-                    tint = if (banner.isNotBlank()) Color.White else MaterialTheme.colorScheme.onPrimaryContainer)
+            if (isOwnProfile) {
+                IconButton(onClick = onSettings, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
+                    Icon(Icons.Filled.Settings, "Profile settings",
+                        tint = if (banner.isNotBlank()) Color.White else MaterialTheme.colorScheme.onPrimaryContainer)
+                }
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically,
@@ -361,7 +369,7 @@ private fun ProfileAccountHeader(
                     Text(name.take(1).uppercase().ifBlank { "?" }, style = MaterialTheme.typography.headlineLarge)
                 }
                 Surface(Modifier.align(Alignment.BottomEnd).size(20.dp), shape = CircleShape,
-                    color = if (connected) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error,
+                    color = if (if (isOwnProfile) connected else profile != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error,
                     border = BorderStroke(2.dp, MaterialTheme.colorScheme.background)) {}
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -383,19 +391,21 @@ private fun ProfileAccountHeader(
             HeaderCountCard("Following", following, Icons.Filled.PersonAdd, Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (!connected) FilledTonalButton(onClick = onConnect, shape = MaterialTheme.shapes.large) {
-                Icon(Icons.Filled.Link, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Connect AniList")
-            } else {
-                FilledTonalButton(onClick = onSync, enabled = !syncing && !loading, shape = MaterialTheme.shapes.large) {
-                    if (syncing) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                    else Icon(Icons.Filled.Sync, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp)); Text(if (syncing) "Syncing…" else "Sync account")
+            if (isOwnProfile) {
+                if (!connected) FilledTonalButton(onClick = onConnect, shape = MaterialTheme.shapes.large) {
+                    Icon(Icons.Filled.Link, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Connect AniList")
+                } else {
+                    FilledTonalButton(onClick = onSync, enabled = !syncing && !loading, shape = MaterialTheme.shapes.large) {
+                        if (syncing) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        else Icon(Icons.Filled.Sync, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp)); Text(if (syncing) "Syncing…" else "Sync account")
+                    }
+                    if (error != null) TextButton(onClick = onRetry) { Text("Retry") }
                 }
-                if (siteUrl.isNotBlank()) TextButton(onClick = {
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(siteUrl))) }
-                }) { Icon(Icons.Filled.OpenInNew, null, Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("AniList") }
-                if (error != null) TextButton(onClick = onRetry) { Text("Retry") }
             }
+            if (siteUrl.isNotBlank()) TextButton(onClick = {
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(siteUrl))) }
+            }) { Icon(Icons.Filled.OpenInNew, null, Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("AniList") }
         }
         if (error != null && profile != null) Text(error, Modifier.padding(horizontal = 18.dp),
             color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -697,15 +707,14 @@ private fun ActivitySection(profile: JSONObject, onMediaClick: (String, Int) -> 
 }
 
 @Composable
-private fun SocialSection(profile: JSONObject) {
+private fun SocialSection(profile: JSONObject, onUserClick: (String) -> Unit) {
     val social = profile.optJSONObject("socialUsers")
     var selected by remember { mutableStateOf("followers") }
     val followers = social?.optJSONObject("followers")
     val following = social?.optJSONObject("following")
     val list = jsonObjects((if (selected == "followers") followers else following)?.optJSONArray("nodes"))
-    val context = LocalContext.current
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        SectionHeading("Your community", "AniList followers and following", Icons.Filled.Groups)
+        SectionHeading("Community", "AniList followers and following", Icons.Filled.Groups)
         SocialCountDisplay(
             followers = followers?.optJSONObject("pageInfo")?.optInt("total") ?: 0,
             following = following?.optJSONObject("pageInfo")?.optInt("total") ?: 0,
@@ -718,7 +727,7 @@ private fun SocialSection(profile: JSONObject) {
         else list.forEach { user ->
             val username = user.optString("name")
             val avatar = user.optJSONObject("avatar")?.optString("medium").orEmpty()
-            Card(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://anilist.co/user/${Uri.encode(username)}"))) } },
+            Card(onClick = { if (username.isNotBlank()) onUserClick(username) },
                 modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -727,7 +736,7 @@ private fun SocialSection(profile: JSONObject) {
                         Icon(Icons.Filled.Person, null)
                     }
                     Text(username, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                    Icon(Icons.Filled.OpenInNew, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
