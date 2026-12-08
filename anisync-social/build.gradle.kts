@@ -41,7 +41,6 @@ android {
 
     sourceSets {
         getByName("main") {
-            java.srcDir(generatedAniSyncSources)
             res.directories.add(aniSyncRoot.dir("res").asFile.absolutePath)
             assets.directories.add(aniSyncRoot.dir("assets").asFile.absolutePath)
             manifest.srcFile("src/main/AndroidManifest.xml")
@@ -60,8 +59,12 @@ android {
     }
 }
 
-tasks.named("preBuild").configure {
-    dependsOn(syncAniSyncSources)
+androidComponents {
+    onVariants { variant ->
+        variant.sources.java?.addGeneratedSourceDirectory(syncAniSyncSources) {
+            generatedAniSyncSources
+        }
+    }
 }
 
 kotlin {
