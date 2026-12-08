@@ -609,7 +609,7 @@ fun MediaDetailsScreen(
             )
         }
         if (selectedTab == 2) {
-            com.anisync.android.presentation.details.components.mediaStatsTabContent(
+            mediaStatsTabContent(
                 state = mediaStatsState,
                 meanScore = media?.score?.toIntOrNull(),
                 isManga = !isAnime,
