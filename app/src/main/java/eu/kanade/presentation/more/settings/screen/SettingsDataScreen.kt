@@ -61,6 +61,7 @@ import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.RestoreBackupRoute
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Help
+import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.storage.displayablePath
 import tachiyomi.core.common.util.system.logcat
@@ -307,7 +308,10 @@ data object SettingsDataScreen : SearchableSettings {
                         scope.launch {
                             try {
                                 val deletedFiles = chapterCache.clear()
-                                context.toast(context.stringResource(MR.strings.cache_deleted, deletedFiles))
+                                context.toast(
+                                    context.pluralStringResource
+                                        (MR.plurals.cache_deleted, deletedFiles, deletedFiles),
+                                )
                                 cacheReadableSizeSema++
                             } catch (e: Exception) {
                                 if (e is CancellationException) throw e
