@@ -47,6 +47,9 @@ android {
 
     defaultConfig {
         minSdk = 26
+        // AniSync references R.string.app_name, which its standalone app normally
+        // receives from its app build configuration. Define it in this library namespace.
+        resValue("string", "app_name", "Ryko")
         buildConfigField("String", "APPLICATION_ID", "\"com.ryko.app\"")
         buildConfigField("String", "VERSION_NAME", "\"1.0.0\"")
         buildConfigField("int", "VERSION_CODE", "1")
