@@ -1,5 +1,4 @@
 package com.ryko.app.ui.screens
-
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -8,7 +7,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,6 +43,10 @@ private fun youtubeVideoId(rawUrl: String?): String? {
     }.getOrNull()
 }
 
+private fun youtubeThumbnail(videoId: String): String =
+    "https://i.ytimg.com/vi/$videoId/hqdefault.jpg"
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VideoScreen(
     onMediaClick: (String, String) -> Unit,
@@ -60,7 +62,6 @@ fun VideoScreen(
     var refresh by remember { mutableIntStateOf(0) }
     var page by remember { mutableIntStateOf(1) }
     var hasMore by remember { mutableStateOf(true) }
-    var needsAniListLogin by remember { mutableStateOf(false) }
 
     LaunchedEffect(category, refresh) {
         loading = true
@@ -68,23 +69,16 @@ fun VideoScreen(
         loadingMore = false
         page = 1
         hasMore = true
-        needsAniListLogin = false
         try {
             val rawFirstPage = when (category) {
-                "For You" -> {
-                    if (AniListTokenStore.read(context) == null) {
-                        needsAniListLogin = true
-                        AniListClient.discover("ANIME", "TRENDING_DESC", page = 1)
-                    } else {
-                        AniListVideoFeedRepository.personalized(context)
-                    }
-                }
+                "For You" -> if (AniListTokenStore.read(context) == null) {
+                    AniListClient.discover("ANIME", "TRENDING_DESC", page = 1)
+                } else AniListVideoFeedRepository.personalized(context)
                 "Catalogue" -> AniListClient.discover("ANIME", "POPULARITY_DESC", page = 1)
                 "Latest" -> AniListClient.discover("ANIME", "UPDATED_AT_DESC", page = 1)
                 else -> AniListClient.discover("ANIME", "TRENDING_DESC", page = 1)
             }
-            val firstPage = rawFirstPage.filter { youtubeVideoId(it.trailerUrl) != null }
-            results = firstPage.distinctBy { it.id }
+            results = rawFirstPage.filter { youtubeVideoId(it.trailerUrl) != null }.distinctBy { it.id }
             hasMore = category != "For You" && rawFirstPage.size >= 18
         } catch (e: Exception) {
             error = e.message ?: "Unable to load anime trailers."
@@ -109,8 +103,7 @@ fun VideoScreen(
             }
             val nextPage = page + 1
             val rawNext = AniListClient.discover("ANIME", sort, page = nextPage)
-            val next = rawNext
-                .filter { youtubeVideoId(it.trailerUrl) != null }
+            val next = rawNext.filter { youtubeVideoId(it.trailerUrl) != null }
                 .filterNot { candidate -> results.any { it.id == candidate.id } }
             results = results + next
             page = nextPage
@@ -122,90 +115,65 @@ fun VideoScreen(
         }
     }
 
-    Column(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+    PullToRefreshBox(
+        isRefreshing = loading && results.isNotEmpty(),
+        onRefresh = { if (!loading) refresh++ },
+        modifier = Modifier.fillMaxSize(),
     ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Column {
-                Text("Video", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-                Text("Anime trailers, selected for you", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            item(key = "video-categories") {
+                RykoConnectedButtonGroup(
+                    options = listOf("For You", "Catalogue", "Trending", "Latest"),
+                    selected = category,
+                    onSelect = { category = it },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
-            IconButton(onClick = { refresh++ }) {
-                Icon(Icons.Filled.Refresh, contentDescription = "Refresh trailers")
-            }
-        }
-        RykoConnectedButtonGroup(
-            options = listOf("For You", "Catalogue", "Trending", "Latest"),
-            selected = category,
-            onSelect = { category = it },
-        )
-
-        if (needsAniListLogin) {
-            Card(
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-            ) {
-                Column(
-                    Modifier.fillMaxWidth().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text("Make this feed yours", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(
-                        "Connect AniList to rank trailers using your anime genres and hide titles already in your list.",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Button(onClick = onAniListConnect) { Text("Connect AniList") }
+            if (loading && results.isEmpty()) {
+                item(key = "video-loading") { RykoLoadingState("Finding trailers", Modifier.fillMaxWidth()) }
+            } else if (error != null && results.isEmpty()) {
+                item(key = "video-error") {
+                    RykoEmptyState("Trailers unavailable", error.orEmpty(), Modifier.fillMaxWidth()) {
+                        Button(onClick = { refresh++ }) { Text("Retry") }
+                    }
                 }
-            }
-        }
-
-        when {
-            loading && results.isEmpty() -> RykoLoadingState("Finding trailers", Modifier.weight(1f))
-            error != null && results.isEmpty() -> RykoEmptyState(
-                "Trailers unavailable", error.orEmpty(), Modifier.weight(1f),
-            ) {
-                Button(onClick = { refresh++ }) { Text("Retry") }
-            }
-            results.isEmpty() -> RykoEmptyState(
-                "No embeddable trailers found",
-                "AniList did not return supported YouTube trailer links for this group.",
-                Modifier.weight(1f),
-            )
-            else -> LazyColumn(
-                Modifier.weight(1f),
-                contentPadding = PaddingValues(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+            } else if (results.isEmpty()) {
+                item(key = "video-empty") {
+                    RykoEmptyState("No embeddable trailers found",
+                        "AniList did not return supported YouTube trailer links for this group.",
+                        Modifier.fillMaxWidth())
+                }
+            } else {
                 items(results, key = { it.id }) { media ->
+                    val videoId = youtubeVideoId(media.trailerUrl)
                     Card(
-                        shape = RoundedCornerShape(24.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(26.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                     ) {
                         Column {
-                            Box {
-                                if (media.cover.isNotBlank()) {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                            ) {
+                                if (videoId != null) {
                                     AsyncImage(
-                                        media.cover, media.title,
-                                        Modifier.fillMaxWidth().height(190.dp),
+                                        model = youtubeThumbnail(videoId),
+                                        contentDescription = "${media.title} YouTube trailer thumbnail",
+                                        modifier = Modifier.fillMaxSize(),
                                         contentScale = ContentScale.Crop,
-                                    )
-                                } else {
-                                    Box(
-                                        Modifier.fillMaxWidth().height(190.dp)
-                                            .background(MaterialTheme.colorScheme.secondaryContainer),
                                     )
                                 }
                                 FilledIconButton(
                                     onClick = {
-                                        youtubeVideoId(media.trailerUrl)?.let { id ->
+                                        if (videoId != null) {
                                             val subtitle = listOf(media.format, media.year)
                                                 .filter { it.isNotBlank() }.joinToString(" · ")
-                                            onVideoClick(id, media.title, subtitle)
+                                            onVideoClick(videoId, media.title, subtitle)
                                         }
                                     },
                                     modifier = Modifier.align(Alignment.Center),
@@ -214,10 +182,10 @@ fun VideoScreen(
                                 }
                             }
                             Row(
-                                Modifier.fillMaxWidth().padding(14.dp),
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(media.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                     Text(
                                         "${media.format} · ${media.year} · Score ${media.score}",
@@ -225,20 +193,14 @@ fun VideoScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
-                                TextButton(onClick = { onMediaClick("anime", media.id.toString()) }) {
-                                    Text("Details")
-                                }
+                                TextButton(onClick = { onMediaClick("anime", media.id.toString()) }) { Text("Details") }
                             }
                         }
                     }
                 }
                 if (category != "For You" && hasMore) {
                     item(key = "load-more-trailers") {
-                        OutlinedButton(
-                            onClick = { loadMore() },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !loadingMore,
-                        ) {
+                        OutlinedButton(onClick = { loadMore() }, modifier = Modifier.fillMaxWidth(), enabled = !loadingMore) {
                             if (loadingMore) {
                                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                                 Spacer(Modifier.width(8.dp))
@@ -247,7 +209,7 @@ fun VideoScreen(
                         }
                     }
                 }
-                if (error != null && results.isNotEmpty()) {
+                if (error != null) {
                     item(key = "trailer-load-error") {
                         Text(error.orEmpty(), color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall)
