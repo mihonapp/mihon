@@ -45,6 +45,7 @@ import com.ryko.app.ui.screens.CharacterScreen
 import com.ryko.app.ui.screens.HomeScreen
 import com.ryko.app.ui.screens.ForumThreadScreen
 import com.anisync.android.presentation.forum.ForumMediaThreadsScreen
+import com.anisync.android.presentation.forum.ForumThreadInputScreen
 import com.anisync.android.presentation.review.ReviewDetailScreen
 import com.anisync.android.presentation.review.WriteReviewScreen
 import com.ryko.app.ui.screens.MediaDetailsScreen
@@ -196,6 +197,7 @@ fun RykoApp(
                     onAniListConnect = onAniListConnect,
                     onUserClick = { username -> navController.navigate("profile/user/" + Uri.encode(username)) },
                     onForumMediaClick = { id, mediaTitle -> navController.navigate("forum/media/" + id + "/" + Uri.encode(mediaTitle)) },
+                    onForumCreateThreadClick = { id, mediaTitle, cover -> navController.navigate("forum/create/" + id + "/" + Uri.encode(mediaTitle) + "?cover=" + Uri.encode(cover.orEmpty())) },
                     onForumThreadClick = { threadId -> navController.navigate("forum/thread/" + threadId) },
                     onReviewClick = { reviewId, type -> navController.navigate("review/" + reviewId + "/" + type) },
                     onWriteReviewClick = { id, mediaTitle -> navController.navigate("write-review/" + id + "/" + Uri.encode(mediaTitle)) },
@@ -247,7 +249,24 @@ fun RykoApp(
                     onThreadClick = { threadId, _ -> navController.navigate("forum/thread/" + threadId) },
                     onThreadCommentClick = { threadId, _ -> navController.navigate("forum/thread/" + threadId) },
                     onUserClick = { username -> navController.navigate("profile/user/" + Uri.encode(username)) },
-                    onCreateThread = { navController.navigate("feed") },
+                    onCreateThread = {
+                        val mediaId = entry.arguments?.getInt("mediaId") ?: -1
+                        val mediaTitle = entry.arguments?.getString("mediaTitle").orEmpty()
+                        navController.navigate("forum/create/" + mediaId + "/" + Uri.encode(mediaTitle) + "?cover=")
+                    },
+                )
+            }
+            composable(
+                route = "forum/create/{mediaId}/{mediaTitle}?cover={mediaCoverUrl}",
+                arguments = listOf(
+                    navArgument("mediaId") { type = NavType.IntType },
+                    navArgument("mediaTitle") { type = NavType.StringType },
+                    navArgument("mediaCoverUrl") { type = NavType.StringType; defaultValue = "" },
+                ),
+            ) {
+                ForumThreadInputScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onThreadCreated = { navController.popBackStack() },
                 )
             }
             composable(
