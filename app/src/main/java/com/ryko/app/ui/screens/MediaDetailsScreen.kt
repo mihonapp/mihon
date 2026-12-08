@@ -538,6 +538,11 @@ fun MediaDetailsScreen(
                 selected = sectionOptions[selectedTab],
                 onSelect = { label -> selectedTab = sectionOptions.indexOf(label) },
                 modifier = Modifier.padding(horizontal = 16.dp),
+                icons = listOf(
+                    androidx.compose.material.icons.Icons.Outlined.Info,
+                    androidx.compose.material.icons.Icons.Default.Group,
+                    androidx.compose.material.icons.Icons.Default.BarChart,
+                ),
             )
         }
         item {
