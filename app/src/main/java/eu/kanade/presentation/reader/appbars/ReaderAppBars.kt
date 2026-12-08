@@ -39,6 +39,7 @@ import eu.kanade.presentation.reader.components.ChapterNavigator
 import eu.kanade.presentation.reader.components.ChapterNavigatorType
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
+import mihon.presentation.core.util.isTabletUi
 import tachiyomi.presentation.core.components.material.padding
 
 private val readerBarsSlideAnimationSpec = tween<IntOffset>(200)
@@ -112,7 +113,11 @@ fun ReaderAppBars(
             CompositionLocalProvider(
                 LocalLayoutDirection provides if (sliderOnLeft) LayoutDirection.Ltr else LayoutDirection.Rtl,
             ) {
-                Row(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                ) {
                     AnimatedVisibility(
                         visible = visible,
                         enter = slideInHorizontally(readerBarsSlideAnimationSpec) { if (sliderOnLeft) -it else it } +
@@ -157,6 +162,7 @@ fun ReaderAppBars(
                                 onFaster = onAutoScrollFaster,
                                 onStart = onStartAutoScroll,
                                 onSlower = onAutoScrollSlower,
+                                modifier = Modifier.padding(bottom = if (isTabletUi()) 24.dp else 8.dp),
                             )
                         }
                     }
