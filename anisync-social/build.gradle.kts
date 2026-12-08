@@ -53,17 +53,17 @@ android {
 }
 
 kotlin {
+    // AniSync's original Application is app-only (@HiltAndroidApp). Exclude that one
+    // Kotlin source from this library and provide a non-Hilt compatibility class locally.
+    sourceSets.getByName("main").kotlin.exclude(
+        "**/com/anisync/android/AniSyncApplication.kt"
+    )
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 
 ksp {
-    // The upstream activity references AniSyncApplication, so keep it in Kotlin compilation.
-    // Exclude it only from Hilt KSP because this is a library and Ryko owns the app entry point.
-    excludedSources.from(
-        file("../vendor/AniSync/app/src/main/java/com/anisync/android/AniSyncApplication.kt")
-    )
     arg("room.schemaLocation", rootProject.file("vendor/AniSync/app/schemas").absolutePath)
 }
 
