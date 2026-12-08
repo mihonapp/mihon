@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.fillParentMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
@@ -90,7 +91,7 @@ internal fun AniSyncMediaSocialTab(
     Column(modifier = Modifier.fillMaxWidth()) {
         // Following — list of followed users' status for this media.
         if (following.isNotEmpty()) {
-            Column(modifier = Modifier.animateItem()) {
+            Column {
                 Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_extra_large)))
                 SectionHeader(
                     title = stringResource(R.string.section_following),
@@ -110,7 +111,7 @@ internal fun AniSyncMediaSocialTab(
                         key = { pair -> "follow_${pair.first().userId}" }
                     ) { pair ->
                         Column(
-                            modifier = Modifier.fillParentMaxWidth(0.88f).animateItem(),
+                            modifier = Modifier.fillParentMaxWidth(0.88f),
                             verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_small))
                         ) {
                             pair.forEach { entry ->
@@ -132,22 +133,24 @@ internal fun AniSyncMediaSocialTab(
 
         // Reviews — the same AniSync review cards and full review list sheet.
         val displayReviews = remember(details?.reviews, details?.id, details?.bannerUrl, details?.coverColor) {
-            details?.reviews.orEmpty().distinctBy { it.id }.take(5).map { review ->
-                review.copy(
-                    mediaId = details.id,
-                    mediaTitle = details.titleUserPreferred,
-                    mediaTitles = TitleSet(
-                        details.titleRomaji,
-                        details.titleEnglish,
-                        details.titleNative,
-                        details.titleUserPreferred
-                    ),
-                    mediaCoverUrl = details.coverUrl,
-                    mediaCover = details.cover,
-                    mediaBannerUrl = details.bannerUrl,
-                    mediaCoverColor = details.coverColor
-                )
-            }
+            details?.let { current ->
+                current.reviews.distinctBy { it.id }.take(5).map { review ->
+                    review.copy(
+                        mediaId = current.id,
+                        mediaTitle = current.titleUserPreferred,
+                        mediaTitles = TitleSet(
+                            current.titleRomaji,
+                            current.titleEnglish,
+                            current.titleNative,
+                            current.titleUserPreferred
+                        ),
+                        mediaCoverUrl = current.coverUrl,
+                        mediaCover = current.cover,
+                        mediaBannerUrl = current.bannerUrl,
+                        mediaCoverColor = current.coverColor
+                    )
+                }
+            }.orEmpty()
         }
         val canReview = details != null && details.isReviewBlocked != true
         if (details != null && (displayReviews.isNotEmpty() || canReview)) {
