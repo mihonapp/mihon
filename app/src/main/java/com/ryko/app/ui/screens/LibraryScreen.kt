@@ -28,6 +28,7 @@ import com.ryko.app.data.news.AniListAccountEntryEntity
 import com.ryko.app.data.news.RykoNewsDatabase
 import com.ryko.app.data.news.MediaLibraryEntity
 import com.ryko.app.ui.components.RykoEmptyState
+import com.ryko.app.ui.components.RykoConnectedButtonGroup
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -91,48 +92,18 @@ fun LibraryScreen(onMediaClick: (String, String) -> Unit) {
             }
             Icon(Icons.Filled.Bookmark, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         }
-        // Material 3 Expressive connected groups: type first, status second.
-        ButtonGroup(
-            overflowIndicator = { menuState ->
-                ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
-            },
+        RykoConnectedButtonGroup(
+            options = listOf("All", "Anime", "Manga"),
+            selected = selectedType,
+            onSelect = { selectedType = it },
             modifier = Modifier.fillMaxWidth(),
-            expandedRatio = 0f,
-            horizontalArrangement = Arrangement.spacedBy(0.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            listOf("All", "Anime", "Manga").forEach { type ->
-                toggleableItem(
-                    checked = selectedType == type,
-                    label = type,
-                    onCheckedChange = { checked -> if (checked) selectedType = type },
-                    icon = {
-                        if (selectedType == type) Icon(Icons.Filled.Check, contentDescription = null)
-                    },
-                )
-            }
-        }
-        ButtonGroup(
-            overflowIndicator = { menuState ->
-                ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
-            },
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            expandedRatio = 0f,
-            horizontalArrangement = Arrangement.spacedBy(0.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            listOf("All", "Watching", "Reading", "Completed", "Planning", "Paused", "Dropped", "Repeating")
-                .forEach { status ->
-                    toggleableItem(
-                        checked = selectedStatus == status,
-                        label = status,
-                        onCheckedChange = { checked -> if (checked) selectedStatus = status },
-                        icon = {
-                            if (selectedStatus == status) Icon(Icons.Filled.Check, contentDescription = null)
-                        },
-                    )
-                }
-        }
+        )
+        RykoConnectedButtonGroup(
+            options = listOf("All", "Watching", "Reading", "Completed", "Planning", "Paused", "Dropped", "Repeating"),
+            selected = selectedStatus,
+            onSelect = { selectedStatus = it },
+            modifier = Modifier.fillMaxWidth(),
+        )
         if (syncing) {
             LinearProgressIndicator(Modifier.fillMaxWidth())
         }
