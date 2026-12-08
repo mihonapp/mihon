@@ -251,7 +251,7 @@ fun AniListEntryEditorDialog(
                                             modifier = Modifier.weight(1f),
                                         )
                                     }
-                                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                                    (row.size until 3).forEach { Spacer(Modifier.weight(1f)) }
                                 }
                             }
                         }
