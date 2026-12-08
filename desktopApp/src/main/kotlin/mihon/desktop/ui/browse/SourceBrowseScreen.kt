@@ -68,11 +68,11 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import mihon.desktop.DesktopAppContainer
 import mihon.desktop.ui.components.DesktopVerticalScrollbar
-import mihon.desktop.ui.util.ContentFilterConfig
 import mihon.desktop.ui.util.findCloudflareChallenge
-import mihon.desktop.ui.util.hideHentaiPreference
-import mihon.desktop.ui.util.hideViolencePreference
 import mihon.desktop.ui.util.toDomainManga
+import mihon.domain.discover.ContentFilterConfig
+import mihon.domain.discover.hideHentaiPreference
+import mihon.domain.discover.hideViolencePreference
 
 private enum class BrowseMode {
     Popular,

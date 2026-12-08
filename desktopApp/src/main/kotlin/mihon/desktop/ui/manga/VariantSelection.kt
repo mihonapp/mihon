@@ -35,12 +35,12 @@ import mihon.desktop.DesktopAppContainer
 import mihon.desktop.ui.language.MangaRef
 import mihon.desktop.ui.language.MangaVariant
 import mihon.desktop.ui.language.MangaVariantLinks
-import mihon.desktop.ui.language.languageDisplayName
-import mihon.desktop.ui.language.languagePriorityPreference
 import mihon.desktop.ui.language.pickVariant
-import mihon.desktop.ui.language.sortedByLanguage
 import mihon.desktop.ui.language.titleKey
 import mihon.desktop.ui.util.saveNetworkManga
+import mihon.domain.discover.languageDisplayName
+import mihon.domain.discover.languagePriorityPreference
+import mihon.domain.discover.sortedByLanguage
 import tachiyomi.source.local.LocalSource
 
 /** The sources of the opened manga and which one the chapter list shows. */

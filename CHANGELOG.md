@@ -15,6 +15,12 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Show 3D book covers with interactive tilt in the computer app
 - Add jump-to-start and jump-to-end buttons next to the chapter scrollbar in the computer app
 - Give the computer app a new look: a home screen to pick up where you left off, colors that follow each cover, and a menu at the top
+- Give the phone app the computer app's look: its colors and fonts, and the tabs in a floating bar at the bottom
+- Add a home screen to the phone app, like the computer app's: pick up where you left off, your shelf, genres and suggestions
+- Show manga details in the phone app like the computer app: a larger cover, the cover's colors, a chapter search and a grid of chapters
+- Show the phone reader's controls in the computer app's dark bars, with the reading mode always in view
+- Round the corners of covers, cards and dialogs in the phone app
+- Give the phone app's Library, Updates, History, Browse and More the computer app's large titles, colored section headings and a Resume button in History
 - Search, sort and see chapters as a list or a grid in the computer app
 - Choose your preferred languages in the computer app: search shows each manga once, and its page picks the first language available
 - Search in the computer app shows the manga you already have first, then what your sources found, and the list of sources last

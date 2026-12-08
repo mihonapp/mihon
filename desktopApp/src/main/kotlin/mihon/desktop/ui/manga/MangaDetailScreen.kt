@@ -71,6 +71,8 @@ import mihon.desktop.ui.components.tintedBackground
 import mihon.desktop.ui.util.findCloudflareChallenge
 import mihon.desktop.ui.util.mangaStatusLabel
 import mihon.desktop.ui.util.syncMangaFromSource
+import mihon.domain.discover.chapterGridPreference
+import mihon.domain.discover.matchingSearch
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterUpdate
 import tachiyomi.domain.manga.model.Manga

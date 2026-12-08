@@ -233,6 +233,7 @@
     <string name="theme_lavender">Lavender</string>
     <string name="theme_midnightdusk">Midnight Dusk</string>
     <string name="theme_monochrome">Monochrome</string>
+    <string name="theme_kybio">Kybio</string>
     <string name="theme_nord">Nord</string>
     <string name="theme_strawberrydaiquiri">Strawberry Daiquiri</string>
     <string name="theme_tako">Tako</string>
@@ -1088,4 +1089,43 @@
     <string name="migrationListScreen.matchWithoutChapterToast">No chapters found, this entry cannot be used for migration</string>
 
 
+    <!-- Home -->
+    <string name="label_home">Home</string>
+    <string name="home_search_placeholder">Search manga</string>
+    <string name="home_pick_up">Pick up where you left off</string>
+    <string name="home_start">Start reading</string>
+    <string name="home_action_continue">Continue reading</string>
+    <string name="home_action_start">Start reading</string>
+    <string name="home_action_details">View details</string>
+    <string name="home_page_number">page %1$d</string>
+    <string name="home_all_read">all read</string>
+    <string name="home_shelf">On your shelf</string>
+    <string name="home_explore_genres">Explore by genre</string>
+    <string name="home_row_trending">Trending now</string>
+    <string name="home_row_because_you_read">Because you read %1$s</string>
+    <string name="home_row_more_of_genre">More %1$s</string>
+    <string name="home_row_popular_in">Popular in %1$s</string>
+    <string name="home_favorite_genres">Favorite genres</string>
+    <string name="home_favorite_genres_summary">Your favorites come first in the home screen suggestions.</string>
+    <string name="home_no_favorite_genres">No favorites yet.</string>
+    <string name="home_genre_hint">E.g. Romance</string>
+    <string name="home_genres_from_shelf">From your shelf</string>
+    <string name="home_empty_title">Your shelf is empty</string>
+    <string name="home_empty_summary">Explore the sources or restore a backup in Settings.</string>
+    <string name="home_explore_sources">Explore sources</string>
+    <string name="home_open_failed">Could not open manga: %1$s</string>
+
+    <!-- Manga details -->
+    <string name="manga_author_line">Author: %1$s</string>
+    <string name="manga_artist_line">Artist: %1$s</string>
+    <string name="manga_status_line">Status: %1$s</string>
+    <string name="manga_refresh_from_source">Update from source</string>
+    <string name="manga_refreshing">Updating…</string>
+    <string name="manga_synopsis">Synopsis</string>
+    <string name="manga_continue_chapter">Continue: %1$s</string>
+    <string name="manga_chapters_shown">%1$d of %2$d chapters</string>
+    <string name="manga_search_chapter">Search chapter</string>
+    <string name="manga_chapters_as_list">Show as list</string>
+    <string name="manga_chapters_as_grid">Show as grid</string>
+    <string name="manga_no_chapter_matches">No chapters found for “%1$s”.</string>
 </resources>

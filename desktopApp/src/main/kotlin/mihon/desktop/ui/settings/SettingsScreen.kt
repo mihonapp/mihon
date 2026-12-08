@@ -53,8 +53,8 @@ import mihon.desktop.DesktopAppContainer
 import mihon.desktop.ui.components.DesktopVerticalScrollbar
 import mihon.desktop.ui.language.LanguagePriorityEditor
 import mihon.desktop.ui.util.FileDialogs
-import mihon.desktop.ui.util.hideHentaiPreference
-import mihon.desktop.ui.util.hideViolencePreference
+import mihon.domain.discover.hideHentaiPreference
+import mihon.domain.discover.hideViolencePreference
 import okio.Path.Companion.toOkioPath
 import tachiyomi.core.common.storage.JvmPlatformFile
 import java.io.File

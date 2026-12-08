@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="kybio_primary">#2B5BB5</color>
+    <color name="kybio_onPrimary">#FFFFFF</color>
+    <color name="kybio_primaryContainer">#D8E2FF</color>
+    <color name="kybio_onPrimaryContainer">#001A41</color>
+    <color name="kybio_secondary">#565E71</color>
+    <color name="kybio_onSecondary">#FFFFFF</color>
+    <color name="kybio_secondaryContainer">#DBE2F9</color>
+    <color name="kybio_onSecondaryContainer">#131B2C</color>
+    <color name="kybio_tertiary">#705574</color>
+    <color name="kybio_onTertiary">#FFFFFF</color>
+    <color name="kybio_tertiaryContainer">#FBD7FC</color>
+    <color name="kybio_onTertiaryContainer">#29132E</color>
+    <color name="kybio_background">#F9F9FF</color>
+    <color name="kybio_onBackground">#191C20</color>
+    <color name="kybio_surface">#F9F9FF</color>
+    <color name="kybio_onSurface">#191C20</color>
+    <color name="kybio_surfaceVariant">#E1E2EC</color>
+    <color name="kybio_onSurfaceVariant">#44474F</color>
+    <color name="kybio_surfaceContainerLowest">#FFFFFF</color>
+    <color name="kybio_surfaceContainerLow">#F3F3FA</color>
+    <color name="kybio_surfaceContainer">#EDEDF4</color>
+    <color name="kybio_surfaceContainerHigh">#E7E8EE</color>
+    <color name="kybio_surfaceContainerHighest">#E2E2E9</color>
+    <color name="kybio_outline">#74777F</color>
+    <color name="kybio_outlineVariant">#C4C6D0</color>
+    <color name="kybio_error">#BA1A1A</color>
+    <color name="kybio_onError">#FFFFFF</color>
+    <color name="kybio_errorContainer">#FFDAD6</color>
+    <color name="kybio_onErrorContainer">#410002</color>
+    <color name="kybio_inversePrimary">#D0BCFF</color>
+    <color name="kybio_surfaceTint">#2B5BB5</color>
+    <color name="kybio_inverseSurface">#322F35</color>
+    <color name="kybio_inverseOnSurface">#F5EFF7</color>
+</resources>

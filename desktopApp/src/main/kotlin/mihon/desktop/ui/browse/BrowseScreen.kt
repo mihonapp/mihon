@@ -72,9 +72,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mihon.desktop.DesktopAppContainer
 import mihon.desktop.ui.components.DesktopVerticalScrollbar
-import mihon.desktop.ui.util.ContentFilterConfig
 import mihon.desktop.ui.util.FileDialogs
-import mihon.desktop.ui.util.hideHentaiPreference
+import mihon.domain.discover.ContentFilterConfig
+import mihon.domain.discover.hideHentaiPreference
 import mihon.domain.extension.model.ContentWarning
 import mihon.domain.extension.model.ExtensionStore
 import mihon.extension.compat.jvm.DesktopExtension

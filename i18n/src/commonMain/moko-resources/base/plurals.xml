@@ -124,4 +124,9 @@
         <item quantity="one">%1$d update failed</item>
         <item quantity="other">%1$d updates failed</item>
     </plurals>
+
+    <plurals name="home_unread_chapters">
+        <item quantity="one">%1$d unread chapter</item>
+        <item quantity="other">%1$d unread chapters</item>
+    </plurals>
 </resources>

@@ -17,6 +17,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TooltipAnchorPosition
@@ -151,7 +152,14 @@ fun AppBar(
                     }
                 }
             },
-            title = titleContent,
+            title = {
+                // Tab roots carry the desktop app's large page titles; screens with a way back keep the bar's size
+                if (navigateUp == null && !isActionMode) {
+                    ProvideTextStyle(MaterialTheme.typography.headlineMedium) { titleContent() }
+                } else {
+                    titleContent()
+                }
+            },
             actions = actions,
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = backgroundColor ?: MaterialTheme.colorScheme.surfaceColorAtElevation(

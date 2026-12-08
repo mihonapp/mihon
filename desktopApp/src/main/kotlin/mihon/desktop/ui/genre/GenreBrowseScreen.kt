@@ -51,12 +51,16 @@ import kotlinx.coroutines.withContext
 import mihon.desktop.DesktopAppContainer
 import mihon.desktop.ui.components.CoverCard
 import mihon.desktop.ui.components.DesktopVerticalScrollbar
-import mihon.desktop.ui.language.languagePriorityPreference
-import mihon.desktop.ui.util.ContentFilterConfig
 import mihon.desktop.ui.util.findCloudflareChallenge
-import mihon.desktop.ui.util.hideHentaiPreference
-import mihon.desktop.ui.util.hideViolencePreference
 import mihon.desktop.ui.util.saveNetworkManga
+import mihon.domain.discover.ContentFilterConfig
+import mihon.domain.discover.containsGenre
+import mihon.domain.discover.favoriteGenresPreference
+import mihon.domain.discover.hideHentaiPreference
+import mihon.domain.discover.hideViolencePreference
+import mihon.domain.discover.languagePriorityPreference
+import mihon.domain.discover.searchGenre
+import mihon.domain.discover.toggledFavorite
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

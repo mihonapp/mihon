@@ -1,6 +1,7 @@
 package mihon.desktop.ui.manga
 
 import io.kotest.matchers.shouldBe
+import mihon.domain.discover.matchingSearch
 import org.junit.jupiter.api.Test
 import tachiyomi.domain.chapter.model.Chapter
 import kotlin.time.Instant

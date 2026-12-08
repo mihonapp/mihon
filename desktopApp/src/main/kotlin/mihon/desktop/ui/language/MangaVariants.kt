@@ -1,7 +1,8 @@
 package mihon.desktop.ui.language
 
 import eu.kanade.tachiyomi.source.model.SManga
-import mihon.desktop.ui.util.foldedForSearch
+import mihon.domain.discover.foldedForSearch
+import mihon.domain.discover.sortedByLanguage
 import tachiyomi.core.common.preference.PreferenceStore
 
 private val NOT_LETTER_OR_DIGIT = Regex("[^\\p{L}\\p{M}\\p{N}]+")
