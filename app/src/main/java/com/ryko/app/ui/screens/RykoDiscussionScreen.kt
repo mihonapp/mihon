@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Reply
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -169,7 +168,6 @@ fun RykoDiscussionScreen(
                                     }
                                     Text(row.comment.likeCount.toString(), style = MaterialTheme.typography.labelMedium)
                                     TextButton(onClick = { viewModel.beginReply(row.comment) }) {
-                                        Icon(Icons.Outlined.Reply, contentDescription = null)
                                         Text("Reply")
                                     }
                                 }
