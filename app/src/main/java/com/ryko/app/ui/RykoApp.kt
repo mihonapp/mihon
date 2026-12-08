@@ -217,6 +217,7 @@ fun RykoApp(
                 RykoSocialScreen(
                     appSettings = socialSession.appSettings,
                     toastManager = socialSession.toastManager,
+                    whatsNewStore = socialSession.whatsNewStore,
                     rateLimitMonitor = socialSession.rateLimitMonitor,
                     linkPreviewProvider = socialSession.linkPreviewProvider,
                     sessionReady = sessionReady,

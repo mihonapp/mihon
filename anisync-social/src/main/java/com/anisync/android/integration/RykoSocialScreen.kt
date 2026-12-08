@@ -3,9 +3,7 @@ package com.anisync.android.integration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DynamicFeed
@@ -21,19 +19,22 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.anisync.android.data.AppSettings
+import com.anisync.android.data.WhatsNewStore
 import com.anisync.android.data.network.RateLimitMonitor
 import com.anisync.android.domain.LinkPreviewProvider
+import com.anisync.android.presentation.components.LocalWhatsNew
 import com.anisync.android.presentation.components.alert.ProvideToastManager
 import com.anisync.android.presentation.components.alert.RateLimitNotice
 import com.anisync.android.presentation.components.alert.LocalRateLimitMonitor
@@ -64,6 +65,7 @@ import com.anisync.android.ui.theme.AppTheme
 fun RykoSocialScreen(
     appSettings: AppSettings,
     toastManager: ToastManager,
+    whatsNewStore: WhatsNewStore,
     rateLimitMonitor: RateLimitMonitor,
     linkPreviewProvider: LinkPreviewProvider,
     sessionReady: Boolean,
@@ -72,11 +74,18 @@ fun RykoSocialScreen(
 ) {
     val navController = rememberNavController()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    val currentEntry by navController.currentBackStackEntryAsState()
+    LaunchedEffect(currentEntry) {
+        val destination = currentEntry?.destination ?: return@LaunchedEffect
+        if (destination.hasRoute(Feed::class)) selectedTab = 0
+        if (destination.hasRoute(Forum::class)) selectedTab = 1
+    }
 
     AppTheme {
         CompositionLocalProvider(
             LocalAdaptiveInfo provides rememberAdaptiveInfo(),
             LocalAppSettings provides appSettings,
+            LocalWhatsNew provides whatsNewStore,
             LocalMainNavBarInset provides 0.dp,
             LocalLinkPreviewProvider provides linkPreviewProvider,
             LocalRateLimitMonitor provides rateLimitMonitor,
@@ -122,7 +131,7 @@ fun RykoSocialScreen(
                             )
                         }
 
-                        Box(modifier = Modifier.fillMaxSize()) {
+                        Box(modifier = Modifier.weight(1f)) {
                             AniSyncNavHost(
                                 navController = navController,
                                 startDestination = Feed,
@@ -136,7 +145,7 @@ fun RykoSocialScreen(
                         RateLimitNotice(monitor = rateLimitMonitor, toastManager = toastManager)
                     } else {
                         Box(
-                            modifier = Modifier.fillMaxSize().padding(24.dp),
+                            modifier = Modifier.weight(1f).fillMaxSize().padding(24.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             if (!sessionReady) {

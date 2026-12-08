@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.anisync.android.data.AppSettings
+import com.anisync.android.data.WhatsNewStore
 import com.anisync.android.data.account.AccountManager
 import com.anisync.android.data.account.AccountStore
 import com.anisync.android.data.network.RateLimitMonitor
@@ -34,6 +35,7 @@ class RykoSocialSessionViewModel @Inject constructor(
     private val accountStore: AccountStore,
     val appSettings: AppSettings,
     val toastManager: ToastManager,
+    val whatsNewStore: WhatsNewStore,
     val rateLimitMonitor: RateLimitMonitor,
     val linkPreviewProvider: LinkPreviewProvider,
 ) : ViewModel() {
