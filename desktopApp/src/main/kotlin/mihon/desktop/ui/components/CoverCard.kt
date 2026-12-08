@@ -56,6 +56,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
@@ -387,6 +388,7 @@ fun CoverCard(
     highlight: Color? = null,
     badge: String? = null,
     titleScale: Float = 1f,
+    titleAlign: TextAlign = TextAlign.Start,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val baseTitleStyle = MaterialTheme.typography.titleSmall
@@ -419,9 +421,11 @@ fun CoverCard(
         Text(
             text = title,
             style = titleStyle,
+            textAlign = titleAlign,
             maxLines = 2,
             minLines = 2,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }

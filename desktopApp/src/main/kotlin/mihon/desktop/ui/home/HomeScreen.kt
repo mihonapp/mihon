@@ -55,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -253,6 +254,7 @@ fun HomeScreen(
                                 coverUrl = item.coverUrl,
                                 onClick = { openRecommendation(item.target) },
                                 titleScale = COVER_TEXT_SCALE,
+                                titleAlign = TextAlign.Center,
                                 modifier = Modifier.width(cardWidth),
                             )
                         }

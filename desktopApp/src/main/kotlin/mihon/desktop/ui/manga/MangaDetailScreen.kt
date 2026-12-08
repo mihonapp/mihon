@@ -267,7 +267,7 @@ fun MangaDetailScreen(
         }
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val contentStartPadding = 40.dp
+            val contentStartPadding = 72.dp
             val contentEndPadding = 72.dp
             val listWidth = maxWidth - contentStartPadding - contentEndPadding
             val columns = if (showGrid) {
