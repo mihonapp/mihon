@@ -77,6 +77,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix a crash when turning past a wide page or leaving the reader just as "Automatically zoom into wide images" was about to zoom in ([@jobobby04](https://github.com/jobobby04))
 - Fix a rare case where restoring a backup could fail just after it started ([@kaiserbh](https://github.com/kaiserbh))
 - Fix saving a cover or page failing on Android 9 and below because storage permission was never asked for ([@leodyversemilla07](https://github.com/leodyversemilla07)) ([#3106](https://github.com/mihonapp/mihon/pull/3106))
+- Fix a failed download only saying "Unknown error" when its CBZ file couldn't be created ([@null2264](https://github.com/null2264))
 
 ## [v0.21.3] - 2026-10-26
 ### Added

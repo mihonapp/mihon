@@ -894,6 +894,7 @@
     <string name="transition_pages_loading">Loading pages…</string>
     <string name="transition_pages_error">Failed to load pages: %1$s</string>
     <string name="page_list_empty_error">No pages found</string>
+    <string name="download_cbz_create_error">Couldn't create the CBZ file</string>
     <string name="loader_not_implemented_error">Source not found</string>
 
     <!-- Updates -->
