@@ -1,6 +1,34 @@
 @file:Suppress("UnstableApiUsage")
 
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.FileSystemOperations
+import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.TaskAction
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import javax.inject.Inject
+
+abstract class StageAniSyncSources : DefaultTask() {
+    @get:InputDirectory
+    abstract val sourceDirectory: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @get:Inject
+    abstract val fileSystemOperations: FileSystemOperations
+
+    @TaskAction
+    fun stageSources() {
+        fileSystemOperations.sync {
+            from(sourceDirectory)
+            into(outputDirectory)
+            // The upstream @HiltAndroidApp class belongs to its standalone app, not this library.
+            exclude("**/AniSyncApplication.kt")
+        }
+    }
+}
 
 plugins {
     alias(libs.plugins.android.library)
@@ -13,12 +41,9 @@ plugins {
 
 val aniSyncRoot = layout.projectDirectory.dir("../vendor/AniSync/app/src/main")
 val generatedAniSyncSources = layout.buildDirectory.dir("generated/anisync/kotlin")
-val syncAniSyncSources = tasks.register<Sync>("syncAniSyncSources") {
-    from(aniSyncRoot.dir("java"))
-    into(generatedAniSyncSources)
-    // AniSync's original Application is an app-only @HiltAndroidApp entry point.
-    // This library uses RykoApplication and a local non-Hilt compatibility class instead.
-    exclude("**/AniSyncApplication.kt")
+val syncAniSyncSources = tasks.register<StageAniSyncSources>("syncAniSyncSources") {
+    sourceDirectory.set(aniSyncRoot.dir("java"))
+    outputDirectory.set(generatedAniSyncSources)
 }
 
 android {
@@ -61,9 +86,11 @@ android {
 
 androidComponents {
     onVariants { variant ->
-        variant.sources.java?.addGeneratedSourceDirectory(syncAniSyncSources) {
-            generatedAniSyncSources
-        }
+        // AniSync consists of Kotlin sources. Register them through AGP 9's Kotlin variant API.
+        variant.sources.kotlin?.addGeneratedSourceDirectory(
+            syncAniSyncSources,
+            StageAniSyncSources::outputDirectory,
+        )
     }
 }
 
