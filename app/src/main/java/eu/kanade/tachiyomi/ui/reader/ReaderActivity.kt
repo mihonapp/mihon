@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -314,7 +315,6 @@ class ReaderActivity : BaseActivity() {
                 val pageActions = state.dialog as? ReaderViewModel.Dialog.PageActions
                 if (pageActions != null) {
                     ReaderPageActionsMenu(
-                        fromRight = pageActions.fromRight,
                         onDismissRequest = viewModel::closeDialog,
                         onSetAsCover = viewModel::setAsCover,
                         onShare = viewModel::shareImage,
@@ -330,7 +330,13 @@ class ReaderActivity : BaseActivity() {
                                         bitmap
                                     }
                                     if (softwareBitmap != null) {
-                                        viewModel.saveScreenshot(softwareBitmap, pageActions.page)
+                                        viewModel.saveScreenshot(
+                                            bitmap = softwareBitmap,
+                                            page = pageActions.page,
+                                            backgroundColor = backgroundColor.toArgb(),
+                                            // A long strip shows the pages above and below, only its sides are background
+                                            cropSidesOnly = keyViewer?.isScrollable == true,
+                                        )
                                     }
                                 } catch (e: CancellationException) {
                                     throw e
@@ -953,10 +959,10 @@ class ReaderActivity : BaseActivity() {
 
     /**
      * Called from the viewer whenever a [page] is long clicked. A menu with a list of actions to
-     * perform is shown on the side of the screen the tap came from.
+     * perform is shown.
      */
-    fun onPageLongTap(page: ReaderPage, fromRight: Boolean) {
-        viewModel.openPageDialog(page, fromRight)
+    fun onPageLongTap(page: ReaderPage) {
+        viewModel.openPageDialog(page)
     }
 
     /**

@@ -126,11 +126,11 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
             )
             activity.onViewerTap(pos)
         }
-        pager.longTapListener = f@{ event ->
+        pager.longTapListener = f@{
             if (activity.viewModel.state.value.menuVisible || general.longTapEnabled) {
                 val item = adapter.items.getOrNull(pager.currentItem)
                 if (item is ReaderPage) {
-                    activity.onPageLongTap(item, event.x > pager.width / 2f)
+                    activity.onPageLongTap(item)
                     return@f true
                 }
             }

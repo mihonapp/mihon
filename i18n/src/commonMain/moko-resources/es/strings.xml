@@ -634,6 +634,8 @@
     <string name="pref_hide_in_library_items">Saltar elementos que ya estén en la biblioteca</string>
     <string name="action_copy_to_clipboard">Copiar al portapapeles</string>
     <string name="action_capture">Captura</string>
+    <string name="action_cover">Portada</string>
+    <string name="action_copy">Copiar</string>
     <string name="action_update_category">Actualizar categoría</string>
     <string name="overlay_header">Superposición</string>
     <string name="pref_page_rotate">Girar las páginas anchas para adaptarlas a la pantalla</string>

@@ -138,7 +138,7 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
                     val position = recycler.getChildAdapterPosition(child)
                     val item = adapter.items.getOrNull(position)
                     if (item is ReaderPage) {
-                        activity.onPageLongTap(item, event.x > recycler.width / 2f)
+                        activity.onPageLongTap(item)
                         return@f true
                     }
                 }
