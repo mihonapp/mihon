@@ -1,5 +1,6 @@
 package com.ryko.app.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -94,7 +95,7 @@ private object ForumThreadRepository {
 }
 
 @Composable
-fun ForumThreadScreen(threadId: Int, onBack: () -> Unit) {
+fun ForumThreadScreen(threadId: Int, onBack: () -> Unit, onUserClick: (String) -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var thread by remember(threadId) { mutableStateOf<JSONObject?>(null) }
@@ -139,7 +140,9 @@ fun ForumThreadScreen(threadId: Int, onBack: () -> Unit) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(current.optString("title"), style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.ExtraBold)
-                            Text("By ${current.optJSONObject("user")?.optString("name").orEmpty()}",
+                            val author = current.optJSONObject("user")?.optString("name").orEmpty()
+                            Text("By $author",
+                                modifier = Modifier.clickable { if (author.isNotBlank()) onUserClick(author) },
                                 color = MaterialTheme.colorScheme.primary)
                             Card(shape = RoundedCornerShape(18.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
@@ -155,7 +158,9 @@ fun ForumThreadScreen(threadId: Int, onBack: () -> Unit) {
                         Card(shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(item.user.ifBlank { "AniList user" }, fontWeight = FontWeight.SemiBold,
+                                Text(item.user.ifBlank { "AniList user" },
+                                    modifier = Modifier.clickable { if (item.user.isNotBlank()) onUserClick(item.user) },
+                                    fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.primary)
                                 Text(item.text.replace(Regex("<[^>]*>"), ""))
                                 Text("${item.likes} likes", style = MaterialTheme.typography.labelSmall,
