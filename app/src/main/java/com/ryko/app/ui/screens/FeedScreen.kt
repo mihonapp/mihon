@@ -1,5 +1,6 @@
 package com.ryko.app.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -110,7 +111,7 @@ private object FeedForumRepository {
 }
 
 @Composable
-fun FeedScreen(onMediaClick: (String, String) -> Unit, onThreadClick: (Int) -> Unit, onVideoClick: (videoId: String, title: String, subtitle: String) -> Unit, onAniListConnect: () -> Unit) {
+fun FeedScreen(onMediaClick: (String, String) -> Unit, onThreadClick: (Int) -> Unit, onVideoClick: (videoId: String, title: String, subtitle: String) -> Unit, onAniListConnect: () -> Unit, onUserClick: (String) -> Unit = {}) {
     var section by rememberSaveable { mutableStateOf("Forum") }
     var threads by remember { mutableStateOf<List<FeedForumThread>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
@@ -194,6 +195,7 @@ fun FeedScreen(onMediaClick: (String, String) -> Unit, onThreadClick: (Int) -> U
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(
                                         thread.user.ifBlank { "AniList user" },
+                                        modifier = Modifier.clickable { if (thread.user.isNotBlank()) onUserClick(thread.user) },
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary,
                                     )
