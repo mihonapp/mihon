@@ -149,6 +149,7 @@ fun RykoConnectedButtonGroup(
     selected: String,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
+    icons: List<androidx.compose.ui.graphics.vector.ImageVector?> = emptyList(),
 ) {
     if (options.isEmpty()) return
 
@@ -175,6 +176,15 @@ fun RykoConnectedButtonGroup(
                     else -> androidx.compose.material3.ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
             ) {
+                val leadingIcon = icons.getOrNull(index)
+                if (leadingIcon != null) {
+                    androidx.compose.material3.Icon(
+                        imageVector = leadingIcon,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                }
                 Text(
                     text = option,
                     maxLines = 1,
