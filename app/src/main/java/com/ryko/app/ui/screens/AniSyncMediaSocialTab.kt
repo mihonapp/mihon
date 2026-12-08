@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +51,9 @@ import com.anisync.android.domain.MediaFollowingEntry
 import com.anisync.android.domain.MediaReview
 import com.anisync.android.domain.TitleSet
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
+import com.anisync.android.presentation.components.LocalWhatsNew
+import com.anisync.android.presentation.components.alert.LocalRateLimitMonitor
+import com.anisync.android.presentation.components.alert.ProvideToastManager
 import com.anisync.android.presentation.components.ReviewCard
 import com.anisync.android.presentation.components.SectionHeader
 import com.anisync.android.presentation.components.HeaderLevel
@@ -67,6 +71,12 @@ import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.ProfileHandoffs
 import com.anisync.android.presentation.review.ReviewHandoffs
+import com.anisync.android.presentation.util.LocalAdaptiveInfo
+import com.anisync.android.presentation.util.LocalAppSettings
+import com.anisync.android.presentation.util.LocalLinkPreviewProvider
+import com.anisync.android.presentation.util.LocalMainNavBarInset
+import com.anisync.android.presentation.util.LocalTitleLanguage
+import com.anisync.android.presentation.util.rememberAdaptiveInfo
 import com.ryko.app.ui.RykoSocialSessionViewModel
 
 @Composable
@@ -92,16 +102,31 @@ internal fun AniSyncMediaSocialTabRoute(
     }
 
     if (sessionReady) {
-        AniSyncMediaSocialTabContent(
-            mediaId = mediaId,
-            viewModelStoreOwner = viewModelStoreOwner,
-            onDiscussionClick = onDiscussionClick,
-            onViewAllDiscussions = onViewAllDiscussions,
-            onStartDiscussion = onStartDiscussion,
-            onWriteReview = onWriteReview,
-            onReviewClick = onReviewClick,
-            onUserClick = onUserClick,
-        )
+        // Match the AniSync host's required CompositionLocals. In particular,
+        // ReviewCard -> PrepareArtworkPalette reads LocalAppSettings and throws
+        // when the media details route is hosted outside AniSyncNavHost.
+        CompositionLocalProvider(
+            LocalAdaptiveInfo provides rememberAdaptiveInfo(),
+            LocalAppSettings provides socialSessionViewModel.appSettings,
+            LocalWhatsNew provides socialSessionViewModel.whatsNewStore,
+            LocalMainNavBarInset provides 0.dp,
+            LocalLinkPreviewProvider provides socialSessionViewModel.linkPreviewProvider,
+            LocalRateLimitMonitor provides socialSessionViewModel.rateLimitMonitor,
+            LocalTitleLanguage provides socialSessionViewModel.appSettings.titleLanguage.value,
+        ) {
+            ProvideToastManager(toastManager = socialSessionViewModel.toastManager) {
+                AniSyncMediaSocialTabContent(
+                    mediaId = mediaId,
+                    viewModelStoreOwner = viewModelStoreOwner,
+                    onDiscussionClick = onDiscussionClick,
+                    onViewAllDiscussions = onViewAllDiscussions,
+                    onStartDiscussion = onStartDiscussion,
+                    onWriteReview = onWriteReview,
+                    onReviewClick = onReviewClick,
+                    onUserClick = onUserClick,
+                )
+            }
+        }
     } else {
         Box(
             modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
