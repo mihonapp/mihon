@@ -1,6 +1,7 @@
 @file:Suppress("UnstableApiUsage")
 
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
     alias(libs.plugins.android.library)
@@ -33,10 +34,9 @@ android {
 
     sourceSets {
         getByName("main") {
-            java.srcDir(aniSyncRoot.dir("java"))
-            java.exclude("com/anisync/android/AniSyncApplication.kt")
-            res.srcDir(aniSyncRoot.dir("res"))
-            assets.srcDir(aniSyncRoot.dir("assets"))
+            java.directories.add(aniSyncRoot.dir("java").asFile.absolutePath)
+            res.directories.add(aniSyncRoot.dir("res").asFile.absolutePath)
+            assets.directories.add(aniSyncRoot.dir("assets").asFile.absolutePath)
             manifest.srcFile("src/main/AndroidManifest.xml")
         }
     }
@@ -53,6 +53,12 @@ android {
     }
 }
 
+// Keep AniSync's application class out of this library: Ryko supplies the sole
+// @HiltAndroidApp application entry point.
+tasks.withType<KotlinCompile>().configureEach {
+    exclude("**/AniSyncApplication.kt")
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
@@ -66,7 +72,7 @@ ksp {
 apollo {
     service("anisync") {
         packageName.set("com.anisync.android")
-        srcDir.set(aniSyncRoot.dir("graphql"))
+        srcDir(aniSyncRoot.dir("graphql"))
         schemaFile.set(aniSyncRoot.file("graphql/schema.graphqls"))
         generateKotlinModels.set(true)
         plugin("com.apollographql.cache:normalized-cache-apollo-compiler-plugin:1.0.9")
