@@ -36,6 +36,16 @@ data class AniRelation(val id: Int, val type: String, val title: String, val cov
 data class AniExternalLink(val site: String, val url: String, val type: String)
 data class AniTag(val name: String, val rank: Int)
 
+data class AniMediaRanking(val rank: Int, val type: String, val context: String, val year: Int?, val season: String?)
+data class AniMediaTrend(val date: Long, val trending: Int, val averageScore: Int?, val episode: Int?, val watching: Int?)
+data class AniMediaScoreSlice(val score: Int, val amount: Int)
+data class AniMediaStatusSlice(val status: String, val amount: Int)
+data class AniMediaStats(
+    val rankings: List<AniMediaRanking>,
+    val trends: List<AniMediaTrend>,
+    val scoreDistribution: List<AniMediaScoreSlice>,
+    val statusDistribution: List<AniMediaStatusSlice>
+)
 data class AniCharacterProfile(
     val id: Int, val name: String, val nativeName: String, val aliases: List<String>,
     val image: String, val description: String, val gender: String, val age: String,
@@ -200,6 +210,51 @@ object AniListClient {
                     edge.optString("relationType").replace('_', ' ').lowercase())
             }
             media?.toMedia() to (chars to relations)
+        }
+    }
+
+
+    suspend fun mediaStats(id: Int, forceRefresh: Boolean = false): AniMediaStats {
+        val query = """
+            query(@Did: Int!) {
+              Media(id: @Did) {
+                rankings { rank type context year season allTime }
+                trends(sort: [DATE_DESC], perPage: 30) {
+                  nodes { date trending averageScore episode watching }
+                }
+                stats {
+                  scoreDistribution { score amount }
+                  statusDistribution { status amount }
+                }
+              }
+            }
+        """.trimIndent().replace(D, "$")
+        return request(query, JSONObject().put("id", id), DETAIL_TTL, forceRefresh) { root ->
+            val node = root.optJSONObject("data")?.optJSONObject("Media") ?: JSONObject()
+            val rankingsJson = node.optJSONArray("rankings") ?: JSONArray()
+            val rankings = (0 until rankingsJson.length()).mapNotNull { i ->
+                val item = rankingsJson.optJSONObject(i) ?: return@mapNotNull null
+                AniMediaRanking(item.optInt("rank"), item.optString("type"), item.optString("context"),
+                    item.optInt("year").takeIf { it > 0 }, item.optString("season").takeIf { it.isNotBlank() })
+            }
+            val trendNodes = node.optJSONObject("trends")?.optJSONArray("nodes") ?: JSONArray()
+            val trends = (0 until trendNodes.length()).mapNotNull { i ->
+                val item = trendNodes.optJSONObject(i) ?: return@mapNotNull null
+                AniMediaTrend(item.optLong("date"), item.optInt("trending"),
+                    item.optInt("averageScore").takeIf { it > 0 },
+                    item.optInt("episode").takeIf { it > 0 },
+                    item.optInt("watching").takeIf { it > 0 })
+            }.sortedBy { it.date }
+            val stats = node.optJSONObject("stats") ?: JSONObject()
+            val scoreJson = stats.optJSONArray("scoreDistribution") ?: JSONArray()
+            val scores = (0 until scoreJson.length()).mapNotNull { i ->
+                scoreJson.optJSONObject(i)?.let { AniMediaScoreSlice(it.optInt("score"), it.optInt("amount")) }
+            }
+            val statusJson = stats.optJSONArray("statusDistribution") ?: JSONArray()
+            val statuses = (0 until statusJson.length()).mapNotNull { i ->
+                statusJson.optJSONObject(i)?.let { AniMediaStatusSlice(it.optString("status"), it.optInt("amount")) }
+            }
+            AniMediaStats(rankings, trends, scores, statuses)
         }
     }
 
