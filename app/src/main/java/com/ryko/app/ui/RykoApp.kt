@@ -43,7 +43,7 @@ import androidx.navigation.navArgument
 import com.ryko.app.ui.screens.BrowseScreen
 import com.ryko.app.ui.screens.CharacterScreen
 import com.ryko.app.ui.screens.HomeScreen
-import com.ryko.app.ui.screens.ForumThreadScreen
+import com.ryko.app.ui.screens.AniSyncForumThreadRoute
 import com.anisync.android.presentation.forum.ForumMediaThreadsScreen
 import com.anisync.android.presentation.forum.ForumThreadInputScreen
 import com.anisync.android.presentation.review.ReviewDetailScreen
@@ -300,7 +300,7 @@ fun RykoApp(
                 route = "forum/thread/{threadId}",
                 arguments = listOf(navArgument("threadId") { type = NavType.IntType }),
             ) { entry ->
-                ForumThreadScreen(
+                AniSyncForumThreadRoute(
                     threadId = entry.arguments?.getInt("threadId") ?: -1,
                     onBack = { navController.popBackStack() },
                     onUserClick = { username -> navController.navigate("profile/user/${Uri.encode(username)}") },
