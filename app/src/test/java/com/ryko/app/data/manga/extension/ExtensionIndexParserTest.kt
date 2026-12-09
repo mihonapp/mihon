@@ -51,7 +51,7 @@ class ExtensionIndexParserTest {
             "https://repo.example"
         )
         assertEquals(listOf("org.example.safe"), parsed.extensions.map { it.packageName })
-        assertEquals("org.example.safe:42", parsed.sources.single().id)
+        assertEquals("org.example.safe:43", parsed.sources.single().id)
     }
 
     @Test
