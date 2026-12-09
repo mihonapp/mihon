@@ -102,7 +102,12 @@ data class MangaExtensionRepositoryEntity(
     val signingKeyFingerprint: String? = null,
     val enabled: Boolean = true,
     val lastRefreshAt: Long = 0L,
-    val lastError: String? = null
+    val lastError: String? = null,
+    val website: String? = null,
+    val shortName: String? = null,
+    val indexUrl: String? = null,
+    val pendingSigningKeyFingerprint: String? = null,
+    val isTrusted: Boolean = false
 )
 
 @Entity(tableName = "manga_sources", indices = [Index(value = ["packageName", "sourceKey"], unique = true)])

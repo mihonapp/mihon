@@ -111,8 +111,20 @@ interface MangaDao {
     @Query("SELECT * FROM manga_extension_repositories ORDER BY name COLLATE NOCASE")
     fun observeExtensionRepositories(): Flow<List<MangaExtensionRepositoryEntity>>
 
+    @Query("SELECT * FROM manga_extension_repositories WHERE id = :id LIMIT 1")
+    suspend fun getExtensionRepository(id: String): MangaExtensionRepositoryEntity?
+
+    @Query("SELECT * FROM manga_extension_repositories WHERE url = :url LIMIT 1")
+    suspend fun getExtensionRepositoryByUrl(url: String): MangaExtensionRepositoryEntity?
+
     @Upsert
     suspend fun upsertExtensionRepository(repository: MangaExtensionRepositoryEntity)
+
+    @Query("UPDATE manga_extension_repositories SET signingKeyFingerprint = :fingerprint, pendingSigningKeyFingerprint = NULL, isTrusted = 1, lastError = NULL WHERE id = :id")
+    suspend fun trustExtensionRepository(id: String, fingerprint: String)
+
+    @Query("UPDATE manga_extension_repositories SET enabled = :enabled WHERE id = :id")
+    suspend fun setExtensionRepositoryEnabled(id: String, enabled: Boolean)
 
     @Query("DELETE FROM manga_extension_repositories WHERE id = :id")
     suspend fun deleteExtensionRepository(id: String)

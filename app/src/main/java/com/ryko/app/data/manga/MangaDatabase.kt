@@ -16,13 +16,23 @@ import androidx.room.RoomDatabase
         MangaSourceEntity::class,
         AniListMangaSourceMappingEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class MangaDatabase : RoomDatabase() {
     abstract fun mangaDao(): MangaDao
 
     companion object {
+        private val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE manga_extension_repositories ADD COLUMN website TEXT")
+                db.execSQL("ALTER TABLE manga_extension_repositories ADD COLUMN shortName TEXT")
+                db.execSQL("ALTER TABLE manga_extension_repositories ADD COLUMN indexUrl TEXT")
+                db.execSQL("ALTER TABLE manga_extension_repositories ADD COLUMN pendingSigningKeyFingerprint TEXT")
+                db.execSQL("ALTER TABLE manga_extension_repositories ADD COLUMN isTrusted INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         @Volatile
         private var instance: MangaDatabase? = null
 
@@ -32,7 +42,7 @@ abstract class MangaDatabase : RoomDatabase() {
                     context.applicationContext,
                     MangaDatabase::class.java,
                     "ryko-manga.db"
-                ).build().also { instance = it }
+                ).addMigrations(MIGRATION_1_2).build().also { instance = it }
             }
     }
 }

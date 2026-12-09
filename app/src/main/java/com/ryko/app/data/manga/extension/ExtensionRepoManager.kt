@@ -1,0 +1,83 @@
+package com.ryko.app.data.manga.extension
+
+import com.ryko.app.data.manga.MangaDao
+import com.ryko.app.data.manga.MangaExtensionRepositoryEntity
+
+sealed interface ExtensionRepoRefreshResult {
+    data class Added(val repository: MangaExtensionRepositoryEntity) : ExtensionRepoRefreshResult
+    data class Updated(val repository: MangaExtensionRepositoryEntity) : ExtensionRepoRefreshResult
+    data class SigningKeyChanged(val repository: MangaExtensionRepositoryEntity) : ExtensionRepoRefreshResult
+}
+
+/**
+ * Persists repository metadata while keeping signing-key trust an explicit user decision.
+ * A changed key is staged as pending and never silently accepted.
+ */
+class ExtensionRepoManager(
+    private val dao: MangaDao,
+    private val service: ExtensionRepoService = ExtensionRepoService()
+) {
+    suspend fun addOrRefresh(inputUrl: String): ExtensionRepoRefreshResult {
+        val metadata = service.fetchMetadata(inputUrl)
+        val existing = dao.getExtensionRepositoryByUrl(metadata.baseUrl)
+        val now = System.currentTimeMillis()
+
+        val updated = when {
+            existing == null -> MangaExtensionRepositoryEntity(
+                id = metadata.baseUrl,
+                name = metadata.name,
+                url = metadata.baseUrl,
+                signingKeyFingerprint = metadata.signingKeyFingerprint,
+                enabled = true,
+                lastRefreshAt = now,
+                website = metadata.website,
+                shortName = metadata.shortName,
+                indexUrl = metadata.resolvedIndexUrl(),
+                isTrusted = false
+            )
+            existing.signingKeyFingerprint.equals(metadata.signingKeyFingerprint, ignoreCase = true) -> existing.copy(
+                name = metadata.name,
+                website = metadata.website,
+                shortName = metadata.shortName,
+                indexUrl = metadata.resolvedIndexUrl(),
+                lastRefreshAt = now,
+                lastError = null,
+                pendingSigningKeyFingerprint = null
+            )
+            else -> existing.copy(
+                name = metadata.name,
+                website = metadata.website,
+                shortName = metadata.shortName,
+                indexUrl = metadata.resolvedIndexUrl(),
+                lastRefreshAt = now,
+                lastError = "Repository signing key changed. Review and trust the new key before using this repository.",
+                pendingSigningKeyFingerprint = metadata.signingKeyFingerprint,
+                isTrusted = false
+            )
+        }
+
+        dao.upsertExtensionRepository(updated)
+        return when {
+            existing == null -> ExtensionRepoRefreshResult.Added(updated)
+            updated.pendingSigningKeyFingerprint != null -> ExtensionRepoRefreshResult.SigningKeyChanged(updated)
+            else -> ExtensionRepoRefreshResult.Updated(updated)
+        }
+    }
+
+    suspend fun trustCurrentSigningKey(repositoryId: String): Boolean {
+        val repository = dao.getExtensionRepository(repositoryId) ?: return false
+        val fingerprint = repository.pendingSigningKeyFingerprint
+            ?: repository.signingKeyFingerprint
+            ?: return false
+        dao.trustExtensionRepository(repositoryId, fingerprint)
+        return true
+    }
+
+    suspend fun setEnabled(repositoryId: String, enabled: Boolean) {
+        dao.setExtensionRepositoryEnabled(repositoryId, enabled)
+    }
+
+    suspend fun remove(repositoryId: String) {
+        dao.deleteExtensionRepository(repositoryId)
+    }
+}
