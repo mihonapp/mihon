@@ -136,3 +136,20 @@ data class AniListMangaSourceMappingEntity(
     val confidence: Float = 1f,
     val updatedAt: Long = System.currentTimeMillis()
 )
+
+@Entity(
+    tableName = "manga_extension_catalog_entries",
+    primaryKeys = ["repositoryId", "packageName"],
+    indices = [Index(value = ["packageName"])]
+)
+data class MangaExtensionCatalogEntryEntity(
+    val repositoryId: String,
+    val packageName: String,
+    val name: String,
+    val extensionLib: String,
+    val versionName: String,
+    val versionCode: Long,
+    val apkUrl: String,
+    val explicitlySafe: Boolean,
+    val refreshedAt: Long = System.currentTimeMillis()
+)
