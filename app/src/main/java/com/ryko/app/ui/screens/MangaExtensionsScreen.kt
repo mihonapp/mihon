@@ -256,9 +256,18 @@ fun MangaExtensionsScreen(onBack: () -> Unit) {
             }
             Text(if (selectedSection == "Installed") "Installed extensions" else "Available extensions",
                 style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 14.dp))
+            if (selectedSection == "Installed") {
+                TextButton(onClick = {
+                    launchTask {
+                        installedExtensions = installedRegistry.scanAndSync()
+                        message = "Installed package scan completed."
+                    }
+                }, enabled = !busy) { Text("Refresh installed list") }
+            }
             Text(
                 if (selectedSection == "Installed") {
-                    installedExtensions.size.toString() + " installed and verified extensions · Android package status checked"
+                    installedExtensions.count { it.verifiedSafe }.toString() + " verified · " +
+                        installedExtensions.count { !it.verifiedSafe }.toString() + " need review"
                 } else {
                     visibleCatalogue.size.toString() + " SAFE extensions · " + sources.count { !it.isNsfw } + " SAFE sources indexed"
                 },
@@ -310,7 +319,8 @@ fun MangaExtensionsScreen(onBack: () -> Unit) {
                                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                     Surface(shape = RoundedCornerShape(30.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                                        Text("INSTALLED", modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                        Text(if (installed.verifiedSafe) "VERIFIED" else "UNVERIFIED",
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onPrimaryContainer)
                                     }
@@ -318,7 +328,11 @@ fun MangaExtensionsScreen(onBack: () -> Unit) {
                                 Text("v" + installed.versionName + " (" + installed.versionCode + ") · API " + installed.extensionLib,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(sourceCount.toString() + " SAFE sources indexed · " + installed.repositoryName,
+                                Text(installed.status,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (installed.verifiedSafe) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                                Text(sourceCount.toString() + " SAFE sources indexed" +
+                                    if (installed.repositoryName.isNotBlank()) " · " + installed.repositoryName else "",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 if (installed.updateAvailable) {
