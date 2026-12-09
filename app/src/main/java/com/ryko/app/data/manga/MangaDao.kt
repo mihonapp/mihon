@@ -129,6 +129,12 @@ interface MangaDao {
     @Query("DELETE FROM manga_extension_repositories WHERE id = :id")
     suspend fun deleteExtensionRepository(id: String)
 
+    @Query("SELECT * FROM manga_extension_catalog_entries ORDER BY name COLLATE NOCASE")
+    fun observeExtensionCatalogEntries(): Flow<List<MangaExtensionCatalogEntryEntity>>
+
+    @Query("SELECT * FROM manga_extension_catalog_entries WHERE repositoryId = :repositoryId ORDER BY name COLLATE NOCASE")
+    fun observeExtensionCatalogEntries(repositoryId: String): Flow<List<MangaExtensionCatalogEntryEntity>>
+
     @Query("SELECT * FROM manga_extension_catalog_entries WHERE repositoryId = :repositoryId AND packageName = :packageName LIMIT 1")
     suspend fun getExtensionCatalogEntry(repositoryId: String, packageName: String): MangaExtensionCatalogEntryEntity?
 
