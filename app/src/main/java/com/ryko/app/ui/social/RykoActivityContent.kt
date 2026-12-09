@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.ryko.app.data.anilist.AniListClient
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
@@ -58,10 +59,11 @@ private sealed interface FeedContentPart {
     data class LinkPart(val label: String, val url: String) : FeedContentPart
     data class YouTubePart(val url: String) : FeedContentPart
     data class VideoPart(val url: String) : FeedContentPart
+    data class AniListMediaPart(val type: String, val id: Int, val url: String) : FeedContentPart
 }
 
 private val feedMarkup = Regex(
-    """(?is)img(?:\d+%?)?\((https?://[^)]*)\)|youtube\((https?://[^)]*)\)|webm\((https?://[^)]*)\)|\[([^\]]+)]\((https?://[^)]+)\)|<a\s+href=["']([^"']+)["']>(.*?)</a>|https?://[^\s<>"\[\]]+|<br\s*/?>"""
+    """(?is)img(?:\d+%?)?\((https?://[^)]*)\)|youtube\(([^)]*)\)|webm\((https?://[^)]*)\)|\[([^\]]+)]\((https?://[^)]+)\)|<a\s+href=["']([^"']+)["']>(.*?)</a>|https?://[^\s<>"\[\]]+|<br\s*/?>"""
 )
 
 private fun normalizeMediaUrl(raw: String): String = raw.trim()
@@ -110,7 +112,11 @@ private fun parseFeedContent(raw: String): List<FeedContentPart> {
             markdownLabel == null && htmlUrl == null && it.startsWith("http", true) }
         when {
             image != null -> parts += FeedContentPart.ImagePart(normalizeMediaUrl(image))
-            youtube != null -> parts += FeedContentPart.YouTubePart(normalizeMediaUrl(youtube))
+            youtube != null -> {
+                val candidate = normalizeMediaUrl(youtube)
+                val youtubeUrl = if (candidate.matches(Regex("^[A-Za-z0-9_-]{11}$"))) "https://www.youtube.com/watch?v=$candidate" else candidate
+                parts += FeedContentPart.YouTubePart(youtubeUrl)
+            }
             video != null -> parts += FeedContentPart.VideoPart(normalizeMediaUrl(video))
             markdownLabel != null && markdownUrl != null ->
                 parts += FeedContentPart.LinkPart(cleanFeedText(markdownLabel), trimUrlPunctuation(markdownUrl))
@@ -118,7 +124,7 @@ private fun parseFeedContent(raw: String): List<FeedContentPart> {
                 parts += FeedContentPart.LinkPart(cleanFeedText(htmlLabel.orEmpty()), trimUrlPunctuation(htmlUrl))
             bare != null -> {
                 val url = trimUrlPunctuation(bare)
-                parts += classifyBareUrl(url)
+                parts += anilistMediaTarget(url) ?: classifyBareUrl(url)
             }
         }
         cursor = match.range.last + 1
@@ -130,23 +136,50 @@ private fun parseFeedContent(raw: String): List<FeedContentPart> {
     return parts
 }
 
+private fun anilistMediaTarget(url: String): FeedContentPart.AniListMediaPart? {
+    val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return null
+    val host = uri.host.orEmpty().lowercase().removePrefix("www.")
+    if (host != "anilist.co") return null
+    val segments = uri.pathSegments
+    val type = when (segments.firstOrNull()?.lowercase()) {
+        "anime" -> "ANIME"
+        "manga" -> "MANGA"
+        else -> return null
+    }
+    val id = segments.getOrNull(1)?.toIntOrNull()?.takeIf { it > 0 } ?: return null
+    return FeedContentPart.AniListMediaPart(type, id, url)
+}
+
 private fun classifyBareUrl(url: String): FeedContentPart {
     val uri = runCatching { Uri.parse(url) }.getOrNull()
     val path = uri?.path.orEmpty().lowercase()
     val host = uri?.host.orEmpty().lowercase()
+    val imageExtension = Regex(""".+\.(gif|png|jpe?g|webp|avif|bmp|svg|apng)(?:$|/)""").containsMatchIn(path)
+    val videoExtension = Regex(""".+\.(mp4|webm|m3u8|mov|m4v)(?:$|/)""").containsMatchIn(path)
+    val directImageHost = host == "i.imgur.com" || host == "i.ibb.co" ||
+        host == "i.postimg.cc" || host == "images2.imgbox.com" ||
+        host == "i.lensdump.com" || host == "imagebin.org" ||
+        host == "live.staticflickr.com" || host == "upload.wikimedia.org" ||
+        host == "lh3.googleusercontent.com" || host == "cdn.discordapp.com" ||
+        host == "media.discordapp.net" || host == "pbs.twimg.com" ||
+        host == "i.redd.it" || host == "vgy.me" || host == "upppix.com" ||
+        host == "res.cloudinary.com" || host == "media.giphy.com" ||
+        host.endsWith(".tenor.com") || host == "i.imgflip.com" ||
+        host == "j.gifs.com" || host == "gifbin.com" ||
+        host == "media.redgifs.com" || host == "cdn.kapwing.com" ||
+        host == "media.tumblr.com" || host.endsWith(".tumblr.com")
+    val directVideoHost = host == "video.twimg.com" ||
+        host == "cdn.streamable.com" || host == "media.redgifs.com" ||
+        host == "media1.tenor.com" || host == "giant.gfycat.com"
     return when {
         host == "youtu.be" || host == "youtube.com" || host.endsWith(".youtube.com") ||
             host == "youtube-nocookie.com" || host.endsWith(".youtube-nocookie.com") ->
             FeedContentPart.YouTubePart(url)
-        path.endsWith(".gif") || path.endsWith(".png") || path.endsWith(".jpg") ||
-            path.endsWith(".jpeg") || path.endsWith(".webp") || path.endsWith(".avif") ||
-            path.endsWith(".bmp") || path.endsWith(".svg") || path.endsWith(".apng") ||
-            host == "media.discordapp.net" && path.contains("/attachments/") ||
-            host == "i.imgur.com" || host.endsWith(".ibb.co") ->
-            FeedContentPart.ImagePart(url)
-        path.endsWith(".mp4") || path.endsWith(".webm") || path.endsWith(".m3u8") ||
-            host.contains("streamable.com") && path.contains("/video/") ->
+        videoExtension || directVideoHost && (path.contains("/video/") || path.endsWith(".mp4") || path.endsWith(".webm")) ->
             FeedContentPart.VideoPart(url)
+        imageExtension || directImageHost && (path.contains("/attachments/") || path.contains("/media/") ||
+            path.contains("/upload/") || path.contains("/image") || host == "lh3.googleusercontent.com") ->
+            FeedContentPart.ImagePart(url)
         else -> FeedContentPart.LinkPart(url, url)
     }
 }
@@ -384,6 +417,11 @@ fun RykoActivityContent(
                     url = part.url,
                     onOpen = { openUrl(part.url) }
                 )
+                is FeedContentPart.AniListMediaPart -> AniListMediaPreview(
+                    type = part.type,
+                    id = part.id,
+                    onOpen = { onMediaClick(part.type.lowercase(), part.id) }
+                )
                 is FeedContentPart.ImagePart -> AsyncImage(
                     model = part.url,
                     contentDescription = "Post image or animated GIF",
@@ -439,6 +477,50 @@ fun RykoActivityContent(
 @Composable
 private fun rememberSaveableText(key: String): androidx.compose.runtime.MutableState<Boolean> {
     return rememberSaveable(key) { mutableStateOf(false) }
+}
+
+@Composable
+private fun AniListMediaPreview(type: String, id: Int, onOpen: () -> Unit) {
+    var media by remember(type, id) { mutableStateOf<com.ryko.app.data.anilist.AniMedia?>(null) }
+    var failed by remember(type, id) { mutableStateOf(false) }
+    LaunchedEffect(type, id) {
+        try {
+            media = AniListClient.media(id).first
+            failed = media == null
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            failed = true
+        }
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(Modifier.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!media?.cover.isNullOrBlank()) {
+                AsyncImage(
+                    model = media?.cover, contentDescription = media?.title ?: "AniList cover",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.heightIn(min = 104.dp, max = 118.dp).aspectRatio(0.70f).clip(RoundedCornerShape(10.dp))
+                )
+            } else {
+                Surface(Modifier.heightIn(min = 104.dp, max = 118.dp).aspectRatio(0.70f), shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Box(contentAlignment = Alignment.Center) { Text(if (failed) "AniList" else "…", style = MaterialTheme.typography.labelMedium) }
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(media?.title ?: if (failed) "AniList title unavailable" else "Loading AniList title…",
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 3)
+                Text(listOfNotNull(media?.type?.takeIf { it.isNotBlank() } ?: type,
+                    media?.format?.takeIf { it.isNotBlank() }, media?.year?.takeIf { it.isNotBlank() }).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("AniList · #$id", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
 }
 
 @Composable
