@@ -107,7 +107,7 @@ object ExtensionIndexParser {
     }
 
     private fun String.isCompatibleExtensionLib(): Boolean {
-        val match = Regex("""^(\\d+)\\.(\\d+)(?:\\.\\d+)?$""").matchEntire(trim()) ?: return false
+        val match = Regex("""^(\d+)\.(\d+)(?:\.\d+)?$""").matchEntire(trim()) ?: return false
         val major = match.groupValues[1].toIntOrNull() ?: return false
         val minor = match.groupValues[2].toIntOrNull() ?: return false
         return major == 1 && minor in 3..6
