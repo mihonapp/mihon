@@ -33,6 +33,8 @@ class SMangaImpl : SManga {
 
     override var externalLinks: List<SManga.ExternalLink> = emptyList()
 
+    override var extraInfo: List<SManga.ExtraInfo> = emptyList()
+
     override var trackers: Map<SManga.Tracker, String> = emptyMap()
 
     override var stats: SManga.Stats = SManga.Stats()

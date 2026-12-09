@@ -61,7 +61,7 @@ SELECT
     id, source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
     remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
     remote_alt_titles, remote_banner, remote_language, remote_original_language, remote_content_rating, remote_rating,
-    remote_reading_mode, remote_external_links, remote_trackers, remote_stats,
+    remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
     state_cover_last_modified, state_initialized, totalCount, readCount, latestUpload,

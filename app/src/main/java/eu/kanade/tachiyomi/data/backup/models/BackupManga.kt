@@ -8,6 +8,7 @@ import mihon.core.common.extensions.toInstantOrNull
 import mihon.core.common.extensions.toJsonObject
 import tachiyomi.domain.manga.model.ContentRating
 import tachiyomi.domain.manga.model.ExternalLink
+import tachiyomi.domain.manga.model.ExtraInfo
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaRating
 import tachiyomi.domain.manga.model.MangaStats
@@ -69,6 +70,7 @@ class BackupManga(
     @ProtoNumber(124) var views: Long? = null,
     @ProtoNumber(125) var likes: Long? = null,
     @ProtoNumber(126) var followers: Long? = null,
+    @ProtoNumber(127) var extraInfo: List<BackupExtraInfo> = emptyList(),
 ) {
     fun getMangaImpl(): Manga {
         return Manga.create().copy(
@@ -92,6 +94,7 @@ class BackupManga(
             externalLinks = this@BackupManga.externalLinks.map {
                 ExternalLink(it.label, it.url, it.language?.lowercase())
             },
+            extraInfo = this@BackupManga.extraInfo.map { ExtraInfo(it.label, it.value) },
             trackers = this@BackupManga.trackers
                 .mapNotNull { (key, id) -> MangaTracker.fromKey(key)?.let { it to id } }
                 .toMap(),

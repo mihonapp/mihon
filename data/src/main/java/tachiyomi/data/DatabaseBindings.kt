@@ -78,6 +78,7 @@ object DatabaseBindings {
                 remote_content_ratingAdapter = ContentRatingColumnAdapter,
                 remote_ratingAdapter = MangaRatingColumnAdapter,
                 remote_external_linksAdapter = ExternalLinksColumnAdapter,
+                remote_extra_infoAdapter = ExtraInfoColumnAdapter,
                 remote_trackersAdapter = MangaTrackersColumnAdapter,
                 remote_statsAdapter = MangaStatsColumnAdapter,
                 user_favorite_atAdapter = InstantColumnAdapter,

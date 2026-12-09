@@ -50,6 +50,7 @@ CREATE TABLE manga(
     remote_rating TEXT,
     remote_reading_mode INTEGER,
     remote_external_links TEXT NOT NULL,
+    remote_extra_info TEXT NOT NULL,
     remote_trackers TEXT NOT NULL,
     remote_stats TEXT NOT NULL,
     user_favorite_at INTEGER,
@@ -71,7 +72,7 @@ INSERT INTO manga(
     remote_status, remote_cover, remote_update_strategy, remote_memo, user_favorite_at, user_notes,
     user_reader_flags, user_chapter_flags, state_chapter_last_update, state_chapter_next_update,
     state_chapter_fetch_interval, state_cover_last_modified, state_initialized, remote_alt_titles, remote_language,
-    remote_external_links, remote_trackers, remote_stats
+    remote_external_links, remote_extra_info, remote_trackers, remote_stats
 )
 SELECT
     id, source_id, remote_url, remote_title, remote_author, remote_artist, remote_description, remote_genre,
@@ -92,6 +93,7 @@ SELECT
         ),
         'und'
     ),
+    '[]',
     '[]',
     '{}',
     '{}'

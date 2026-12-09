@@ -89,6 +89,7 @@ class RestoreRepositoryImpl(
             preferredReadingMode = details.preferredReadingMode,
             originalLanguage = details.originalLanguage,
             externalLinks = details.externalLinks,
+            extraInfo = details.extraInfo,
             trackers = details.trackers,
             stats = details.stats,
             updateStrategy = details.updateStrategy,
@@ -126,6 +127,7 @@ class RestoreRepositoryImpl(
             remoteReadingMode = manga.preferredReadingMode?.code?.toLong(),
             remoteOriginalLanguage = manga.originalLanguage,
             remoteExternalLinks = manga.externalLinks,
+            remoteExtraInfo = manga.extraInfo,
             remoteTrackers = manga.trackers,
             remoteStats = manga.stats,
         )
@@ -162,6 +164,7 @@ class RestoreRepositoryImpl(
             remoteReadingMode = manga.preferredReadingMode?.code?.toLong(),
             remoteOriginalLanguage = manga.originalLanguage,
             remoteExternalLinks = manga.externalLinks,
+            remoteExtraInfo = manga.extraInfo,
             remoteTrackers = manga.trackers,
             remoteStats = manga.stats,
         )

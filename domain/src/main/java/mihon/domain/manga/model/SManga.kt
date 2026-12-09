@@ -3,6 +3,7 @@ package mihon.domain.manga.model
 import eu.kanade.tachiyomi.source.model.SManga
 import tachiyomi.domain.manga.model.ContentRating
 import tachiyomi.domain.manga.model.ExternalLink
+import tachiyomi.domain.manga.model.ExtraInfo
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaRating
 import tachiyomi.domain.manga.model.MangaStats
@@ -28,6 +29,7 @@ fun SManga.toDomainManga(sourceId: Long): Manga {
         rating = rating?.toDomain(),
         preferredReadingMode = readingMode?.toDomain(),
         externalLinks = externalLinks.toDomain(),
+        extraInfo = extraInfo.toDomain(),
         trackers = trackers.toDomain(),
         stats = stats.toDomain(),
         updateStrategy = update_strategy,
@@ -49,6 +51,13 @@ fun List<SManga.ExternalLink>.toDomain(): List<ExternalLink> = filter { it.url.i
 fun List<ExternalLink>.toSManga(): List<SManga.ExternalLink> = map {
     SManga.ExternalLink(it.label, it.url, it.language)
 }
+
+@JvmName("extraInfoToDomain")
+fun List<SManga.ExtraInfo>.toDomain(): List<ExtraInfo> = filter { it.label.isNotBlank() && it.value.isNotBlank() }
+    .map { ExtraInfo(it.label, it.value) }
+
+@JvmName("extraInfoToSManga")
+fun List<ExtraInfo>.toSManga(): List<SManga.ExtraInfo> = map { SManga.ExtraInfo(it.label, it.value) }
 
 fun Map<SManga.Tracker, String>.toDomain(): Map<MangaTracker, String> = filterValues { it.isNotBlank() }
     .mapKeys { (tracker, _) -> tracker.toDomain() }

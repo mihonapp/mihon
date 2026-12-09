@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonObject
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.ContentRating
 import tachiyomi.domain.manga.model.ExternalLink
+import tachiyomi.domain.manga.model.ExtraInfo
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaRating
 import tachiyomi.domain.manga.model.MangaStats
@@ -36,6 +37,7 @@ object MangaMapper {
         remoteRating: MangaRating?,
         remoteReadingMode: Long?,
         remoteExternalLinks: List<ExternalLink>,
+        remoteExtraInfo: List<ExtraInfo>,
         remoteTrackers: Map<MangaTracker, String>,
         remoteStats: MangaStats,
         userFavoriteAt: Instant?,
@@ -73,6 +75,7 @@ object MangaMapper {
         rating = remoteRating,
         preferredReadingMode = remoteReadingMode?.toInt()?.let(PreferredReadingMode::fromCode),
         externalLinks = remoteExternalLinks,
+        extraInfo = remoteExtraInfo,
         trackers = remoteTrackers,
         stats = remoteStats,
         updateStrategy = remoteUpdateStrategy,
@@ -102,6 +105,7 @@ object MangaMapper {
         remoteRating: MangaRating?,
         remoteReadingMode: Long?,
         remoteExternalLinks: List<ExternalLink>,
+        remoteExtraInfo: List<ExtraInfo>,
         remoteTrackers: Map<MangaTracker, String>,
         remoteStats: MangaStats,
         userFavoriteAt: Instant,
@@ -142,6 +146,7 @@ object MangaMapper {
             remoteReadingMode = remoteReadingMode,
             remoteOriginalLanguage = remoteOriginalLanguage,
             remoteExternalLinks = remoteExternalLinks,
+            remoteExtraInfo = remoteExtraInfo,
             remoteTrackers = remoteTrackers,
             remoteStats = remoteStats,
             userFavoriteAt = userFavoriteAt,
@@ -184,6 +189,7 @@ object MangaMapper {
         remoteRating: MangaRating?,
         remoteReadingMode: Long?,
         remoteExternalLinks: List<ExternalLink>,
+        remoteExtraInfo: List<ExtraInfo>,
         remoteTrackers: Map<MangaTracker, String>,
         remoteStats: MangaStats,
         userFavoriteAt: Instant?,
@@ -218,6 +224,7 @@ object MangaMapper {
             remoteReadingMode = remoteReadingMode,
             remoteOriginalLanguage = remoteOriginalLanguage,
             remoteExternalLinks = remoteExternalLinks,
+            remoteExtraInfo = remoteExtraInfo,
             remoteTrackers = remoteTrackers,
             remoteStats = remoteStats,
             userFavoriteAt = userFavoriteAt,

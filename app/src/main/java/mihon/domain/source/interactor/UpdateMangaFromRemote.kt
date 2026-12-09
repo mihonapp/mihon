@@ -153,6 +153,7 @@ class UpdateMangaFromRemote(
                 preferredReadingMode = remoteManga.readingMode?.toDomain(),
                 originalLanguage = remoteManga.originalLanguage?.ifEmpty { null }?.lowercase(),
                 externalLinks = remoteManga.externalLinks.toDomain(),
+                extraInfo = remoteManga.extraInfo.toDomain(),
                 trackers = remoteManga.trackers.toDomain(),
                 stats = remoteManga.stats.toDomain(),
                 status = MangaStatus.fromCode(remoteManga.status),

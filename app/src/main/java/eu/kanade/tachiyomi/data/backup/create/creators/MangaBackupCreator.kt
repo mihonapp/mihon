@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.data.backup.create.creators
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.backup.create.BackupOptions
 import eu.kanade.tachiyomi.data.backup.models.BackupExternalLink
+import eu.kanade.tachiyomi.data.backup.models.BackupExtraInfo
 import eu.kanade.tachiyomi.data.backup.models.BackupHistory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.toBackupChapter
@@ -120,6 +121,7 @@ private fun Manga.toBackupManga() =
         votes = rating?.votes,
         originalLanguage = originalLanguage,
         externalLinks = externalLinks.map { BackupExternalLink(it.label, it.url, it.language) },
+        extraInfo = extraInfo.map { BackupExtraInfo(it.label, it.value) },
         trackers = trackers.mapKeys { it.key.key },
         views = stats.views,
         likes = stats.likes,

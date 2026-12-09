@@ -21,6 +21,7 @@ data class MangaRemoteUpdate(
     val rating: MangaRating?,
     val preferredReadingMode: PreferredReadingMode?,
     val externalLinks: List<ExternalLink>,
+    val extraInfo: List<ExtraInfo>,
     val trackers: Map<MangaTracker, String>,
     val stats: MangaStats,
     val updateStrategy: UpdateStrategy,

@@ -10,6 +10,7 @@ import tachiyomi.domain.chapter.model.ChapterStats
 import tachiyomi.domain.chapter.model.ChapterThumbnail
 import tachiyomi.domain.manga.model.ContentRating
 import tachiyomi.domain.manga.model.ExternalLink
+import tachiyomi.domain.manga.model.ExtraInfo
 import tachiyomi.domain.manga.model.MangaRating
 import tachiyomi.domain.manga.model.MangaStats
 import tachiyomi.domain.manga.model.MangaStatus
@@ -54,6 +55,11 @@ object MangaStatusColumnAdapter : ColumnAdapter<MangaStatus, Long> {
 object ExternalLinksColumnAdapter : ColumnAdapter<List<ExternalLink>, String> {
     override fun decode(databaseValue: String): List<ExternalLink> = json.decodeFromString(databaseValue)
     override fun encode(value: List<ExternalLink>): String = json.encodeToString(value)
+}
+
+object ExtraInfoColumnAdapter : ColumnAdapter<List<ExtraInfo>, String> {
+    override fun decode(databaseValue: String): List<ExtraInfo> = json.decodeFromString(databaseValue)
+    override fun encode(value: List<ExtraInfo>): String = json.encodeToString(value)
 }
 
 object MangaTrackersColumnAdapter : ColumnAdapter<Map<MangaTracker, String>, String> {
