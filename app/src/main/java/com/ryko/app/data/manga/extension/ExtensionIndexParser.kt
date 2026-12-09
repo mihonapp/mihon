@@ -5,7 +5,6 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.protobuf.ProtoBuf
 import kotlinx.serialization.protobuf.ProtoNumber
-import kotlinx.serialization.protobuf.decodeFromByteArray
 import java.io.ByteArrayInputStream
 import java.util.zip.GZIPInputStream
 
