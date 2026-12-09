@@ -1,3 +1,4 @@
+# CI workflow for the Yokai integration branch.
 name: Android CI
 
 concurrency:
