@@ -468,7 +468,13 @@ class MangaViewModel(
     }
 
     fun showRemoveFromLibraryDialog() {
-        if (successState?.manga?.favorite == true) dialog.value = Dialog.RemoveFromLibrary
+        if (successState?.manga?.favorite == true) {
+            if (libraryPreferences.confirmRemoveFromLibrary.get()) {
+                dialog.value = Dialog.RemoveFromLibrary
+            } else {
+                toggleFavorite()
+            }
+        }
     }
 
     fun showChangeCategoryDialog() {

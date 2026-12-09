@@ -219,7 +219,7 @@ fun BrowseSourceScreen(
                 scope.launch(Dispatchers.IO) {
                     val duplicates = viewModel.getDuplicateLibraryManga(manga)
                     when {
-                        manga.favorite -> viewModel.setDialog(BrowseSourceViewModel.Dialog.RemoveManga(manga))
+                        manga.favorite -> viewModel.removeFavorite(manga)
                         duplicates.isNotEmpty() -> viewModel.setDialog(
                             BrowseSourceViewModel.Dialog.AddDuplicateManga(manga, duplicates),
                         )
