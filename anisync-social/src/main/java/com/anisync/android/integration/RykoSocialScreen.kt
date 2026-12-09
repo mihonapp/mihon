@@ -73,12 +73,13 @@ fun RykoSocialScreen(
     onConnectAniList: () -> Unit,
     showTabs: Boolean = true,
     initialTab: Int = 0,
+    initialDestination: Any? = null,
 ) {
     val navController = rememberNavController()
     var selectedTab by rememberSaveable { mutableIntStateOf(initialTab.coerceIn(0, 1)) }
     val currentEntry by navController.currentBackStackEntryAsState()
-    LaunchedEffect(initialTab) {
-        val destination = if (initialTab == 1) Forum else Feed
+    LaunchedEffect(initialTab, initialDestination) {
+        val destination = initialDestination ?: if (initialTab == 1) Forum else Feed
         navController.navigate(destination) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
