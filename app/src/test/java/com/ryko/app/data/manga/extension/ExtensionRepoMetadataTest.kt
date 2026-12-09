@@ -76,7 +76,7 @@ class ExtensionRepoMetadataTest {
 
         val result = ExtensionRepoMetadataParser.parse(payload, "https://example.org/extensions")
         assertNull(result.shortName)
-        assertNull(result.resolvedIndexUrl())
+        assertEquals("https://example.org/extensions/index.pb", result.resolvedIndexUrl())
     }
 
     @Test
