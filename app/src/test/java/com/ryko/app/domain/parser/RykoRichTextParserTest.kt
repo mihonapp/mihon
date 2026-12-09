@@ -14,6 +14,16 @@ class RykoRichTextParserTest {
     }
 
     @Test
+    fun parsesYoutubeMarkupAsDedicatedBlockAndPreservesCaption() = runBlocking {
+        val url = "https://youtu.be/yXr4cAGslwI"
+        val parsed = RichTextParser.parse("top 5 anime ost\\nyoutube($url)\\n_umihe (given)_")
+        assertTrue(parsed.blocks.any { it is RichTextBlock.YouTube && it.videoIdOrUrl.contains(url) })
+        assertTrue(parsed.blocks.filterIsInstance<RichTextBlock.Text>().any { block ->
+            block.inlines.any { it is RichTextInline.Italic }
+        })
+    }
+
+    @Test
     fun parsesHtmlImageAndKeepsAdjacentText() = runBlocking {
         val url = "https://example.com/post.png"
         val parsed = RichTextParser.parse("<p>Before</p><img src=\"$url\"><p>After</p>")

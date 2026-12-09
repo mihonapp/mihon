@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
 import com.ryko.app.data.anilist.AniListAccountApi
 import com.ryko.app.data.anilist.AniListSyncRepository
 import com.ryko.app.data.anilist.AniListTokenStore
@@ -348,7 +349,8 @@ private fun ProfileAccountHeader(
     val context = LocalContext.current
     val name = profile?.optString("name").orEmpty()
     val avatar = profile?.optJSONObject("avatar")?.optString("large").orEmpty()
-    val banner = profile?.optString("bannerImage").orEmpty()
+    val banner = profile?.optString("bannerImage")?.takeUnless { it.isBlank() || it == "null" }.orEmpty()
+    var bannerLoadFailed by remember(banner) { mutableStateOf(false) }
     val about = profile?.optString("about").orEmpty()
     val siteUrl = profile?.optString("siteUrl").orEmpty()
     val joined = profile?.optLong("createdAt") ?: 0L
@@ -358,9 +360,19 @@ private fun ProfileAccountHeader(
         Box(Modifier.fillMaxWidth().height(184.dp).background(Brush.linearGradient(listOf(
             MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.tertiaryContainer,
             MaterialTheme.colorScheme.secondaryContainer)))) {
-            if (banner.isNotBlank()) {
-                AsyncImage(banner, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.42f)))))
+            if (banner.isNotBlank() && !bannerLoadFailed) {
+                AsyncImage(
+                    model = banner,
+                    contentDescription = "AniList profile banner",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                    onState = { state ->
+                        bannerLoadFailed = state is AsyncImagePainter.State.Error
+                    },
+                )
+                Box(Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.42f)))
+                ))
             }
             Text(if (isOwnProfile) "YOUR ANILIST SPACE" else "ANILIST PROFILE",
                 Modifier.align(Alignment.BottomStart).padding(20.dp),
