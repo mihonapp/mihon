@@ -135,6 +135,9 @@ interface MangaDao {
     @Query("SELECT * FROM manga_sources WHERE (:language IS NULL OR language = :language) ORDER BY name COLLATE NOCASE")
     fun observeSources(language: String?): Flow<List<MangaSourceEntity>>
 
+    @Query("SELECT * FROM manga_sources WHERE id = :sourceId LIMIT 1")
+    suspend fun getSource(sourceId: String): MangaSourceEntity?
+
     @Query("SELECT * FROM manga_sources WHERE repositoryId = :repositoryId")
     suspend fun getSourcesForRepository(repositoryId: String): List<MangaSourceEntity>
 
