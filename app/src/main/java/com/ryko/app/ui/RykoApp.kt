@@ -340,6 +340,8 @@ fun RykoApp(
                 NewsHubScreen(
                     onAniListConnect = onAniListConnect,
                     onThreadClick = { threadId -> navController.navigate("forum/thread/$threadId") },
+                    onUserClick = { username -> navController.navigate("profile/user/${Uri.encode(username)}") },
+                    onMediaClick = { type, id -> navController.navigate("details/$type/$id") },
                 )
             }
             composable("profile") {
