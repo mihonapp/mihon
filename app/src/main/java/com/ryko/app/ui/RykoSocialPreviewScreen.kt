@@ -85,6 +85,7 @@ fun RykoSocialPreviewScreen(
     showComposerOnOpen: Boolean = false,
     onThreadClick: (Int) -> Unit = {},
     onUserClick: (String) -> Unit = {},
+    onMediaClick: (String, Int) -> Unit = { _, _ -> },
 ) {
     var tab by rememberSaveable { mutableIntStateOf(initialTab.coerceIn(0, 1)) }
     var selectedThreadId by rememberSaveable { mutableIntStateOf(initialThreadId ?: -1) }
@@ -193,7 +194,8 @@ fun RykoSocialPreviewScreen(
                     avatarUrl = selectedPost.avatar
                 ),
                 onBack = { selectedPostId = -1 },
-                onUserClick = onUserClick
+                onUserClick = onUserClick,
+                onMediaClick = onMediaClick
             )
         }
         thread != null -> {
@@ -309,7 +311,7 @@ fun RykoSocialPreviewScreen(
                         else -> PullToRefreshBox(
                             isRefreshing = refreshing,
                             onRefresh = { refreshing = true; feedReloadKey++ },
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
                         ) {
                             LazyColumn(state = feedListState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 90.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             visiblePosts.forEachIndexed { index, post ->
@@ -330,6 +332,7 @@ fun RykoSocialPreviewScreen(
                                     post = post,
                                     onClick = { selectedPostId = post.id },
                                     onUserClick = onUserClick,
+                                    onMediaClick = onMediaClick,
                                     onLikeClick = {
                                         if (!isAniListConnected) showConnectDialog = true
                                         else feedScopeCoroutine.launch {
@@ -400,7 +403,7 @@ fun RykoSocialPreviewScreen(
 }
 
 @Composable
-private fun ActivityCard(post: SocialPost, onClick: () -> Unit, onUserClick: (String) -> Unit, onLikeClick: () -> Unit, onSubscribeClick: () -> Unit) {
+private fun ActivityCard(post: SocialPost, onClick: () -> Unit, onUserClick: (String) -> Unit, onMediaClick: (String, Int) -> Unit, onLikeClick: () -> Unit, onSubscribeClick: () -> Unit) {
     Card(
         onClick = onClick,
         shape = RoundedCornerShape(22.dp),
@@ -442,7 +445,7 @@ private fun ActivityCard(post: SocialPost, onClick: () -> Unit, onUserClick: (St
                     }
                 }
             } else {
-                RykoActivityContent(post.text, Modifier.fillMaxWidth(), onUserClick = onUserClick)
+                RykoActivityContent(post.text, Modifier.fillMaxWidth(), onUserClick = onUserClick, onMediaClick = onMediaClick)
                 if (post.media.isNotBlank()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (post.cover.isNotBlank()) AsyncImage(post.cover, null, Modifier.size(48.dp, 66.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
