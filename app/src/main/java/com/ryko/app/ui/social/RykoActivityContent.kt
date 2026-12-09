@@ -41,6 +41,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.ryko.app.data.anilist.AniListClient
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFramePlayerOptions
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
@@ -450,23 +455,32 @@ fun RykoActivityContent(
                 is FeedContentPart.YouTubePart -> {
                     val videoId = remember(part.url) { youtubeVideoId(part.url) }
                     var thumbnailFailed by remember(videoId) { mutableStateOf(false) }
-                    val thumbnail = videoId?.let { "https://img.youtube.com/vi/$it/${if (thumbnailFailed) "hqdefault" else "maxresdefault"}.jpg" }
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().clickable { openUrl(part.url) },
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer
-                    ) {
-                        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
-                            if (thumbnail != null) AsyncImage(
-                                model = thumbnail, contentDescription = "YouTube video thumbnail",
-                                contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
-                                onState = { state -> if (state is coil3.compose.AsyncImagePainter.State.Error) thumbnailFailed = true }
-                            )
-                            Surface(
-                                Modifier.align(Alignment.Center),
-                                shape = RoundedCornerShape(50),
-                                color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.82f)
-                            ) { Text("▶", Modifier.padding(horizontal = 20.dp, vertical = 12.dp), color = MaterialTheme.colorScheme.onPrimary) }
+                    var playInline by remember(videoId) { mutableStateOf(false) }
+                    val thumbnail = videoId?.let { id ->
+                        "https://img.youtube.com/vi/" + id + "/" + (if (thumbnailFailed) "hqdefault" else "maxresdefault") + ".jpg"
+                    }
+                    if (playInline && videoId != null) {
+                        InlineYouTubePlayer(videoId = videoId, onClose = { playInline = false })
+                    } else {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                if (videoId != null) playInline = true else openUrl(part.url)
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainer
+                        ) {
+                            Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
+                                if (thumbnail != null) AsyncImage(
+                                    model = thumbnail, contentDescription = "YouTube video thumbnail",
+                                    contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+                                    onState = { state -> if (state is coil3.compose.AsyncImagePainter.State.Error) thumbnailFailed = true }
+                                )
+                                Surface(
+                                    Modifier.align(Alignment.Center),
+                                    shape = RoundedCornerShape(50),
+                                    color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.82f)
+                                ) { Text("▶", Modifier.padding(horizontal = 20.dp, vertical = 12.dp), color = MaterialTheme.colorScheme.onPrimary) }
+                            }
                         }
                     }
                 }
@@ -576,6 +590,45 @@ private fun RemoteLinkPreview(label: String, url: String, onOpen: () -> Unit) {
             Text(preview?.siteName ?: host, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
             if (!loaded) Text("Loading preview…", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+@Composable
+private fun InlineYouTubePlayer(videoId: String, onClose: () -> Unit) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var playerView by remember(videoId) { mutableStateOf<YouTubePlayerView?>(null) }
+    var player by remember(videoId) { mutableStateOf<YouTubePlayer?>(null) }
+    DisposableEffect(lifecycleOwner, videoId) {
+        onDispose {
+            player?.pause()
+            playerView?.let { view ->
+                lifecycleOwner.lifecycle.removeObserver(view)
+                view.release()
+            }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
+            TextButton(onClick = onClose) { Text("Close player") }
+        }
+        AndroidView(
+            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)),
+            factory = { ctx ->
+                YouTubePlayerView(ctx).apply {
+                    playerView = this
+                    enableAutomaticInitialization = false
+                    lifecycleOwner.lifecycle.addObserver(this)
+                    val options = IFramePlayerOptions.Builder(ctx).controls(1).fullscreen(0).autoplay(0).build()
+                    initialize(object : AbstractYouTubePlayerListener() {
+                        override fun onReady(youTubePlayer: YouTubePlayer) {
+                            player = youTubePlayer
+                            youTubePlayer.loadVideo(videoId, 0f)
+                        }
+                    }, options)
+                }
+            },
+            update = { view -> if (playerView !== view) playerView = view }
+        )
     }
 }
 
