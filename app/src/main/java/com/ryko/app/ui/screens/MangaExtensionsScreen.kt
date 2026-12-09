@@ -36,6 +36,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -48,6 +49,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.core.content.FileProvider
 import com.ryko.app.data.manga.MangaDatabase
 import com.ryko.app.data.manga.MangaExtensionCatalogEntryEntity
@@ -57,6 +61,8 @@ import com.ryko.app.data.manga.extension.ExtensionApkInspector
 import com.ryko.app.data.manga.extension.ExtensionApkPreparationService
 import com.ryko.app.data.manga.extension.ExtensionRepoManager
 import com.ryko.app.data.manga.extension.ExtensionRepoRefreshResult
+import com.ryko.app.data.manga.extension.InstalledExtensionRegistry
+import com.ryko.app.data.manga.extension.InstalledMangaExtension
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -65,6 +71,8 @@ fun MangaExtensionsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val dao = remember(context) { MangaDatabase.get(context).mangaDao() }
     val manager = remember(dao) { ExtensionRepoManager(dao) }
+    val installedRegistry = remember(context, dao) { InstalledExtensionRegistry(context, dao) }
+    val lifecycleOwner = LocalLifecycleOwner.current
     val repositories by dao.observeExtensionRepositories().collectAsState(initial = emptyList())
     val sources by dao.observeSources(null).collectAsState(initial = emptyList())
     val catalogue by dao.observeExtensionCatalogEntries().collectAsState(initial = emptyList())
@@ -72,10 +80,24 @@ fun MangaExtensionsScreen(onBack: () -> Unit) {
 
     var repositoryUrl by remember { mutableStateOf("") }
     var searchQuery by remember { mutableStateOf("") }
+    var selectedSection by remember { mutableStateOf("Available") }
+    var installedExtensions by remember { mutableStateOf<List<InstalledMangaExtension>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var trustTarget by remember { mutableStateOf<MangaExtensionRepositoryEntity?>(null) }
     val stagedApks = remember { mutableStateMapOf<String, File>() }
+
+    DisposableEffect(lifecycleOwner, installedRegistry) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                scope.launch {
+                    installedExtensions = runCatching { installedRegistry.scanAndSync() }.getOrDefault(emptyList())
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     fun launchTask(task: suspend () -> Unit) {
         if (busy) return
@@ -118,6 +140,7 @@ fun MangaExtensionsScreen(onBack: () -> Unit) {
         message = "Android's installer opened. Review the package details and confirm installation there."
     }
 
+    val installedPackages = installedExtensions.map { it.packageName }.toSet()
     val visibleCatalogue = catalogue.filter { entry ->
         val repository = repositories.firstOrNull { it.id == entry.repositoryId }
         val sourceNames = sources.filter { it.repositoryId == entry.repositoryId && it.packageName == entry.packageName }
@@ -125,7 +148,7 @@ fun MangaExtensionsScreen(onBack: () -> Unit) {
         val matches = entry.name.contains(searchQuery, true) ||
             entry.packageName.contains(searchQuery, true) ||
             sourceNames.contains(searchQuery, true)
-        entry.explicitlySafe && repository?.enabled == true && repository.isTrusted && matches
+        entry.explicitlySafe && repository?.enabled == true && repository.isTrusted && entry.packageName !in installedPackages && matches
     }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { insets ->
@@ -210,9 +233,35 @@ fun MangaExtensionsScreen(onBack: () -> Unit) {
             }
 
             Spacer(Modifier.height(20.dp))
-            Text("Available extensions", style = MaterialTheme.typography.titleLarge)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                listOf("Available", "Installed").forEach { section ->
+                    val selected = selectedSection == section
+                    Surface(
+                        onClick = { selectedSection = section },
+                        shape = RoundedCornerShape(24.dp),
+                        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
+                    ) {
+                        Text(
+                            if (section == "Installed") "Installed (" + installedExtensions.size + ")" else "Available",
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+            Text(if (selectedSection == "Installed") "Installed extensions" else "Available extensions",
+                style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 14.dp))
             Text(
-                "${visibleCatalogue.size} SAFE extensions · ${sources.count { !it.isNsfw }} SAFE sources indexed",
+                if (selectedSection == "Installed") {
+                    installedExtensions.size.toString() + " installed and verified extensions · Android package status checked"
+                } else {
+                    visibleCatalogue.size.toString() + " SAFE extensions · " + sources.count { !it.isNsfw } + " SAFE sources indexed"
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -223,7 +272,77 @@ fun MangaExtensionsScreen(onBack: () -> Unit) {
                 singleLine = true,
                 label = { Text("Search extensions or sources") }
             )
-            if (visibleCatalogue.isEmpty()) {
+            if (selectedSection == "Installed") {
+                val filteredInstalled = installedExtensions.filter {
+                    it.name.contains(searchQuery, true) || it.packageName.contains(searchQuery, true)
+                }
+                if (filteredInstalled.isEmpty()) {
+                    Card(Modifier.fillMaxWidth().padding(top = 10.dp), shape = RoundedCornerShape(18.dp)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("No verified extensions detected", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Ryko checks installed packages, extension API metadata, SAFE status and the trusted repository signing certificate whenever this screen resumes.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            TextButton(onClick = {
+                                launchTask {
+                                    installedExtensions = installedRegistry.scanAndSync()
+                                    message = "Installed extension list refreshed."
+                                }
+                            }, enabled = !busy) { Text("Refresh installed list") }
+                        }
+                    }
+                } else {
+                    filteredInstalled.forEach { installed ->
+                        val sourceCount = sources.count { it.packageName == installed.packageName && it.isInstalled && !it.isNsfw }
+                        Card(
+                            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                        ) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(installed.name, style = MaterialTheme.typography.titleMedium)
+                                        Text(installed.packageName, style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    Surface(shape = RoundedCornerShape(30.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                                        Text("INSTALLED", modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                    }
+                                }
+                                Text("v" + installed.versionName + " (" + installed.versionCode + ") · API " + installed.extensionLib,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(sourceCount.toString() + " SAFE sources indexed · " + installed.repositoryName,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                if (installed.updateAvailable) {
+                                    Text("A newer trusted catalogue version is available.",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary)
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    TextButton(onClick = {
+                                        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                            Uri.parse("package:" + installed.packageName)))
+                                    }) { Text("App info") }
+                                    Spacer(Modifier.weight(1f))
+                                    TextButton(onClick = {
+                                        context.startActivity(Intent(Intent.ACTION_DELETE,
+                                            Uri.parse("package:" + installed.packageName)))
+                                        message = "Android will ask you to confirm uninstalling this extension."
+                                    }) { Text("Uninstall", color = MaterialTheme.colorScheme.error) }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (visibleCatalogue.isEmpty()) {
                 Card(Modifier.fillMaxWidth().padding(top = 10.dp), shape = RoundedCornerShape(18.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("No available extensions", style = MaterialTheme.typography.titleMedium)
@@ -234,7 +353,7 @@ fun MangaExtensionsScreen(onBack: () -> Unit) {
                         )
                     }
                 }
-            } else {
+            } else if (selectedSection == "Available") {
                 visibleCatalogue.forEach { entry ->
                     val extensionSources = sources.filter {
                         it.repositoryId == entry.repositoryId &&
