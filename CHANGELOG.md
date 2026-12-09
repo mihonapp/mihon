@@ -90,6 +90,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix wrong plural wording in some messages, such as "1 files deleted" after clearing the chapter cache ([@ama6erry](https://github.com/ama6erry)) ([#4420](https://github.com/mihonapp/mihon/pull/4420))
 - Fix a "Can't toast on a thread" error showing instead of "Failed to bypass Cloudflare" when WebView is out of date, and the message asking to update WebView not showing ([@YaboTheBoss](https://github.com/YaboTheBoss)) ([#4418](https://github.com/mihonapp/mihon/pull/4418))
 - Fix the keyboard covering the bottom of sheets with a text field, such as tracker search, on tablets and in landscape ([@hazptr](https://github.com/hazptr)) ([#4385](https://github.com/mihonapp/mihon/pull/4385))
+- Fix sheets, such as the migration options, being cut off at both sides when the tablet layout is used on a narrow screen, such as a phone in portrait ([@AntsyLich](https://github.com/AntsyLich))
 
 ## [v0.21.3] - 2026-10-26
 ### Added

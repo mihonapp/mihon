@@ -7,8 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredWidthIn
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
@@ -70,7 +70,7 @@ fun AdaptiveSheet(
             ) {
                 Surface(
                     modifier = Modifier
-                        .requiredWidthIn(max = 460.dp)
+                        .widthIn(max = 460.dp)
                         .clickable(
                             interactionSource = null,
                             indication = null,
