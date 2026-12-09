@@ -32,6 +32,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.FontDownload
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RestartAlt
@@ -126,6 +127,7 @@ fun SettingsScreen(
     onSettingsChange: (AppearanceSettings) -> Unit,
     onBack: () -> Unit,
     onPrivateClick: () -> Unit = {},
+    onExtensionsClick: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val wallpaperColorsSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -187,6 +189,28 @@ fun SettingsScreen(
                         Column(Modifier.weight(1f)) {
                             Text("Private", style = MaterialTheme.typography.titleMedium)
                             Text("Open your private AniList entries with your phone screen lock.",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text("Open", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+
+            SettingsHeading("Manga")
+            SettingsCard {
+                Surface(
+                    onClick = onExtensionsClick,
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(Icons.Filled.Extension, contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary)
+                        Column(Modifier.weight(1f)) {
+                            Text("Manga extensions", style = MaterialTheme.typography.titleMedium)
+                            Text("Add and manage trusted source repositories.",
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Text("Open", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
