@@ -48,6 +48,7 @@ private data class SocialPost(
     val progress: String = "",
     val createdAt: Long = 0L,
     val isLiked: Boolean = false,
+    val isSubscribed: Boolean = false,
     val isPinned: Boolean = false,
     val isLocked: Boolean = false,
     val siteUrl: String = ""
@@ -351,6 +352,22 @@ fun RykoSocialPreviewScreen(
                                                 }
                                             }
                                         }
+                                    },
+                                    onSubscribeClick = {
+                                        if (!isAniListConnected) showConnectDialog = true
+                                        else feedScopeCoroutine.launch {
+                                            val index = posts.indexOfFirst { it.id == post.id }
+                                            if (index >= 0) {
+                                                val current = posts[index]
+                                                val nextSubscribed = !current.isSubscribed
+                                                try {
+                                                    AniListSocialFeedRepository.toggleActivitySubscription(context, post.id, nextSubscribed)
+                                                    posts[index] = current.copy(isSubscribed = nextSubscribed)
+                                                } catch (error: Exception) {
+                                                    feedError = error.message ?: "Could not update subscription."
+                                                }
+                                            }
+                                        }
                                     }
                                 )
                                 }
@@ -385,7 +402,7 @@ fun RykoSocialPreviewScreen(
 }
 
 @Composable
-private fun ActivityCard(post: SocialPost, onClick: () -> Unit, onLikeClick: () -> Unit) {
+private fun ActivityCard(post: SocialPost, onClick: () -> Unit, onLikeClick: () -> Unit, onSubscribeClick: () -> Unit) {
     Card(
         onClick = onClick,
         shape = RoundedCornerShape(22.dp),
@@ -400,8 +417,14 @@ private fun ActivityCard(post: SocialPost, onClick: () -> Unit, onLikeClick: () 
                     Text(post.user, fontWeight = FontWeight.Bold)
                     Text(post.handle + " · " + post.timestamp, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (post.isPinned) AssistChip(onClick = {}, label = { Text("Pinned") })
                 if (post.isPinned) Text("PINNED", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                IconButton(onClick = onSubscribeClick) {
+                    Icon(
+                        if (post.isSubscribed) Icons.Default.NotificationsActive else Icons.Default.NotificationsNone,
+                        contentDescription = if (post.isSubscribed) "Unsubscribe from activity" else "Subscribe to activity",
+                        tint = if (post.isSubscribed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
             if (post.activityType == "ListActivity") {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
