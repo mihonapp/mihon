@@ -117,6 +117,7 @@ data class RykoFeedUiPost(
     val isPinned: Boolean = false,
     val isLocked: Boolean = false,
     val isLiked: Boolean = false,
+    val avatarUrl: String = "",
 )
 
 private data class RykoFeedUiReply(
@@ -134,6 +135,7 @@ private data class RykoFeedUiReply(
 fun RykoFeedActivityDetailScreen(
     post: RykoFeedUiPost,
     onBack: () -> Unit,
+    onUserClick: (String) -> Unit = {},
 ) {
     val replies = remember(post.id) { mutableStateListOf<RykoFeedUiReply>() }
     val context = LocalContext.current
@@ -173,9 +175,9 @@ fun RykoFeedActivityDetailScreen(
                 ) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            RykoFeedAvatar(post.author)
+                            RykoFeedAvatar(post.author, post.avatarUrl) { onUserClick(post.author) }
                             Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                                Text(post.author, fontWeight = FontWeight.Bold)
+                                Text(post.author, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onUserClick(post.author) })
                                 Text("${post.handle} · ${post.timestamp}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             if (post.isPinned) AssistChip(onClick = {}, label = { Text("Pinned") })
@@ -255,7 +257,8 @@ fun RykoFeedActivityDetailScreen(
                             likes = replies[index].likes + if (replies[index].liked) -1 else 1
                         )
                     },
-                    onMenu = { menuReply = it }
+                    onMenu = { menuReply = it },
+                    onUserClick = onUserClick
                 )
             }
             item { Spacer(Modifier.size(72.dp)) }
@@ -352,6 +355,7 @@ private fun RykoReplyBranch(
     onReply: (Int) -> Unit,
     onLike: (Int) -> Unit,
     onMenu: (Int) -> Unit,
+    onUserClick: (String) -> Unit,
 ) {
     val children = allReplies.filter { it.parentId == reply.id }
     Row(
@@ -367,10 +371,10 @@ private fun RykoReplyBranch(
         }
         Column(Modifier.weight(1f).padding(vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                RykoFeedAvatar(reply.author)
+                RykoFeedAvatar(reply.author, onClick = { onUserClick(reply.author) })
                 Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Text(reply.author, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
+                        Text(reply.author, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall, modifier = Modifier.clickable { onUserClick(reply.author) })
                         if (reply.author.equals(originalPoster, ignoreCase = true)) {
                             Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(50)) {
                                 Text("OP", Modifier.padding(horizontal = 8.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onTertiaryContainer, fontWeight = FontWeight.Bold)
@@ -404,7 +408,7 @@ private fun RykoReplyBranch(
             if (children.isNotEmpty() && depth < 5) {
                 Column(Modifier.padding(start = 2.dp)) {
                     children.forEach { child ->
-                        RykoReplyBranch(child, allReplies, depth + 1, originalPoster, onReply, onLike, onMenu)
+                        RykoReplyBranch(child, allReplies, depth + 1, originalPoster, onReply, onLike, onMenu, onUserClick)
                     }
                 }
             }
@@ -664,10 +668,18 @@ private fun TextFieldValue.wrapSelection(prefix: String, suffix: String): TextFi
 }
 
 @Composable
-private fun RykoFeedAvatar(label: String) {
-    Surface(modifier = Modifier.size(40.dp), shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+private fun RykoFeedAvatar(label: String, avatarUrl: String = "", onClick: (() -> Unit)? = null) {
+    Surface(
+        modifier = Modifier.size(40.dp).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer
+    ) {
         Box(contentAlignment = Alignment.Center) {
-            Text(label.take(1).uppercase(), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            if (avatarUrl.isNotBlank()) {
+                AsyncImage(avatarUrl, contentDescription = "$label avatar", modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
+            } else {
+                Text(label.take(1).uppercase(), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            }
         }
     }
 }
