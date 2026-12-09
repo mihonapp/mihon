@@ -55,6 +55,7 @@ import com.ryko.app.ui.screens.ProfileScreen
 import com.ryko.app.ui.screens.PrivateScreen
 import com.ryko.app.ui.screens.LibraryScreen
 import com.ryko.app.ui.screens.SettingsScreen
+import com.ryko.app.ui.screens.MangaExtensionsScreen
 import com.ryko.app.ui.screens.VideoPlayerScreen
 import com.ryko.app.ui.theme.AppearanceSettings
 import androidx.compose.foundation.layout.Column
@@ -104,7 +105,7 @@ fun RykoApp(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
-    val showBottomBar = currentDestination?.route != "settings" && currentDestination?.route != "private" && currentDestination?.route != "video/player/{videoId}?title={title}&subtitle={subtitle}"
+    val showBottomBar = currentDestination?.route != "settings" && currentDestination?.route != "manga/extensions" && currentDestination?.route != "private" && currentDestination?.route != "video/player/{videoId}?title={title}&subtitle={subtitle}"
     val destinations = listOf(
         Destination("home", "Home", Icons.Filled.Home),
         Destination("feed", "Feed", Icons.Filled.Explore),
@@ -369,12 +370,16 @@ fun RykoApp(
                     onMediaClick = { type, id -> navController.navigate("details/$type/$id") },
                 )
             }
+            composable("manga/extensions") {
+                MangaExtensionsScreen(onBack = { navController.popBackStack() })
+            }
             composable("settings") {
                 SettingsScreen(
                     settings = appearanceSettings,
                     onSettingsChange = onAppearanceSettingsChange,
                     onBack = { navController.popBackStack() },
                     onPrivateClick = { navController.navigate("private") },
+                    onExtensionsClick = { navController.navigate("manga/extensions") },
                 )
             }
         }
