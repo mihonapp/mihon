@@ -16,7 +16,6 @@ import okio.Path.Companion.toPath
 import com.ryko.app.data.anilist.AniListClient
 import com.ryko.app.data.anilist.AniListApolloClient
 import com.ryko.app.data.news.RykoNewsScheduler
-import com.anisync.android.data.media.MediaHttp
 import dagger.hilt.android.HiltAndroidApp
 
 @HiltAndroidApp
@@ -34,7 +33,7 @@ class RykoApplication : Application(), SingletonImageLoader.Factory {
             .components {
                 // Use AniSync's browser-UA image transport: several image CDNs reject
                 // Coil's default OkHttp user-agent and otherwise leave avatars/covers blank.
-                add(OkHttpNetworkFetcherFactory(callFactory = { MediaHttp.imageClient }))
+                add(OkHttpNetworkFetcherFactory(callFactory = { RykoImageHttpClient.client }))
                 if (Build.VERSION.SDK_INT >= 28) {
                     add(AnimatedImageDecoder.Factory())
                 } else {
