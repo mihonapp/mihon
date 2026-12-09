@@ -120,9 +120,13 @@ fun RykoSocialPreviewScreen(
         if (feedError == null) {
             snapshotFlow {
                 val lastVisible = feedListState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                lastVisible >= (posts.size - 4).coerceAtLeast(0)
-            }.collect { nearEnd ->
-                if (nearEnd && hasNextPage && !loadingMore && !feedLoading) {
+                Triple(
+                    lastVisible >= (posts.size - 4).coerceAtLeast(0),
+                    loadingMore,
+                    hasNextPage
+                )
+            }.collect { (nearEnd, isLoadingMore, moreAvailable) ->
+                if (nearEnd && moreAvailable && !isLoadingMore && !feedLoading) {
                     loadingMore = true
                     try {
                         val next = AniListSocialFeedRepository.loadFeed(context, page = nextPage, following = feedScope == "Following")
@@ -304,7 +308,16 @@ fun RykoSocialPreviewScreen(
                                         else feedScopeCoroutine.launch {
                                             try {
                                                 AniListSocialFeedRepository.toggleActivityLike(context, post.id)
-                                                feedReloadKey++
+                                                val index = posts.indexOfFirst { it.id == post.id }
+                                                if (index >= 0) {
+                                                    val current = posts[index]
+                                                    val count = current.likes.toIntOrNull() ?: 0
+                                                    val nextLiked = !current.isLiked
+                                                    posts[index] = current.copy(
+                                                        isLiked = nextLiked,
+                                                        likes = (count + if (nextLiked) 1 else -1).coerceAtLeast(0).toString()
+                                                    )
+                                                }
                                             } catch (error: Exception) {
                                                 feedError = error.message ?: "Could not update like."
                                             }
