@@ -35,7 +35,7 @@ object AniListSocialFeedRepository {
         .connectTimeout(12, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS)
         .callTimeout(25, TimeUnit.SECONDS).build()
 
-    suspend fun loadFeed(context: Context, page: Int = 1, following: Boolean = false ): AniListSocialFeedPage =
+    suspend fun loadFeed(context: Context, page: Int = 1, following: Boolean = false, filter: String = "All"): AniListSocialFeedPage =
         withContext(Dispatchers.IO) {
             val token = AniListTokenStore.read(context)
             if (following && token.isNullOrBlank()) {
@@ -43,10 +43,16 @@ object AniListSocialFeedRepository {
             }
             val followingArgument = if (following) "isFollowing: true," else ""
             val globalArgument = if (following) "" else "hasRepliesOrTypeText: true,"
+            val typeIn = when (filter) {
+                "Status" -> "TEXT"
+                "Anime" -> "ANIME_LIST"
+                "Manga" -> "MANGA_LIST"
+                else -> "TEXT, ANIME_LIST, MANGA_LIST"
+            }
             val query = """
                 query (§page: Int!) {
                   Page(page: §page, perPage: 25) {
-                    activities($followingArgument $globalArgument sort: ID_DESC) {
+                    activities($followingArgument $globalArgument type_in: [$typeIn] sort: ID_DESC) {
                       __typename
                       ... on TextActivity {
                         id text type replyCount likeCount isLiked isSubscribed isLocked isPinned createdAt siteUrl

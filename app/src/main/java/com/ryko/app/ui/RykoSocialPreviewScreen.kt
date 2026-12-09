@@ -100,11 +100,11 @@ fun RykoSocialPreviewScreen(
     val feedListState = rememberLazyListState()
     val isAniListConnected = remember { AniListTokenStore.read(context) != null }
     val feedScopeCoroutine = rememberCoroutineScope()
-    LaunchedEffect(feedScope, feedReloadKey) {
+    LaunchedEffect(feedScope, feedFilter, feedReloadKey) {
         feedLoading = true
         feedError = null
         try {
-            val loaded = AniListSocialFeedRepository.loadFeed(context, page = 1, following = feedScope == "Following")
+            val loaded = AniListSocialFeedRepository.loadFeed(context, page = 1, following = feedScope == "Following", filter = feedFilter)
             posts.clear()
             posts.addAll(loaded.activities.map { activity ->
                 SocialPost(
@@ -135,7 +135,7 @@ fun RykoSocialPreviewScreen(
                 if (nearEnd && moreAvailable && !isLoadingMore && !feedLoading) {
                     loadingMore = true
                     try {
-                        val next = AniListSocialFeedRepository.loadFeed(context, page = nextPage, following = feedScope == "Following")
+                        val next = AniListSocialFeedRepository.loadFeed(context, page = nextPage, following = feedScope == "Following", filter = feedFilter)
                         val existing = posts.map { it.id }.toHashSet()
                         posts.addAll(next.activities.filter { it.id !in existing }.map { activity ->
                             SocialPost(
