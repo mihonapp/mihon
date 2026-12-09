@@ -4,6 +4,8 @@ import android.content.Context
 import android.text.format.DateUtils as AndroidDateUtils
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -81,7 +83,8 @@ fun RykoSocialPreviewScreen(
     mediaContext: String? = null,
     initialThreadId: Int? = null,
     showComposerOnOpen: Boolean = false,
-    onThreadClick: (Int) -> Unit = {}
+    onThreadClick: (Int) -> Unit = {},
+    onUserClick: (String) -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableIntStateOf(initialTab.coerceIn(0, 1)) }
     var selectedThreadId by rememberSaveable { mutableIntStateOf(initialThreadId ?: -1) }
@@ -95,6 +98,7 @@ fun RykoSocialPreviewScreen(
     var feedLoading by remember { mutableStateOf(true) }
     var feedError by remember { mutableStateOf<String?>(null) }
     var feedReloadKey by remember { mutableIntStateOf(0) }
+    var refreshing by remember { mutableStateOf(false) }
     var nextPage by remember { mutableIntStateOf(2) }
     var hasNextPage by remember { mutableStateOf(false) }
     var loadingMore by remember { mutableStateOf(false) }
@@ -124,7 +128,7 @@ fun RykoSocialPreviewScreen(
         } catch (error: Exception) {
             posts.clear()
             feedError = error.message ?: "Unable to load AniList feed."
-        } finally { feedLoading = false }
+        } finally { feedLoading = false; refreshing = false }
         if (feedError == null) {
             snapshotFlow {
                 val lastVisible = feedListState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
@@ -185,9 +189,11 @@ fun RykoSocialPreviewScreen(
                     replyCount = selectedPost.replies.toIntOrNull() ?: 0,
                     isLiked = selectedPost.isLiked,
                     isPinned = selectedPost.isPinned,
-                    isLocked = selectedPost.isLocked
+                    isLocked = selectedPost.isLocked,
+                    avatarUrl = selectedPost.avatar
                 ),
-                onBack = { selectedPostId = -1 }
+                onBack = { selectedPostId = -1 },
+                onUserClick = onUserClick
             )
         }
         thread != null -> {
@@ -300,7 +306,12 @@ fun RykoSocialPreviewScreen(
                                 Text("Try another feed filter.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                        else -> LazyColumn(state = feedListState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 90.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        else -> PullToRefreshBox(
+                            isRefreshing = refreshing,
+                            onRefresh = { refreshing = true; feedReloadKey++ },
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            LazyColumn(state = feedListState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 90.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             visiblePosts.forEachIndexed { index, post ->
                                 val day = feedDayLabel(context, post.createdAt)
                                 val previousDay = visiblePosts.getOrNull(index - 1)?.let { feedDayLabel(context, it.createdAt) }
@@ -318,6 +329,7 @@ fun RykoSocialPreviewScreen(
                                 ActivityCard(
                                     post = post,
                                     onClick = { selectedPostId = post.id },
+                                    onUserClick = onUserClick,
                                     onLikeClick = {
                                         if (!isAniListConnected) showConnectDialog = true
                                         else feedScopeCoroutine.launch {
@@ -367,6 +379,7 @@ fun RykoSocialPreviewScreen(
                                     Text("You're all caught up", Modifier.fillMaxWidth().padding(18.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
+                            }
                         }
                     }
                 } else {
@@ -387,7 +400,7 @@ fun RykoSocialPreviewScreen(
 }
 
 @Composable
-private fun ActivityCard(post: SocialPost, onClick: () -> Unit, onLikeClick: () -> Unit, onSubscribeClick: () -> Unit) {
+private fun ActivityCard(post: SocialPost, onClick: () -> Unit, onUserClick: (String) -> Unit, onLikeClick: () -> Unit, onSubscribeClick: () -> Unit) {
     Card(
         onClick = onClick,
         shape = RoundedCornerShape(22.dp),
@@ -396,10 +409,10 @@ private fun ActivityCard(post: SocialPost, onClick: () -> Unit, onLikeClick: () 
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (post.avatar.isNotBlank()) {
-                    AsyncImage(post.avatar, contentDescription = post.user + " avatar", modifier = Modifier.size(40.dp).clip(CircleShape), contentScale = ContentScale.Crop)
-                } else Avatar(post.user)
+                    AsyncImage(post.avatar, contentDescription = post.user + " avatar", modifier = Modifier.size(40.dp).clip(CircleShape).clickable { onUserClick(post.user) }, contentScale = ContentScale.Crop)
+                } else Avatar(post.user, onClick = { onUserClick(post.user) })
                 Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                    Text(post.user, fontWeight = FontWeight.Bold)
+                    Text(post.user, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onUserClick(post.user) })
                     Text(post.handle + " · " + post.timestamp, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (post.isPinned) Text("PINNED", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
@@ -429,7 +442,7 @@ private fun ActivityCard(post: SocialPost, onClick: () -> Unit, onLikeClick: () 
                     }
                 }
             } else {
-                RykoActivityContent(post.text, Modifier.fillMaxWidth())
+                RykoActivityContent(post.text, Modifier.fillMaxWidth(), onUserClick = onUserClick)
                 if (post.media.isNotBlank()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (post.cover.isNotBlank()) AsyncImage(post.cover, null, Modifier.size(48.dp, 66.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
@@ -503,10 +516,11 @@ private fun ThreadDetailCard(item: SocialThread) {
 }
 
 @Composable
-private fun Avatar(label: String) {
-    Surface(Modifier.size(40.dp), shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
-        Box(contentAlignment = Alignment.Center) { Text(label.take(1), fontWeight = FontWeight.Bold) }
-    }
+private fun Avatar(label: String, onClick: (() -> Unit)? = null) {
+    Surface(
+        Modifier.size(40.dp).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer
+    ) { Box(contentAlignment = Alignment.Center) { Text(label.take(1), fontWeight = FontWeight.Bold) } }
 }
 
 @Composable
