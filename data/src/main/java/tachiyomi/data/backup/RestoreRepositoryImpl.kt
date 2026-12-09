@@ -224,6 +224,7 @@ class RestoreRepositoryImpl(
                 remoteNote = chapter.note,
                 remoteThumbnail = chapter.thumbnail,
                 remoteStats = chapter.stats,
+                remoteHasMusic = chapter.hasMusic,
                 userRead = chapter.read,
                 userBookmark = chapter.bookmark,
                 userLastPageRead = chapter.lastPageRead,

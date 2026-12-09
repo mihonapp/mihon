@@ -17,6 +17,7 @@ class ShouldUpdateDbChapter {
             dbChapter.note != sourceChapter.note ||
             dbChapter.thumbnail != sourceChapter.thumbnail ||
             dbChapter.stats != sourceChapter.stats ||
+            dbChapter.hasMusic != sourceChapter.hasMusic ||
             dbChapter.sourceOrder != sourceChapter.sourceOrder ||
             dbChapter.memo != sourceChapter.memo
     }

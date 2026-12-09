@@ -24,6 +24,7 @@ CREATE TABLE chapter(
     remote_note TEXT,
     remote_thumbnail TEXT AS ChapterThumbnail,
     remote_stats TEXT AS ChapterStats NOT NULL,
+    remote_has_music INTEGER AS Boolean NOT NULL,
     user_read INTEGER AS Boolean NOT NULL,
     user_bookmark INTEGER AS Boolean NOT NULL,
     user_last_page_read INTEGER AS Int NOT NULL,
@@ -40,7 +41,7 @@ getChapterById:
 SELECT
     id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
     remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
-    remote_note, remote_thumbnail, remote_stats, user_read, user_bookmark, user_last_page_read, state_date_fetch
+    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch
 FROM chapter
 WHERE id = :id;
 
@@ -48,7 +49,7 @@ getChaptersByMangaId:
 SELECT
     C.id, C.manga_id, C.remote_url, C.remote_name, C.remote_scanlators, C.remote_volume, C.remote_number,
     C.remote_date_upload, C.remote_order, C.remote_memo, C.remote_language, C.remote_content_access, C.remote_unlock_at,
-    C.remote_note, C.remote_thumbnail, C.remote_stats, C.user_read, C.user_bookmark, C.user_last_page_read, C.state_date_fetch
+    C.remote_note, C.remote_thumbnail, C.remote_stats, C.remote_has_music, C.user_read, C.user_bookmark, C.user_last_page_read, C.state_date_fetch
 FROM chapter C
 WHERE C.manga_id = :mangaId
 AND (
@@ -68,7 +69,7 @@ getChaptersByMangaIds:
 SELECT
     id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
     remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
-    remote_note, remote_thumbnail, remote_stats, user_read, user_bookmark, user_last_page_read, state_date_fetch
+    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch
 FROM chapter
 WHERE manga_id IN :mangaIds
 ORDER BY manga_id, remote_url;
@@ -87,7 +88,7 @@ getBookmarkedChaptersByMangaId:
 SELECT
     id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
     remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
-    remote_note, remote_thumbnail, remote_stats, user_read, user_bookmark, user_last_page_read, state_date_fetch
+    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch
 FROM chapter
 WHERE manga_id = :mangaId
 AND user_bookmark;
@@ -96,7 +97,7 @@ getChapterByUrlAndMangaId:
 SELECT
     id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
     remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
-    remote_note, remote_thumbnail, remote_stats, user_read, user_bookmark, user_last_page_read, state_date_fetch
+    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch
 FROM chapter
 WHERE manga_id = :mangaId
 AND remote_url = :remoteUrl;
@@ -109,12 +110,12 @@ insertReturningId:
 INSERT INTO chapter(
     manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
     remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
-    remote_note, remote_thumbnail, remote_stats, user_read, user_bookmark, user_last_page_read, state_date_fetch
+    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch
 )
 VALUES (
     :mangaId, :remoteUrl, :remoteName, :remoteScanlators, :remoteVolume, :remoteNumber,
     :remoteDateUpload, :remoteOrder, :remoteMemo, :remoteLanguage, :remoteContentAccess, :remoteUnlockAt,
-    :remoteNote, :remoteThumbnail, :remoteStats, :userRead, :userBookmark, :userLastPageRead, :stateDateFetch
+    :remoteNote, :remoteThumbnail, :remoteStats, :remoteHasMusic, :userRead, :userBookmark, :userLastPageRead, :stateDateFetch
 )
 -- Two syncs of the same entry can race; the chapter the other one already stored is skipped rather
 -- than failing the whole batch
@@ -151,5 +152,6 @@ SET remote_name = :remoteName,
     remote_unlock_at = :remoteUnlockAt,
     remote_note = :remoteNote,
     remote_thumbnail = :remoteThumbnail,
-    remote_stats = :remoteStats
+    remote_stats = :remoteStats,
+    remote_has_music = :remoteHasMusic
 WHERE id = :id;

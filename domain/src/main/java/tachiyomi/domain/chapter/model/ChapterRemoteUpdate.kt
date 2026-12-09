@@ -14,6 +14,7 @@ data class ChapterRemoteUpdate(
     val note: String?,
     val thumbnail: ChapterThumbnail?,
     val stats: ChapterStats,
+    val hasMusic: Boolean,
     val dateUpload: Instant?,
     val sourceOrder: Long,
     val memo: JsonObject,

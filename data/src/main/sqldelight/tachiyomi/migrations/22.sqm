@@ -120,6 +120,7 @@ CREATE TABLE chapter(
     remote_note TEXT,
     remote_thumbnail TEXT,
     remote_stats TEXT NOT NULL,
+    remote_has_music INTEGER NOT NULL,
     user_read INTEGER NOT NULL,
     user_bookmark INTEGER NOT NULL,
     user_last_page_read INTEGER NOT NULL,
@@ -135,7 +136,7 @@ CREATE TABLE chapter(
 INSERT INTO chapter(
     id, manga_id, remote_url, remote_name, remote_date_upload, remote_order, remote_memo, user_read, user_bookmark,
     user_last_page_read, state_date_fetch, remote_scanlators, remote_number, remote_language, remote_content_access,
-    remote_stats
+    remote_stats, remote_has_music
 )
 SELECT
     id, manga_id, remote_url, remote_name, remote_date_upload, remote_order, remote_memo, user_read, user_bookmark,
@@ -152,7 +153,8 @@ SELECT
     ),
     (SELECT manga.remote_language FROM manga WHERE manga.id = chapter_temp.manga_id),
     0,
-    '{}'
+    '{}',
+    0
 FROM chapter_temp;
 
 DROP TABLE chapter_temp;

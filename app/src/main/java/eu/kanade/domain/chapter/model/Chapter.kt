@@ -22,6 +22,7 @@ fun Chapter.toSChapter(): SChapter {
         it.note = note
         it.thumbnail = thumbnail?.toSChapter()
         it.stats = SChapter.Stats(stats.views, stats.likes)
+        it.hasMusic = hasMusic
         it.memo = memo
     }
 }
@@ -42,6 +43,7 @@ fun Chapter.copyFromSChapter(sChapter: SChapter): Chapter {
             views = sChapter.stats.views?.takeIf { it >= 0 },
             likes = sChapter.stats.likes?.takeIf { it >= 0 },
         ),
+        hasMusic = sChapter.hasMusic,
         memo = sChapter.memo,
     )
 }

@@ -151,6 +151,7 @@ class SyncChaptersWithSource(
                             note = chapter.note,
                             thumbnail = chapter.thumbnail,
                             stats = chapter.stats,
+                            hasMusic = chapter.hasMusic,
                             sourceOrder = chapter.sourceOrder,
                             dateUpload = chapter.dateUpload,
                             memo = chapter.memo,

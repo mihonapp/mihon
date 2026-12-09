@@ -44,6 +44,7 @@ class BackupChapter(
     @ProtoNumber(22) var thumbnailAspectRatio: Double = 1.0,
     @ProtoNumber(23) var views: Long? = null,
     @ProtoNumber(24) var likes: Long? = null,
+    @ProtoNumber(25) var hasMusic: Boolean = false,
 ) {
     fun toChapterImpl(): Chapter {
         return Chapter.create().copy(
@@ -67,6 +68,7 @@ class BackupChapter(
                 views = this@BackupChapter.views?.takeIf { it >= 0 },
                 likes = this@BackupChapter.likes?.takeIf { it >= 0 },
             ),
+            hasMusic = this@BackupChapter.hasMusic,
             read = this@BackupChapter.read,
             bookmark = this@BackupChapter.bookmark,
             // Only untrusted source of this value, and a truncating narrow can land negative
@@ -95,6 +97,7 @@ fun Chapter.toBackupChapter() = BackupChapter(
     thumbnailAspectRatio = thumbnail?.aspectRatio ?: 1.0,
     views = stats.views,
     likes = stats.likes,
+    hasMusic = hasMusic,
     read = read,
     bookmark = bookmark,
     lastPageRead = lastPageRead.toLong(),

@@ -24,6 +24,7 @@ data class Chapter(
     val note: String?,
     val thumbnail: ChapterThumbnail?,
     val stats: ChapterStats,
+    val hasMusic: Boolean,
     val memo: JsonObject,
 ) {
     /** [number] as a double, -1 when unknown, for code that doesn't handle [number] yet. */
@@ -48,6 +49,7 @@ data class Chapter(
             note = other.note,
             thumbnail = other.thumbnail,
             stats = other.stats,
+            hasMusic = other.hasMusic,
         )
     }
 
@@ -75,6 +77,7 @@ data class Chapter(
             note = null,
             thumbnail = null,
             stats = ChapterStats(),
+            hasMusic = false,
             memo = JsonObject.EMPTY,
         )
     }

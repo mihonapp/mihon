@@ -75,6 +75,7 @@ class ChapterRepositoryImpl(
                     remoteNote = chapter.note,
                     remoteThumbnail = chapter.thumbnail,
                     remoteStats = chapter.stats,
+                    remoteHasMusic = chapter.hasMusic,
                     userRead = chapter.read,
                     userBookmark = chapter.bookmark,
                     userLastPageRead = chapter.lastPageRead,
@@ -98,6 +99,7 @@ class ChapterRepositoryImpl(
                     remoteNote = chapterUpdate.note,
                     remoteThumbnail = chapterUpdate.thumbnail,
                     remoteStats = chapterUpdate.stats,
+                    remoteHasMusic = chapterUpdate.hasMusic,
                     remoteOrder = chapterUpdate.sourceOrder,
                     remoteDateUpload = chapterUpdate.dateUpload,
                     id = chapterUpdate.id,
@@ -207,6 +209,7 @@ class ChapterRepositoryImpl(
         remoteNote: String?,
         remoteThumbnail: ChapterThumbnail?,
         remoteStats: ChapterStats,
+        remoteHasMusic: Boolean,
         userRead: Boolean,
         userBookmark: Boolean,
         userLastPageRead: Int,
@@ -230,6 +233,7 @@ class ChapterRepositoryImpl(
         note = remoteNote,
         thumbnail = remoteThumbnail,
         stats = remoteStats,
+        hasMusic = remoteHasMusic,
         memo = remoteMemo,
     )
 }
