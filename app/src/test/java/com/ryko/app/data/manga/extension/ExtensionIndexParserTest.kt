@@ -1,5 +1,6 @@
 package com.ryko.app.data.manga.extension
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.protobuf.ProtoBuf
 import kotlinx.serialization.protobuf.ProtoNumber
@@ -8,6 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
+@OptIn(ExperimentalSerializationApi::class)
 class ExtensionIndexParserTest {
     @Test
     fun exposesOnlyExplicitlySafeCompatibleExtensions() {

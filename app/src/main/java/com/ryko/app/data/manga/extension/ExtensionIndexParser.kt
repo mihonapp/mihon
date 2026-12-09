@@ -1,6 +1,7 @@
 package com.ryko.app.data.manga.extension
 
 import com.ryko.app.data.manga.MangaSourceEntity
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.protobuf.ProtoBuf
 import kotlinx.serialization.protobuf.ProtoNumber
@@ -29,6 +30,7 @@ data class ParsedExtensionCatalog(
  * Parser for the current Mihon/Yōkai index.pb schema.
  * Only explicitly SAFE content-warning entries are exposed in this teen-safe build.
  */
+@OptIn(ExperimentalSerializationApi::class)
 object ExtensionIndexParser {
     private const val MAX_INDEX_BYTES = 24 * 1024 * 1024
 
@@ -40,9 +42,17 @@ object ExtensionIndexParser {
             payload[0] == 0x1f.toByte() && payload[1] == 0x8b.toByte()
         ) {
             GZIPInputStream(ByteArrayInputStream(payload)).use { input ->
-                input.readBytes().also {
-                    require(it.size <= MAX_INDEX_BYTES) { "Decompressed repository index is too large." }
+                val output = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(8 * 1024)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= MAX_INDEX_BYTES) { "Decompressed repository index is too large." }
+                    output.write(buffer, 0, count)
                 }
+                output.toByteArray()
             }
         } else payload
 

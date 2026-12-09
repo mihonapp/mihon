@@ -1,6 +1,7 @@
 package com.ryko.app.data.manga.extension
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -54,9 +55,9 @@ object ExtensionRepoMetadataParser {
             "Repository signing-key fingerprint has an unexpected length."
         }
 
-        val shortName = meta["shortName"]?.jsonPrimitive?.content
+        val shortName = meta["shortName"]?.jsonPrimitive?.contentOrNull
             ?.trim()?.takeIf { it.isNotEmpty() }
-        val indexV2 = root["index_v2"]?.jsonPrimitive?.content
+        val indexV2 = root["index_v2"]?.jsonPrimitive?.contentOrNull
             ?.trim()?.takeIf { it.isNotEmpty() }
 
         val canonicalBase = ExtensionRepoUrl.normalize(baseUrl)
