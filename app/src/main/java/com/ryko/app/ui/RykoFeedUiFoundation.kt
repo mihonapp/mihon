@@ -451,7 +451,7 @@ fun RykoRichTextComposerSheet(
 
             AnimatedVisibility(visible = attachment != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
-                    Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(start = 14.dp, top = 8.dp, end = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.AttachFile, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
                         Column(Modifier.weight(1f).padding(start = 10.dp)) {
                             Text(attachmentLabel ?: "Attachment", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
