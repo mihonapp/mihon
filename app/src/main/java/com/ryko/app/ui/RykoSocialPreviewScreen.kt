@@ -121,7 +121,7 @@ fun RykoSocialPreviewScreen(
             snapshotFlow {
                 val lastVisible = feedListState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
                 Triple(
-                    lastVisible >= (posts.size - 4).coerceAtLeast(0),
+                    lastVisible >= (posts.count { post -> when (feedFilter) { "Status" -> post.activityType == "TextActivity"; "Anime" -> post.activityType == "ListActivity" && post.mediaType == "ANIME"; "Manga" -> post.activityType == "ListActivity" && post.mediaType == "MANGA"; else -> true } } - 4).coerceAtLeast(0),
                     loadingMore,
                     hasNextPage
                 )
@@ -153,9 +153,9 @@ fun RykoSocialPreviewScreen(
     }
     val visiblePosts = posts.filter { post ->
         when (feedFilter) {
-            "Status" -> post.activityType == "ListActivity"
-            "Anime" -> post.mediaType == "ANIME"
-            "Manga" -> post.mediaType == "MANGA"
+            "Status" -> post.activityType == "TextActivity"
+            "Anime" -> post.activityType == "ListActivity" && post.mediaType == "ANIME"
+            "Manga" -> post.activityType == "ListActivity" && post.mediaType == "MANGA"
             else -> true
         }
     }

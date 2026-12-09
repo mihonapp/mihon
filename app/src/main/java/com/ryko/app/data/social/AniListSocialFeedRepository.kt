@@ -129,10 +129,10 @@ object AniListSocialFeedRepository {
             val token = AniListTokenStore.read(context)
                 ?: throw IllegalStateException("Connect your AniList account before liking activities.")
             val mutation = """
-                mutation ($id: Int!, $type: LikeableType!) {
-                  ToggleLike(id: $id, type: $type) { id }
+                mutation (§id: Int!, §type: LikeableType!) {
+                  ToggleLike(id: §id, type: §type) { id }
                 }
-            """.trimIndent()
+            """.trimIndent().replace("§", 36.toChar().toString())
             val payload = JSONObject().put("query", mutation)
                 .put("variables", JSONObject().put("id", activityId).put("type", "ACTIVITY"))
                 .toString().toRequestBody(jsonType)
