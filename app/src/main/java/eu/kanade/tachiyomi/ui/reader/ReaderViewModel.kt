@@ -1,7 +1,9 @@
 package eu.kanade.tachiyomi.ui.reader
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -52,6 +54,8 @@ import eu.kanade.tachiyomi.util.lang.byteSize
 import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.storage.cacheImageDir
 import eu.kanade.tachiyomi.util.system.activeNetworkState
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -955,13 +959,7 @@ class ReaderViewModel(
         val filename = generateFilename(manga, page)
 
         // Pictures directory.
-        val relativePath = if (readerPreferences.folderPerManga.get()) {
-            DiskUtil.buildValidFilename(
-                manga.title,
-            )
-        } else {
-            ""
-        }
+        val relativePath = picturesRelativePath(manga)
 
         // The save and its notification outlive the reader, the result event doesn't
         viewModelScope.launch {
@@ -982,6 +980,111 @@ class ReaderViewModel(
                 }
             }.await()
             eventChannel.send(Event.SavedImage(result))
+        }
+    }
+
+    /**
+     * Saves what the viewer is showing, losslessly, and notifies the UI of the result like [saveImage] does.
+     * Margins painted with [backgroundColor] are trimmed first; [cropSidesOnly] keeps the full height, as a
+     * long strip shows the pages above and below as content and only its sides are background.
+     */
+    fun saveScreenshot(bitmap: Bitmap, page: ReaderPage, backgroundColor: Int, cropSidesOnly: Boolean) {
+        val manga = manga ?: return
+
+        val notifier = SaveImageNotifier(context)
+        notifier.onClear()
+
+        val captureSuffix = " (screenshot)"
+        // Leaves room for the extension the saver appends after this
+        val filename = DiskUtil.buildValidFilename(
+            generateFilename(manga, page),
+            DiskUtil.MAX_FILE_NAME_BYTES - captureSuffix.byteSize() - 5,
+        ) + captureSuffix
+        val relativePath = picturesRelativePath(manga)
+
+        // Lossless WebP needs API 30, PNG keeps it lossless before that
+        val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Bitmap.CompressFormat.WEBP_LOSSLESS
+        } else {
+            Bitmap.CompressFormat.PNG
+        }
+
+        viewModelScope.launch {
+            val result = appScope.async {
+                try {
+                    val visible = bitmap.trimBackground(backgroundColor, cropSidesOnly)
+                    val bytes = ByteArrayOutputStream().use { output ->
+                        visible.compress(format, 100, output)
+                        output.toByteArray()
+                    }
+                    val uri = imageSaver.save(
+                        image = Image.Page(
+                            inputStream = { ByteArrayInputStream(bytes) },
+                            name = filename,
+                            location = Location.Pictures.create(relativePath),
+                        ),
+                    )
+                    withContext(Dispatchers.Main) { notifier.onComplete(uri) }
+                    SaveImageResult.Success(uri)
+                } catch (e: Throwable) {
+                    notifier.onError(e.message)
+                    SaveImageResult.Error(e)
+                }
+            }.await()
+            eventChannel.send(Event.SavedImage(result))
+        }
+    }
+
+    /**
+     * Cuts the rows and columns at the edges that are entirely [backgroundColor], keeping the page content.
+     * The captured layer does not paint the reader background, so its margins are fully transparent.
+     */
+    private fun Bitmap.trimBackground(backgroundColor: Int, cropSidesOnly: Boolean): Bitmap {
+        val pixels = IntArray(width * height)
+        getPixels(pixels, 0, width, 0, 0, width, height)
+
+        fun isBackground(pixel: Int): Boolean = pixel == backgroundColor || pixel ushr 24 == 0
+
+        fun rowIsBackground(y: Int): Boolean {
+            val rowStart = y * width
+            for (x in 0 until width) {
+                if (!isBackground(pixels[rowStart + x])) return false
+            }
+            return true
+        }
+
+        fun columnIsBackground(x: Int, fromY: Int, toY: Int): Boolean {
+            for (y in fromY..toY) {
+                if (!isBackground(pixels[y * width + x])) return false
+            }
+            return true
+        }
+
+        var top = 0
+        var bottom = height - 1
+        if (!cropSidesOnly) {
+            while (top <= bottom && rowIsBackground(top)) top++
+            while (bottom >= top && rowIsBackground(bottom)) bottom--
+        }
+        if (top > bottom) return this
+
+        var left = 0
+        var right = width - 1
+        while (left <= right && columnIsBackground(left, top, bottom)) left++
+        while (right >= left && columnIsBackground(right, top, bottom)) right--
+        if (left > right) return this
+
+        if (left == 0 && top == 0 && right == width - 1 && bottom == height - 1) {
+            return this
+        }
+        return Bitmap.createBitmap(this, left, top, right - left + 1, bottom - top + 1)
+    }
+
+    private fun picturesRelativePath(manga: Manga): String {
+        return if (readerPreferences.folderPerManga.get()) {
+            DiskUtil.buildValidFilename(manga.title)
+        } else {
+            ""
         }
     }
 

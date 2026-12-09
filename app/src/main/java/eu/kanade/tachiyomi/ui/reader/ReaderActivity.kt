@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -42,12 +43,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -74,7 +81,7 @@ import eu.kanade.presentation.reader.OrientationSelectDialog
 import eu.kanade.presentation.reader.ReaderContentOverlay
 import eu.kanade.presentation.reader.ReaderNavigationOverlay
 import eu.kanade.presentation.reader.ReaderNavigationOverlayState
-import eu.kanade.presentation.reader.ReaderPageActionsDialog
+import eu.kanade.presentation.reader.ReaderPageActionsMenu
 import eu.kanade.presentation.reader.ReaderPageIndicator
 import eu.kanade.presentation.reader.ReadingModeSelectDialog
 import eu.kanade.presentation.reader.appbars.ReaderAppBars
@@ -108,6 +115,7 @@ import eu.kanade.tachiyomi.util.system.startActivityOrToast
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.setComposeContent
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -157,6 +165,7 @@ class ReaderActivity : BaseActivity() {
 
     private var menuToggleToast: Toast? = null
     private var readingModeToast: Toast? = null
+    private var menuVisibleBeforePageActions = false
     private val displayRefreshHost by lazy { DisplayRefreshHost(readerPreferences) }
     private val navigationOverlayState = ReaderNavigationOverlayState()
 
@@ -232,6 +241,10 @@ class ReaderActivity : BaseActivity() {
             val focusRequester = remember { FocusRequester() }
             LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
+            // Holds the last frame drawn by the viewer, so a capture is exactly what is on screen
+            val captureLayer = rememberGraphicsLayer()
+            val captureScope = rememberCoroutineScope()
+
             val keyViewer by viewerFlow.collectAsState()
             // Ends an ease in progress with its viewer, which is gone once replaced
             val keyScope = key(keyViewer) { rememberCoroutineScope() }
@@ -260,7 +273,11 @@ class ReaderActivity : BaseActivity() {
                     }
                     .then(if (general.keepScreenOn || isAutoScrolling) Modifier.keepScreenOn() else Modifier),
             ) {
-                ReaderViewer()
+                ReaderViewer(
+                    captureLayer = captureLayer,
+                    // Only the page actions can save a capture, so the layer is unused while reading
+                    captureEnabled = state.dialog is ReaderViewModel.Dialog.PageActions,
+                )
 
                 if (isAutoScrolling) {
                     AutoScroll()
@@ -277,7 +294,7 @@ class ReaderActivity : BaseActivity() {
                     colorBlendMode = colorOverlayBlendMode,
                 )
 
-                if (!state.menuVisible && showPageNumber) {
+                if (!state.menuVisible && showPageNumber && state.dialog !is ReaderViewModel.Dialog.PageActions) {
                     ReaderPageIndicator(
                         currentPage = state.currentPage,
                         totalPages = state.totalPages,
@@ -294,6 +311,42 @@ class ReaderActivity : BaseActivity() {
                 ReaderNavigationOverlay(state = navigationOverlayState)
 
                 AppBars(state = state)
+
+                val pageActions = state.dialog as? ReaderViewModel.Dialog.PageActions
+                if (pageActions != null) {
+                    ReaderPageActionsMenu(
+                        onDismissRequest = viewModel::closeDialog,
+                        onSetAsCover = viewModel::setAsCover,
+                        onShare = viewModel::shareImage,
+                        onSave = viewModel::saveImage,
+                        onCapture = {
+                            captureScope.launch {
+                                try {
+                                    val image = captureLayer.toImageBitmap()
+                                    val bitmap = image.asAndroidBitmap()
+                                    val softwareBitmap = if (bitmap.config == Bitmap.Config.HARDWARE) {
+                                        bitmap.copy(Bitmap.Config.ARGB_8888, false)
+                                    } else {
+                                        bitmap
+                                    }
+                                    if (softwareBitmap != null) {
+                                        viewModel.saveScreenshot(
+                                            bitmap = softwareBitmap,
+                                            page = pageActions.page,
+                                            backgroundColor = backgroundColor.toArgb(),
+                                            // A long strip shows the pages above and below, only its sides are background
+                                            cropSidesOnly = keyViewer?.isScrollable == true,
+                                        )
+                                    }
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    logcat(LogPriority.ERROR, e)
+                                }
+                            }
+                        },
+                    )
+                }
             }
 
             if (state.isLoadingAdjacentChapter) {
@@ -344,15 +397,7 @@ class ReaderActivity : BaseActivity() {
                         },
                     )
                 }
-                is ReaderViewModel.Dialog.PageActions -> {
-                    ReaderPageActionsDialog(
-                        onDismissRequest = onDismissRequest,
-                        onSetAsCover = viewModel::setAsCover,
-                        onShare = viewModel::shareImage,
-                        onSave = viewModel::saveImage,
-                    )
-                }
-                null -> {}
+                is ReaderViewModel.Dialog.PageActions, null -> {}
             }
         }
 
@@ -373,6 +418,25 @@ class ReaderActivity : BaseActivity() {
         preferences.incognitoMode.changes()
             .drop(1)
             .onEach { if (!it) finish() }
+            .launchIn(lifecycleScope)
+
+        // The page actions show alone over the page, and give the bars back when they close
+        viewModel.state
+            .map { it.dialog is ReaderViewModel.Dialog.PageActions }
+            .distinctUntilChanged()
+            .onEach { open ->
+                if (open) {
+                    menuVisibleBeforePageActions = viewModel.state.value.menuVisible
+                    viewModel.showMenus(false)
+                    windowInsetsController.hide(WindowInsetsCompat.Type.systemBars())
+                } else {
+                    setMenuVisibility(menuVisibleBeforePageActions)
+                    // setMenuVisibility only brings the status bar back with the menus
+                    if (!menuVisibleBeforePageActions && !readerPreferences.fullscreen.get()) {
+                        windowInsetsController.show(WindowInsetsCompat.Type.statusBars())
+                    }
+                }
+            }
             .launchIn(lifecycleScope)
 
         viewModel.state
@@ -487,7 +551,7 @@ class ReaderActivity : BaseActivity() {
     }
 
     @Composable
-    private fun ReaderViewer() {
+    private fun ReaderViewer(captureLayer: GraphicsLayer, captureEnabled: Boolean) {
         val viewer by viewerFlow.collectAsState()
         val general by settingsViewModel.general.collectAsState()
         val insets = when {
@@ -505,7 +569,15 @@ class ReaderActivity : BaseActivity() {
                 viewer?.Content(
                     modifier = Modifier
                         .fillMaxSize()
-                        .windowInsetsPadding(insets),
+                        .windowInsetsPadding(insets)
+                        .drawWithContent {
+                            if (captureEnabled) {
+                                captureLayer.record { this@drawWithContent.drawContent() }
+                                drawLayer(captureLayer)
+                            } else {
+                                drawContent()
+                            }
+                        },
                 )
             }
         }
@@ -886,8 +958,8 @@ class ReaderActivity : BaseActivity() {
     }
 
     /**
-     * Called from the viewer whenever a [page] is long clicked. A bottom sheet with a list of
-     * actions to perform is shown.
+     * Called from the viewer whenever a [page] is long clicked. A menu with a list of actions to
+     * perform is shown.
      */
     fun onPageLongTap(page: ReaderPage) {
         viewModel.openPageDialog(page)
