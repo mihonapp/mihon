@@ -114,6 +114,7 @@ data class MangaExtensionRepositoryEntity(
 data class MangaSourceEntity(
     @PrimaryKey val id: String,
     val packageName: String,
+    val repositoryId: String? = null,
     val sourceKey: String,
     val name: String,
     val language: String,

@@ -16,7 +16,7 @@ import androidx.room.RoomDatabase
         MangaSourceEntity::class,
         AniListMangaSourceMappingEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class MangaDatabase : RoomDatabase() {
@@ -33,6 +33,12 @@ abstract class MangaDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE manga_sources ADD COLUMN repositoryId TEXT")
+            }
+        }
+
         @Volatile
         private var instance: MangaDatabase? = null
 
@@ -42,7 +48,7 @@ abstract class MangaDatabase : RoomDatabase() {
                     context.applicationContext,
                     MangaDatabase::class.java,
                     "ryko-manga.db"
-                ).addMigrations(MIGRATION_1_2).build().also { instance = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
             }
     }
 }

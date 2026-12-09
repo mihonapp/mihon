@@ -132,8 +132,35 @@ interface MangaDao {
     @Query("SELECT * FROM manga_sources WHERE isEnabled = 1 ORDER BY name COLLATE NOCASE")
     fun observeEnabledSources(): Flow<List<MangaSourceEntity>>
 
+    @Query("SELECT * FROM manga_sources WHERE (:language IS NULL OR language = :language) ORDER BY name COLLATE NOCASE")
+    fun observeSources(language: String?): Flow<List<MangaSourceEntity>>
+
+    @Query("SELECT * FROM manga_sources WHERE repositoryId = :repositoryId")
+    suspend fun getSourcesForRepository(repositoryId: String): List<MangaSourceEntity>
+
     @Upsert
     suspend fun upsertSource(source: MangaSourceEntity)
+
+    @Upsert
+    suspend fun upsertSources(sources: List<MangaSourceEntity>)
+
+    @Query("DELETE FROM manga_sources WHERE repositoryId = :repositoryId")
+    suspend fun deleteSourcesForRepository(repositoryId: String)
+
+    @Transaction
+    suspend fun replaceRepositorySources(repositoryId: String, incoming: List<MangaSourceEntity>) {
+        val previous = getSourcesForRepository(repositoryId).associateBy { it.id }
+        val merged = incoming.map { fresh ->
+            val old = previous[fresh.id]
+            fresh.copy(
+                repositoryId = repositoryId,
+                isEnabled = old?.isEnabled ?: fresh.isEnabled,
+                isInstalled = old?.isInstalled ?: fresh.isInstalled
+            )
+        }
+        deleteSourcesForRepository(repositoryId)
+        if (merged.isNotEmpty()) upsertSources(merged)
+    }
 
     @Query("UPDATE manga_sources SET isEnabled = :enabled WHERE id = :sourceId")
     suspend fun setSourceEnabled(sourceId: String, enabled: Boolean)
