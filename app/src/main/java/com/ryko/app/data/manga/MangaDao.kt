@@ -129,6 +129,21 @@ interface MangaDao {
     @Query("DELETE FROM manga_extension_repositories WHERE id = :id")
     suspend fun deleteExtensionRepository(id: String)
 
+    @Query("SELECT * FROM manga_extension_catalog_entries WHERE repositoryId = :repositoryId AND packageName = :packageName LIMIT 1")
+    suspend fun getExtensionCatalogEntry(repositoryId: String, packageName: String): MangaExtensionCatalogEntryEntity?
+
+    @Query("DELETE FROM manga_extension_catalog_entries WHERE repositoryId = :repositoryId")
+    suspend fun deleteExtensionCatalogEntries(repositoryId: String)
+
+    @Upsert
+    suspend fun upsertExtensionCatalogEntries(entries: List<MangaExtensionCatalogEntryEntity>)
+
+    @Transaction
+    suspend fun replaceExtensionCatalogEntries(repositoryId: String, entries: List<MangaExtensionCatalogEntryEntity>) {
+        deleteExtensionCatalogEntries(repositoryId)
+        if (entries.isNotEmpty()) upsertExtensionCatalogEntries(entries)
+    }
+
     @Query("SELECT * FROM manga_sources WHERE isEnabled = 1 ORDER BY name COLLATE NOCASE")
     fun observeEnabledSources(): Flow<List<MangaSourceEntity>>
 
