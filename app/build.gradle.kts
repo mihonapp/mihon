@@ -60,6 +60,7 @@ dependencies {
     implementation(libs.kotlinx.collections.immutable)
     implementation(libs.coil.svg)
     implementation(libs.media3.exoplayer)
+    implementation("androidx.media3:media3-ui:1.11.1")
     implementation(libs.media3.ui.compose)
     implementation(libs.media3.datasource.okhttp)
     implementation(libs.security.crypto)
