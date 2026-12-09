@@ -110,7 +110,7 @@ fun RykoSocialPreviewScreen(
                     text = activity.body, media = activity.mediaTitle, cover = activity.coverUrl,
                     likes = activity.likeCount.toString(), replies = activity.replyCount.toString(),
                     avatar = activity.avatarUrl, timestamp = activity.timestamp, createdAt = activity.createdAt,
-                    activityType = activity.activityType, mediaType = activity.mediaType,
+                    activityType = activity.activityType, mediaType = activity.mediaType, isSubscribed = activity.isSubscribed,
                     isLiked = activity.isLiked, isPinned = activity.isPinned,
                     isLocked = activity.isLocked, siteUrl = activity.siteUrl
                 )
@@ -141,7 +141,7 @@ fun RykoSocialPreviewScreen(
                                 text = activity.body, media = activity.mediaTitle, cover = activity.coverUrl,
                                 likes = activity.likeCount.toString(), replies = activity.replyCount.toString(),
                                 avatar = activity.avatarUrl, timestamp = activity.timestamp, createdAt = activity.createdAt,
-                                activityType = activity.activityType, mediaType = activity.mediaType,
+                                activityType = activity.activityType, mediaType = activity.mediaType, isSubscribed = activity.isSubscribed,
                                 isLiked = activity.isLiked, isPinned = activity.isPinned,
                                 isLocked = activity.isLocked, siteUrl = activity.siteUrl
                             )
@@ -333,6 +333,22 @@ fun RykoSocialPreviewScreen(
                                                 feedError = error.message ?: "Could not update like."
                                             }
                                         }
+                                    },
+                                    onSubscribeClick = {
+                                        if (!isAniListConnected) showConnectDialog = true
+                                        else feedScopeCoroutine.launch {
+                                            val index = posts.indexOfFirst { it.id == post.id }
+                                            if (index >= 0) {
+                                                val current = posts[index]
+                                                val nextSubscribed = !current.isSubscribed
+                                                try {
+                                                    AniListSocialFeedRepository.toggleActivitySubscription(context, post.id, nextSubscribed)
+                                                    posts[index] = current.copy(isSubscribed = nextSubscribed)
+                                                } catch (error: Exception) {
+                                                    feedError = error.message ?: "Could not update subscription."
+                                                }
+                                            }
+                                        }
                                     }
                                 )
                                 }
@@ -385,27 +401,40 @@ private fun ActivityCard(post: SocialPost, onClick: () -> Unit, onLikeClick: () 
                 if (post.isPinned) AssistChip(onClick = {}, label = { Text("Pinned") })
                 if (post.isPinned) Text("PINNED", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
             }
-            Text(post.text, style = MaterialTheme.typography.bodyLarge)
-            if (post.media.isNotBlank()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    AsyncImage(post.cover, null, Modifier.size(64.dp, 88.dp).clip(RoundedCornerShape(9.dp)), contentScale = ContentScale.Crop)
-                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text(if (post.activityType == "ListActivity") "AniList list update" else "Associated media", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                        Text(post.media, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (post.activityType == "ListActivity") {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (post.cover.isNotBlank()) {
+                        AsyncImage(post.cover, null, Modifier.size(52.dp, 72.dp).clip(RoundedCornerShape(9.dp)), contentScale = ContentScale.Crop)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(post.text.ifBlank { "List updated" }, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                        if (post.media.isNotBlank()) Text(post.media, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(if (post.mediaType == "MANGA") "Manga list update" else "Anime list update", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            } else {
+                Text(post.text, style = MaterialTheme.typography.bodyLarge, lineHeight = MaterialTheme.typography.bodyLarge.lineHeight * 1.25f)
+                if (post.media.isNotBlank()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (post.cover.isNotBlank()) AsyncImage(post.cover, null, Modifier.size(48.dp, 66.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
+                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                            Text("Associated media", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            Text(post.media, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }
-            HorizontalDivider()
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onLikeClick) {
-                        Icon(if (post.isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Like", tint = if (post.isLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Text(post.likes, style = MaterialTheme.typography.labelMedium)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                    Icon(Icons.Default.ChatBubbleOutline, null, modifier = Modifier.size(19.dp))
+                    Text(" ${post.replies}")
                 }
-                TextButton(onClick = onClick) {
-                    Icon(Icons.Default.ChatBubbleOutline, null)
-                    Text(" ${post.replies} replies")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onLikeClick, modifier = Modifier.size(40.dp)) {
+                        Icon(if (post.isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Like", tint = if (post.isLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                    }
+                    Text(post.likes, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
