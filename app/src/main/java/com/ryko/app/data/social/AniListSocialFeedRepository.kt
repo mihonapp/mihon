@@ -118,4 +118,37 @@ object AniListSocialFeedRepository {
                 }
             }
         }
+    
+    suspend fun toggleActivityLike(context: Context, activityId: Int): Unit =
+        withContext(Dispatchers.IO) {
+            val token = AniListTokenStore.read(context)
+                ?: throw IllegalStateException("Connect your AniList account before liking activities.")
+            val mutation = """
+                mutation ($id: Int!, $type: LikeableType!) {
+                  ToggleLike(id: $id, type: $type) { id }
+                }
+            """.trimIndent()
+            val payload = JSONObject().put("query", mutation)
+                .put("variables", JSONObject().put("id", activityId).put("type", "ACTIVITY"))
+                .toString().toRequestBody(jsonType)
+            val request = Request.Builder().url(ENDPOINT).post(payload)
+                .header("Accept", "application/json")
+                .header("Authorization", "Bearer " + token)
+                .header("User-Agent", "Ryko-Android/1.0").build()
+            http.newCall(request).execute().use { response ->
+                val raw = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    throw IllegalStateException("AniList like request failed (${response.code}).")
+                }
+                val root = JSONObject(raw)
+                val errors = root.optJSONArray("errors")
+                if (errors != null && errors.length() > 0) {
+                    throw IllegalStateException(errors.optJSONObject(0)?.optString("message") ?: "AniList could not update this like.")
+                }
+                if (root.optJSONObject("data")?.isNull("ToggleLike") == true) {
+                    throw IllegalStateException("AniList did not confirm the like update.")
+                }
+            }
+        }
+
 }

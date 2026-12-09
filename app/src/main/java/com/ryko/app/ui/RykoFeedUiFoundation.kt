@@ -78,8 +78,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -94,6 +96,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import com.ryko.app.data.anilist.AniListTokenStore
+import com.ryko.app.data.social.AniListSocialFeedRepository
+import kotlinx.coroutines.launch
 import android.net.Uri
 import coil3.compose.AsyncImage
 
@@ -110,6 +115,7 @@ data class RykoFeedUiPost(
     val replyCount: Int = 0,
     val isPinned: Boolean = false,
     val isLocked: Boolean = false,
+    val isLiked: Boolean = false,
 )
 
 private data class RykoFeedUiReply(
@@ -128,14 +134,13 @@ fun RykoFeedActivityDetailScreen(
     post: RykoFeedUiPost,
     onBack: () -> Unit,
 ) {
-    val replies = remember(post.id) {
-        mutableStateListOf(
-            RykoFeedUiReply(1, null, "Mika", "The character development in this arc is genuinely excellent.", "8 min ago", 12),
-            RykoFeedUiReply(2, 1, "Haruto", "Agreed. The earlier chapters make this payoff even better.", "6 min ago", 4),
-            RykoFeedUiReply(3, null, "Sora", "The panel composition was my favourite part.", "3 min ago", 7)
-        )
-    }
-    var liked by rememberSaveable(post.id) { mutableStateOf(false) }
+    val replies = remember(post.id) { mutableStateListOf<RykoFeedUiReply>() }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val accountConnected = remember { AniListTokenStore.read(context) != null }
+    var liked by rememberSaveable(post.id) { mutableStateOf(post.isLiked) }
+    var likeCount by rememberSaveable(post.id) { mutableIntStateOf(post.likeCount) }
+    var showConnectDialog by rememberSaveable(post.id) { mutableStateOf(false) }
     var subscribed by rememberSaveable(post.id) { mutableStateOf(false) }
     var composerOpen by rememberSaveable(post.id) { mutableStateOf(false) }
     var replyTarget by rememberSaveable(post.id) { mutableStateOf<Int?>(null) }
@@ -143,6 +148,7 @@ fun RykoFeedActivityDetailScreen(
     var showPostMenu by rememberSaveable(post.id) { mutableStateOf(false) }
     var showDeleteDialog by rememberSaveable(post.id) { mutableStateOf(false) }
     var editingReply by rememberSaveable(post.id) { mutableStateOf<Int?>(null) }
+    var likeError by rememberSaveable(post.id) { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
@@ -152,17 +158,7 @@ fun RykoFeedActivityDetailScreen(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                 }
             },
-            actions = {
-                IconButton(onClick = { subscribed = !subscribed }) {
-                    Icon(
-                        if (subscribed) Icons.Filled.Notifications else Icons.Filled.NotificationsNone,
-                        contentDescription = if (subscribed) "Unsubscribe" else "Subscribe"
-                    )
-                }
-                IconButton(onClick = { showPostMenu = true }) {
-                    Icon(Icons.Filled.MoreHoriz, contentDescription = "More options")
-                }
-            }
+            actions = { }
         )
         LazyColumn(
             modifier = Modifier.weight(1f),
@@ -202,17 +198,29 @@ fun RykoFeedActivityDetailScreen(
                         }
                         HorizontalDivider()
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            IconButton(onClick = { liked = !liked }) {
+                            IconButton(
+                                enabled = !post.isLocked,
+                                onClick = {
+                                    if (!accountConnected) showConnectDialog = true
+                                    else scope.launch {
+                                        try {
+                                            AniListSocialFeedRepository.toggleActivityLike(context, post.id)
+                                            liked = !liked
+                                            likeCount += if (liked) 1 else -1
+                                            likeError = null
+                                        } catch (error: Exception) {
+                                            likeError = error.message ?: "Could not update like."
+                                        }
+                                    }
+                                }
+                            ) {
                                 Icon(if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, contentDescription = "Like", tint = if (liked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text("${post.likeCount + if (liked) 1 else 0}", style = MaterialTheme.typography.labelLarge)
+                            Text(likeCount.toString(), style = MaterialTheme.typography.labelLarge)
                             Spacer(Modifier.width(12.dp))
                             Icon(Icons.Filled.Edit, contentDescription = "Replies", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("${post.replyCount + replies.size}", style = MaterialTheme.typography.labelLarge)
+                            Text(post.replyCount.toString(), style = MaterialTheme.typography.labelLarge)
                             Spacer(Modifier.weight(1f))
-                            IconButton(onClick = { subscribed = !subscribed }) {
-                                Icon(if (subscribed) Icons.Filled.Notifications else Icons.Filled.NotificationsNone, contentDescription = "Subscribe")
-                            }
                         }
                     }
                 }
@@ -220,7 +228,16 @@ fun RykoFeedActivityDetailScreen(
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("Replies", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Text("${replies.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${post.replyCount}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (replies.isEmpty()) {
+                item {
+                    Text(
+                        if (post.replyCount > 0) "Replies are not loaded in this version yet." else "Be the first to reply.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
             items(replies.filter { it.parentId == null }, key = { it.id }) { reply ->
@@ -242,21 +259,13 @@ fun RykoFeedActivityDetailScreen(
             }
             item { Spacer(Modifier.size(72.dp)) }
         }
-        Surface(shadowElevation = 4.dp, color = MaterialTheme.colorScheme.surface) {
-            Row(
-                Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Write a reply…", modifier = Modifier.weight(1f).clip(RoundedCornerShape(22.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable {
-                        replyTarget = null
-                        composerOpen = true
-                    }.padding(horizontal = 16.dp, vertical = 13.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                IconButton(onClick = { replyTarget = null; composerOpen = true }) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Write reply", tint = MaterialTheme.colorScheme.primary)
-                }
-            }
+        Surface(shadowElevation = 2.dp, color = MaterialTheme.colorScheme.surface) {
+            Text(
+                "Reply posting is not connected yet",
+                Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 18.dp, vertical = 16.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 
@@ -643,4 +652,21 @@ private fun RykoFeedAvatar(label: String) {
             Text(label.take(1).uppercase(), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
         }
     }
+    if (showConnectDialog) {
+        AlertDialog(
+            onDismissRequest = { showConnectDialog = false },
+            title = { Text("Connect AniList to like") },
+            text = { Text("Likes are saved to your AniList account. Connect your account in the Account tab before liking this activity.") },
+            confirmButton = { TextButton(onClick = { showConnectDialog = false }) { Text("Got it") } }
+        )
+    }
+    likeError?.let { message ->
+        AlertDialog(
+            onDismissRequest = { likeError = null },
+            title = { Text("Like wasn't updated") },
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = { likeError = null }) { Text("OK") } }
+        )
+    }
+
 }
