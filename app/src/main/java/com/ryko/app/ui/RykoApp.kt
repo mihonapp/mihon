@@ -46,8 +46,6 @@ import com.ryko.app.ui.screens.BrowseScreen
 import com.ryko.app.ui.screens.CharacterScreen
 import com.ryko.app.ui.screens.HomeScreen
 import com.ryko.app.ui.screens.RykoDiscussionScreen
-import com.anisync.android.presentation.forum.ForumMediaThreadsScreen
-import com.anisync.android.presentation.forum.ForumThreadInputScreen
 import com.anisync.android.presentation.review.ReviewDetailScreen
 import com.anisync.android.presentation.review.WriteReviewScreen
 import com.ryko.app.ui.screens.MediaDetailsScreen
@@ -59,9 +57,10 @@ import com.ryko.app.ui.screens.LibraryScreen
 import com.ryko.app.ui.screens.SettingsScreen
 import com.ryko.app.ui.screens.VideoPlayerScreen
 import com.ryko.app.ui.theme.AppearanceSettings
-import com.ryko.app.ui.RykoSocialSessionViewModel
-import com.anisync.android.integration.RykoSocialScreen
-import com.anisync.android.integration.RykoSocialThreadScreen
+import com.ryko.app.ui.social.RykoFeedForumScreen
+import com.ryko.app.ui.social.RykoForumThreadScreen
+import com.ryko.app.ui.social.RykoForumMediaScreen
+import com.ryko.app.ui.social.RykoForumCreateScreen
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -69,9 +68,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private data class Destination(
     val route: String,
@@ -81,40 +77,24 @@ private data class Destination(
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun NewsHubScreen(onAniListConnect: () -> Unit) {
+private fun NewsHubScreen(
+    onAniListConnect: () -> Unit,
+    onThreadClick: (Int) -> Unit,
+) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    val socialSession: RykoSocialSessionViewModel = hiltViewModel()
-    val sessionReady by socialSession.sessionReady.collectAsStateWithLifecycle()
-    val sessionAvailable by socialSession.sessionAvailable.collectAsStateWithLifecycle()
-
-    LifecycleResumeEffect(socialSession) {
-        socialSession.syncFromRyko()
-        onPauseOrDispose { }
-    }
-
     Column(modifier = Modifier.fillMaxSize()) {
         TabRow(selectedTabIndex = selectedTab) {
             listOf("News", "Feed", "Forum").forEachIndexed { index, label ->
-                Tab(
-                    selected = selectedTab == index,
-                    onClick = { selectedTab = index },
-                    text = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                )
+                Tab(selected = selectedTab == index, onClick = { selectedTab = index },
+                    text = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) })
             }
         }
         when (selectedTab) {
             0 -> NewsScreen()
-            1, 2 -> RykoSocialScreen(
-                appSettings = socialSession.appSettings,
-                toastManager = socialSession.toastManager,
-                whatsNewStore = socialSession.whatsNewStore,
-                rateLimitMonitor = socialSession.rateLimitMonitor,
-                linkPreviewProvider = socialSession.linkPreviewProvider,
-                sessionReady = sessionReady,
-                sessionAvailable = sessionAvailable,
-                onConnectAniList = onAniListConnect,
-                showTabs = false,
+            else -> RykoFeedForumScreen(
                 initialTab = selectedTab - 1,
+                onThreadClick = onThreadClick,
+                onConnectAniList = onAniListConnect,
             )
         }
     }
@@ -268,23 +248,9 @@ fun RykoApp(
                 LibraryScreen(onMediaClick = { type, id -> navController.navigate("details/$type/$id") })
             }
             composable("feed") {
-                val socialSession: RykoSocialSessionViewModel = hiltViewModel()
-                val sessionReady by socialSession.sessionReady.collectAsStateWithLifecycle()
-                val sessionAvailable by socialSession.sessionAvailable.collectAsStateWithLifecycle()
-
-                LifecycleResumeEffect(socialSession) {
-                    socialSession.syncFromRyko()
-                    onPauseOrDispose { }
-                }
-
-                RykoSocialScreen(
-                    appSettings = socialSession.appSettings,
-                    toastManager = socialSession.toastManager,
-                    whatsNewStore = socialSession.whatsNewStore,
-                    rateLimitMonitor = socialSession.rateLimitMonitor,
-                    linkPreviewProvider = socialSession.linkPreviewProvider,
-                    sessionReady = sessionReady,
-                    sessionAvailable = sessionAvailable,
+                RykoFeedForumScreen(
+                    initialTab = 0,
+                    onThreadClick = { threadId -> navController.navigate("forum/thread/$threadId") },
                     onConnectAniList = onAniListConnect,
                 )
             }
@@ -295,30 +261,31 @@ fun RykoApp(
                     navArgument("mediaTitle") { type = NavType.StringType },
                 ),
             ) { entry ->
-                ForumMediaThreadsScreen(
-                    mediaTitle = entry.arguments?.getString("mediaTitle").orEmpty(),
-                    onBackClick = { navController.popBackStack() },
-                    onThreadClick = { threadId, _ -> navController.navigate("forum/thread/" + threadId) },
-                    onThreadCommentClick = { threadId, _ -> navController.navigate("forum/thread/" + threadId) },
-                    onUserClick = { username -> navController.navigate("profile/user/" + Uri.encode(username)) },
+                val mediaId = entry.arguments?.getInt("mediaId") ?: -1
+                val mediaTitle = entry.arguments?.getString("mediaTitle").orEmpty()
+                RykoForumMediaScreen(
+                    mediaId = mediaId,
+                    mediaTitle = mediaTitle,
+                    onBack = { navController.popBackStack() },
+                    onThreadClick = { threadId -> navController.navigate("forum/thread/$threadId") },
                     onCreateThread = {
-                        val mediaId = entry.arguments?.getInt("mediaId") ?: -1
-                        val mediaTitle = entry.arguments?.getString("mediaTitle").orEmpty()
-                        navController.navigate("forum/create/" + mediaId + "/" + Uri.encode(mediaTitle) + "?cover=")
+                        navController.navigate("forum/create/$mediaId/\${Uri.encode(mediaTitle)}")
                     },
+                    onConnectAniList = onAniListConnect,
                 )
             }
             composable(
-                route = "forum/create/{mediaId}/{mediaTitle}?cover={mediaCoverUrl}",
+                route = "forum/create/{mediaId}/{mediaTitle}",
                 arguments = listOf(
                     navArgument("mediaId") { type = NavType.IntType },
                     navArgument("mediaTitle") { type = NavType.StringType },
-                    navArgument("mediaCoverUrl") { type = NavType.StringType; defaultValue = "" },
                 ),
-            ) {
-                ForumThreadInputScreen(
-                    onBackClick = { navController.popBackStack() },
-                    onThreadCreated = { navController.popBackStack() },
+            ) { entry ->
+                RykoForumCreateScreen(
+                    mediaId = entry.arguments?.getInt("mediaId") ?: -1,
+                    onBack = { navController.popBackStack() },
+                    onCreated = { navController.popBackStack() },
+                    onConnectAniList = onAniListConnect,
                 )
             }
             composable(
@@ -352,24 +319,8 @@ fun RykoApp(
                 route = "forum/thread/{threadId}",
                 arguments = listOf(navArgument("threadId") { type = NavType.IntType }),
             ) { entry ->
-                val socialSession: RykoSocialSessionViewModel = hiltViewModel()
-                val sessionReady by socialSession.sessionReady.collectAsStateWithLifecycle()
-                val sessionAvailable by socialSession.sessionAvailable.collectAsStateWithLifecycle()
-
-                LifecycleResumeEffect(socialSession) {
-                    socialSession.syncFromRyko()
-                    onPauseOrDispose { }
-                }
-
-                RykoSocialThreadScreen(
+                RykoForumThreadScreen(
                     threadId = entry.arguments?.getInt("threadId") ?: -1,
-                    appSettings = socialSession.appSettings,
-                    toastManager = socialSession.toastManager,
-                    whatsNewStore = socialSession.whatsNewStore,
-                    rateLimitMonitor = socialSession.rateLimitMonitor,
-                    linkPreviewProvider = socialSession.linkPreviewProvider,
-                    sessionReady = sessionReady,
-                    sessionAvailable = sessionAvailable,
                     onBack = { navController.popBackStack() },
                     onConnectAniList = onAniListConnect,
                 )
@@ -392,7 +343,12 @@ fun RykoApp(
                     },
                 )
             }
-            composable("news") { NewsHubScreen(onAniListConnect = onAniListConnect) }
+            composable("news") {
+                NewsHubScreen(
+                    onAniListConnect = onAniListConnect,
+                    onThreadClick = { threadId -> navController.navigate("forum/thread/$threadId") },
+                )
+            }
             composable("profile") {
                 ProfileScreen(
                     onSettingsClick = { navController.navigate("settings") },
