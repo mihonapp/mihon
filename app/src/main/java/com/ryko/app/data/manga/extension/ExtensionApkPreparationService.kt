@@ -45,14 +45,27 @@ class ExtensionApkPreparationService(
         }
         val fingerprint = repository.signingKeyFingerprint
             ?: throw IllegalStateException("Trusted repository signing fingerprint is missing.")
+        val catalogueEntry = dao.getExtensionCatalogEntry(repositoryId, extension.packageName)
+            ?: throw IllegalStateException("Extension is not present in the latest trusted catalogue.")
+        require(catalogueEntry.explicitlySafe && extension.explicitlySafe) {
+            "Only explicitly SAFE catalogue entries can be prepared."
+        }
+        require(catalogueEntry.versionCode == extension.versionCode &&
+            catalogueEntry.versionName == extension.versionName &&
+            catalogueEntry.extensionLib == extension.extensionLib &&
+            catalogueEntry.apkUrl == extension.apkUrl
+        ) {
+            "Extension details do not match the latest trusted catalogue."
+        }
         require(extension.sources.isNotEmpty()) {
             "This extension has no eligible SAFE sources."
         }
         val storedSources = dao.getSourcesForRepository(repositoryId)
-        require(storedSources.any {
+        val storedSafeSources = storedSources.filter {
             it.packageName == extension.packageName && !it.isNsfw
-        }) {
-            "This extension is no longer present in the repository's SAFE source catalogue."
+        }.map { it.id }.toSet()
+        require(extension.sources.all { it.id in storedSafeSources }) {
+            "One or more extension sources are not in the latest SAFE catalogue."
         }
 
         if (!stagingDirectory.exists() && !stagingDirectory.mkdirs()) {
