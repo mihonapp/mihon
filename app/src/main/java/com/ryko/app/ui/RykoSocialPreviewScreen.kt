@@ -3,6 +3,8 @@ package com.ryko.app.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -63,6 +65,9 @@ fun RykoSocialPreviewScreen(
     var selectedThreadId by rememberSaveable { mutableIntStateOf(initialThreadId ?: -1) }
     var selectedPostId by rememberSaveable { mutableIntStateOf(-1) }
     var composer by rememberSaveable { mutableStateOf(showComposerOnOpen) }
+    var feedScope by rememberSaveable { mutableStateOf("Global") }
+    var feedFilter by rememberSaveable { mutableStateOf("All") }
+    var showFeedOptions by rememberSaveable { mutableStateOf(false) }
     val posts = remember { mutableStateListOf<SocialPost>().apply { addAll(socialPosts) } }
     val thread = socialThreads.firstOrNull { it.id == selectedThreadId }
     val selectedPost = posts.firstOrNull { it.id == selectedPostId }
@@ -120,8 +125,71 @@ fun RykoSocialPreviewScreen(
                     Text(mediaContext, Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (tab == 0) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("Following", "Global", "Activity").forEach { AssistChip(onClick = {}, label = { Text(it) }) }
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("Following", "Global").forEach { scope ->
+                            Surface(
+                                onClick = { feedScope = scope },
+                                modifier = Modifier.weight(1f).height(58.dp),
+                                shape = RoundedCornerShape(18.dp),
+                                color = if (feedScope == scope) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
+                            ) {
+                                Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                                    Icon(
+                                        if (scope == "Following") Icons.Default.Groups else Icons.Default.Public,
+                                        contentDescription = null,
+                                        tint = if (feedScope == scope) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        "  $scope",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = if (feedScope == scope) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (feedScope == scope) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                        Box {
+                            IconButton(onClick = { showFeedOptions = true }) {
+                                Icon(Icons.Default.MoreVert, contentDescription = "Feed options")
+                            }
+                            DropdownMenu(expanded = showFeedOptions, onDismissRequest = { showFeedOptions = false }) {
+                                DropdownMenuItem(
+                                    text = { Text("Refresh feed") },
+                                    leadingIcon = { Icon(Icons.Default.Refresh, null) },
+                                    onClick = { showFeedOptions = false }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Feed preferences") },
+                                    leadingIcon = { Icon(Icons.Default.Tune, null) },
+                                    onClick = { showFeedOptions = false }
+                                )
+                            }
+                        }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val filterItems = listOf(
+                            Triple("All", Icons.Default.Layers, "All"),
+                            Triple("Status", Icons.Default.Sort, "Status"),
+                            Triple("Anime", Icons.Default.Tv, "Anime"),
+                            Triple("Manga", Icons.Default.MenuBook, "Manga")
+                        )
+                        filterItems.forEach { (label, icon, key) ->
+                            FilterChip(
+                                selected = feedFilter == key,
+                                onClick = { feedFilter = key },
+                                label = { Text(label, style = MaterialTheme.typography.titleSmall) },
+                                leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp)) },
+                                shape = RoundedCornerShape(50)
+                            )
+                        }
                     }
                     LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 90.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(posts, key = { it.id }) { post ->
