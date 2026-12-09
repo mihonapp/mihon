@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.dagger.hilt)
     alias(libs.plugins.ksp)
     alias(libs.plugins.apollo)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 apollo {
@@ -44,6 +45,28 @@ android {
 }
 
 dependencies {
+
+    // Native Feed/Forum port dependencies (copied from AniSync's app module).
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
+    implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.lifecycle.process)
+    implementation(libs.androidx.compose.material3.adaptive)
+    implementation(libs.androidx.compose.material3.adaptive.layout)
+    implementation(libs.androidx.compose.material3.adaptive.navigation)
+    implementation(libs.androidx.window.core)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
+    implementation(libs.kotlinx.collections.immutable)
+    implementation(libs.coil.svg)
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.ui.compose)
+    implementation(libs.media3.datasource.okhttp)
+    implementation(libs.security.crypto)
+    implementation(libs.androidx.work.analytics)
+    implementation(libs.androidx.hilt.work)
+    implementation(libs.reorderable)
+    implementation(libs.androidx.biometric.compose)
     implementation(project(":anisync-social"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
