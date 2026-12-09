@@ -270,8 +270,24 @@ interface SManga : Serializable {
         const val COMPLETED = 2
         const val LICENSED = 3
         const val PUBLISHING_FINISHED = 4
+
+        /** The manga's publication stopped before its planned end. */
         const val CANCELLED = 5
         const val ON_HIATUS = 6
+
+        /**
+         * The source stopped releasing the manga, while its publication goes on.
+         *
+         * @since tachiyomix 1.7
+         */
+        const val DROPPED = 7
+
+        /**
+         * The manga is announced but hasn't started publishing.
+         *
+         * @since tachiyomix 1.7
+         */
+        const val UPCOMING = 8
 
         fun create(): SManga {
             return SMangaImpl()

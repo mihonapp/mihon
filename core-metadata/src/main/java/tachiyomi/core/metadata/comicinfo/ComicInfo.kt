@@ -226,6 +226,8 @@ enum class ComicInfoPublishingStatus(
     PUBLISHING_FINISHED("Publishing finished", SManga.PUBLISHING_FINISHED),
     CANCELLED("Cancelled", SManga.CANCELLED),
     ON_HIATUS("On hiatus", SManga.ON_HIATUS),
+    DROPPED("Dropped", SManga.DROPPED),
+    UPCOMING("Upcoming", SManga.UPCOMING),
     UNKNOWN("Unknown", SManga.UNKNOWN),
     ;
 

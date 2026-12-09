@@ -90,6 +90,7 @@ import mihon.icons.materialsymbols.rounded.Person
 import mihon.icons.materialsymbols.rounded.Public
 import mihon.icons.materialsymbols.rounded.Schedule
 import mihon.icons.materialsymbols.rounded.Sync
+import mihon.icons.materialsymbols.rounded.UpdateDisabled
 import mihon.icons.materialsymbols.roundedfilled.Brush
 import mihon.icons.materialsymbols.roundedfilled.Favorite
 import mihon.icons.materialsymbols.roundedfilled.Pause
@@ -530,6 +531,8 @@ private fun ColumnScope.MangaContentInfo(
                 SManga.PUBLISHING_FINISHED.toLong() -> MaterialSymbols.Rounded.Check
                 SManga.CANCELLED.toLong() -> MaterialSymbols.Rounded.Close
                 SManga.ON_HIATUS.toLong() -> MaterialSymbols.RoundedFilled.Pause
+                SManga.DROPPED.toLong() -> MaterialSymbols.Rounded.UpdateDisabled
+                SManga.UPCOMING.toLong() -> MaterialSymbols.Rounded.HourglassEmpty
                 else -> MaterialSymbols.Rounded.Block
             },
             contentDescription = null,
@@ -546,6 +549,8 @@ private fun ColumnScope.MangaContentInfo(
                     SManga.PUBLISHING_FINISHED.toLong() -> stringResource(MR.strings.publishing_finished)
                     SManga.CANCELLED.toLong() -> stringResource(MR.strings.cancelled)
                     SManga.ON_HIATUS.toLong() -> stringResource(MR.strings.on_hiatus)
+                    SManga.DROPPED.toLong() -> stringResource(MR.strings.dropped)
+                    SManga.UPCOMING.toLong() -> stringResource(MR.strings.upcoming)
                     else -> stringResource(MR.strings.unknown)
                 },
                 overflow = TextOverflow.Ellipsis,

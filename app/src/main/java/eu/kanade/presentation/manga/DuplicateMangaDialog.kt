@@ -61,8 +61,10 @@ import mihon.icons.materialsymbols.rounded.Block
 import mihon.icons.materialsymbols.rounded.Check
 import mihon.icons.materialsymbols.rounded.Close
 import mihon.icons.materialsymbols.rounded.DoneAll
+import mihon.icons.materialsymbols.rounded.HourglassEmpty
 import mihon.icons.materialsymbols.rounded.Person
 import mihon.icons.materialsymbols.rounded.Schedule
+import mihon.icons.materialsymbols.rounded.UpdateDisabled
 import mihon.icons.materialsymbols.roundedfilled.Brush
 import mihon.icons.materialsymbols.roundedfilled.Pause
 import mihon.icons.materialsymbols.roundedfilled.Warning
@@ -251,6 +253,8 @@ private fun DuplicateMangaListItem(
                 SManga.PUBLISHING_FINISHED.toLong() -> stringResource(MR.strings.publishing_finished)
                 SManga.CANCELLED.toLong() -> stringResource(MR.strings.cancelled)
                 SManga.ON_HIATUS.toLong() -> stringResource(MR.strings.on_hiatus)
+                SManga.DROPPED.toLong() -> stringResource(MR.strings.dropped)
+                SManga.UPCOMING.toLong() -> stringResource(MR.strings.upcoming)
                 else -> stringResource(MR.strings.unknown)
             },
             iconImageVector = when (manga.status) {
@@ -260,6 +264,8 @@ private fun DuplicateMangaListItem(
                 SManga.PUBLISHING_FINISHED.toLong() -> MaterialSymbols.Rounded.Check
                 SManga.CANCELLED.toLong() -> MaterialSymbols.Rounded.Close
                 SManga.ON_HIATUS.toLong() -> MaterialSymbols.RoundedFilled.Pause
+                SManga.DROPPED.toLong() -> MaterialSymbols.Rounded.UpdateDisabled
+                SManga.UPCOMING.toLong() -> MaterialSymbols.Rounded.HourglassEmpty
                 else -> MaterialSymbols.Rounded.Block
             },
         )
