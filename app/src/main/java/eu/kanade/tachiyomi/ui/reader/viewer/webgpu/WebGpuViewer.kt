@@ -128,6 +128,8 @@ open class WebGpuViewer(
     private val animationDispatcher = Dispatchers.Default.limitedParallelism(2)
 
     // Guards pageCache, decodeQueue, deferredCleanup and chapterPreloadsInFlight.
+    // wait() and notify() are only on java.lang.Object
+    @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
     private val lock = Object()
 
     /** Without it the worker parks in [lock].wait() after [destroy], keeping the activity alive. */

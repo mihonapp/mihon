@@ -220,7 +220,7 @@ class TtlDiskCacheTest {
     fun `deletes writes left unfinished`() = runTest {
         directory.mkdirs()
         File(directory, "abc.tmp-1").writeText("partial")
-        index.parentFile.mkdirs()
+        index.parentFile!!.mkdirs()
         val unfinished = File(index.parentFile, "cache.index.tmp-1").apply { writeText("partial") }
 
         cache().totalSize() shouldBe 0
