@@ -56,6 +56,7 @@ import com.ryko.app.ui.screens.PrivateScreen
 import com.ryko.app.ui.screens.LibraryScreen
 import com.ryko.app.ui.screens.SettingsScreen
 import com.ryko.app.ui.screens.MangaExtensionsScreen
+import com.ryko.app.ui.screens.MangaReadEntryScreen
 import com.ryko.app.ui.screens.VideoPlayerScreen
 import com.ryko.app.ui.theme.AppearanceSettings
 import androidx.compose.foundation.layout.Column
@@ -229,6 +230,21 @@ fun RykoApp(
                     onForumThreadClick = { threadId -> navController.navigate("forum/thread/" + threadId) },
                     onReviewClick = { reviewId, type -> navController.navigate("review/" + reviewId + "/" + type) },
                     onWriteReviewClick = { id, mediaTitle -> navController.navigate("write-review/" + id + "/" + Uri.encode(mediaTitle)) },
+                    onReadClick = { id, mangaTitle -> navController.navigate("manga/read/$id?title=${Uri.encode(mangaTitle)}") },
+                )
+            }
+            composable(
+                route = "manga/read/{mediaId}?title={title}",
+                arguments = listOf(
+                    navArgument("mediaId") { type = NavType.IntType },
+                    navArgument("title") { type = NavType.StringType; defaultValue = "Manga" },
+                ),
+            ) { entry ->
+                MangaReadEntryScreen(
+                    mediaId = entry.arguments?.getInt("mediaId") ?: -1,
+                    title = entry.arguments?.getString("title") ?: "Manga",
+                    onBack = { navController.popBackStack() },
+                    onManageExtensions = { navController.navigate("manga/extensions") },
                 )
             }
             composable(
