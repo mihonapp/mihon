@@ -341,10 +341,6 @@ fun MangaExtensionsScreen(onBack: () -> Unit) {
                                         color = MaterialTheme.colorScheme.primary)
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    TextButton(onClick = {
-                                        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                            Uri.parse("package:" + installed.packageName)))
-                                    }) { Text("App info") }
                                     Spacer(Modifier.weight(1f))
                                     TextButton(onClick = {
                                         context.startActivity(Intent(Intent.ACTION_DELETE,
