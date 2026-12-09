@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.ClickableText
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -64,6 +65,15 @@ private fun normalizeMediaUrl(raw: String): String = raw.trim()
 
 private fun cleanFeedText(value: String): String = value
     .replace(Regex("(?i)<br\\s*/?>"), "\n")
+    .replace(Regex("(?i)<center[^>]*>"), "\n[[RYKO_CENTER_START]]\n")
+    .replace(Regex("(?i)</center>"), "\n[[RYKO_CENTER_END]]\n")
+    .replace(Regex("(?i)<h1[^>]*>"), "\n# ").replace(Regex("(?i)</h1>"), "\n")
+    .replace(Regex("(?i)<h2[^>]*>"), "\n## ").replace(Regex("(?i)</h2>"), "\n")
+    .replace(Regex("(?i)<h3[^>]*>"), "\n### ").replace(Regex("(?i)</h3>"), "\n")
+    .replace(Regex("(?i)<(strong|b)[^>]*>"), "**").replace(Regex("(?i)</(strong|b)>"), "**")
+    .replace(Regex("(?i)<(em|i)[^>]*>"), "_").replace(Regex("(?i)</(em|i)>"), "_")
+    .replace(Regex("(?i)<(s|del)[^>]*>"), "~~").replace(Regex("(?i)</(s|del)>"), "~~")
+    .replace(Regex("(?i)<u[^>]*>"), "").replace(Regex("(?i)</u>"), "")
     .replace(Regex("<[^>]*>"), "")
     .replace("&nbsp;", " ")
     .replace("&amp;", "&")
@@ -71,7 +81,7 @@ private fun cleanFeedText(value: String): String = value
     .replace("&gt;", ">")
     .replace("&quot;", "\"")
     .replace("&#39;", "'")
-    .replace(Regex("~{2,}"), "")
+    .replace(Regex("~{2,}"), "~~")
     .trim()
 
 private fun trimUrlPunctuation(value: String): String =
@@ -228,6 +238,87 @@ private fun markdownText(value: String) = buildAnnotatedString {
 }
 
 @Composable
+private fun RichTextBlock(
+    value: String,
+    onUserClick: (String) -> Unit,
+    onOpenUrl: (String) -> Unit,
+) {
+    var centered = false
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        value.lines().forEach { original ->
+            val line = original.trimEnd()
+            when {
+                line.trim() == "[[RYKO_CENTER_START]]" -> centered = true
+                line.trim() == "[[RYKO_CENTER_END]]" -> centered = false
+                line.isBlank() -> androidx.compose.foundation.layout.Spacer(Modifier.padding(vertical = 2.dp))
+                line.trim() == "---" -> HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                else -> {
+                    val headingLevel = when {
+                        line.startsWith("### ") -> 3
+                        line.startsWith("## ") -> 2
+                        line.startsWith("# ") -> 1
+                        else -> 0
+                    }
+                    val numbered = Regex("^\\s*(\\d+\\.)\\s+(.*)$").matchEntire(line)
+                    val bullet = Regex("^\\s*[-*]\\s+(.*)$").matchEntire(line)
+                    val quote = line.trimStart().startsWith("> ")
+                    val content = when {
+                        headingLevel > 0 -> line.drop(headingLevel + 1)
+                        numbered != null -> numbered.groupValues[2]
+                        bullet != null -> bullet.groupValues[1]
+                        quote -> line.trimStart().removePrefix("> ")
+                        else -> line
+                    }
+                    val annotated = remember(content) { markdownText(content) }
+                    val style = when (headingLevel) {
+                        1 -> MaterialTheme.typography.headlineSmall
+                        2 -> MaterialTheme.typography.titleLarge
+                        3 -> MaterialTheme.typography.titleMedium
+                        else -> MaterialTheme.typography.bodyLarge
+                    }
+                    val textContent: @Composable () -> Unit = {
+                        ClickableText(
+                            text = annotated,
+                            style = style.copy(
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = if (headingLevel > 0) FontWeight.Bold else style.fontWeight,
+                                lineHeight = style.lineHeight,
+                                textAlign = if (centered) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start
+                            ),
+                            onClick = { offset ->
+                                annotated.getStringAnnotations("user", offset, offset).firstOrNull()?.let { onUserClick(it.item) }
+                                    ?: annotated.getStringAnnotations("url", offset, offset).firstOrNull()?.let { onOpenUrl(it.item) }
+                            }
+                        )
+                    }
+                    when {
+                        numbered != null -> androidx.compose.foundation.layout.Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Text(numbered.groupValues[1], style = style, fontWeight = FontWeight.SemiBold)
+                            Box(Modifier.weight(1f)) { textContent() }
+                        }
+                        bullet != null -> androidx.compose.foundation.layout.Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Text("•", style = style)
+                            Box(Modifier.weight(1f)) { textContent() }
+                        }
+                        quote -> Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            shape = RoundedCornerShape(8.dp)
+                        ) { Box(Modifier.padding(horizontal = 12.dp, vertical = 7.dp)) { textContent() } }
+                        else -> Box(Modifier.fillMaxWidth()) { textContent() }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun RykoActivityContent(
     raw: String,
     modifier: Modifier = Modifier,
@@ -279,20 +370,11 @@ fun RykoActivityContent(
     Column(modifier.fillMaxWidth().animateContentSize(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         shownParts.forEach { part ->
             when (part) {
-                is FeedContentPart.TextPart -> {
-                    val annotated = remember(part.value) { markdownText(part.value) }
-                    ClickableText(
-                        text = annotated,
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            color = MaterialTheme.colorScheme.onSurface,
-                            lineHeight = MaterialTheme.typography.bodyLarge.lineHeight
-                        ),
-                        onClick = { offset ->
-                            annotated.getStringAnnotations("user", offset, offset).firstOrNull()?.let { onUserClick(it.item) }
-                                ?: annotated.getStringAnnotations("url", offset, offset).firstOrNull()?.let { openUrl(it.item) }
-                        }
-                    )
-                }
+                is FeedContentPart.TextPart -> RichTextBlock(
+                    value = part.value,
+                    onUserClick = onUserClick,
+                    onOpenUrl = ::openUrl
+                )
                 is FeedContentPart.LinkPart -> RemoteLinkPreview(
                     label = part.label,
                     url = part.url,
