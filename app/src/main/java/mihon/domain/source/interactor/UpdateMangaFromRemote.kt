@@ -22,6 +22,7 @@ import tachiyomi.domain.chapter.repository.ChapterRepository
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaRemoteUpdate
+import tachiyomi.domain.manga.model.MangaStatus
 import tachiyomi.domain.manga.repository.MangaRepository
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.source.local.isLocal
@@ -154,7 +155,7 @@ class UpdateMangaFromRemote(
                 externalLinks = remoteManga.externalLinks.toDomain(),
                 trackers = remoteManga.trackers.toDomain(),
                 stats = remoteManga.stats.toDomain(),
-                status = remoteManga.status.toLong(),
+                status = MangaStatus.fromCode(remoteManga.status),
                 updateStrategy = remoteManga.update_strategy,
                 initialized = true,
                 memo = remoteManga.memo,

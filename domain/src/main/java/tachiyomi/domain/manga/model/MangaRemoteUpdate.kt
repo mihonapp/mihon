@@ -11,7 +11,7 @@ data class MangaRemoteUpdate(
     val artist: String?,
     val description: String?,
     val genre: List<String>?,
-    val status: Long,
+    val status: MangaStatus,
     val thumbnailUrl: String?,
     val altTitles: List<String>,
     val banner: String?,

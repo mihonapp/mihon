@@ -3,6 +3,7 @@ import tachiyomi.domain.manga.model.MangaRating;
 import tachiyomi.domain.manga.model.MangaStats;
 import tachiyomi.domain.manga.model.MangaTracker;
 import tachiyomi.domain.manga.model.ContentRating;
+import tachiyomi.domain.manga.model.MangaStatus;
 import eu.kanade.tachiyomi.source.model.UpdateStrategy;
 import kotlin.Boolean;
 import kotlin.String;
@@ -20,7 +21,7 @@ CREATE TABLE manga(
     remote_artist TEXT,
     remote_description TEXT,
     remote_genre TEXT AS List<String>,
-    remote_status INTEGER NOT NULL,
+    remote_status INTEGER AS MangaStatus NOT NULL,
     remote_cover TEXT,
     remote_update_strategy INTEGER AS UpdateStrategy NOT NULL,
     remote_memo BLOB AS JsonObject NOT NULL,

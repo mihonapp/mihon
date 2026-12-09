@@ -73,7 +73,6 @@ import com.mikepenz.markdown.utils.getUnescapedTextInNode
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.source.Source
-import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
@@ -99,6 +98,7 @@ import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.MarkdownTokenTypes
 import org.intellij.markdown.ast.findChildOfType
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.MangaStatus
 import tachiyomi.domain.source.model.legacyLang
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
@@ -436,7 +436,7 @@ private fun ColumnScope.MangaContentInfo(
     title: String,
     author: String?,
     artist: String?,
-    status: Long,
+    status: MangaStatus,
     source: Source,
     sourceName: String,
     isStubSource: Boolean,
@@ -525,14 +525,14 @@ private fun ColumnScope.MangaContentInfo(
     ) {
         Icon(
             imageVector = when (status) {
-                SManga.ONGOING.toLong() -> MaterialSymbols.Rounded.Schedule
-                SManga.COMPLETED.toLong() -> MaterialSymbols.Rounded.DoneAll
-                SManga.LICENSED.toLong() -> MaterialSymbols.Rounded.AttachMoney
-                SManga.PUBLISHING_FINISHED.toLong() -> MaterialSymbols.Rounded.Check
-                SManga.CANCELLED.toLong() -> MaterialSymbols.Rounded.Close
-                SManga.ON_HIATUS.toLong() -> MaterialSymbols.RoundedFilled.Pause
-                SManga.DROPPED.toLong() -> MaterialSymbols.Rounded.UpdateDisabled
-                SManga.UPCOMING.toLong() -> MaterialSymbols.Rounded.HourglassEmpty
+                MangaStatus.Ongoing -> MaterialSymbols.Rounded.Schedule
+                MangaStatus.Completed -> MaterialSymbols.Rounded.DoneAll
+                MangaStatus.Licensed -> MaterialSymbols.Rounded.AttachMoney
+                MangaStatus.PublishingFinished -> MaterialSymbols.Rounded.Check
+                MangaStatus.Cancelled -> MaterialSymbols.Rounded.Close
+                MangaStatus.OnHiatus -> MaterialSymbols.RoundedFilled.Pause
+                MangaStatus.Dropped -> MaterialSymbols.Rounded.UpdateDisabled
+                MangaStatus.Upcoming -> MaterialSymbols.Rounded.HourglassEmpty
                 else -> MaterialSymbols.Rounded.Block
             },
             contentDescription = null,
@@ -543,14 +543,14 @@ private fun ColumnScope.MangaContentInfo(
         ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
             Text(
                 text = when (status) {
-                    SManga.ONGOING.toLong() -> stringResource(MR.strings.ongoing)
-                    SManga.COMPLETED.toLong() -> stringResource(MR.strings.completed)
-                    SManga.LICENSED.toLong() -> stringResource(MR.strings.licensed)
-                    SManga.PUBLISHING_FINISHED.toLong() -> stringResource(MR.strings.publishing_finished)
-                    SManga.CANCELLED.toLong() -> stringResource(MR.strings.cancelled)
-                    SManga.ON_HIATUS.toLong() -> stringResource(MR.strings.on_hiatus)
-                    SManga.DROPPED.toLong() -> stringResource(MR.strings.dropped)
-                    SManga.UPCOMING.toLong() -> stringResource(MR.strings.upcoming)
+                    MangaStatus.Ongoing -> stringResource(MR.strings.ongoing)
+                    MangaStatus.Completed -> stringResource(MR.strings.completed)
+                    MangaStatus.Licensed -> stringResource(MR.strings.licensed)
+                    MangaStatus.PublishingFinished -> stringResource(MR.strings.publishing_finished)
+                    MangaStatus.Cancelled -> stringResource(MR.strings.cancelled)
+                    MangaStatus.OnHiatus -> stringResource(MR.strings.on_hiatus)
+                    MangaStatus.Dropped -> stringResource(MR.strings.dropped)
+                    MangaStatus.Upcoming -> stringResource(MR.strings.upcoming)
                     else -> stringResource(MR.strings.unknown)
                 },
                 overflow = TextOverflow.Ellipsis,

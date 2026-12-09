@@ -11,6 +11,7 @@ import tachiyomi.domain.manga.model.ExternalLink
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaRating
 import tachiyomi.domain.manga.model.MangaStats
+import tachiyomi.domain.manga.model.MangaStatus
 import tachiyomi.domain.manga.model.MangaTracker
 import tachiyomi.domain.manga.model.PreferredReadingMode
 import kotlin.time.Instant
@@ -77,7 +78,7 @@ class BackupManga(
             author = this@BackupManga.author,
             description = this@BackupManga.description,
             genre = this@BackupManga.genre,
-            status = this@BackupManga.status.toLong(),
+            status = MangaStatus.fromCode(this@BackupManga.status),
             thumbnailUrl = this@BackupManga.thumbnailUrl,
             altTitles = this@BackupManga.altTitles,
             banner = this@BackupManga.banner,

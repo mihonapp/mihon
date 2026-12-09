@@ -8,6 +8,7 @@ import tachiyomi.domain.manga.model.ExternalLink
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaRating
 import tachiyomi.domain.manga.model.MangaStats
+import tachiyomi.domain.manga.model.MangaStatus
 import tachiyomi.domain.manga.model.MangaTracker
 import tachiyomi.domain.manga.model.MangaWithChapterCount
 import tachiyomi.domain.manga.model.PreferredReadingMode
@@ -23,7 +24,7 @@ object MangaMapper {
         remoteArtist: String?,
         remoteDescription: String?,
         remoteGenre: List<String>?,
-        remoteStatus: Long,
+        remoteStatus: MangaStatus,
         remoteCover: String?,
         remoteUpdateStrategy: UpdateStrategy,
         remoteMemo: JsonObject,
@@ -89,7 +90,7 @@ object MangaMapper {
         remoteArtist: String?,
         remoteDescription: String?,
         remoteGenre: List<String>?,
-        remoteStatus: Long,
+        remoteStatus: MangaStatus,
         remoteCover: String?,
         remoteUpdateStrategy: UpdateStrategy,
         remoteMemo: JsonObject,
@@ -171,7 +172,7 @@ object MangaMapper {
         remoteArtist: String?,
         remoteDescription: String?,
         remoteGenre: List<String>?,
-        remoteStatus: Long,
+        remoteStatus: MangaStatus,
         remoteCover: String?,
         remoteUpdateStrategy: UpdateStrategy,
         remoteMemo: JsonObject,

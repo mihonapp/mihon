@@ -45,7 +45,7 @@ fun Manga.toSManga(): SManga = SManga.create().also {
     it.author = author
     it.description = description
     it.genres = genre.orEmpty()
-    it.status = status.toInt()
+    it.status = status.code
     it.thumbnail_url = thumbnailUrl
     it.banner = banner
     it.language = language
@@ -90,7 +90,7 @@ fun getComicInfo(
         translator = chapter.scanlators.joinToString().ifEmpty { null }?.let { ComicInfo.Translator(it) },
         genre = manga.genre?.let { ComicInfo.Genre(it.joinToString()) },
         publishingStatus = ComicInfo.PublishingStatusTachiyomi(
-            ComicInfoPublishingStatus.toComicInfoValue(manga.status),
+            ComicInfoPublishingStatus.toComicInfoValue(manga.status.code.toLong()),
         ),
         categories = categories?.let { ComicInfo.CategoriesTachiyomi(it.joinToString()) },
         source = ComicInfo.SourceMihon(sourceName),

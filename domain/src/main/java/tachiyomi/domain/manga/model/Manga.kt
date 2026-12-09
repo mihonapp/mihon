@@ -2,7 +2,6 @@ package tachiyomi.domain.manga.model
 
 import android.annotation.SuppressLint
 import androidx.compose.runtime.Immutable
-import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.model.UpdateStrategy
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -33,7 +32,7 @@ data class Manga(
     val author: String?,
     val description: String?,
     val genre: List<String>?,
-    val status: Long,
+    val status: MangaStatus,
     val thumbnailUrl: String?,
     val banner: String?,
     val language: String?,
@@ -54,7 +53,7 @@ data class Manga(
         get() = favoriteAt != null
 
     val expectedNextUpdate: Instant?
-        get() = nextUpdate?.takeIf { status != SManga.COMPLETED.toLong() }
+        get() = nextUpdate?.takeIf { status != MangaStatus.Completed }
 
     val sorting: Long
         get() = chapterFlags and CHAPTER_SORTING_MASK
@@ -141,7 +140,7 @@ data class Manga(
             author = null,
             description = null,
             genre = null,
-            status = 0L,
+            status = MangaStatus.Unknown,
             thumbnailUrl = null,
             banner = null,
             language = null,

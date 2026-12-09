@@ -12,6 +12,7 @@ import tachiyomi.domain.manga.model.ContentRating
 import tachiyomi.domain.manga.model.ExternalLink
 import tachiyomi.domain.manga.model.MangaRating
 import tachiyomi.domain.manga.model.MangaStats
+import tachiyomi.domain.manga.model.MangaStatus
 import tachiyomi.domain.manga.model.MangaTracker
 import kotlin.time.Instant
 
@@ -43,6 +44,11 @@ object ContentRatingColumnAdapter : ColumnAdapter<ContentRating, Long> {
         ContentRating.fromCode(databaseValue.toInt()) ?: ContentRating.Everyone
 
     override fun encode(value: ContentRating): Long = value.code.toLong()
+}
+
+object MangaStatusColumnAdapter : ColumnAdapter<MangaStatus, Long> {
+    override fun decode(databaseValue: Long): MangaStatus = MangaStatus.fromCode(databaseValue.toInt())
+    override fun encode(value: MangaStatus): Long = value.code.toLong()
 }
 
 object ExternalLinksColumnAdapter : ColumnAdapter<List<ExternalLink>, String> {

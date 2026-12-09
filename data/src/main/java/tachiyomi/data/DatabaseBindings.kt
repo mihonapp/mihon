@@ -71,6 +71,7 @@ object DatabaseBindings {
             ),
             mangaAdapter = Manga.Adapter(
                 remote_genreAdapter = StringListColumnAdapter,
+                remote_statusAdapter = MangaStatusColumnAdapter,
                 remote_update_strategyAdapter = UpdateStrategyColumnAdapter,
                 remote_memoAdapter = MemoColumnAdapter,
                 remote_alt_titlesAdapter = StringListColumnAdapter,
