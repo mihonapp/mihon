@@ -25,6 +25,14 @@ interface MangaDao {
     @Upsert
     suspend fun upsertManga(manga: MangaEntity)
 
+    @Transaction
+    suspend fun saveManga(manga: MangaEntity): Long {
+        val existing = findManga(manga.sourceId, manga.sourceUrl)
+        val stable = manga.copy(id = existing?.id ?: manga.id)
+        upsertManga(stable)
+        return if (stable.id != 0L) stable.id else findManga(manga.sourceId, manga.sourceUrl)?.id ?: 0L
+    }
+
     @Upsert
     suspend fun upsertMangas(mangas: List<MangaEntity>)
 
