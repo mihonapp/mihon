@@ -5,6 +5,23 @@ import com.ryko.app.data.manga.MangaDao
 import com.ryko.app.data.manga.MangaEntity
 import com.ryko.app.data.manga.MangaSourceEntity
 
+data class ExtensionSourceKey(val packageName: String, val sourceId: Long) {
+    companion object {
+        fun parse(value: String): ExtensionSourceKey? {
+            val separator = value.lastIndexOf(':')
+            if (separator <= 0 || separator == value.lastIndex) return null
+            val packageName = value.substring(0, separator)
+            val sourceId = value.substring(separator + 1).toLongOrNull() ?: return null
+            val parts = packageName.split('.')
+            val validPackage = parts.size >= 2 && parts.all { part ->
+                part.isNotEmpty() && part.first().isLetter() && part.all { it.isLetterOrDigit() || it == '_' }
+            }
+            if (!validPackage || sourceId <= 0L) return null
+            return ExtensionSourceKey(packageName, sourceId)
+        }
+    }
+}
+
 /**
  * Engine-neutral contract implemented by the Yokai-compatible runtime in a later stage.
  * Keeping extension-lib types behind this boundary prevents its Rx/OkHttp/Koin stack from
@@ -115,6 +132,11 @@ class ExtensionSourceAdapter(
             ?: throw IllegalStateException("This manga source is no longer available.")
         require(source.isEnabled && !source.isNsfw) {
             "This source is disabled or is not allowed in this safe-content build."
+        }
+        val key = ExtensionSourceKey.parse(source.id)
+            ?: throw IllegalStateException("The source identifier is invalid.")
+        require(key.packageName == source.packageName && key.sourceId.toString() == source.sourceKey) {
+            "The source identifier does not match its stored extension identity."
         }
         val repositoryId = source.repositoryId
             ?: throw IllegalStateException("This source is not linked to a trusted repository.")
