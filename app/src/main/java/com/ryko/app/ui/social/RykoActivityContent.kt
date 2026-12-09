@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -144,7 +145,7 @@ private data class RemotePreview(
 )
 
 private object FeedLinkPreviewResolver {
-    private val cache = ConcurrentHashMap<String, RemotePreview?>()
+    private val cache = ConcurrentHashMap<String, RemotePreview>()
     private val client = OkHttpClient.Builder()
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(10, TimeUnit.SECONDS)
@@ -184,33 +185,43 @@ private object FeedLinkPreviewResolver {
                 RemotePreview(title, description, image, site)
             }
         }.getOrNull()
-        cache[rawUrl] = preview
+        if (preview != null) cache[rawUrl] = preview
         preview
     }
 }
 
 private fun markdownText(value: String) = buildAnnotatedString {
-    append(value)
-    val rules = listOf(
-        Regex("""\*\*(.+?)\*\*""") to SpanStyle(fontWeight = FontWeight.Bold),
-        Regex("""__(.+?)__""") to SpanStyle(fontWeight = FontWeight.Bold),
-        Regex("""(?<!\*)\*([^*\n]+)\*""") to SpanStyle(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic),
-        Regex("""_([^_\n]+)_""") to SpanStyle(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic),
-        Regex("""~~(.+?)~~""") to SpanStyle(textDecoration = TextDecoration.LineThrough),
-        Regex("""<u>(.+?)</u>""") to SpanStyle(textDecoration = TextDecoration.Underline),
-    )
-    rules.forEach { (regex, style) ->
-        regex.findAll(value).forEach { match ->
-            addStyle(style, match.range.first, match.range.last + 1)
+    val pattern = Regex("""(\*\*|__)(.+?)\1|(?<!\*)\*([^*\n]+)\*|_([^_\n]+)_|~~(.+?)~~|<u>(.+?)</u>""")
+    var cursor = 0
+    for (match in pattern.findAll(value)) {
+        append(value.substring(cursor, match.range.first))
+        val content = match.groups[2]?.value ?: match.groups[3]?.value
+            ?: match.groups[4]?.value ?: match.groups[5]?.value ?: match.groups[6]?.value.orEmpty()
+        val start = length
+        append(content)
+        val style = when {
+            match.groups[2] != null -> SpanStyle(fontWeight = FontWeight.Bold)
+            match.groups[3] != null || match.groups[4] != null ->
+                SpanStyle(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+            match.groups[5] != null -> SpanStyle(textDecoration = TextDecoration.LineThrough)
+            else -> SpanStyle(textDecoration = TextDecoration.Underline)
+        }
+        addStyle(style, start, length)
+        cursor = match.range.last + 1
+    }
+    append(value.substring(cursor))
+    Regex("""@([A-Za-z0-9_]{2,})""").findAll(value).forEach { match ->
+        val visible = match.value
+        val offset = toString().indexOf(visible)
+        if (offset >= 0) {
+            addStringAnnotation("user", match.groupValues[1], offset, offset + visible.length)
+            addStyle(SpanStyle(color = androidx.compose.ui.graphics.Color(0xFF9BC9B8), textDecoration = TextDecoration.Underline),
+                offset, offset + visible.length)
         }
     }
-    Regex("""@([A-Za-z0-9_]{2,})""").findAll(value).forEach { match ->
-        addStringAnnotation("user", match.groupValues[1], match.range.first, match.range.last + 1)
-        addStyle(SpanStyle(color = androidx.compose.ui.graphics.Color(0xFF9BC9B8), textDecoration = TextDecoration.Underline),
-            match.range.first, match.range.last + 1)
-    }
-    Regex("""https?://[^\s]+""").findAll(value).forEach { match ->
-        addStringAnnotation("url", trimUrlPunctuation(match.value), match.range.first, match.range.last + 1)
+    Regex("""https?://[^\s]+""").findAll(toString()).forEach { match ->
+        val url = trimUrlPunctuation(match.value)
+        addStringAnnotation("url", url, match.range.first, match.range.last + 1)
         addStyle(SpanStyle(color = androidx.compose.ui.graphics.Color(0xFF82C9E8), textDecoration = TextDecoration.Underline),
             match.range.first, match.range.last + 1)
     }
@@ -283,8 +294,8 @@ fun RykoActivityContent(
                 )
                 is FeedContentPart.YouTubePart -> {
                     val videoId = remember(part.url) { youtubeVideoId(part.url) }
-                    val thumbnail = videoId?.let { "https://img.youtube.com/vi/$it/maxresdefault.jpg" }
-                        ?: videoId?.let { "https://img.youtube.com/vi/$it/hqdefault.jpg" }
+                    var thumbnailFailed by remember(videoId) { mutableStateOf(false) }
+                    val thumbnail = videoId?.let { "https://img.youtube.com/vi/$it/${if (thumbnailFailed) "hqdefault" else "maxresdefault"}.jpg" }
                     Surface(
                         modifier = Modifier.fillMaxWidth().clickable { openUrl(part.url) },
                         shape = RoundedCornerShape(14.dp),
@@ -293,7 +304,8 @@ fun RykoActivityContent(
                         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
                             if (thumbnail != null) AsyncImage(
                                 model = thumbnail, contentDescription = "YouTube video thumbnail",
-                                contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                                contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+                                onState = { state -> if (state is coil3.compose.AsyncImagePainter.State.Error) thumbnailFailed = true }
                             )
                             Surface(
                                 Modifier.align(Alignment.Center),
