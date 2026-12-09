@@ -1,6 +1,7 @@
 package com.ryko.app.data.manga.extension
 
 import com.ryko.app.data.manga.MangaDao
+import com.ryko.app.data.manga.MangaExtensionCatalogEntryEntity
 import com.ryko.app.data.manga.MangaExtensionRepositoryEntity
 
 sealed interface ExtensionRepoRefreshResult {
@@ -74,6 +75,21 @@ class ExtensionRepoManager(
         val bytes = service.fetchIndex(indexUrl)
         val catalog = ExtensionIndexParser.parse(bytes, repository.id)
         dao.replaceRepositorySources(repository.id, catalog.sources)
+        dao.replaceExtensionCatalogEntries(
+            repository.id,
+            catalog.extensions.map { extension ->
+                MangaExtensionCatalogEntryEntity(
+                    repositoryId = repository.id,
+                    packageName = extension.packageName,
+                    name = extension.name,
+                    extensionLib = extension.extensionLib,
+                    versionName = extension.versionName,
+                    versionCode = extension.versionCode,
+                    apkUrl = extension.apkUrl,
+                    explicitlySafe = extension.explicitlySafe
+                )
+            }
+        )
         dao.upsertExtensionRepository(repository.copy(lastRefreshAt = System.currentTimeMillis(), lastError = null))
         return catalog
     }
@@ -92,6 +108,8 @@ class ExtensionRepoManager(
     }
 
     suspend fun remove(repositoryId: String) {
+        dao.deleteExtensionCatalogEntries(repositoryId)
+        dao.deleteSourcesForRepository(repositoryId)
         dao.deleteExtensionRepository(repositoryId)
     }
 }
