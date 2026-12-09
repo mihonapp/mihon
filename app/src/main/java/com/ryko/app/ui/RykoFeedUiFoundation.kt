@@ -136,6 +136,7 @@ fun RykoFeedActivityDetailScreen(
     post: RykoFeedUiPost,
     onBack: () -> Unit,
     onUserClick: (String) -> Unit = {},
+    onMediaClick: (String, Int) -> Unit = { _, _ -> },
 ) {
     val replies = remember(post.id) { mutableStateListOf<RykoFeedUiReply>() }
     val context = LocalContext.current
@@ -182,7 +183,7 @@ fun RykoFeedActivityDetailScreen(
                             }
                             if (post.isPinned) AssistChip(onClick = {}, label = { Text("Pinned") })
                         }
-                        RykoActivityContent(post.body)
+                        RykoActivityContent(post.body, onUserClick = onUserClick, onMediaClick = onMediaClick)
                         if (!post.mediaTitle.isNullOrBlank()) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (!post.coverUrl.isNullOrBlank()) {
