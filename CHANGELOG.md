@@ -32,12 +32,16 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Support zooming in and out in the reader with Ctrl + mouse wheel ([@AntsyLich](https://github.com/AntsyLich))
 - Scroll or turn pages on their own in the reader, at a set speed, from controls in the reader menu (Settings → Reader → Auto scroll) ([@Guzmazow](https://github.com/Guzmazow), [@AntsyLich](https://github.com/AntsyLich)) ([#2291](https://github.com/mihonapp/mihon/pull/2291))
 - Allow excluding chapters with no scanlator listed, shown as "Unknown" in the scanlator filter ([@AntsyLich](https://github.com/AntsyLich))
+- Add predictive back animations based on AOSP ([@AntsyLich](https://github.com/AntsyLich))
+- Show the total chapter count of completed or cancelled series on MangaBaka ([@AntsyLich](https://github.com/AntsyLich)) ([#4229](https://github.com/mihonapp/mihon/pull/4229))
 
 ### Changed
 - Use a new decoder for images Android can't decode itself, like AVIF, JPEG XL and HEIF, and support JPEG 2000 images ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3786](https://github.com/mihonapp/mihon/pull/3786))
 - Keep online chapters cached for a day instead of up to a size limit ([@AntsyLich](https://github.com/AntsyLich))
 - Apply the reader's grayscale and inverted colors to pages only, not to transition, loading and error pages ([@AntsyLich](https://github.com/AntsyLich))
 - Use the installed WebView's Chrome version in the default user agent ([@AwkwardPeak7](https://github.com/AwkwardPeak7)) ([#4224](https://github.com/mihonapp/mihon/pull/4224))
+- Match Komga, Kavita and Suwayomi enhanced trackers to their sources by source ID instead of class name ([@AwkwardPeak7](https://github.com/AwkwardPeak7)) ([#4419](https://github.com/mihonapp/mihon/pull/4419))
+- Use Material3 ModalBottomSheet instead of a vendored one for phones in AdaptiveSheet ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Improved
 - Download the page being read first in online chapters ([@wwww-wwww](https://github.com/wwww-wwww), [@AntsyLich](https://github.com/AntsyLich))
@@ -70,6 +74,26 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix a backup made within a minute of another not following the usual file name format ([@ama6erry](https://github.com/ama6erry)) ([#4403](https://github.com/mihonapp/mihon/pull/4403))
 - Fix the theme, dark mode and pure black settings from a restored backup only applying after restarting the app ([@AntsyLich](https://github.com/AntsyLich))
 - Fix long text not scrolling while moving the cursor in category names, text settings, source filters and the extra migration search ([@AntsyLich](https://github.com/AntsyLich))
+- Fix a crash when opening a link to an entry from a source that leaves out the entry's title ([@jobobby04](https://github.com/jobobby04))
+- Fix a crash when turning past a wide page or leaving the reader just as "Automatically zoom into wide images" was about to zoom in ([@jobobby04](https://github.com/jobobby04))
+- Fix a rare case where restoring a backup could fail just after it started ([@kaiserbh](https://github.com/kaiserbh))
+- Fix saving a cover or page failing on Android 9 and below because storage permission was never asked for ([@leodyversemilla07](https://github.com/leodyversemilla07)) ([#3106](https://github.com/mihonapp/mihon/pull/3106))
+- Fix a failed download only saying "Unknown error" when its CBZ file couldn't be created ([@null2264](https://github.com/null2264))
+- Fix MyAnimeList results in tracker search showing no cover when only a smaller one is available ([@null2264](https://github.com/null2264))
+- Fix MangaUpdates wish-list entries showing chapter 1 as read, which kept reading chapter 1 from moving them to Reading ([@cuong-tran](https://github.com/cuong-tran), [@AntsyLich](https://github.com/AntsyLich))
+- Fix global search hiding one of two sources that share a name and language ([@cuong-tran](https://github.com/cuong-tran))
+- Fix the reader's chapter navigator going under the navigation buttons or display cutout in landscape ([@cuong-tran](https://github.com/cuong-tran))
+- Fix the keyboard staying open or opening again after searching from a search bar ([@cuong-tran](https://github.com/cuong-tran))
+- Fix an extension install sometimes ending too early after a previous one failed or was cancelled ([@cuong-tran](https://github.com/cuong-tran))
+- Fix a failed Cloudflare check sometimes counting as solved on older WebView versions ([@cuong-tran](https://github.com/cuong-tran))
+- Fix the Kavita tracker crashing when a Kavita source is missing, and staying logged out after a failed login until restarting the app ([@cuong-tran](https://github.com/cuong-tran))
+- Fix settings search results showing their path in the wrong order in right-to-left languages ([@ama6erry](https://github.com/ama6erry)) ([#4413](https://github.com/mihonapp/mihon/pull/4413))
+- Fix wrong plural wording in some messages, such as "1 files deleted" after clearing the chapter cache ([@ama6erry](https://github.com/ama6erry)) ([#4420](https://github.com/mihonapp/mihon/pull/4420))
+- Fix a "Can't toast on a thread" error showing instead of "Failed to bypass Cloudflare" when WebView is out of date, and the message asking to update WebView not showing ([@YaboTheBoss](https://github.com/YaboTheBoss)) ([#4418](https://github.com/mihonapp/mihon/pull/4418))
+- Fix the keyboard covering the bottom of sheets with a text field, such as tracker search, on tablets and in landscape ([@hazptr](https://github.com/hazptr)) ([#4385](https://github.com/mihonapp/mihon/pull/4385))
+- Fix sheets, such as the migration options, being cut off at both sides when the tablet layout is used on a narrow screen, such as a phone in portrait ([@AntsyLich](https://github.com/AntsyLich))
+- Fix sheets on tablets vanishing at once instead of fading out when closed by tapping outside or going back ([@AntsyLich](https://github.com/AntsyLich))
+- Fix Shikimori login not completing properly ([@MajorTanya](https://github.com/MajorTanya)) ([#4429](https://github.com/mihonapp/mihon/pull/4429))
 
 ## [v0.21.3] - 2026-10-26
 ### Added

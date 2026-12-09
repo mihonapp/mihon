@@ -37,12 +37,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import eu.kanade.presentation.components.UpIcon
@@ -157,13 +155,11 @@ private fun SearchResult(
     contentPadding: PaddingValues = PaddingValues(),
     onItemClick: (SearchResultItem) -> Unit,
 ) {
-    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
-
     val index = getIndex()
     // The query is read here rather than in composition, so typing doesn't rebuild the index on every key
     val result by produceState<List<SearchResultItem>?>(initialValue = null, index) {
         snapshotFlow(searchKey).collectLatest { searchKey ->
-            value = if (searchKey.isEmpty()) null else search(index, searchKey, isLtr)
+            value = if (searchKey.isEmpty()) null else search(index, searchKey)
         }
     }
 
@@ -212,7 +208,7 @@ private fun SearchResult(
     }
 }
 
-private fun search(index: List<SettingsData>, searchKey: String, isLtr: Boolean): List<SearchResultItem> {
+private fun search(index: List<SettingsData>, searchKey: String): List<SearchResultItem> {
     return index.asSequence()
         .flatMap { settingsData ->
             fun result(title: String, categoryTitle: String?) = SearchResultItem(
@@ -221,7 +217,6 @@ private fun search(index: List<SettingsData>, searchKey: String, isLtr: Boolean)
                 breadcrumbs = getLocalizedBreadcrumb(
                     path = settingsData.title,
                     node = categoryTitle,
-                    isLtr = isLtr,
                 ),
                 highlightKey = title,
             )
@@ -272,17 +267,11 @@ private fun getIndex() = settingScreens
         )
     }
 
-private fun getLocalizedBreadcrumb(path: String, node: String?, isLtr: Boolean): String {
+private fun getLocalizedBreadcrumb(path: String, node: String?): String {
     return if (node == null) {
         path
     } else {
-        if (isLtr) {
-            // This locale reads left to right.
-            "$path > $node"
-        } else {
-            // This locale reads right to left.
-            "$node < $path"
-        }
+        "$path > $node"
     }
 }
 

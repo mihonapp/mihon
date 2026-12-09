@@ -2,8 +2,6 @@ package eu.kanade.presentation.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.presentation.core.components.AdaptiveSheet as AdaptiveSheetImpl
 
@@ -20,24 +18,12 @@ fun AdaptiveSheet(
     enableImplicitDismiss: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val isTabletUi = isTabletUi()
-
-    Dialog(
+    AdaptiveSheetImpl(
+        isTabletUi = isTabletUi(),
+        enableImplicitDismiss = enableImplicitDismiss,
         onDismissRequest = onDismissRequest,
-        properties = dialogProperties,
+        modifier = modifier,
     ) {
-        AdaptiveSheetImpl(
-            isTabletUi = isTabletUi,
-            enableImplicitDismiss = enableImplicitDismiss,
-            onDismissRequest = onDismissRequest,
-            modifier = modifier,
-        ) {
-            content()
-        }
+        content()
     }
 }
-
-private val dialogProperties = DialogProperties(
-    usePlatformDefaultWidth = false,
-    decorFitsSystemWindows = true,
-)

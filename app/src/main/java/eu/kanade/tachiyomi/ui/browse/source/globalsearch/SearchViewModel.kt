@@ -188,8 +188,7 @@ abstract class SearchViewModel(
     private fun updateItems(items: Map<Source, SearchItemResult>) {
         state.update {
             it.copy(
-                items = items
-                    .toSortedMap(sortComparator(items)),
+                items = items.sorted(),
             )
         }
     }
@@ -199,9 +198,15 @@ abstract class SearchViewModel(
             val key = currentState.items.keys.find { it.id == source.id } ?: return@update currentState
             val newItems = currentState.items + (key to result)
             currentState.copy(
-                items = newItems.toSortedMap(sortComparator(newItems)),
+                items = newItems.sorted(),
             )
         }
+    }
+
+    private fun Map<Source, SearchItemResult>.sorted(): Map<Source, SearchItemResult> {
+        return toList()
+            .sortedWith(compareBy(sortComparator(this)) { it.first })
+            .toMap()
     }
 
     fun setMigrateDialog(currentId: Long, target: Manga) {

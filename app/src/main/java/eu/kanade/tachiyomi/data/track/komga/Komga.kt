@@ -97,7 +97,11 @@ class Komga(
         saveCredentials("user", "pass")
     }
 
-    override fun getAcceptedSources() = listOf("eu.kanade.tachiyomi.extension.all.komga.Komga")
+    override fun getAcceptedSources() = listOf(
+        4508733312114627536L, // Komga
+        8074481155021144106L, // Komga (2)
+        5132811728275817394L, // Komga (3)
+    )
 
     override suspend fun match(manga: Manga): TrackSearch? =
         try {

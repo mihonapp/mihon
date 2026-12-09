@@ -124,4 +124,19 @@
         <item quantity="one">%1$d update failed</item>
         <item quantity="other">%1$d updates failed</item>
     </plurals>
+
+    <plurals name="cache_deleted">
+        <item quantity="one">Cache cleared, %1$d file deleted</item>
+        <item quantity="other">Cache cleared, %1$d files deleted</item>
+    </plurals>
+
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="one">Chapter %1$s and %2$d more</item>
+        <item quantity="other">Chapter %1$s and %2$d more</item>
+    </plurals>
+
+    <plurals name="clear_database_source_item_count">
+        <item quantity="one">%1$d non-library entry in database</item>
+        <item quantity="other">%1$d non-library entries in database</item>
+    </plurals>
 </resources>
