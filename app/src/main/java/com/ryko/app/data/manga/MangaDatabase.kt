@@ -14,9 +14,10 @@ import androidx.room.RoomDatabase
         MangaCategoryCrossRef::class,
         MangaExtensionRepositoryEntity::class,
         MangaSourceEntity::class,
-        AniListMangaSourceMappingEntity::class
+        AniListMangaSourceMappingEntity::class,
+        MangaExtensionCatalogEntryEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class MangaDatabase : RoomDatabase() {
@@ -39,6 +40,13 @@ abstract class MangaDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS manga_extension_catalog_entries (repositoryId TEXT NOT NULL, packageName TEXT NOT NULL, name TEXT NOT NULL, extensionLib TEXT NOT NULL, versionName TEXT NOT NULL, versionCode INTEGER NOT NULL, apkUrl TEXT NOT NULL, explicitlySafe INTEGER NOT NULL, refreshedAt INTEGER NOT NULL, PRIMARY KEY(repositoryId, packageName))")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_manga_extension_catalog_entries_packageName ON manga_extension_catalog_entries(packageName)")
+            }
+        }
+
         @Volatile
         private var instance: MangaDatabase? = null
 
@@ -48,7 +56,7 @@ abstract class MangaDatabase : RoomDatabase() {
                     context.applicationContext,
                     MangaDatabase::class.java,
                     "ryko-manga.db"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { instance = it }
             }
     }
 }
