@@ -111,6 +111,9 @@ interface MangaDao {
     @Query("SELECT * FROM manga_extension_repositories ORDER BY name COLLATE NOCASE")
     fun observeExtensionRepositories(): Flow<List<MangaExtensionRepositoryEntity>>
 
+    @Query("SELECT * FROM manga_extension_repositories")
+    suspend fun getAllExtensionRepositories(): List<MangaExtensionRepositoryEntity>
+
     @Query("SELECT * FROM manga_extension_repositories WHERE id = :id LIMIT 1")
     suspend fun getExtensionRepository(id: String): MangaExtensionRepositoryEntity?
 
@@ -131,6 +134,9 @@ interface MangaDao {
 
     @Query("SELECT * FROM manga_extension_catalog_entries ORDER BY name COLLATE NOCASE")
     fun observeExtensionCatalogEntries(): Flow<List<MangaExtensionCatalogEntryEntity>>
+
+    @Query("SELECT * FROM manga_extension_catalog_entries")
+    suspend fun getAllExtensionCatalogEntries(): List<MangaExtensionCatalogEntryEntity>
 
     @Query("SELECT * FROM manga_extension_catalog_entries WHERE repositoryId = :repositoryId ORDER BY name COLLATE NOCASE")
     fun observeExtensionCatalogEntries(repositoryId: String): Flow<List<MangaExtensionCatalogEntryEntity>>
@@ -188,6 +194,12 @@ interface MangaDao {
 
     @Query("UPDATE manga_sources SET isEnabled = :enabled WHERE id = :sourceId")
     suspend fun setSourceEnabled(sourceId: String, enabled: Boolean)
+
+    @Query("UPDATE manga_sources SET isInstalled = 0")
+    suspend fun clearInstalledSourceFlags()
+
+    @Query("UPDATE manga_sources SET isInstalled = :installed WHERE packageName = :packageName")
+    suspend fun setPackageInstalled(packageName: String, installed: Boolean)
 
     @Upsert
     suspend fun upsertAniListMapping(mapping: AniListMangaSourceMappingEntity)
