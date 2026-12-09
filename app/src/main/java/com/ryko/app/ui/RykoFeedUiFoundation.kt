@@ -323,6 +323,23 @@ fun RykoFeedActivityDetailScreen(
             TextButton(onClick = { showDeleteDialog = false }) { Text("OK") }
         }, title = { Text("Preview only") }, text = { Text("Post deletion will be connected after the UI review.") })
     }
+    if (showConnectDialog) {
+        AlertDialog(
+            onDismissRequest = { showConnectDialog = false },
+            title = { Text("Connect AniList to like") },
+            text = { Text("Likes are saved to your AniList account. Connect your account in the Account tab before liking this activity.") },
+            confirmButton = { TextButton(onClick = { showConnectDialog = false }) { Text("Got it") } }
+        )
+    }
+    likeError?.let { message ->
+        AlertDialog(
+            onDismissRequest = { likeError = null },
+            title = { Text("Like wasn't updated") },
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = { likeError = null }) { Text("OK") } }
+        )
+    }
+
 }
 
 @Composable
@@ -652,21 +669,4 @@ private fun RykoFeedAvatar(label: String) {
             Text(label.take(1).uppercase(), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
         }
     }
-    if (showConnectDialog) {
-        AlertDialog(
-            onDismissRequest = { showConnectDialog = false },
-            title = { Text("Connect AniList to like") },
-            text = { Text("Likes are saved to your AniList account. Connect your account in the Account tab before liking this activity.") },
-            confirmButton = { TextButton(onClick = { showConnectDialog = false }) { Text("Got it") } }
-        )
-    }
-    likeError?.let { message ->
-        AlertDialog(
-            onDismissRequest = { likeError = null },
-            title = { Text("Like wasn't updated") },
-            text = { Text(message) },
-            confirmButton = { TextButton(onClick = { likeError = null }) { Text("OK") } }
-        )
-    }
-
 }
