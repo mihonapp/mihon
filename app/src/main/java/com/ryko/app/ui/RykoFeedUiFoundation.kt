@@ -98,6 +98,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import com.ryko.app.data.anilist.AniListTokenStore
 import com.ryko.app.data.social.AniListSocialFeedRepository
+import com.ryko.app.ui.social.RykoActivityContent
 import kotlinx.coroutines.launch
 import android.net.Uri
 import coil3.compose.AsyncImage
@@ -179,7 +180,7 @@ fun RykoFeedActivityDetailScreen(
                             }
                             if (post.isPinned) AssistChip(onClick = {}, label = { Text("Pinned") })
                         }
-                        Text(post.body, style = MaterialTheme.typography.bodyLarge)
+                        RykoActivityContent(post.body)
                         if (!post.mediaTitle.isNullOrBlank()) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (!post.coverUrl.isNullOrBlank()) {

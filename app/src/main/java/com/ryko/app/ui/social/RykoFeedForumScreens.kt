@@ -245,7 +245,7 @@ private fun RykoActivityFeed(onConnectAniList: () -> Unit) {
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(activity.user, fontWeight = FontWeight.Bold)
-                            Text(activity.text, maxLines = 8, overflow = TextOverflow.Ellipsis)
+                            RykoActivityContent(activity.text)
                             Text("♥ ${activity.likes}", style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
