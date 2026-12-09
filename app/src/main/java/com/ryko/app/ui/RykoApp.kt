@@ -57,10 +57,10 @@ import com.ryko.app.ui.screens.LibraryScreen
 import com.ryko.app.ui.screens.SettingsScreen
 import com.ryko.app.ui.screens.VideoPlayerScreen
 import com.ryko.app.ui.theme.AppearanceSettings
-import com.ryko.app.ui.social.RykoFeedForumScreen
-import com.ryko.app.ui.social.RykoForumThreadScreen
-import com.ryko.app.ui.social.RykoForumMediaScreen
-import com.ryko.app.ui.social.RykoForumCreateScreen
+import com.ryko.app.ui.social.RykoSocialHost
+import com.anisync.android.presentation.navigation.CreateThread
+import com.anisync.android.presentation.navigation.ForumMediaThreads
+import com.anisync.android.presentation.navigation.ForumThreadDetail
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -91,9 +91,9 @@ private fun NewsHubScreen(
         }
         when (selectedTab) {
             0 -> NewsScreen()
-            else -> RykoFeedForumScreen(
+            else -> RykoSocialHost(
                 initialTab = selectedTab - 1,
-                onThreadClick = onThreadClick,
+                showTabs = false,
                 onConnectAniList = onAniListConnect,
             )
         }
@@ -248,9 +248,9 @@ fun RykoApp(
                 LibraryScreen(onMediaClick = { type, id -> navController.navigate("details/$type/$id") })
             }
             composable("feed") {
-                RykoFeedForumScreen(
+                RykoSocialHost(
                     initialTab = 0,
-                    onThreadClick = { threadId -> navController.navigate("forum/thread/$threadId") },
+                    showTabs = true,
                     onConnectAniList = onAniListConnect,
                 )
             }
@@ -263,15 +263,13 @@ fun RykoApp(
             ) { entry ->
                 val mediaId = entry.arguments?.getInt("mediaId") ?: -1
                 val mediaTitle = entry.arguments?.getString("mediaTitle").orEmpty()
-                RykoForumMediaScreen(
-                    mediaId = mediaId,
-                    mediaTitle = mediaTitle,
-                    onBack = { navController.popBackStack() },
-                    onThreadClick = { threadId -> navController.navigate("forum/thread/$threadId") },
-                    onCreateThread = {
-                        navController.navigate("forum/create/$mediaId/${Uri.encode(mediaTitle)}")
-                    },
+                RykoSocialHost(
                     onConnectAniList = onAniListConnect,
+                    showTabs = false,
+                    initialDestination = ForumMediaThreads(
+                        mediaId = mediaId,
+                        mediaTitle = mediaTitle,
+                    ),
                 )
             }
             composable(
@@ -282,11 +280,14 @@ fun RykoApp(
                     navArgument("mediaCoverUrl") { type = NavType.StringType; defaultValue = "" },
                 ),
             ) { entry ->
-                RykoForumCreateScreen(
-                    mediaId = entry.arguments?.getInt("mediaId") ?: -1,
-                    onBack = { navController.popBackStack() },
-                    onCreated = { navController.popBackStack() },
+                RykoSocialHost(
                     onConnectAniList = onAniListConnect,
+                    showTabs = false,
+                    initialDestination = CreateThread(
+                        mediaId = entry.arguments?.getInt("mediaId") ?: 0,
+                        mediaTitle = entry.arguments?.getString("mediaTitle").orEmpty(),
+                        mediaCoverUrl = entry.arguments?.getString("mediaCoverUrl").orEmpty(),
+                    ),
                 )
             }
             composable(
@@ -320,10 +321,12 @@ fun RykoApp(
                 route = "forum/thread/{threadId}",
                 arguments = listOf(navArgument("threadId") { type = NavType.IntType }),
             ) { entry ->
-                RykoForumThreadScreen(
-                    threadId = entry.arguments?.getInt("threadId") ?: -1,
-                    onBack = { navController.popBackStack() },
+                RykoSocialHost(
                     onConnectAniList = onAniListConnect,
+                    showTabs = false,
+                    initialDestination = ForumThreadDetail(
+                        threadId = entry.arguments?.getInt("threadId") ?: -1,
+                    ),
                 )
             }
             composable(
