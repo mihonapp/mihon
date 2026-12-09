@@ -12,7 +12,7 @@ data class ExtensionRepoMetadata(
     val signingKeyFingerprint: String,
     val indexV2: String?
 ) {
-    fun resolvedIndexUrl(): String? = indexV2?.let { value ->
+    fun resolvedIndexUrl(): String? = (indexV2 ?: "index.pb").let { value ->
         if (value.startsWith("https://", ignoreCase = true)) {
             val uri = try { java.net.URI(value).normalize() } catch (_: Exception) {
                 throw IllegalArgumentException("Repository index URL is invalid.")

@@ -64,6 +64,20 @@ class ExtensionRepoManager(
         }
     }
 
+    suspend fun refreshCatalog(repositoryId: String): ParsedExtensionCatalog {
+        val repository = dao.getExtensionRepository(repositoryId)
+            ?: throw IllegalArgumentException("Repository was not found.")
+        require(repository.enabled) { "This repository is disabled." }
+        require(repository.isTrusted) { "Trust this repository's signing key before refreshing its catalogue." }
+        val indexUrl = repository.indexUrl
+            ?: throw IllegalStateException("Repository index URL is not available.")
+        val bytes = service.fetchIndex(indexUrl)
+        val catalog = ExtensionIndexParser.parse(bytes, repository.id)
+        dao.replaceRepositorySources(repository.id, catalog.sources)
+        dao.upsertExtensionRepository(repository.copy(lastRefreshAt = System.currentTimeMillis(), lastError = null))
+        return catalog
+    }
+
     suspend fun trustCurrentSigningKey(repositoryId: String): Boolean {
         val repository = dao.getExtensionRepository(repositoryId) ?: return false
         val fingerprint = repository.pendingSigningKeyFingerprint
