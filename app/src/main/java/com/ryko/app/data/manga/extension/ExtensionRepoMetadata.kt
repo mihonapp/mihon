@@ -14,7 +14,16 @@ data class ExtensionRepoMetadata(
 ) {
     fun resolvedIndexUrl(): String? = indexV2?.let { value ->
         if (value.startsWith("https://", ignoreCase = true)) {
-            ExtensionRepoUrl.normalize(value)
+            val uri = try { java.net.URI(value).normalize() } catch (_: Exception) {
+                throw IllegalArgumentException("Repository index URL is invalid.")
+            }
+            require(uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrBlank()) {
+                "Repository index URL must use HTTPS."
+            }
+            require(uri.rawUserInfo == null && uri.rawFragment == null) {
+                "Repository index URL cannot contain credentials or fragments."
+            }
+            uri.toASCIIString()
         } else {
             val path = value.trimStart('/')
             require(path.isNotBlank() && !path.split('/').contains("..")) {
