@@ -232,6 +232,7 @@ fun RykoActivityContent(
     raw: String,
     modifier: Modifier = Modifier,
     onUserClick: (String) -> Unit = {},
+    onMediaClick: (String, Int) -> Unit = { _, _ -> },
     collapsed: Boolean = true,
 ) {
     val context = LocalContext.current
@@ -260,7 +261,19 @@ fun RykoActivityContent(
     }
 
     fun openUrl(url: String) {
-        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        val uri = runCatching { Uri.parse(url) }.getOrNull()
+        val host = uri?.host.orEmpty().lowercase()
+        val segments = uri?.pathSegments.orEmpty()
+        if (host == "anilist.co" || host == "www.anilist.co") {
+            when (segments.firstOrNull()) {
+                "user" -> segments.getOrNull(1)?.let(onUserClick)
+                "anime" -> segments.getOrNull(1)?.toIntOrNull()?.let { onMediaClick("anime", it) }
+                "manga" -> segments.getOrNull(1)?.toIntOrNull()?.let { onMediaClick("manga", it) }
+                else -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+            }
+        } else {
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+        }
     }
 
     Column(modifier.fillMaxWidth().animateContentSize(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
