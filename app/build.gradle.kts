@@ -70,6 +70,7 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.gif)
     implementation(libs.coil.network.okhttp)
+    implementation("io.coil-kt.coil3:coil-svg:3.6.3")
     implementation(libs.rome)
     implementation(libs.rome.modules)
     implementation(libs.jsoup)
