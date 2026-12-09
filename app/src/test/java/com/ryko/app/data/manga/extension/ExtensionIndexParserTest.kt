@@ -4,7 +4,6 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.protobuf.ProtoBuf
 import kotlinx.serialization.protobuf.ProtoNumber
-import kotlinx.serialization.protobuf.encodeToByteArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -17,10 +16,30 @@ class ExtensionIndexParserTest {
             name = "Sample",
             extensionList = FixtureList(
                 listOf(
-                    FixtureExtension("Safe", "org.example.safe", "1.6", FixtureWarning.SAFE),
-                    FixtureExtension("Mixed", "org.example.mixed", "1.6", FixtureWarning.MIXED),
-                    FixtureExtension("Unknown", "org.example.unknown", "1.6", FixtureWarning.UNSPECIFIED),
-                    FixtureExtension("Incompatible", "org.example.old", "1.2", FixtureWarning.SAFE)
+                    FixtureExtension(
+                        name = "Safe",
+                        packageName = "org.example.safe",
+                        extensionLib = "1.6",
+                        contentWarning = FixtureWarning.SAFE
+                    ),
+                    FixtureExtension(
+                        name = "Mixed",
+                        packageName = "org.example.mixed",
+                        extensionLib = "1.6",
+                        contentWarning = FixtureWarning.MIXED
+                    ),
+                    FixtureExtension(
+                        name = "Unknown",
+                        packageName = "org.example.unknown",
+                        extensionLib = "1.6",
+                        contentWarning = FixtureWarning.UNSPECIFIED
+                    ),
+                    FixtureExtension(
+                        name = "Incompatible",
+                        packageName = "org.example.old",
+                        extensionLib = "1.2",
+                        contentWarning = FixtureWarning.SAFE
+                    )
                 )
             )
         )
