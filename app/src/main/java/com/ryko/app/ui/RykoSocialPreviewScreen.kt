@@ -44,6 +44,8 @@ private data class SocialPost(
     val timestamp: String = "Recently",
     val activityType: String = "TextActivity",
     val mediaType: String = "",
+    val status: String = "",
+    val progress: String = "",
     val createdAt: Long = 0L,
     val isLiked: Boolean = false,
     val isPinned: Boolean = false,
@@ -110,7 +112,7 @@ fun RykoSocialPreviewScreen(
                     text = activity.body, media = activity.mediaTitle, cover = activity.coverUrl,
                     likes = activity.likeCount.toString(), replies = activity.replyCount.toString(),
                     avatar = activity.avatarUrl, timestamp = activity.timestamp, createdAt = activity.createdAt,
-                    activityType = activity.activityType, mediaType = activity.mediaType, isSubscribed = activity.isSubscribed,
+                    activityType = activity.activityType, mediaType = activity.mediaType, status = activity.status, progress = activity.progress, isSubscribed = activity.isSubscribed,
                     isLiked = activity.isLiked, isPinned = activity.isPinned,
                     isLocked = activity.isLocked, siteUrl = activity.siteUrl
                 )
@@ -407,9 +409,15 @@ private fun ActivityCard(post: SocialPost, onClick: () -> Unit, onLikeClick: () 
                         AsyncImage(post.cover, null, Modifier.size(52.dp, 72.dp).clip(RoundedCornerShape(9.dp)), contentScale = ContentScale.Crop)
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(post.text.ifBlank { "List updated" }, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                        if (post.media.isNotBlank()) Text(post.media, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(if (post.mediaType == "MANGA") "Manga list update" else "Anime list update", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(post.media, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            (post.status.ifBlank { "Updated" }.replace('_', ' ').replaceFirstChar { it.uppercase() } + if (post.progress.isNotBlank()) " " + post.progress else ""),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(if (post.mediaType == "MANGA") "Manga" else "Anime", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             } else {

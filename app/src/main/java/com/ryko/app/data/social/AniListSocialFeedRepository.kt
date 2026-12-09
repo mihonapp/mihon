@@ -42,10 +42,11 @@ object AniListSocialFeedRepository {
                 throw IllegalStateException("Connect your AniList account to view the Following feed.")
             }
             val followingArgument = if (following) "isFollowing: true," else ""
+            val globalArgument = if (following) "" else "hasRepliesOrTypeText: true,"
             val query = """
                 query (§page: Int!) {
                   Page(page: §page, perPage: 25) {
-                    activities($followingArgument sort: ID_DESC) {
+                    activities($followingArgument $globalArgument sort: ID_DESC) {
                       __typename
                       ... on TextActivity {
                         id text type replyCount likeCount isLiked isSubscribed isLocked isPinned createdAt siteUrl
