@@ -30,6 +30,7 @@ import com.ryko.app.data.anilist.AniListTokenStore
 import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
 import com.ryko.app.data.social.AniListSocialFeedRepository
+import com.ryko.app.ui.social.RykoActivityContent
 
 private data class SocialPost(
     val id: Int,
@@ -428,7 +429,7 @@ private fun ActivityCard(post: SocialPost, onClick: () -> Unit, onLikeClick: () 
                     }
                 }
             } else {
-                Text(post.text, style = MaterialTheme.typography.bodyLarge, lineHeight = MaterialTheme.typography.bodyLarge.lineHeight * 1.25f)
+                RykoActivityContent(post.text, Modifier.fillMaxWidth())
                 if (post.media.isNotBlank()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (post.cover.isNotBlank()) AsyncImage(post.cover, null, Modifier.size(48.dp, 66.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
@@ -495,7 +496,7 @@ private fun ThreadDetailCard(item: SocialThread) {
             }
         }
         Text(item.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text(item.body, style = MaterialTheme.typography.bodyLarge)
+        RykoActivityContent(item.body, Modifier.fillMaxWidth())
         AsyncImage(item.cover, null, Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
         HorizontalDivider()
     }
