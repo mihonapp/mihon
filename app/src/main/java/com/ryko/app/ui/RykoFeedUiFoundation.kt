@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.animation.AnimatedVisibility
@@ -224,6 +226,7 @@ fun RykoFeedActivityDetailScreen(
                     reply = reply,
                     allReplies = replies,
                     depth = 0,
+                    originalPoster = post.author,
                     onReply = { replyTarget = it; composerOpen = true },
                     onLike = { id ->
                         val index = replies.indexOfFirst { it.id == id }
@@ -312,42 +315,72 @@ fun RykoFeedActivityDetailScreen(
 }
 
 @Composable
+@Composable
 private fun RykoReplyBranch(
     reply: RykoFeedUiReply,
     allReplies: List<RykoFeedUiReply>,
     depth: Int,
+    originalPoster: String,
     onReply: (Int) -> Unit,
     onLike: (Int) -> Unit,
     onMenu: (Int) -> Unit,
 ) {
-    Column(
-        Modifier.fillMaxWidth().padding(start = (depth.coerceAtMost(4) * 16).dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+    val children = allReplies.filter { it.parentId == reply.id }
+    Row(
+        Modifier.fillMaxWidth().height(IntrinsicSize.Min).animateContentSize(),
+        verticalAlignment = Alignment.Stretch
     ) {
-        Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RykoFeedAvatar(reply.author)
-                    Column(Modifier.weight(1f).padding(start = 9.dp)) {
-                        Text(reply.author, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
-                        Text(reply.timestamp, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    IconButton(onClick = { onMenu(reply.id) }) { Icon(Icons.Filled.MoreHoriz, contentDescription = "Reply options") }
-                }
-                Text(reply.body, style = MaterialTheme.typography.bodyMedium)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { onLike(reply.id) }) {
-                        Icon(if (reply.liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, contentDescription = null)
-                        Text(" ${reply.likes}")
-                    }
-                    TextButton(onClick = { onReply(reply.id) }) { Text("Reply") }
-                }
-            }
+        if (depth > 0) {
+            Box(
+                Modifier.width(2.dp).fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.outlineVariant)
+            )
+            Spacer(Modifier.width(14.dp))
         }
-        if (depth < 4) {
-            allReplies.filter { it.parentId == reply.id }.forEach { child ->
-                RykoReplyBranch(child, allReplies, depth + 1, onReply, onLike, onMenu)
+        Column(Modifier.weight(1f).padding(vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RykoFeedAvatar(reply.author)
+                Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text(reply.author, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
+                        if (reply.author.equals(originalPoster, ignoreCase = true)) {
+                            Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(50)) {
+                                Text("OP", Modifier.padding(horizontal = 8.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onTertiaryContainer, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                    Text(reply.timestamp, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                IconButton(onClick = { onMenu(reply.id) }) {
+                    Icon(Icons.Filled.MoreHoriz, contentDescription = "Reply options")
+                }
             }
+            Text(reply.body, style = MaterialTheme.typography.bodyLarge, lineHeight = 24.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { onLike(reply.id) }, modifier = Modifier.size(34.dp)) {
+                        Icon(
+                            if (reply.liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                            contentDescription = "Like reply",
+                            tint = if (reply.liked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                    Text(reply.likes.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                TextButton(onClick = { onReply(reply.id) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+                    Icon(Icons.AutoMirrored.Filled.Reply, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Text(" Reply")
+                }
+            }
+            if (children.isNotEmpty() && depth < 5) {
+                Column(Modifier.padding(start = 2.dp)) {
+                    children.forEach { child ->
+                        RykoReplyBranch(child, allReplies, depth + 1, originalPoster, onReply, onLike, onMenu)
+                    }
+                }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
         }
     }
 }
