@@ -273,6 +273,11 @@
 
     <string name="pref_category_extensions">Extensions</string>
     <string name="pref_allowed_content_warnings">Allowed content warnings</string>
+    <string name="pref_max_content_rating">Highest content rating for extensions</string>
+    <string name="content_rating_everyone">Everyone</string>
+    <string name="content_rating_teen">Teen</string>
+    <string name="content_rating_mature">Mature</string>
+    <string name="content_rating_adults">Adults only</string>
     <string name="pref_apply_content_warnings_to_installed">Also apply to installed extensions</string>
     <string name="pref_apply_content_warnings_to_installed_summary">When off, extensions you already installed keep loading and updating regardless of their warning</string>
     <string name="content_warnings_info">Installed extensions that aren\'t loaded stay listed without their sources; ones you haven\'t installed are hidden. This does not prevent unofficial or potentially incorrectly flagged extensions from surfacing 18+ content within the app.</string>
