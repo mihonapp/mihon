@@ -261,6 +261,7 @@ fun RykoApp(
                     initialTab = 1,
                     mediaContext = mediaTitle,
                     onThreadClick = { threadId -> navController.navigate("forum/thread/$threadId") },
+                    onUserClick = { username -> navController.navigate("profile/user/${Uri.encode(username)}") },
                 )
             }
             composable(
