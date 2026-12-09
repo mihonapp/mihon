@@ -4,6 +4,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -18,6 +21,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -37,6 +46,8 @@ import androidx.compose.material.icons.filled.FormatBold
 import androidx.compose.material.icons.filled.FormatItalic
 import androidx.compose.material.icons.filled.FormatStrikethrough
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsNone
@@ -51,6 +62,7 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -352,111 +364,220 @@ fun RykoRichTextComposerSheet(
     var value by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(initialText)) }
     var preview by rememberSaveable { mutableStateOf(false) }
     var attachment by rememberSaveable { mutableStateOf<String?>(null) }
-    var showAttachHelp by remember { mutableStateOf(false) }
+    var attachmentLabel by rememberSaveable { mutableStateOf<String?>(null) }
+    var showAttachmentSheet by rememberSaveable { mutableStateOf(false) }
+    var showUrlDialog by rememberSaveable { mutableStateOf(false) }
+    var urlInput by rememberSaveable { mutableStateOf("") }
     val undoStack = remember { mutableStateListOf<String>() }
     val redoStack = remember { mutableStateListOf<String>() }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        attachment = uri?.toString()
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        uri?.let { attachment = it.toString(); attachmentLabel = "Photo or GIF" }
     }
-    val context = LocalContext.current
+    val videoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        uri?.let { attachment = it.toString(); attachmentLabel = "Video" }
+    }
     val maxLength = 10000
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        dragHandle = null
+        dragHandle = {
+            Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 5.dp), contentAlignment = Alignment.Center) {
+                Surface(Modifier.size(34.dp, 4.dp), shape = CircleShape, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)) {}
+            }
+        }
     ) {
         Column(
-            Modifier.fillMaxWidth().imePadding().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            Modifier.fillMaxWidth().animateContentSize().imePadding().navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(13.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                IconButton(onClick = { preview = !preview }) {
-                    Icon(Icons.Filled.Preview, contentDescription = if (preview) "Edit" else "Preview")
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (preview) "Preview your message" else "Share something with the community",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                IconButton(onClick = { preview = !preview }, shapes = IconButtonDefaults.shapes()) {
+                    Icon(if (preview) Icons.Filled.Edit else Icons.Filled.Preview, contentDescription = if (preview) "Edit message" else "Preview message")
                 }
                 TextButton(onClick = onDismiss) { Text("Close") }
             }
-            if (preview) {
-                Surface(
-                    Modifier.fillMaxWidth().weight(1f, fill = false),
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow
-                ) {
-                    Text(value.text.ifBlank { "Nothing to preview yet." }, Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge)
-                }
-            } else {
-                BasicTextField(
-                    value = value,
-                    onValueChange = { next ->
-                        if (next.text.length <= maxLength) {
-                            undoStack.add(value.text)
-                            redoStack.clear()
-                            value = next
+
+            androidx.compose.animation.AnimatedContent(targetState = preview, label = "composer-preview") { showingPreview ->
+                if (showingPreview) {
+                    Surface(
+                        Modifier.fillMaxWidth().heightIn(min = 164.dp, max = 260.dp),
+                        shape = RoundedCornerShape(22.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow
+                    ) {
+                        Text(
+                            value.text.ifBlank { "Nothing to preview yet." },
+                            Modifier.padding(18.dp),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (value.text.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                } else {
+                    BasicTextField(
+                        value = value,
+                        onValueChange = { next ->
+                            if (next.text.length <= maxLength) {
+                                if (next.text != value.text) {
+                                    undoStack.add(value.text)
+                                    if (undoStack.size > 80) undoStack.removeAt(0)
+                                    redoStack.clear()
+                                }
+                                value = next
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 164.dp, max = 260.dp)
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(22.dp))
+                            .padding(18.dp),
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface, lineHeight = 25.sp),
+                        minLines = 5,
+                        maxLines = 10,
+                        decorationBox = { inner ->
+                            Box {
+                                if (value.text.isEmpty()) Text("Write something for the community…", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                inner()
+                            }
                         }
-                    },
-                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false).background(
-                        MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(16.dp)
-                    ).padding(16.dp),
-                    textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, lineHeight = 24.sp),
-                    minLines = 5,
-                    maxLines = 10,
-                    decorationBox = { inner ->
-                        Box {
-                            if (value.text.isEmpty()) Text("Write something for the community…", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            inner()
+                    )
+                }
+            }
+
+            AnimatedVisibility(visible = attachment != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                    Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.AttachFile, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                            Text(attachmentLabel ?: "Attachment", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                            Text(if (attachmentLabel == "Link") attachment.orEmpty() else "Selected · preview only", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        IconButton(onClick = { attachment = null; attachmentLabel = null }) {
+                            Icon(Icons.Filled.DeleteOutline, contentDescription = "Remove attachment")
                         }
                     }
-                )
+                }
             }
-            if (attachment != null) {
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.AttachFile, contentDescription = null)
-                    Text("Attachment selected", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
-                    TextButton(onClick = { attachment = null }) { Text("Remove") }
+                    Text("Add to your post", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text("FORMATTING", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 1.sp)
                 }
-            }
-            HorizontalDivider()
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                FormatTool(Icons.AutoMirrored.Filled.Undo, "Undo", undoStack.isNotEmpty()) {
-                    if (undoStack.isNotEmpty()) {
-                        redoStack.add(value.text)
-                        value = TextFieldValue(undoStack.removeAt(undoStack.lastIndex))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilledTonalIconButton(
+                        onClick = { showAttachmentSheet = true },
+                        modifier = Modifier.size(46.dp),
+                        shapes = IconButtonDefaults.shapes()
+                    ) {
+                        Icon(Icons.Filled.AttachFile, contentDescription = "Attach media")
+                    }
+                    Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FormatTool(Icons.AutoMirrored.Filled.Undo, "Undo", undoStack.isNotEmpty()) {
+                            if (undoStack.isNotEmpty()) { redoStack.add(value.text); value = TextFieldValue(undoStack.removeAt(undoStack.lastIndex)) }
+                        }
+                        FormatTool(Icons.AutoMirrored.Filled.Redo, "Redo", redoStack.isNotEmpty()) {
+                            if (redoStack.isNotEmpty()) { undoStack.add(value.text); value = TextFieldValue(redoStack.removeAt(redoStack.lastIndex)) }
+                        }
+                        FormatTool(Icons.Filled.FormatBold, "Bold", !preview) { value = value.wrapSelection("**", "**") }
+                        FormatTool(Icons.Filled.FormatItalic, "Italic", !preview) { value = value.wrapSelection("_", "_") }
+                        FormatTool(Icons.Filled.FormatStrikethrough, "Strikethrough", !preview) { value = value.wrapSelection("~~", "~~") }
+                        FormatTool(Icons.Filled.Code, "Code", !preview) { value = value.wrapSelection("\u0060", "\u0060") }
+                        FormatTool(Icons.Filled.Link, "Link", !preview) { value = value.wrapSelection("[", "](url)") }
+                        FormatTool(Icons.Filled.VisibilityOff, "Spoiler", !preview) { value = value.wrapSelection("~!", "!~") }
                     }
                 }
-                FormatTool(Icons.AutoMirrored.Filled.Redo, "Redo", redoStack.isNotEmpty()) {
-                    if (redoStack.isNotEmpty()) {
-                        undoStack.add(value.text)
-                        value = TextFieldValue(redoStack.removeAt(redoStack.lastIndex))
-                    }
-                }
-                FormatTool(Icons.Filled.AttachFile, "Attach media", true) {
-                    picker.launch(arrayOf("image/*", "video/*"))
-                }
-                FormatTool(Icons.Filled.FormatBold, "Bold", !preview) { value = value.wrapSelection("**", "**") }
-                FormatTool(Icons.Filled.FormatItalic, "Italic", !preview) { value = value.wrapSelection("_", "_") }
-                FormatTool(Icons.Filled.FormatStrikethrough, "Strikethrough", !preview) { value = value.wrapSelection("~~", "~~") }
-                FormatTool(Icons.Filled.Code, "Code", !preview) { value = value.wrapSelection("`", "`") }
-                FormatTool(Icons.Filled.Link, "Link", !preview) { value = value.wrapSelection("[", "](url)") }
-                FormatTool(Icons.Filled.VisibilityOff, "Spoiler", !preview) { value = value.wrapSelection("~!", "!~") }
             }
+
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${value.text.length}/$maxLength", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                Text(value.text.length.toString() + "/" + maxLength, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 TextButton(onClick = onDismiss) { Text("Cancel") }
                 androidx.compose.material3.Button(
                     onClick = { onSubmit(value.text.trim()) },
-                    enabled = value.text.isNotBlank()
-                ) { Text(submitLabel) }
+                    enabled = value.text.isNotBlank(),
+                    shape = MaterialTheme.shapes.extraLarge
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(" " + submitLabel)
+                }
             }
         }
     }
-    if (showAttachHelp) {
-        AlertDialog(onDismissRequest = { showAttachHelp = false }, confirmButton = {
-            TextButton(onClick = { showAttachHelp = false }) { Text("OK") }
-        }, title = { Text("Media attachment") }, text = { Text("Selected media is preview-only until Ryko's upload service is connected.") })
+
+    if (showAttachmentSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showAttachmentSheet = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            dragHandle = {
+                Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp), contentAlignment = Alignment.Center) {
+                    Surface(Modifier.size(34.dp, 4.dp), shape = CircleShape, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)) {}
+                }
+            }
+        ) {
+            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 22.dp, end = 22.dp, top = 8.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Attach media", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("Add an image, video or hosted link", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
+                AttachmentOption({ Icon(Icons.Filled.Image, contentDescription = null) }, "Photo or GIF", "From your gallery or downloads") {
+                    showAttachmentSheet = false
+                    imagePicker.launch(arrayOf("image/*"))
+                }
+                HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                AttachmentOption({ Icon(Icons.Filled.Movie, contentDescription = null) }, "Video", "WebM or MP4") {
+                    showAttachmentSheet = false
+                    videoPicker.launch(arrayOf("video/*"))
+                }
+                HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                AttachmentOption({ Icon(Icons.Filled.Link, contentDescription = null) }, "Insert URL", "Already-hosted image or video") {
+                    showAttachmentSheet = false
+                    showUrlDialog = true
+                }
+            }
+        }
+    }
+
+    if (showUrlDialog) {
+        AlertDialog(
+            onDismissRequest = { showUrlDialog = false },
+            title = { Text("Insert media URL") },
+            text = {
+                OutlinedTextField(value = urlInput, onValueChange = { urlInput = it }, label = { Text("https://…") }, placeholder = { Text("Paste an image or video URL") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { attachment = urlInput.trim(); attachmentLabel = "Link"; showUrlDialog = false },
+                    enabled = urlInput.trim().startsWith("https://") || urlInput.trim().startsWith("http://")
+                ) { Text("Insert") }
+            },
+            dismissButton = { TextButton(onClick = { showUrlDialog = false }) { Text("Cancel") } }
+        )
+    }
+}
+
+@Composable
+private fun AttachmentOption(
+    icon: @Composable () -> Unit,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    androidx.compose.material3.Surface(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 17.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(Modifier.size(44.dp), shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                Box(contentAlignment = Alignment.Center) {
+                    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSecondaryContainer) { icon() }
+                }
+            }
+            Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 
@@ -467,8 +588,8 @@ private fun FormatTool(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    FilledTonalIconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(38.dp)) {
-        Icon(image, contentDescription = description, modifier = Modifier.size(18.dp))
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(42.dp), shapes = IconButtonDefaults.shapes()) {
+        Icon(image, contentDescription = description, modifier = Modifier.size(20.dp))
     }
 }
 
