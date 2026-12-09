@@ -16,6 +16,7 @@ import okio.Path.Companion.toPath
 import com.ryko.app.data.anilist.AniListClient
 import com.ryko.app.data.anilist.AniListApolloClient
 import com.ryko.app.data.news.RykoNewsScheduler
+import com.ryko.app.data.images.RykoImageHttpClient
 import dagger.hilt.android.HiltAndroidApp
 
 @HiltAndroidApp
