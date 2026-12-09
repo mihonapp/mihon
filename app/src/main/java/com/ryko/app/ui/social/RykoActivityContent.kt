@@ -215,7 +215,6 @@ private object FeedLinkPreviewResolver {
             val request = Request.Builder().url(rawUrl)
                 .header("User-Agent", "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36")
                 .header("Accept", "text/html,application/xhtml+xml,image/avif,image/webp,video/*,*/*")
-                .header("Range", "bytes=0-0")
                 .build()
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return@use null
