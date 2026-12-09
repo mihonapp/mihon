@@ -275,7 +275,7 @@ private fun RykoForumList(onThreadClick: (Int) -> Unit, onConnectAniList: () -> 
             label = { Text("Search discussions") }, singleLine = true)
         when {
             loading && rows.isEmpty() -> CircularProgressIndicator()
-            error != null && rows.isEmpty() -> SocialError(error ?: "Could not load forum.", onConnectAniList) { refresh = !refresh }
+            error != null && rows.isEmpty() -> SocialError(error ?: "Could not load forum.", onConnectAniList) { refresh++ }
             rows.isEmpty() -> Text("No discussions found.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
                 items(rows, key = { it.id }) { thread ->
