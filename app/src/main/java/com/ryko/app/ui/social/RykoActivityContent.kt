@@ -78,6 +78,9 @@ private fun normalizeMediaUrl(raw: String): String = raw.trim()
 
 private fun cleanFeedText(value: String): String = value
     .replace(Regex("(?i)<br\\s*/?>"), "\n")
+    .replace(Regex("""(?i)uid\s*\(\s*(@[A-Za-z0-9_]{2,})\s*\)"""), "$1")
+    .replace(Regex("""(?i)<(div|p)[^>]*(?:align=["\x27](left|center|right|justify)["\x27]|text-align:\s*(left|center|right|justify))[^>]*>""")) { match -> "\n[[RYKO_ALIGN:" + match.groupValues[2].ifBlank { match.groupValues[3] }.lowercase() + "]]\n" }
+    .replace(Regex("""(?i)</(div|p)>"""), "\n")
     .replace(Regex("(?i)<center[^>]*>"), "\n[[RYKO_CENTER_START]]\n")
     .replace(Regex("(?i)</center>"), "\n[[RYKO_CENTER_END]]\n")
     .replace(Regex("(?i)<h1[^>]*>"), "\n# ").replace(Regex("(?i)</h1>"), "\n")
@@ -301,13 +304,20 @@ private fun RichTextBlock(
     onUserClick: (String) -> Unit,
     onOpenUrl: (String) -> Unit,
 ) {
-    var centered = false
+    var alignment = androidx.compose.ui.text.style.TextAlign.Start
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         value.lines().forEach { original ->
             val line = original.trimEnd()
             when {
-                line.trim() == "[[RYKO_CENTER_START]]" -> centered = true
-                line.trim() == "[[RYKO_CENTER_END]]" -> centered = false
+                line.startsWith("[[RYKO_ALIGN:") && line.endsWith("]]") -> {
+                    alignment = when (line.substringAfter("[[RYKO_ALIGN:").substringBefore("]]")) {
+                        "left" -> androidx.compose.ui.text.style.TextAlign.Start
+                        "center" -> androidx.compose.ui.text.style.TextAlign.Center
+                        "right" -> androidx.compose.ui.text.style.TextAlign.End
+                        "justify" -> androidx.compose.ui.text.style.TextAlign.Justify
+                        else -> androidx.compose.ui.text.style.TextAlign.Start
+                    }
+                }
                 line.isBlank() -> androidx.compose.foundation.layout.Spacer(Modifier.padding(vertical = 2.dp))
                 line.trim() == "---" -> HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 else -> {
@@ -341,7 +351,7 @@ private fun RichTextBlock(
                                 color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = if (headingLevel > 0) FontWeight.Bold else style.fontWeight,
                                 lineHeight = style.lineHeight,
-                                textAlign = if (centered) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start
+                                textAlign = alignment
                             ),
                             onClick = { offset ->
                                 annotated.getStringAnnotations("user", offset, offset).firstOrNull()?.let { onUserClick(it.item) }
