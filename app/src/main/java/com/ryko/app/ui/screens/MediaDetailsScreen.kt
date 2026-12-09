@@ -137,6 +137,7 @@ fun MediaDetailsScreen(
     onForumThreadClick: (Int) -> Unit = {},
     onReviewClick: (Int, String) -> Unit = { _, _ -> },
     onWriteReviewClick: (Int, String) -> Unit = { _, _ -> },
+    onReadClick: (Int, String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val accountDao = remember(context) { RykoNewsDatabase.get(context.applicationContext).newsDao() }
@@ -521,7 +522,16 @@ fun MediaDetailsScreen(
                     MetaPill("Status ${media?.status ?: "—"}")
                     MetaPill(if (isAnime) "Episodes ${media?.episodes ?: "—"}" else "Chapters ${media?.chapters ?: "—"}")
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (!isAnime) {
+                        Button(
+                            onClick = { onReadClick(mediaId, media?.title ?: title) },
+                            enabled = media != null,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Read")
+                        }
+                    }
                     Button(onClick = { openLibraryEditor() }, enabled = !libraryBusy, modifier = Modifier.weight(1f)) {
                         AnimatedContent(targetState = isSaved, transitionSpec = {
                             fadeIn(tween(180)) togetherWith fadeOut(tween(120))
