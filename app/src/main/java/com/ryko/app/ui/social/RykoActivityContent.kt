@@ -118,10 +118,16 @@ private fun parseFeedContent(raw: String): List<FeedContentPart> {
                 parts += FeedContentPart.YouTubePart(youtubeUrl)
             }
             video != null -> parts += FeedContentPart.VideoPart(normalizeMediaUrl(video))
-            markdownLabel != null && markdownUrl != null ->
-                parts += FeedContentPart.LinkPart(cleanFeedText(markdownLabel), trimUrlPunctuation(markdownUrl))
-            htmlUrl != null ->
-                parts += FeedContentPart.LinkPart(cleanFeedText(htmlLabel.orEmpty()), trimUrlPunctuation(htmlUrl))
+            markdownLabel != null && markdownUrl != null -> {
+                val url = trimUrlPunctuation(markdownUrl)
+                parts += anilistMediaTarget(url)
+                    ?: FeedContentPart.LinkPart(cleanFeedText(markdownLabel), url)
+            }
+            htmlUrl != null -> {
+                val url = trimUrlPunctuation(htmlUrl)
+                parts += anilistMediaTarget(url)
+                    ?: FeedContentPart.LinkPart(cleanFeedText(htmlLabel.orEmpty()), url)
+            }
             bare != null -> {
                 val url = trimUrlPunctuation(bare)
                 parts += anilistMediaTarget(url) ?: classifyBareUrl(url)
