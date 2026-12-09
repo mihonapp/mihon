@@ -21,6 +21,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import androidx.compose.ui.platform.LocalContext
+import com.ryko.app.data.social.AniListSocialFeedRepository
 
 private data class SocialPost(
     val id: Int,
@@ -30,7 +32,15 @@ private data class SocialPost(
     val media: String,
     val cover: String,
     val likes: String,
-    val replies: String
+    val replies: String,
+    val avatar: String = "",
+    val timestamp: String = "Recently",
+    val activityType: String = "TextActivity",
+    val mediaType: String = "",
+    val isLiked: Boolean = false,
+    val isPinned: Boolean = false,
+    val isLocked: Boolean = false,
+    val siteUrl: String = ""
 )
 private data class SocialThread(
     val id: Int,
@@ -68,7 +78,41 @@ fun RykoSocialPreviewScreen(
     var feedScope by rememberSaveable { mutableStateOf("Global") }
     var feedFilter by rememberSaveable { mutableStateOf("All") }
     var showFeedOptions by rememberSaveable { mutableStateOf(false) }
-    val posts = remember { mutableStateListOf<SocialPost>().apply { addAll(socialPosts) } }
+    val context = LocalContext.current
+    val posts = remember { mutableStateListOf<SocialPost>() }
+    var feedLoading by remember { mutableStateOf(true) }
+    var feedError by remember { mutableStateOf<String?>(null) }
+    var feedReloadKey by remember { mutableIntStateOf(0) }
+    LaunchedEffect(feedScope, feedReloadKey) {
+        feedLoading = true
+        feedError = null
+        try {
+            val loaded = AniListSocialFeedRepository.loadFeed(context, following = feedScope == "Following")
+            posts.clear()
+            posts.addAll(loaded.map { activity ->
+                SocialPost(
+                    id = activity.id, user = activity.author, handle = "@" + activity.author,
+                    text = activity.body, media = activity.mediaTitle, cover = activity.coverUrl,
+                    likes = activity.likeCount.toString(), replies = activity.replyCount.toString(),
+                    avatar = activity.avatarUrl, timestamp = activity.timestamp,
+                    activityType = activity.activityType, mediaType = activity.mediaType,
+                    isLiked = activity.isLiked, isPinned = activity.isPinned,
+                    isLocked = activity.isLocked, siteUrl = activity.siteUrl
+                )
+            })
+        } catch (error: Exception) {
+            posts.clear()
+            feedError = error.message ?: "Unable to load AniList feed."
+        } finally { feedLoading = false }
+    }
+    val visiblePosts = posts.filter { post ->
+        when (feedFilter) {
+            "Status" -> post.activityType == "ListActivity"
+            "Anime" -> post.mediaType == "ANIME"
+            "Manga" -> post.mediaType == "MANGA"
+            else -> true
+        }
+    }
     val thread = socialThreads.firstOrNull { it.id == selectedThreadId }
     val selectedPost = posts.firstOrNull { it.id == selectedPostId }
 
@@ -80,11 +124,13 @@ fun RykoSocialPreviewScreen(
                     author = selectedPost.user,
                     handle = selectedPost.handle,
                     body = selectedPost.text,
-                    timestamp = "12 min ago",
+                    timestamp = selectedPost.timestamp,
                     mediaTitle = selectedPost.media.takeIf { it.isNotBlank() },
                     coverUrl = selectedPost.cover.takeIf { it.isNotBlank() },
                     likeCount = selectedPost.likes.replace(Regex("[^0-9]"), "").toIntOrNull() ?: 0,
-                    replyCount = selectedPost.replies.toIntOrNull() ?: 0
+                    replyCount = selectedPost.replies.toIntOrNull() ?: 0,
+                    isPinned = selectedPost.isPinned,
+                    isLocked = selectedPost.isLocked
                 ),
                 onBack = { selectedPostId = -1 }
             )
@@ -160,7 +206,7 @@ fun RykoSocialPreviewScreen(
                                 DropdownMenuItem(
                                     text = { Text("Refresh feed") },
                                     leadingIcon = { Icon(Icons.Default.Refresh, null) },
-                                    onClick = { showFeedOptions = false }
+                                    onClick = { showFeedOptions = false; feedReloadKey++ }
                                 )
                                 DropdownMenuItem(
                                     text = { Text("Feed preferences") },
@@ -191,9 +237,30 @@ fun RykoSocialPreviewScreen(
                             )
                         }
                     }
-                    LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 90.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(posts, key = { it.id }) { post ->
-                            ActivityCard(post, onClick = { selectedPostId = post.id })
+                    when {
+                        feedLoading -> {
+                            Column(Modifier.fillMaxWidth().padding(top = 42.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                CircularProgressIndicator()
+                                Text("Loading AniList activities…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        feedError != null -> {
+                            Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Icon(Icons.Default.CloudOff, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(34.dp))
+                                Text(feedError.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+                                Button(onClick = { feedReloadKey++ }) { Text("Try again") }
+                            }
+                        }
+                        visiblePosts.isEmpty() -> {
+                            Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("No activities found", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text("Try another feed filter.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        else -> LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 90.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            items(visiblePosts, key = { it.id }) { post ->
+                                ActivityCard(post, onClick = { selectedPostId = post.id })
+                            }
                         }
                     }
                 } else {
@@ -255,11 +322,14 @@ private fun ActivityCard(post: SocialPost, onClick: () -> Unit) {
     ) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Avatar(post.user)
+                if (post.avatar.isNotBlank()) {
+                    AsyncImage(post.avatar, contentDescription = post.user + " avatar", modifier = Modifier.size(40.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                } else Avatar(post.user)
                 Column(Modifier.weight(1f).padding(start = 10.dp)) {
                     Text(post.user, fontWeight = FontWeight.Bold)
-                    Text("${post.handle} · 12 min ago", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(post.handle + " · " + post.timestamp, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                if (post.isPinned) AssistChip(onClick = {}, label = { Text("Pinned") })
                 IconButton(onClick = {}) { Icon(Icons.Default.MoreHoriz, "More") }
             }
             Text(post.text, style = MaterialTheme.typography.bodyLarge)
@@ -267,7 +337,7 @@ private fun ActivityCard(post: SocialPost, onClick: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AsyncImage(post.cover, null, Modifier.size(64.dp, 88.dp).clip(RoundedCornerShape(9.dp)), contentScale = ContentScale.Crop)
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text("Currently reading", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        Text(if (post.activityType == "ListActivity") "AniList list update" else "Associated media", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                         Text(post.media, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -276,9 +346,9 @@ private fun ActivityCard(post: SocialPost, onClick: () -> Unit) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { liked = !liked }) {
-                        Icon(if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Like", tint = if (liked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(if (liked || post.isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Like", tint = if (liked || post.isLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Text(if (liked) "Liked" else post.likes, style = MaterialTheme.typography.labelMedium)
+                    Text((post.likes.toIntOrNull()?.plus(if (liked && !post.isLiked) 1 else 0) ?: 0).toString(), style = MaterialTheme.typography.labelMedium)
                 }
                 TextButton(onClick = onClick) {
                     Icon(Icons.Default.ChatBubbleOutline, null)
