@@ -438,7 +438,7 @@ fun RykoActivityContent(
 
 @Composable
 private fun rememberSaveableText(key: String): androidx.compose.runtime.MutableState<Boolean> {
-    return androidx.compose.runtime.rememberSaveable(key) { mutableStateOf(false) }
+    return rememberSaveable(key) { mutableStateOf(false) }
 }
 
 @Composable
