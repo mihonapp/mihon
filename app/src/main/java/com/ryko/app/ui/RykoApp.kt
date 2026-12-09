@@ -76,6 +76,7 @@ private data class Destination(
 private fun NewsHubScreen(
     onAniListConnect: () -> Unit,
     onThreadClick: (Int) -> Unit,
+    onUserClick: (String) -> Unit,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     Column(modifier = Modifier.fillMaxSize()) {
@@ -87,8 +88,8 @@ private fun NewsHubScreen(
         }
         when (selectedTab) {
             0 -> NewsScreen()
-            1 -> RykoSocialPreviewScreen(initialTab = 0, onThreadClick = onThreadClick)
-            else -> RykoSocialPreviewScreen(initialTab = 1, onThreadClick = onThreadClick)
+            1 -> RykoSocialPreviewScreen(initialTab = 0, onThreadClick = onThreadClick, onUserClick = onUserClick)
+            else -> RykoSocialPreviewScreen(initialTab = 1, onThreadClick = onThreadClick, onUserClick = onUserClick)
         }
     }
 }
@@ -244,6 +245,7 @@ fun RykoApp(
                 RykoSocialPreviewScreen(
                     initialTab = 0,
                     onThreadClick = { threadId -> navController.navigate("forum/thread/$threadId") },
+                    onUserClick = { username -> navController.navigate("profile/user/${Uri.encode(username)}") },
                 )
             }
             composable(
