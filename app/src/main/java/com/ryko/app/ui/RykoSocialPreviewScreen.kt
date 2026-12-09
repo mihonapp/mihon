@@ -352,22 +352,6 @@ fun RykoSocialPreviewScreen(
                                                 }
                                             }
                                         }
-                                    },
-                                    onSubscribeClick = {
-                                        if (!isAniListConnected) showConnectDialog = true
-                                        else feedScopeCoroutine.launch {
-                                            val index = posts.indexOfFirst { it.id == post.id }
-                                            if (index >= 0) {
-                                                val current = posts[index]
-                                                val nextSubscribed = !current.isSubscribed
-                                                try {
-                                                    AniListSocialFeedRepository.toggleActivitySubscription(context, post.id, nextSubscribed)
-                                                    posts[index] = current.copy(isSubscribed = nextSubscribed)
-                                                } catch (error: Exception) {
-                                                    feedError = error.message ?: "Could not update subscription."
-                                                }
-                                            }
-                                        }
                                     }
                                 )
                                 }
