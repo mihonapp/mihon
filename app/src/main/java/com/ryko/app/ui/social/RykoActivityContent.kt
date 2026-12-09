@@ -189,6 +189,8 @@ private data class RemotePreview(
     val description: String,
     val imageUrl: String?,
     val siteName: String,
+    val mediaUrl: String? = null,
+    val mediaType: String? = null,
 )
 
 private object FeedLinkPreviewResolver {
@@ -212,14 +214,25 @@ private object FeedLinkPreviewResolver {
         val preview = runCatching {
             val request = Request.Builder().url(rawUrl)
                 .header("User-Agent", "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36")
-                .header("Accept", "text/html,application/xhtml+xml,image/avif,image/webp,*/*")
+                .header("Accept", "text/html,application/xhtml+xml,image/avif,image/webp,video/*,*/*")
+                .header("Range", "bytes=0-0")
                 .build()
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return@use null
-                val type = response.header("Content-Type").orEmpty()
-                if (!type.contains("text/html", true) && !type.contains("application/xhtml", true)) return@use null
+                val type = response.header("Content-Type").orEmpty().substringBefore(';').lowercase()
+                val finalUrl = response.request.url.toString()
+                if (type.startsWith("image/")) {
+                    return@use RemotePreview(host, "", null, host.removePrefix("www."), finalUrl, "image")
+                }
+                if (type.startsWith("video/")) {
+                    return@use RemotePreview(host, "", null, host.removePrefix("www."), finalUrl, "video")
+                }
+                if (type.startsWith("audio/")) {
+                    return@use RemotePreview(host, "", null, host.removePrefix("www."), finalUrl, "audio")
+                }
+                if (!type.contains("text/html") && !type.contains("application/xhtml")) return@use null
                 val html = response.body?.string()?.take(1_000_000).orEmpty()
-                val document = Jsoup.parse(html, response.request.url.toString())
+                val document = Jsoup.parse(html, finalUrl)
                 fun meta(vararg selectors: String): String? = selectors.firstNotNullOfOrNull { selector ->
                     document.selectFirst(selector)?.attr("content")?.takeIf { it.isNotBlank() }
                 }
@@ -538,10 +551,15 @@ private fun RemoteLinkPreview(label: String, url: String, onOpen: () -> Unit) {
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            if (preview?.imageUrl != null) {
-                AsyncImage(
-                    model = preview?.imageUrl,
-                    contentDescription = preview?.title ?: label,
+            when (preview?.mediaType) {
+                "image" -> AsyncImage(
+                    model = preview?.mediaUrl, contentDescription = preview?.title ?: label,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).clip(RoundedCornerShape(10.dp))
+                )
+                "video" -> InlineFeedVideo(preview?.mediaUrl.orEmpty())
+                else -> if (preview?.imageUrl != null) AsyncImage(
+                    model = preview?.imageUrl, contentDescription = preview?.title ?: label,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp).clip(RoundedCornerShape(10.dp))
                 )
