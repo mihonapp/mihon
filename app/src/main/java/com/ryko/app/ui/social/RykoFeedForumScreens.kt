@@ -74,10 +74,10 @@ private object RykoSocialApi {
 
     suspend fun forumThreads(mediaId: Int? = null, search: String = ""): List<SocialThread> {
         val query = """
-            query($page: Int, $perPage: Int, $mediaId: Int, $search: String) {
-              Page(page: $page, perPage: $perPage) {
+            query(${'$'}page: Int, ${'$'}perPage: Int, ${'$'}mediaId: Int, ${'$'}search: String) {
+              Page(page: ${'$'}page, perPage: ${'$'}perPage) {
                 pageInfo { currentPage hasNextPage }
-                threads(mediaId: $mediaId, search: $search, sort: [REPLIED_AT_DESC]) {
+                threads(mediaId: ${'$'}mediaId, search: ${'$'}search, sort: [REPLIED_AT_DESC]) {
                   id title body replyCount viewCount isLocked siteUrl
                   user { name avatar { large } }
                   categories { id name }
@@ -117,8 +117,8 @@ private object RykoSocialApi {
 
     suspend fun thread(threadId: Int): SocialThreadDetail {
         val query = """
-            query($id: Int) {
-              Thread(id: $id) {
+            query(${'$'}id: Int) {
+              Thread(id: ${'$'}id) {
                 id title body replyCount viewCount isLocked isLiked likeCount siteUrl
                 user { name }
                 comments {
@@ -155,8 +155,8 @@ private object RykoSocialApi {
 
     suspend fun createThread(title: String, body: String, mediaId: Int? = null, token: String) {
         val mutation = """
-            mutation($title: String, $body: String, $mediaId: Int) {
-              CreateThread(title: $title, body: $body, mediaId: $mediaId) { id }
+            mutation(${'$'}title: String, ${'$'}body: String, ${'$'}mediaId: Int) {
+              CreateThread(title: ${'$'}title, body: ${'$'}body, mediaId: ${'$'}mediaId) { id }
             }
         """.trimIndent()
         val vars = JSONObject().put("title", title).put("body", body)
@@ -166,15 +166,15 @@ private object RykoSocialApi {
 
     suspend fun addComment(threadId: Int, comment: String, token: String) {
         val mutation = """
-            mutation($threadId: Int, $comment: String) {
-              SaveThreadComment(threadId: $threadId, comment: $comment) { id }
+            mutation(${'$'}threadId: Int, ${'$'}comment: String) {
+              SaveThreadComment(threadId: ${'$'}threadId, comment: ${'$'}comment) { id }
             }
         """.trimIndent()
         graph(mutation, JSONObject().put("threadId", threadId).put("comment", comment), token)
     }
 
     suspend fun likeThread(threadId: Int, token: String) {
-        graph("mutation($id: Int) { ToggleLikeV2(id: $id, type: THREAD) }",
+        graph("mutation(${'$'}id: Int) { ToggleLikeV2(id: ${'$'}id, type: THREAD) }",
             JSONObject().put("id", threadId), token)
     }
 }
