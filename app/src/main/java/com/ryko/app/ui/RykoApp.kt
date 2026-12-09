@@ -57,10 +57,6 @@ import com.ryko.app.ui.screens.LibraryScreen
 import com.ryko.app.ui.screens.SettingsScreen
 import com.ryko.app.ui.screens.VideoPlayerScreen
 import com.ryko.app.ui.theme.AppearanceSettings
-import com.ryko.app.ui.social.RykoSocialHost
-import com.anisync.android.presentation.navigation.CreateThread
-import com.anisync.android.presentation.navigation.ForumMediaThreads
-import com.anisync.android.presentation.navigation.ForumThreadDetail
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -91,11 +87,8 @@ private fun NewsHubScreen(
         }
         when (selectedTab) {
             0 -> NewsScreen()
-            else -> RykoSocialHost(
-                initialTab = selectedTab - 1,
-                showTabs = false,
-                onConnectAniList = onAniListConnect,
-            )
+            1 -> RykoSocialPreviewScreen(initialTab = 0, onThreadClick = onThreadClick)
+            else -> RykoSocialPreviewScreen(initialTab = 1, onThreadClick = onThreadClick)
         }
     }
 }
@@ -248,10 +241,9 @@ fun RykoApp(
                 LibraryScreen(onMediaClick = { type, id -> navController.navigate("details/$type/$id") })
             }
             composable("feed") {
-                RykoSocialHost(
+                RykoSocialPreviewScreen(
                     initialTab = 0,
-                    showTabs = true,
-                    onConnectAniList = onAniListConnect,
+                    onThreadClick = { threadId -> navController.navigate("forum/thread/$threadId") },
                 )
             }
             composable(
@@ -263,13 +255,10 @@ fun RykoApp(
             ) { entry ->
                 val mediaId = entry.arguments?.getInt("mediaId") ?: -1
                 val mediaTitle = entry.arguments?.getString("mediaTitle").orEmpty()
-                RykoSocialHost(
-                    onConnectAniList = onAniListConnect,
-                    showTabs = false,
-                    initialDestination = ForumMediaThreads(
-                        mediaId = mediaId,
-                        mediaTitle = mediaTitle,
-                    ),
+                RykoSocialPreviewScreen(
+                    initialTab = 1,
+                    mediaContext = mediaTitle,
+                    onThreadClick = { threadId -> navController.navigate("forum/thread/$threadId") },
                 )
             }
             composable(
@@ -280,14 +269,11 @@ fun RykoApp(
                     navArgument("mediaCoverUrl") { type = NavType.StringType; defaultValue = "" },
                 ),
             ) { entry ->
-                RykoSocialHost(
-                    onConnectAniList = onAniListConnect,
-                    showTabs = false,
-                    initialDestination = CreateThread(
-                        mediaId = entry.arguments?.getInt("mediaId") ?: 0,
-                        mediaTitle = entry.arguments?.getString("mediaTitle").orEmpty(),
-                        mediaCoverUrl = entry.arguments?.getString("mediaCoverUrl").orEmpty(),
-                    ),
+                RykoSocialPreviewScreen(
+                    initialTab = 1,
+                    mediaContext = entry.arguments?.getString("mediaTitle").orEmpty(),
+                    showComposerOnOpen = true,
+                    onThreadClick = { threadId -> navController.navigate("forum/thread/$threadId") },
                 )
             }
             composable(
@@ -321,12 +307,10 @@ fun RykoApp(
                 route = "forum/thread/{threadId}",
                 arguments = listOf(navArgument("threadId") { type = NavType.IntType }),
             ) { entry ->
-                RykoSocialHost(
-                    onConnectAniList = onAniListConnect,
-                    showTabs = false,
-                    initialDestination = ForumThreadDetail(
-                        threadId = entry.arguments?.getInt("threadId") ?: -1,
-                    ),
+                RykoSocialPreviewScreen(
+                    initialTab = 1,
+                    initialThreadId = entry.arguments?.getInt("threadId") ?: -1,
+                    onThreadClick = { threadId -> navController.navigate("forum/thread/$threadId") },
                 )
             }
             composable(
