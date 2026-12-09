@@ -269,16 +269,17 @@ fun RykoApp(
                     onBack = { navController.popBackStack() },
                     onThreadClick = { threadId -> navController.navigate("forum/thread/$threadId") },
                     onCreateThread = {
-                        navController.navigate("forum/create/$mediaId/\${Uri.encode(mediaTitle)}")
+                        navController.navigate("forum/create/$mediaId/${Uri.encode(mediaTitle)}")
                     },
                     onConnectAniList = onAniListConnect,
                 )
             }
             composable(
-                route = "forum/create/{mediaId}/{mediaTitle}",
+                route = "forum/create/{mediaId}/{mediaTitle}?cover={mediaCoverUrl}",
                 arguments = listOf(
                     navArgument("mediaId") { type = NavType.IntType },
                     navArgument("mediaTitle") { type = NavType.StringType },
+                    navArgument("mediaCoverUrl") { type = NavType.StringType; defaultValue = "" },
                 ),
             ) { entry ->
                 RykoForumCreateScreen(
