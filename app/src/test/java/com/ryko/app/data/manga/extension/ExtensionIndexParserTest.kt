@@ -22,7 +22,7 @@ class ExtensionIndexParserTest {
                         resources = FixtureResources(apkUrl = "https://cdn.example.org/safe.apk"),
                         extensionLib = "1.6",
                         // Ensure protobuf serializes this repeated field instead of omitting its default value.
-                        sources = listOf(FixtureSource(language = "en-US")),
+                        sources = listOf(FixtureSource(id = 43, name = "Safe source", language = "en-US")),
                         contentWarning = FixtureWarning.SAFE
                     ),
                     FixtureExtension(
