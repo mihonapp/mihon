@@ -148,10 +148,11 @@ object AniListAccountApi {
     /** Loads core profile data first; optional sections fail independently. */
     suspend fun profile(token: String, username: String? = null): JSONObject {
         val targetName = username?.trim()?.takeIf { it.isNotEmpty() }
+        val targetId = targetName?.toIntOrNull()
         val isViewer = targetName == null
         val profile = graph(token, """
-            ${if (isViewer) "query {" else "query (§username: String!) {"}
-              ${if (isViewer) "Viewer" else "User(name: §username)"} {
+            ${if (isViewer) "query {" else if (targetId != null) "query (§id: Int!) {" else "query (§username: String!) {"}
+              ${if (isViewer) "Viewer" else if (targetId != null) "User(id: §id)" else "User(name: §username)"} {
                 id name about createdAt avatar { large } bannerImage siteUrl ${if (isViewer) "unreadNotificationCount" else "isFollowing isFollower isLocked"}
                 statistics {
                   anime {
@@ -193,7 +194,11 @@ object AniListAccountApi {
               }
             }
         """.trimIndent().replace("§", GQL_DOLLAR),
-            if (isViewer) JSONObject() else JSONObject().put("username", targetName)
+            when {
+                isViewer -> JSONObject()
+                targetId != null -> JSONObject().put("id", targetId)
+                else -> JSONObject().put("username", targetName)
+            }
         ) { root ->
             root.optJSONObject("data")?.optJSONObject(if (isViewer) "Viewer" else "User")
                 ?: throw IllegalStateException("AniList did not return this profile. It may be unavailable or private.")
