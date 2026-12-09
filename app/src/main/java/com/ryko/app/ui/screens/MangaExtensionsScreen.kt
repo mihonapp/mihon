@@ -1,5 +1,9 @@
 package com.ryko.app.ui.screens
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,10 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Extension
@@ -34,6 +38,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -43,11 +48,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import com.ryko.app.data.manga.MangaDatabase
+import com.ryko.app.data.manga.MangaExtensionCatalogEntryEntity
 import com.ryko.app.data.manga.MangaExtensionRepositoryEntity
+import com.ryko.app.data.manga.extension.AvailableMangaExtension
+import com.ryko.app.data.manga.extension.ExtensionApkInspector
+import com.ryko.app.data.manga.extension.ExtensionApkPreparationService
 import com.ryko.app.data.manga.extension.ExtensionRepoManager
 import com.ryko.app.data.manga.extension.ExtensionRepoRefreshResult
 import kotlinx.coroutines.launch
+import java.io.File
 
 @Composable
 fun MangaExtensionsScreen(onBack: () -> Unit) {
@@ -56,12 +67,15 @@ fun MangaExtensionsScreen(onBack: () -> Unit) {
     val manager = remember(dao) { ExtensionRepoManager(dao) }
     val repositories by dao.observeExtensionRepositories().collectAsState(initial = emptyList())
     val sources by dao.observeSources(null).collectAsState(initial = emptyList())
+    val catalogue by dao.observeExtensionCatalogEntries().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
 
     var repositoryUrl by remember { mutableStateOf("") }
+    var searchQuery by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var trustTarget by remember { mutableStateOf<MangaExtensionRepositoryEntity?>(null) }
+    val stagedApks = remember { mutableStateMapOf<String, File>() }
 
     fun launchTask(task: suspend () -> Unit) {
         if (busy) return
@@ -78,9 +92,47 @@ fun MangaExtensionsScreen(onBack: () -> Unit) {
         }
     }
 
+    fun openAndroidInstaller(file: File) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !context.packageManager.canRequestPackageInstalls()
+        ) {
+            val settingsIntent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:${context.packageName}")
+            )
+            context.startActivity(settingsIntent)
+            message = "APK verified. Allow Ryko to request extension installs, return here, then tap Install again."
+            return
+        }
+        val contentUri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.extensionfiles",
+            file
+        )
+        val installIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(contentUri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(installIntent)
+        message = "Android's installer opened. Review the package details and confirm installation there."
+    }
+
+    val visibleCatalogue = catalogue.filter { entry ->
+        val repository = repositories.firstOrNull { it.id == entry.repositoryId }
+        val sourceNames = sources.filter { it.repositoryId == entry.repositoryId && it.packageName == entry.packageName }
+            .joinToString(" ") { "${it.name} ${it.language}" }
+        val matches = entry.name.contains(searchQuery, true) ||
+            entry.packageName.contains(searchQuery, true) ||
+            sourceNames.contains(searchQuery, true)
+        entry.explicitlySafe && repository?.enabled == true && repository.isTrusted && matches
+    }
+
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { insets ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(insets).padding(horizontal = 18.dp)
+            modifier = Modifier.fillMaxSize().padding(insets)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 18.dp),
@@ -99,7 +151,7 @@ fun MangaExtensionsScreen(onBack: () -> Unit) {
                 }
                 Column(Modifier.weight(1f)) {
                     Text("Manga extensions", style = MaterialTheme.typography.headlineSmall)
-                    Text("Manage trusted source repositories", style = MaterialTheme.typography.bodySmall,
+                    Text("Discover and manage trusted SAFE sources", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -115,7 +167,7 @@ fun MangaExtensionsScreen(onBack: () -> Unit) {
                         Text("Add extension repository", style = MaterialTheme.typography.titleMedium)
                     }
                     Text(
-                        "Paste a repository URL. Ryko will read its catalogue, but it will not trust a new signing key automatically.",
+                        "Add a compatible repository, review its signing key, then refresh its SAFE extension catalogue.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -133,14 +185,16 @@ fun MangaExtensionsScreen(onBack: () -> Unit) {
                             launchTask {
                                 require(input.isNotBlank()) { "Enter a repository URL first." }
                                 when (val result = manager.addOrRefresh(input)) {
-                                    is ExtensionRepoRefreshResult.Added -> message = "Repository added. Review its signing key before trusting it."
+                                    is ExtensionRepoRefreshResult.Added ->
+                                        message = "Repository added. Review its signing key before trusting it."
                                     is ExtensionRepoRefreshResult.Updated -> {
                                         if (result.repository.isTrusted) {
                                             val catalog = manager.refreshCatalog(result.repository.id)
                                             message = "Repository refreshed: ${catalog.extensions.size} SAFE extensions found."
                                         } else message = "Repository details updated. Trust its signing key to load the catalogue."
                                     }
-                                    is ExtensionRepoRefreshResult.SigningKeyChanged -> message = "Signing key changed. The repository was paused until you review the new key."
+                                    is ExtensionRepoRefreshResult.SigningKeyChanged ->
+                                        message = "Signing key changed. The repository was paused until you review the new key."
                                 }
                                 repositoryUrl = ""
                             }
@@ -155,102 +209,203 @@ fun MangaExtensionsScreen(onBack: () -> Unit) {
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
-            Text("Your repositories", style = MaterialTheme.typography.titleLarge)
-            Text("${repositories.size} repositories · ${sources.count { !it.isNsfw }} SAFE sources",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            message?.let {
-                Text(it, modifier = Modifier.padding(vertical = 8.dp), color = if (it.contains("failed", true) || it.contains("error", true)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.bodySmall)
-            }
-            if (repositories.isEmpty()) {
-                Card(Modifier.fillMaxWidth().padding(top = 12.dp), shape = RoundedCornerShape(20.dp)) {
-                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("No repositories yet", style = MaterialTheme.typography.titleMedium)
-                        Text("Add a repository above to discover compatible SAFE manga sources.",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(20.dp))
+            Text("Available extensions", style = MaterialTheme.typography.titleLarge)
+            Text(
+                "${visibleCatalogue.size} SAFE extensions · ${sources.count { !it.isNsfw }} SAFE sources indexed",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                singleLine = true,
+                label = { Text("Search extensions or sources") }
+            )
+            if (visibleCatalogue.isEmpty()) {
+                Card(Modifier.fillMaxWidth().padding(top = 10.dp), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("No available extensions", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Trust and enable a repository, then refresh it. Only explicitly SAFE catalogue entries are listed here.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(repositories, key = { it.id }) { repository ->
-                        val safeSourceCount = sources.count { it.repositoryId == repository.id && !it.isNsfw }
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                        ) {
-                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text(repository.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(repository.shortName ?: repository.url, style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                visibleCatalogue.forEach { entry ->
+                    val extensionSources = sources.filter {
+                        it.repositoryId == entry.repositoryId &&
+                            it.packageName == entry.packageName &&
+                            !it.isNsfw
+                    }
+                    val languages = extensionSources.map { it.language }.distinct().sorted().joinToString(", ")
+                    val staged = stagedApks[entry.packageName]
+                    Card(
+                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(entry.name, style = MaterialTheme.typography.titleMedium)
+                                    Text(entry.packageName, style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                Surface(shape = RoundedCornerShape(30.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                                    Text("SAFE", modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                }
+                            }
+                            Text(
+                                "${extensionSources.size} sources · ${languages.ifBlank { "Language unavailable" }}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                "Version ${entry.versionName} (${entry.versionCode}) · Extension API ${entry.extensionLib}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (staged?.exists() == true) {
+                                Text("Verified APK ready for Android installation",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary)
+                            }
+                            Button(
+                                onClick = {
+                                    launchTask {
+                                        val extension = AvailableMangaExtension(
+                                            name = entry.name,
+                                            packageName = entry.packageName,
+                                            extensionLib = entry.extensionLib,
+                                            versionName = entry.versionName,
+                                            versionCode = entry.versionCode,
+                                            apkUrl = entry.apkUrl,
+                                            sources = extensionSources,
+                                            explicitlySafe = entry.explicitlySafe
+                                        )
+                                        val apk = stagedApks[entry.packageName]?.takeIf { it.exists() }
+                                            ?: ExtensionApkPreparationService(
+                                                dao = dao,
+                                                stagingDirectory = File(context.cacheDir, "verified-extensions"),
+                                                inspector = ExtensionApkInspector(context.packageManager)
+                                            ).downloadAndVerify(entry.repositoryId, extension).also {
+                                                stagedApks[entry.packageName] = it
+                                            }
+                                        openAndroidInstaller(apk)
                                     }
-                                    Switch(
-                                        checked = repository.enabled,
-                                        onCheckedChange = { enabled -> launchTask { manager.setEnabled(repository.id, enabled) } },
-                                        enabled = !busy
-                                    )
-                                }
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(if (repository.isTrusted) "Trusted" else "Not trusted",
-                                        color = if (repository.isTrusted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                                        style = MaterialTheme.typography.labelMedium)
-                                    Text("· $safeSourceCount SAFE sources", style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                if (!repository.signingKeyFingerprint.isNullOrBlank()) {
-                                    Text("Signing key: ${repository.pendingSigningKeyFingerprint ?: repository.signingKeyFingerprint}",
-                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                }
-                                if (repository.lastError != null) {
-                                    Text(repository.lastError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                                }
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    if (!repository.isTrusted || repository.pendingSigningKeyFingerprint != null) {
-                                        Button(onClick = { trustTarget = repository }, enabled = !busy) { Text("Review & trust key") }
-                                    } else {
-                                        TextButton(
-                                            onClick = { launchTask {
-                                                val result = manager.addOrRefresh(repository.url)
-                                                val current = when (result) {
-                                                    is ExtensionRepoRefreshResult.Added -> result.repository
-                                                    is ExtensionRepoRefreshResult.Updated -> result.repository
-                                                    is ExtensionRepoRefreshResult.SigningKeyChanged -> result.repository
-                                                }
-                                                require(current.isTrusted && current.pendingSigningKeyFingerprint == null) {
-                                                    "The signing key changed. Review it before refreshing."
-                                                }
-                                                val catalog = manager.refreshCatalog(repository.id)
-                                                message = "Updated ${catalog.extensions.size} SAFE extensions."
-                                            } },
-                                            enabled = !busy && repository.enabled
-                                        ) {
-                                            Icon(Icons.Filled.Refresh, contentDescription = null)
-                                            Text("Refresh")
-                                        }
-                                    }
-                                    Spacer(Modifier.weight(1f))
-                                    TextButton(onClick = { launchTask {
-                                        manager.remove(repository.id)
-                                        message = "Repository removed."
-                                    } }, enabled = !busy) { Text("Remove", color = MaterialTheme.colorScheme.error) }
-                                }
+                                },
+                                enabled = !busy && extensionSources.isNotEmpty(),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                                else Icon(Icons.Filled.Extension, contentDescription = null)
+                                Text(if (staged?.exists() == true) "Install verified APK" else "Download & verify")
                             }
                         }
                     }
                 }
             }
+
+            Spacer(Modifier.height(22.dp))
+            Text("Your repositories", style = MaterialTheme.typography.titleLarge)
+            Text("${repositories.size} repositories · ${sources.count { !it.isNsfw }} SAFE sources",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            message?.let {
+                Text(it, modifier = Modifier.padding(vertical = 8.dp),
+                    color = if (it.contains("failed", true) || it.contains("error", true)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.bodySmall)
+            }
+            repositories.forEach { repository ->
+                val safeSourceCount = sources.count { it.repositoryId == repository.id && !it.isNsfw }
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(repository.name, style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(repository.shortName ?: repository.url, style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            Switch(
+                                checked = repository.enabled,
+                                onCheckedChange = { enabled -> launchTask { manager.setEnabled(repository.id, enabled) } },
+                                enabled = !busy
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (repository.isTrusted) "Trusted" else "Not trusted",
+                                color = if (repository.isTrusted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.labelMedium)
+                            Text("· $safeSourceCount SAFE sources", style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (!repository.signingKeyFingerprint.isNullOrBlank()) {
+                            Text("Signing key: ${repository.pendingSigningKeyFingerprint ?: repository.signingKeyFingerprint}",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                        if (repository.lastError != null) {
+                            Text(repository.lastError, color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (!repository.isTrusted || repository.pendingSigningKeyFingerprint != null) {
+                                Button(onClick = { trustTarget = repository }, enabled = !busy) {
+                                    Text("Review & trust key")
+                                }
+                            } else {
+                                TextButton(
+                                    onClick = {
+                                        launchTask {
+                                            val result = manager.addOrRefresh(repository.url)
+                                            val current = when (result) {
+                                                is ExtensionRepoRefreshResult.Added -> result.repository
+                                                is ExtensionRepoRefreshResult.Updated -> result.repository
+                                                is ExtensionRepoRefreshResult.SigningKeyChanged -> result.repository
+                                            }
+                                            require(current.isTrusted && current.pendingSigningKeyFingerprint == null) {
+                                                "The signing key changed. Review it before refreshing."
+                                            }
+                                            val catalog = manager.refreshCatalog(repository.id)
+                                            message = "Updated ${catalog.extensions.size} SAFE extensions."
+                                        }
+                                    },
+                                    enabled = !busy && repository.enabled
+                                ) {
+                                    Icon(Icons.Filled.Refresh, contentDescription = null)
+                                    Text("Refresh")
+                                }
+                            }
+                            Spacer(Modifier.weight(1f))
+                            TextButton(
+                                onClick = { launchTask {
+                                    manager.remove(repository.id)
+                                    message = "Repository removed."
+                                } },
+                                enabled = !busy
+                            ) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(28.dp))
         }
     }
 
