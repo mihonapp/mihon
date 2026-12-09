@@ -1,4 +1,4 @@
-# CI workflow for the Yokai integration branch. Re-run after parser/test corrections (final combined patch).
+# CI workflow for the Yokai integration branch. Re-run after parser/test corrections (final protobuf fixture correction).
 name: Android CI
 
 concurrency:
