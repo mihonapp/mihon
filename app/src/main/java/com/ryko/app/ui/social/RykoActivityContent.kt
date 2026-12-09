@@ -69,7 +69,7 @@ private sealed interface FeedContentPart {
 }
 
 private val feedMarkup = Regex(
-    """(?is)img(?:\d+%?)?\((https?://[^)]*)\)|youtube\(([^)]*)\)|webm\((https?://[^)]*)\)|\[([^\]]+)]\((https?://[^)]+)\)|<a\s+href=["']([^"']+)["']>(.*?)</a>|https?://[^\s<>"\[\]]+|<br\s*/?>"""
+    """(?is)img(?:\d+%?)?\((https?://[^)]*)\)|youtube\(([^)]*)\)|(?:webm|mp4)\((https?://[^)]*)\)|\[([^\]]+)]\((https?://[^)]+)\)|<a\s+href=["']([^"']+)["']>(.*?)</a>|https?://[^\s<>"\[\]]+|<br\s*/?>"""
 )
 
 private fun normalizeMediaUrl(raw: String): String = raw.trim()
@@ -282,13 +282,10 @@ private fun markdownText(value: String) = buildAnnotatedString {
     }
     append(value.substring(cursor))
     Regex("""@([A-Za-z0-9_]{2,})""").findAll(toString()).forEach { match ->
-        val visible = match.value
-        val offset = toString().indexOf(visible)
-        if (offset >= 0) {
-            addStringAnnotation("user", match.groupValues[1], offset, offset + visible.length)
-            addStyle(SpanStyle(color = androidx.compose.ui.graphics.Color(0xFF9BC9B8), textDecoration = TextDecoration.Underline),
-                offset, offset + visible.length)
-        }
+        val start = match.range.first
+        val end = match.range.last + 1
+        addStringAnnotation("user", match.groupValues[1], start, end)
+        addStyle(SpanStyle(color = androidx.compose.ui.graphics.Color(0xFF9BC9B8), textDecoration = TextDecoration.Underline), start, end)
     }
     Regex("""https?://[^\s]+""").findAll(toString()).forEach { match ->
         val url = trimUrlPunctuation(match.value)
