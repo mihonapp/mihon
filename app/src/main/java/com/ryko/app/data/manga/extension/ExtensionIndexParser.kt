@@ -15,7 +15,8 @@ data class AvailableMangaExtension(
     val versionName: String,
     val versionCode: Long,
     val apkUrl: String,
-    val sources: List<MangaSourceEntity>
+    val sources: List<MangaSourceEntity>,
+    val explicitlySafe: Boolean = false
 )
 
 data class ParsedExtensionCatalog(
@@ -100,7 +101,8 @@ object ExtensionIndexParser {
                 versionName = extension.versionName,
                 versionCode = extension.versionCode,
                 apkUrl = extension.resources!!.apkUrl,
-                sources = sources
+                sources = sources,
+                explicitlySafe = true
             )
         }
         return ParsedExtensionCatalog(index.name, compatible)
