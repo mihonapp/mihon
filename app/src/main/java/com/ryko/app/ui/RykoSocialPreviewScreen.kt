@@ -1,5 +1,8 @@
 package com.ryko.app.ui
 
+import android.content.Context
+import android.text.format.DateUtils as AndroidDateUtils
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -41,6 +44,7 @@ private data class SocialPost(
     val timestamp: String = "Recently",
     val activityType: String = "TextActivity",
     val mediaType: String = "",
+    val createdAt: Long = 0L,
     val isLiked: Boolean = false,
     val isPinned: Boolean = false,
     val isLocked: Boolean = false,
@@ -105,7 +109,7 @@ fun RykoSocialPreviewScreen(
                     id = activity.id, user = activity.author, handle = "@" + activity.author,
                     text = activity.body, media = activity.mediaTitle, cover = activity.coverUrl,
                     likes = activity.likeCount.toString(), replies = activity.replyCount.toString(),
-                    avatar = activity.avatarUrl, timestamp = activity.timestamp,
+                    avatar = activity.avatarUrl, timestamp = activity.timestamp, createdAt = activity.createdAt,
                     activityType = activity.activityType, mediaType = activity.mediaType,
                     isLiked = activity.isLiked, isPinned = activity.isPinned,
                     isLocked = activity.isLocked, siteUrl = activity.siteUrl
@@ -136,7 +140,7 @@ fun RykoSocialPreviewScreen(
                                 id = activity.id, user = activity.author, handle = "@" + activity.author,
                                 text = activity.body, media = activity.mediaTitle, cover = activity.coverUrl,
                                 likes = activity.likeCount.toString(), replies = activity.replyCount.toString(),
-                                avatar = activity.avatarUrl, timestamp = activity.timestamp,
+                                avatar = activity.avatarUrl, timestamp = activity.timestamp, createdAt = activity.createdAt,
                                 activityType = activity.activityType, mediaType = activity.mediaType,
                                 isLiked = activity.isLiked, isPinned = activity.isPinned,
                                 isLocked = activity.isLocked, siteUrl = activity.siteUrl
@@ -199,19 +203,13 @@ fun RykoSocialPreviewScreen(
         }
         else -> {
             Column(Modifier.fillMaxSize()) {
-                Row(
-                    Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(if (tab == 0) "Feed" else "Forum", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
-                        Text(if (tab == 0) "Your anime community" else "Join the discussion", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    if (tab == 0) IconButton(onClick = { feedReloadKey++ }) { Icon(Icons.Default.Refresh, "Refresh") }
-                }
-                TabRow(selectedTabIndex = tab) {
-                    Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Feed") })
-                    Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Forum") })
+                if (tab == 1) {
+                    Text(
+                        "Forum",
+                        Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 8.dp),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.ExtraBold
+                    )
                 }
                 if (!mediaContext.isNullOrBlank()) {
                     Text(mediaContext, Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -299,7 +297,20 @@ fun RykoSocialPreviewScreen(
                             }
                         }
                         else -> LazyColumn(state = feedListState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 90.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            items(visiblePosts, key = { it.id }) { post ->
+                            visiblePosts.forEachIndexed { index, post ->
+                                val day = feedDayLabel(context, post.createdAt)
+                                val previousDay = visiblePosts.getOrNull(index - 1)?.let { feedDayLabel(context, it.createdAt) }
+                                if (index == 0 || day != previousDay) {
+                                    item(key = "feed-day-$index") {
+                                        Text(
+                                            day,
+                                            Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp, bottom = 2.dp),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                                item(key = post.id) {
                                 ActivityCard(
                                     post = post,
                                     onClick = { selectedPostId = post.id },
@@ -324,6 +335,7 @@ fun RykoSocialPreviewScreen(
                                         }
                                     }
                                 )
+                                }
                             }
                             item {
                                 if (loadingMore) {
@@ -460,5 +472,19 @@ private fun ReplyRow(name: String) {
             Text(name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
             Text("I agree. The character writing is what makes this series stand out.", style = MaterialTheme.typography.bodyMedium)
         }
+    }
+}
+
+private fun feedDayLabel(context: Context, createdAtSeconds: Long): String {
+    if (createdAtSeconds <= 0L) return "Recent activity"
+    val millis = createdAtSeconds * 1000L
+    return when {
+        AndroidDateUtils.isToday(millis) -> "Today"
+        AndroidDateUtils.isToday(millis + AndroidDateUtils.DAY_IN_MILLIS) -> "Yesterday"
+        else -> AndroidDateUtils.formatDateTime(
+            context,
+            millis,
+            AndroidDateUtils.FORMAT_SHOW_DATE or AndroidDateUtils.FORMAT_NO_YEAR
+        )
     }
 }
