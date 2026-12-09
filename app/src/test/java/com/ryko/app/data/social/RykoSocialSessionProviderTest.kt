@@ -8,44 +8,57 @@ import org.junit.Test
 class RykoSocialSessionProviderTest {
 
     @Test
-    fun `missing Ryko token reports signed out`() = runBlocking {
-        val provider = RykoSocialSessionProvider(FakeRykoTokenSource(null))
+    fun `missing Ryko token reports signed out`() {
+        runBlocking {
+            val provider = RykoSocialSessionProvider(FakeRykoTokenSource { null })
 
-        assertEquals(SocialSessionState.ReadySignedOut, provider.refreshFromRyko())
+            assertEquals(SocialSessionState.ReadySignedOut, provider.refreshFromRyko())
+        }
     }
 
     @Test
-    fun `blank Ryko token reports signed out`() = runBlocking {
-        val provider = RykoSocialSessionProvider(FakeRykoTokenSource("  "))
+    fun `blank Ryko token reports signed out`() {
+        runBlocking {
+            val provider = RykoSocialSessionProvider(FakeRykoTokenSource { "  " })
 
-        assertEquals(SocialSessionState.ReadySignedOut, provider.refreshFromRyko())
+            assertEquals(SocialSessionState.ReadySignedOut, provider.refreshFromRyko())
+        }
     }
 
     @Test
-    fun `available Ryko token reports signed in without creating another account session`() = runBlocking {
-        val provider = RykoSocialSessionProvider(FakeRykoTokenSource("current-token"))
+    fun `available Ryko token reports signed in without creating another account session`() {
+        runBlocking {
+            val provider = RykoSocialSessionProvider(FakeRykoTokenSource { "current-token" })
 
-        assertEquals(SocialSessionState.ReadySignedIn, provider.refreshFromRyko())
+            assertEquals(SocialSessionState.ReadySignedIn, provider.refreshFromRyko())
+        }
     }
 
     @Test
-    fun `token read failure reports unavailable`() = runBlocking {
-        val provider = RykoSocialSessionProvider(FakeRykoTokenSource { error("keystore unavailable") })
+    fun `token read failure reports unavailable`() {
+        runBlocking {
+            val provider = RykoSocialSessionProvider(
+                FakeRykoTokenSource { error("keystore unavailable") }
+            )
 
-        assertEquals(SocialSessionState.Unavailable, provider.refreshFromRyko())
+            assertEquals(SocialSessionState.Unavailable, provider.refreshFromRyko())
+        }
     }
 
     @Test(expected = CancellationException::class)
-    fun `cancellation is propagated`() = runBlocking {
-        val provider = RykoSocialSessionProvider(FakeRykoTokenSource { throw CancellationException("cancelled") })
+    fun `cancellation is propagated`() {
+        runBlocking {
+            val provider = RykoSocialSessionProvider(
+                FakeRykoTokenSource { throw CancellationException("cancelled") }
+            )
 
-        provider.refreshFromRyko()
+            provider.refreshFromRyko()
+        }
     }
 
     private class FakeRykoTokenSource(
         private val read: () -> String?,
     ) : RykoTokenSource {
-        constructor(token: String?) : this({ token })
         override fun readToken(): String? = read()
     }
 }
