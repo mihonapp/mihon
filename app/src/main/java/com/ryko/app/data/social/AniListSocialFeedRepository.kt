@@ -12,6 +12,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
+data class AniListSocialFeedPage(val activities: List<AniListSocialActivity>, val hasNextPage: Boolean)
+
 data class AniListSocialActivity(
     val id: Int, val activityType: String, val author: String, val avatarUrl: String,
     val body: String, val status: String, val progress: String, val mediaTitle: String,
@@ -33,7 +35,7 @@ object AniListSocialFeedRepository {
         .connectTimeout(12, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS)
         .callTimeout(25, TimeUnit.SECONDS).build()
 
-    suspend fun loadFeed(context: Context, page: Int = 1, following: Boolean = false): List<AniListSocialActivity> =
+    suspend fun loadFeed(context: Context, page: Int = 1, following: Boolean = false ): AniListSocialFeedPage =
         withContext(Dispatchers.IO) {
             val token = AniListTokenStore.read(context)
             if (following && token.isNullOrBlank()) {
@@ -85,8 +87,8 @@ object AniListSocialFeedRepository {
                     throw IllegalStateException(message?.takeIf { it.isNotBlank() } ?: "AniList could not load this feed.")
                 }
                 val rows = root.optJSONObject("data")?.optJSONObject("Page")?.optJSONArray("activities")
-                    ?: return@withContext emptyList()
-                buildList {
+                    ?: return@withContext AniListSocialFeedPage(emptyList(), false)
+                val activities = buildList {
                     for (index in 0 until rows.length()) {
                         val row = rows.optJSONObject(index) ?: continue
                         val user = row.optJSONObject("user") ?: continue
@@ -116,6 +118,9 @@ object AniListSocialFeedRepository {
                         ))
                     }
                 }
+                val hasNextPage = root.optJSONObject("data")?.optJSONObject("Page")
+                    ?.optJSONObject("pageInfo")?.optBoolean("hasNextPage") ?: false
+                AniListSocialFeedPage(activities, hasNextPage)
             }
         }
     
