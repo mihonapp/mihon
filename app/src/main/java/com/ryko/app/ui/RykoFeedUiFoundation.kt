@@ -35,6 +35,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Redo
+import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AttachFile
@@ -328,7 +329,7 @@ private fun RykoReplyBranch(
     val children = allReplies.filter { it.parentId == reply.id }
     Row(
         Modifier.fillMaxWidth().height(IntrinsicSize.Min).animateContentSize(),
-        verticalAlignment = Alignment.Stretch
+        verticalAlignment = Alignment.Top
     ) {
         if (depth > 0) {
             Box(
