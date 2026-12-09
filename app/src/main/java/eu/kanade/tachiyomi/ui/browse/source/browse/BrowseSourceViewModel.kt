@@ -323,6 +323,14 @@ class BrowseSourceViewModel(
         state.update { it.copy(dialog = dialog) }
     }
 
+    fun removeFavorite(manga: Manga) {
+        if (libraryPreferences.confirmRemoveFromLibrary.get()) {
+            setDialog(Dialog.RemoveManga(manga))
+        } else {
+            changeMangaFavorite(manga)
+        }
+    }
+
     fun showMigrateDialog(currentMangaId: Long, target: Manga) {
         viewModelScope.launch {
             val current = getManga.await(currentMangaId) ?: return@launch
