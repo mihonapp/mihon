@@ -19,6 +19,7 @@ class ExtensionIndexParserTest {
                     FixtureExtension(
                         name = "Safe",
                         packageName = "org.example.safe",
+                        resources = FixtureResources(apkUrl = "https://cdn.example.org/safe.apk"),
                         extensionLib = "1.6",
                         contentWarning = FixtureWarning.SAFE
                     ),
