@@ -42,7 +42,7 @@ private val feedMarkup = Regex(
     """(?is)(?:~~~)?img(?:\d+%?)?\((https?://[^)\s]+)\)(?:~~~)?|youtube\((https?://[^)\s]+)\)|webm\((https?://[^)\s]+)\)|\[([^\]]+)]\((https?://[^)\s]+)\)|<a\s+href=["']([^"']+)["']>(.*?)</a>|<a>(.*?)</a>|(https?://[^\s<>"\[\]~!]+)|<br\s*/?>"""
 )
 
-internal fun parseFeedContent(raw: String): List<FeedContentPart> {
+private fun parseFeedContent(raw: String): List<FeedContentPart> {
     val parts = mutableListOf<FeedContentPart>()
     var cursor = 0
     for (match in feedMarkup.findAll(raw)) {
