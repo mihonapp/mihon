@@ -73,7 +73,6 @@ private fun cleanFeedText(value: String): String = value
     .replace(Regex("(?i)<(strong|b)[^>]*>"), "**").replace(Regex("(?i)</(strong|b)>"), "**")
     .replace(Regex("(?i)<(em|i)[^>]*>"), "_").replace(Regex("(?i)</(em|i)>"), "_")
     .replace(Regex("(?i)<(s|del)[^>]*>"), "~~").replace(Regex("(?i)</(s|del)>"), "~~")
-    .replace(Regex("(?i)<u[^>]*>"), "").replace(Regex("(?i)</u>"), "")
     .replace(Regex("<[^>]*>"), "")
     .replace("&nbsp;", " ")
     .replace("&amp;", "&")
@@ -220,7 +219,7 @@ private fun markdownText(value: String) = buildAnnotatedString {
         cursor = match.range.last + 1
     }
     append(value.substring(cursor))
-    Regex("""@([A-Za-z0-9_]{2,})""").findAll(value).forEach { match ->
+    Regex("""@([A-Za-z0-9_]{2,})""").findAll(toString()).forEach { match ->
         val visible = match.value
         val offset = toString().indexOf(visible)
         if (offset >= 0) {
