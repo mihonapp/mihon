@@ -146,7 +146,7 @@ class MangaBaka(
             }
             scorePreference.set(scoreType)
             saveDisplayUsername(currentUser.nickname ?: currentUser.preferredUsername ?: currentUser.id)
-            defaultStatusPreference.set(currentUser.libraryDefaultStatus ?: PREF_PTR)
+            storeDefaultStatus(currentUser.libraryDefaultStatus)
             saveCredentials("user", oauth.accessToken)
         } catch (_: Exception) {
             logout()
@@ -165,7 +165,7 @@ class MangaBaka(
         }
         scorePreference.set(scoreType)
         saveDisplayUsername(currentUser.nickname ?: currentUser.preferredUsername ?: currentUser.id)
-        defaultStatusPreference.set(currentUser.libraryDefaultStatus ?: PREF_PTR)
+        storeDefaultStatus(currentUser.libraryDefaultStatus)
     }
 
     fun saveToken(oauth: MangaBakaOAuth?) {
@@ -196,6 +196,12 @@ class MangaBaka(
         PREF_CONSIDERING -> CONSIDERING
         PREF_PTR -> PLAN_TO_READ
         else -> PLAN_TO_READ
+    }
+
+    private fun storeDefaultStatus(defaultStatus: String?) = when (defaultStatus?.lowercase()) {
+        PREF_PTR -> defaultStatusPreference.set(PREF_PTR)
+        PREF_CONSIDERING -> defaultStatusPreference.set(PREF_CONSIDERING)
+        else -> defaultStatusPreference.set(PREF_PTR)
     }
 
     private fun getScoreRange(): IntProgression = when (scorePreference.get()) {
