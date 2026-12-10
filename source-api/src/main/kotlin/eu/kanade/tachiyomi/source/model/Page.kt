@@ -4,12 +4,12 @@ import android.net.Uri
 import eu.kanade.tachiyomi.network.ProgressListener
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
 @Serializable
 open class Page(
-    val index: Int,
     val url: String = "",
     var imageUrl: String? = null,
     /**
@@ -26,17 +26,33 @@ open class Page(
     var musicKey: String? = null,
 ) : ProgressListener {
 
-    /** Location of a downloaded page image on the device. */
+    @SerialName("index")
+    private var legacyIndex: Int? = null
+
+    @Deprecated("Not used by the app")
+    open val index: Int
+        get() = legacyIndex ?: error(LEGACY_ONLY)
+
+    @Deprecated("Not used by sources")
     @Transient
     var uri: Uri? = null
 
-    @Deprecated("Kept for extensions built before musicKey", level = DeprecationLevel.HIDDEN)
-    constructor(index: Int, url: String = "", imageUrl: String? = null, uri: Uri? = null) : this(index, url, imageUrl) {
-        this.uri = uri
+    /** For the app, which numbers pages itself. */
+    constructor(index: Int, url: String, imageUrl: String?, musicKey: String?) : this(url, imageUrl, musicKey) {
+        legacyIndex = index
     }
 
-    val number: Int
-        get() = index + 1
+    @Suppress("DEPRECATION")
+    @Deprecated("The app doesn't utilize the index and uri fields", ReplaceWith("Page(url, imageUrl)"))
+    constructor(
+        index: Int,
+        url: String = "",
+        imageUrl: String? = null,
+        uri: Uri? = null,
+    ) : this(url, imageUrl) {
+        legacyIndex = index
+        this.uri = uri
+    }
 
     @Transient
     private val _statusFlow = MutableStateFlow<State>(State.Queue)
@@ -76,3 +92,5 @@ open class Page(
         data class Error(val error: Throwable) : State
     }
 }
+
+private const val LEGACY_ONLY = "Only available for a Page made with an index, as before tachiyomix 1.7"
