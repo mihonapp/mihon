@@ -34,6 +34,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Allow excluding chapters with no scanlator listed, shown as "Unknown" in the scanlator filter ([@AntsyLich](https://github.com/AntsyLich))
 - Add predictive back animations based on AOSP ([@AntsyLich](https://github.com/AntsyLich))
 - Show the total chapter count of completed or cancelled series on MangaBaka ([@AntsyLich](https://github.com/AntsyLich)) ([#4229](https://github.com/mihonapp/mihon/pull/4229))
+- Let extensions decode images with the app's image decoder ([@hazptr](https://github.com/hazptr)) ([#4152](https://github.com/mihonapp/mihon/pull/4152))
 
 ### Changed
 - Use a new decoder for images Android can't decode itself, like AVIF, JPEG XL and HEIF, and support JPEG 2000 images ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3786](https://github.com/mihonapp/mihon/pull/3786))
