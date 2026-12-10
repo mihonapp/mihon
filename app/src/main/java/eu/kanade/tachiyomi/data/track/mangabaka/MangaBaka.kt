@@ -31,6 +31,7 @@ class MangaBaka(
     override val supportsReadingDates: Boolean = true
     override val supportsPrivateTracking: Boolean = true
 
+    private val defaultStatusPreference = trackPreferences.mangabakaDefaultStatus
     private val scorePreference = trackPreferences.mangabakaScoreType
 
     override fun getLogo(): Int = R.drawable.brand_mangabaka
@@ -102,7 +103,7 @@ class MangaBaka(
             update(track)
         } else {
             // Set default fields if it's not found in the list
-            track.status = if (hasReadChapters) READING else PLAN_TO_READ
+            track.status = if (hasReadChapters) READING else getDefaultStatus()
             track.score = 0.0
 
             api.addLibManga(track)
@@ -145,6 +146,7 @@ class MangaBaka(
             }
             scorePreference.set(scoreType)
             saveDisplayUsername(currentUser.nickname ?: currentUser.preferredUsername ?: currentUser.id)
+            storeDefaultStatus(currentUser.libraryDefaultStatus)
             saveCredentials("user", oauth.accessToken)
         } catch (_: Exception) {
             logout()
@@ -163,6 +165,7 @@ class MangaBaka(
         }
         scorePreference.set(scoreType)
         saveDisplayUsername(currentUser.nickname ?: currentUser.preferredUsername ?: currentUser.id)
+        storeDefaultStatus(currentUser.libraryDefaultStatus)
     }
 
     fun saveToken(oauth: MangaBakaOAuth?) {
@@ -189,6 +192,18 @@ class MangaBaka(
         api.deleteLibManga(track)
     }
 
+    private fun getDefaultStatus(): Long = when (defaultStatusPreference.get()) {
+        PREF_CONSIDERING -> CONSIDERING
+        PREF_PTR -> PLAN_TO_READ
+        else -> PLAN_TO_READ
+    }
+
+    private fun storeDefaultStatus(defaultStatus: String?) = when (defaultStatus?.lowercase()) {
+        PREF_PTR -> defaultStatusPreference.set(PREF_PTR)
+        PREF_CONSIDERING -> defaultStatusPreference.set(PREF_CONSIDERING)
+        else -> defaultStatusPreference.set(PREF_PTR)
+    }
+
     private fun getScoreRange(): IntProgression = when (scorePreference.get()) {
         STEP_1 -> STEP_1_SCORES
         STEP_5 -> STEP_5_SCORES
@@ -206,6 +221,9 @@ class MangaBaka(
         const val PLAN_TO_READ = 5L
         const val REREADING = 6L
         const val CONSIDERING = 7L
+
+        const val PREF_CONSIDERING = "considering"
+        const val PREF_PTR = "plan_to_read"
 
         const val STEP_1 = "STEP_1"
         const val STEP_5 = "STEP_5"
