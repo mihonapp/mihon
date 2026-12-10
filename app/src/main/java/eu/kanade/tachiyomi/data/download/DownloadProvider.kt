@@ -125,6 +125,28 @@ class DownloadProvider(
     }
 
     /**
+     * Returns the temporary directory of an unfinished chapter download, if available.
+     *
+     * @param chapterName the name of the chapter to query.
+     * @param chapterScanlator scanlator of the chapter to query
+     * @param chapterUrl url of the chapter to query.
+     * @param mangaTitle the title of the manga to query.
+     * @param source the source of the chapter.
+     */
+    suspend fun findChapterTmpDir(
+        chapterName: String,
+        chapterScanlator: String?,
+        chapterUrl: String,
+        mangaTitle: String,
+        source: Source,
+    ): UniFile? = withContext(Dispatchers.IO) {
+        val mangaDir = findMangaDir(mangaTitle, source) ?: return@withContext null
+        getValidChapterDirNames(chapterName, chapterScanlator, chapterUrl).asSequence()
+            .mapNotNull { mangaDir.findFile(it + Downloader.TMP_DIR_SUFFIX) }
+            .firstOrNull { it.isDirectory }
+    }
+
+    /**
      * Returns a list of downloaded directories for the chapters that exist.
      *
      * @param chapters the chapters to query.
