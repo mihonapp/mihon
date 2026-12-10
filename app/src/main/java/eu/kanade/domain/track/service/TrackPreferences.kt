@@ -50,6 +50,10 @@ class TrackPreferences(
 
     val kitsuScoreType: Preference<String> = preferenceStore.getString("kitsu_score_type", Kitsu.RATING_ADVANCED)
 
+    val mangabakaDefaultStatus: Preference<String> = preferenceStore.getString(
+        "mangabaka_default_status",
+        MangaBaka.PREF_PTR,
+    )
     val mangabakaScoreType: Preference<String> = preferenceStore.getString("mangabaka_score_type", MangaBaka.STEP_1)
 
     val autoUpdateTrack: Preference<Boolean> = preferenceStore.getBoolean("pref_auto_update_manga_sync_key", true)
