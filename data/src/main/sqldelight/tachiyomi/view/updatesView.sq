@@ -6,7 +6,7 @@ SELECT
     manga.remote_title AS mangaTitle,
     chapter.id AS chapterId,
     chapter.remote_name AS chapterName,
-    chapter.remote_scanlator AS scanlator,
+    chapter.remote_scanlators AS scanlators,
     chapter.remote_url AS chapterUrl,
     chapter.user_read AS read,
     chapter.user_bookmark AS bookmark,
@@ -17,19 +17,24 @@ SELECT
     manga.state_cover_last_modified AS coverLastModified,
     chapter.remote_date_upload AS dateUpload,
     chapter.state_date_fetch AS dateFetch,
-    excluded_scanlator.scanlator AS excludedScanlator
+    -- Set when every scanlator the chapter names is excluded
+    (
+        SELECT min(ES.scanlator)
+        FROM chapter EC
+        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
+        JOIN excluded_scanlator ES ON ES.manga_id = EC.manga_id AND ES.scanlator = S.value
+        WHERE EC.id = chapter.id
+        HAVING count(*) = max(1, json_array_length(EC.remote_scanlators))
+    ) AS excludedScanlator
 FROM manga JOIN chapter
 ON manga.id = chapter.manga_id
-LEFT JOIN excluded_scanlator
-ON manga.id = excluded_scanlator.manga_id
-AND chapter.remote_scanlator = excluded_scanlator.scanlator
 WHERE user_favorite_at IS NOT NULL
 AND state_date_fetch > user_favorite_at
 ORDER BY state_date_fetch DESC;
 
 getRecentUpdatesWithFilters:
 SELECT
-    mangaId, mangaTitle, chapterId, chapterName, scanlator, chapterUrl, read, bookmark,
+    mangaId, mangaTitle, chapterId, chapterName, scanlators, chapterUrl, read, bookmark,
     lastPageRead, sourceId, favorite, thumbnailUrl, coverLastModified, dateUpload, dateFetch,
     excludedScanlator
 FROM updatesView
@@ -75,7 +80,7 @@ LIMIT :limit;
 
 getReadUpdates:
 SELECT
-    mangaId, mangaTitle, chapterId, chapterName, scanlator, chapterUrl, read, bookmark,
+    mangaId, mangaTitle, chapterId, chapterName, scanlators, chapterUrl, read, bookmark,
     lastPageRead, sourceId, favorite, thumbnailUrl, coverLastModified, dateUpload, dateFetch,
     excludedScanlator
 FROM updatesView
@@ -86,7 +91,7 @@ LIMIT :limit;
 
 getUnreadUpdates:
 SELECT
-    mangaId, mangaTitle, chapterId, chapterName, scanlator, chapterUrl, read, bookmark,
+    mangaId, mangaTitle, chapterId, chapterName, scanlators, chapterUrl, read, bookmark,
     lastPageRead, sourceId, favorite, thumbnailUrl, coverLastModified, dateUpload, dateFetch,
     excludedScanlator
 FROM updatesView

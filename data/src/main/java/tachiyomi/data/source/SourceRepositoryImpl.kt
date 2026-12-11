@@ -14,6 +14,7 @@ import tachiyomi.data.subscribeToList
 import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.source.model.SourceWithCount
 import tachiyomi.domain.source.model.StubSource
+import tachiyomi.domain.source.model.legacyLang
 import tachiyomi.domain.source.repository.SourcePagingSource
 import tachiyomi.domain.source.repository.SourceRepository
 import tachiyomi.domain.source.service.SourceManager
@@ -94,7 +95,7 @@ class SourceRepositoryImpl(
 
     private fun mapSourceToDomainSource(source: Source): DomainSource = DomainSource(
         id = source.id,
-        lang = source.lang,
+        lang = source.legacyLang,
         name = source.name,
         supportsLatest = false,
         isStub = false,

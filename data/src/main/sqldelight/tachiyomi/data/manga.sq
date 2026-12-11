@@ -1,7 +1,15 @@
+import tachiyomi.domain.manga.model.ExternalLink;
+import tachiyomi.domain.manga.model.ExtraInfo;
+import tachiyomi.domain.manga.model.MangaRating;
+import tachiyomi.domain.manga.model.MangaStats;
+import tachiyomi.domain.manga.model.MangaTracker;
+import tachiyomi.domain.manga.model.ContentRating;
+import tachiyomi.domain.manga.model.MangaStatus;
 import eu.kanade.tachiyomi.source.model.UpdateStrategy;
 import kotlin.Boolean;
 import kotlin.String;
 import kotlin.collections.List;
+import kotlin.collections.Map;
 import kotlin.time.Instant;
 import kotlinx.serialization.json.JsonObject;
 
@@ -14,10 +22,21 @@ CREATE TABLE manga(
     remote_artist TEXT,
     remote_description TEXT,
     remote_genre TEXT AS List<String>,
-    remote_status INTEGER NOT NULL,
+    remote_status INTEGER AS MangaStatus NOT NULL,
     remote_cover TEXT,
     remote_update_strategy INTEGER AS UpdateStrategy NOT NULL,
     remote_memo BLOB AS JsonObject NOT NULL,
+    remote_alt_titles TEXT AS List<String> NOT NULL,
+    remote_banner TEXT,
+    remote_language TEXT,
+    remote_original_language TEXT,
+    remote_content_rating INTEGER AS ContentRating,
+    remote_rating TEXT AS MangaRating,
+    remote_reading_mode INTEGER,
+    remote_external_links TEXT AS List<ExternalLink> NOT NULL,
+    remote_extra_info TEXT AS List<ExtraInfo> NOT NULL,
+    remote_trackers TEXT AS Map<MangaTracker, String> NOT NULL,
+    remote_stats TEXT AS MangaStats NOT NULL,
     user_favorite_at INTEGER AS Instant,
     user_notes TEXT NOT NULL,
     user_reader_flags INTEGER NOT NULL,
@@ -36,6 +55,8 @@ getMangaById:
 SELECT
     id, source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
     remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
+    remote_alt_titles, remote_banner, remote_language, remote_original_language, remote_content_rating, remote_rating,
+    remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
     state_cover_last_modified, state_initialized
@@ -46,6 +67,8 @@ getMangaByUrlAndSource:
 SELECT
     id, source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
     remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
+    remote_alt_titles, remote_banner, remote_language, remote_original_language, remote_content_rating, remote_rating,
+    remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
     state_cover_last_modified, state_initialized
@@ -57,6 +80,8 @@ getFavorites:
 SELECT
     id, source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
     remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
+    remote_alt_titles, remote_banner, remote_language, remote_original_language, remote_content_rating, remote_rating,
+    remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
     state_cover_last_modified, state_initialized
@@ -67,6 +92,8 @@ getReadMangaNotInLibrary:
 SELECT
     id, source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
     remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
+    remote_alt_titles, remote_banner, remote_language, remote_original_language, remote_content_rating, remote_rating,
+    remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
     state_cover_last_modified, state_initialized
@@ -89,6 +116,8 @@ getFavoriteBySourceId:
 SELECT
     id, source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
     remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
+    remote_alt_titles, remote_banner, remote_language, remote_original_language, remote_content_rating, remote_rating,
+    remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
     state_cover_last_modified, state_initialized
@@ -111,18 +140,23 @@ track_dupes AS (
 SELECT
     M.id, M.source_id, M.remote_url, M.remote_title, M.remote_author, M.remote_artist,
     M.remote_description, M.remote_genre, M.remote_status, M.remote_cover,
-    M.remote_update_strategy, M.remote_memo, M.user_favorite_at, M.user_notes,
+    M.remote_update_strategy, M.remote_memo, M.remote_alt_titles, M.remote_banner, M.remote_language,
+    M.remote_original_language, M.remote_content_rating, M.remote_rating, M.remote_reading_mode,
+    M.remote_external_links, M.remote_extra_info, M.remote_trackers, M.remote_stats, M.user_favorite_at, M.user_notes,
     M.user_reader_flags, M.user_chapter_flags, M.state_chapter_last_update,
     M.state_chapter_next_update, M.state_chapter_fetch_interval,
     M.state_cover_last_modified, M.state_initialized,
     (
         SELECT count(*)
         FROM chapter C
-        LEFT JOIN excluded_scanlator ES
-        ON C.manga_id = ES.manga_id
-        AND C.remote_scanlator = ES.scanlator
         WHERE C.manga_id = M.id
-        AND ES.scanlator IS NULL
+        AND EXISTS (
+            SELECT 1
+            FROM chapter EC
+            JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
+            WHERE EC.id = C.id
+            AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
+        )
     ) AS chapter_count
 FROM manga M
 WHERE M.user_favorite_at IS NOT NULL
@@ -137,6 +171,8 @@ getUpcomingManga:
 SELECT
     id, source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
     remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
+    remote_alt_titles, remote_banner, remote_language, remote_original_language, remote_content_rating, remote_rating,
+    remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
     state_cover_last_modified, state_initialized
@@ -202,6 +238,8 @@ insertReturningId:
 INSERT INTO manga(
     source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
     remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
+    remote_alt_titles, remote_banner, remote_language, remote_original_language, remote_content_rating, remote_rating,
+    remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
     state_cover_last_modified, state_initialized
@@ -209,6 +247,8 @@ INSERT INTO manga(
 VALUES (
     :sourceId, :remoteUrl, :remoteTitle, :remoteAuthor, :remoteArtist, :remoteDescription,
     :remoteGenre, :remoteStatus, :remoteCover, :remoteUpdateStrategy, :remoteMemo,
+    :remoteAltTitles, :remoteBanner, :remoteLanguage, :remoteOriginalLanguage, :remoteContentRating, :remoteRating,
+    :remoteReadingMode, :remoteExternalLinks, :remoteExtraInfo, :remoteTrackers, :remoteStats,
     :userFavoriteAt, :userNotes, :userReaderFlags, :userChapterFlags,
     :stateChapterLastUpdate, :stateChapterNextUpdate, :stateChapterFetchInterval,
     :stateCoverLastModified, :stateInitialized
@@ -239,6 +279,17 @@ UPDATE manga SET
     remote_cover = coalesce(:remoteCover, remote_cover),
     remote_update_strategy = coalesce(:remoteUpdateStrategy, remote_update_strategy),
     remote_memo = coalesce(:remoteMemo, remote_memo),
+    remote_alt_titles = coalesce(:remoteAltTitles, remote_alt_titles),
+    remote_banner = coalesce(:remoteBanner, remote_banner),
+    remote_language = coalesce(:remoteLanguage, remote_language),
+    remote_content_rating = coalesce(:remoteContentRating, remote_content_rating),
+    remote_rating = coalesce(:remoteRating, remote_rating),
+    remote_reading_mode = coalesce(:remoteReadingMode, remote_reading_mode),
+    remote_original_language = coalesce(:remoteOriginalLanguage, remote_original_language),
+    remote_external_links = coalesce(:remoteExternalLinks, remote_external_links),
+    remote_extra_info = coalesce(:remoteExtraInfo, remote_extra_info),
+    remote_trackers = coalesce(:remoteTrackers, remote_trackers),
+    remote_stats = coalesce(:remoteStats, remote_stats),
     user_favorite_at = :userFavoriteAt,
     user_notes = coalesce(:userNotes, user_notes),
     user_reader_flags = coalesce(:userReaderFlags, user_reader_flags),
@@ -259,6 +310,17 @@ UPDATE manga SET
     remote_cover = coalesce(:remoteCover, remote_cover),
     remote_update_strategy = :remoteUpdateStrategy,
     remote_memo = :remoteMemo,
+    remote_alt_titles = :remoteAltTitles,
+    remote_banner = :remoteBanner,
+    remote_language = :remoteLanguage,
+    remote_content_rating = :remoteContentRating,
+    remote_rating = :remoteRating,
+    remote_reading_mode = :remoteReadingMode,
+    remote_original_language = :remoteOriginalLanguage,
+    remote_external_links = :remoteExternalLinks,
+    remote_extra_info = :remoteExtraInfo,
+    remote_trackers = :remoteTrackers,
+    remote_stats = :remoteStats,
     state_cover_last_modified = coalesce(:stateCoverLastModified, state_cover_last_modified),
     state_initialized = :stateInitialized
 WHERE id = :id;
@@ -269,6 +331,8 @@ insertNetworkManga {
     INSERT INTO manga(
         source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
         remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
+        remote_alt_titles, remote_banner, remote_language, remote_original_language, remote_content_rating,
+        remote_rating, remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
         user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
         state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
         state_cover_last_modified, state_initialized
@@ -276,6 +340,8 @@ insertNetworkManga {
     VALUES (
         :sourceId, :remoteUrl, :remoteTitle, :remoteAuthor, :remoteArtist, :remoteDescription,
         :remoteGenre, :remoteStatus, :remoteCover, :remoteUpdateStrategy, :remoteMemo,
+        :remoteAltTitles, :remoteBanner, :remoteLanguage, :remoteOriginalLanguage, :remoteContentRating, :remoteRating,
+        :remoteReadingMode, :remoteExternalLinks, :remoteExtraInfo, :remoteTrackers, :remoteStats,
         :userFavoriteAt, '', :userReaderFlags, :userChapterFlags,
         :stateChapterLastUpdate, :stateChapterNextUpdate, :stateChapterFetchInterval,
         :stateCoverLastModified, :stateInitialized
@@ -293,12 +359,37 @@ insertNetworkManga {
             ELSE remote_update_strategy
         END,
         remote_memo = excluded.remote_memo,
+        remote_alt_titles = CASE WHEN :updateDetails THEN excluded.remote_alt_titles ELSE remote_alt_titles END,
+        remote_banner = CASE WHEN :updateDetails THEN excluded.remote_banner ELSE remote_banner END,
+        remote_language = CASE WHEN :updateDetails THEN excluded.remote_language ELSE remote_language END,
+        remote_content_rating = CASE
+            WHEN :updateDetails THEN excluded.remote_content_rating
+            ELSE remote_content_rating
+        END,
+        remote_rating = CASE WHEN :updateDetails THEN excluded.remote_rating ELSE remote_rating END,
+        remote_reading_mode = CASE WHEN :updateDetails THEN excluded.remote_reading_mode ELSE remote_reading_mode END,
+        remote_original_language = CASE
+            WHEN :updateDetails THEN excluded.remote_original_language
+            ELSE remote_original_language
+        END,
+        remote_external_links = CASE
+            WHEN :updateDetails THEN excluded.remote_external_links
+            ELSE remote_external_links
+        END,
+        remote_extra_info = CASE
+            WHEN :updateDetails THEN excluded.remote_extra_info
+            ELSE remote_extra_info
+        END,
+        remote_trackers = CASE WHEN :updateDetails THEN excluded.remote_trackers ELSE remote_trackers END,
+        remote_stats = CASE WHEN :updateDetails THEN excluded.remote_stats ELSE remote_stats END,
         state_initialized = :updateDetails
     WHERE user_favorite_at IS NULL;
 
     SELECT
         id, source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
         remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
+        remote_alt_titles, remote_banner, remote_language, remote_original_language, remote_content_rating,
+        remote_rating, remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
         user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
         state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
         state_cover_last_modified, state_initialized

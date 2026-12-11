@@ -15,7 +15,6 @@ fun EpubReader.fillMetadata(manga: SManga, chapter: SChapter) {
     val doc = getPackageDocument(ref)
 
     val title = doc.getElementsByTag("dc:title").first()
-    val publisher = doc.getElementsByTag("dc:publisher").first()
     val creator = doc.getElementsByTag("dc:creator").first()
     val description = doc.getElementsByTag("dc:description").first()
     var date = doc.getElementsByTag("dc:date").first()
@@ -28,11 +27,10 @@ fun EpubReader.fillMetadata(manga: SManga, chapter: SChapter) {
 
     title?.text()?.let { chapter.name = it }
 
-    if (publisher != null) {
-        chapter.scanlator = publisher.text()
-    } else if (creator != null) {
-        chapter.scanlator = creator.text()
-    }
+    doc.getElementsByTag("dc:publisher").eachText()
+        .ifEmpty { listOfNotNull(creator?.text()) }
+        .takeIf { it.isNotEmpty() }
+        ?.let { chapter.scanlators = it }
 
     if (date != null) {
         val dateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.getDefault())
