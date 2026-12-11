@@ -589,6 +589,9 @@
     <string name="auto_download_while_reading">Auto download while reading</string>
     <string name="download_ahead_info">Only works if the current chapter + the next one are already downloaded.</string>
     <string name="save_chapter_as_cbz">Save as CBZ archive</string>
+    <string name="build_cbz_in_memory">Build CBZ in memory</string>
+    <string name="cbz_memory_limit">CBZ memory limit</string>
+    <string name="cbz_memory_limit_mib">%1$d MiB</string>
     <string name="pref_download_concurrent_sources">Concurrent source downloads</string>
     <string name="pref_download_concurrent_pages">Concurrent page downloads</string>
     <string name="pref_download_concurrent_pages_summary">Pages downloaded simultaneously per source</string>
@@ -958,6 +961,7 @@
 
     <!-- Downloads activity and service -->
     <string name="download_insufficient_space">Couldn\'t download chapters due to low storage space</string>
+    <string name="download_cbz_memory_limit">Increase the CBZ memory limit, then retry.</string>
     <string name="download_queue_size_warning">Warning: large bulk downloads may lead to sources becoming slower and/or blocking %s. Tap to learn more.</string>
 
     <!-- Library update service notifications -->

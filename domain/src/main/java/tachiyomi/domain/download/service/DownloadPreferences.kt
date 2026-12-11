@@ -19,6 +19,19 @@ class DownloadPreferences(
 
     val saveChaptersAsCBZ: Preference<Boolean> = preferenceStore.getBoolean("save_chapter_as_cbz", true)
 
+    val buildCbzInMemory: Preference<Boolean> = preferenceStore.getBoolean("build_cbz_in_memory", false)
+
+    private val halfHeapMiB = (Runtime.getRuntime().maxMemory() / (2 * 1024 * 1024)).toInt().coerceAtLeast(2)
+    private val stepMiB = minOf(16, halfHeapMiB / 2)
+    val cbzMemoryLimitRange = stepMiB..halfHeapMiB step stepMiB
+    val cbzMemoryLimitMiB: Preference<Int> = preferenceStore.getInt(
+        "cbz_memory_limit_mib",
+        minOf(64, cbzMemoryLimitRange.last),
+    )
+
+    fun boundedCbzMemoryLimit(value: Int = cbzMemoryLimitMiB.get()): Int =
+        value.coerceIn(cbzMemoryLimitRange.first, cbzMemoryLimitRange.last)
+
     val autoDownloadWhileReading: Preference<Int> = preferenceStore.getInt("auto_download_while_reading", 0)
 
     val removeAfterReadSlots: Preference<Int> = preferenceStore.getInt("remove_after_read_slots", -1)

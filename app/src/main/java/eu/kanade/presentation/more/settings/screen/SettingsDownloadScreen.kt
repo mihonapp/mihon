@@ -36,6 +36,8 @@ data object SettingsDownloadScreen : SearchableSettings {
         val allCategories by getCategories.subscribe().collectAsState(initial = emptyList())
 
         val downloadPreferences = remember { context.appGraph.downloadPreferences }
+        val saveChaptersAsCBZ by downloadPreferences.saveChaptersAsCBZ.collectAsState()
+        val buildCbzInMemory by downloadPreferences.buildCbzInMemory.collectAsState()
         return listOf(
             Preference.PreferenceItem.SwitchPreference(
                 preference = downloadPreferences.downloadOnlyOverWifi,
@@ -44,6 +46,20 @@ data object SettingsDownloadScreen : SearchableSettings {
             Preference.PreferenceItem.SwitchPreference(
                 preference = downloadPreferences.saveChaptersAsCBZ,
                 title = stringResource(MR.strings.save_chapter_as_cbz),
+            ),
+            Preference.PreferenceItem.SwitchPreference(
+                preference = downloadPreferences.buildCbzInMemory,
+                title = stringResource(MR.strings.build_cbz_in_memory),
+                visible = saveChaptersAsCBZ,
+            ),
+            Preference.PreferenceItem.SliderPreference(
+                preference = downloadPreferences.cbzMemoryLimitMiB,
+                valueRange = downloadPreferences.cbzMemoryLimitRange,
+                title = stringResource(MR.strings.cbz_memory_limit),
+                valueText = {
+                    stringResource(MR.strings.cbz_memory_limit_mib, downloadPreferences.boundedCbzMemoryLimit(it))
+                },
+                visible = saveChaptersAsCBZ && buildCbzInMemory,
             ),
             Preference.PreferenceItem.SliderPreference(
                 preference = downloadPreferences.parallelSourceLimit,
