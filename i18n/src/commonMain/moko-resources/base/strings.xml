@@ -272,6 +272,8 @@
     <string name="firebase_summary">Sending crash logs and analytics will allow us to identify and fix issues, improve performance, and make future updates more relevant to your needs</string>
 
     <string name="pref_category_extensions">Extensions</string>
+    <string name="pref_auto_update_extensions">Auto-update extensions</string>
+    <string name="pref_auto_update_extensions_summary">Automatically update extensions on launch when supported by the installer</string>
     <string name="pref_allowed_content_warnings">Allowed content warnings</string>
     <string name="pref_apply_content_warnings_to_installed">Also apply to installed extensions</string>
     <string name="pref_apply_content_warnings_to_installed_summary">When off, extensions you already installed keep loading and updating regardless of their warning</string>
