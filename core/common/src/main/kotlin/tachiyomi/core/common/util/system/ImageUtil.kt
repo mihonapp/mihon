@@ -70,11 +70,26 @@ object ImageUtil {
         return type?.extension ?: "jpg"
     }
 
+    /** Cheap ftyp-brand check; the native format probe would read the whole file. */
+    fun isAvif(source: BufferedSource): Boolean {
+        val peek = source.peek()
+        val sizeBytes = ByteArray(4)
+        if (peek.read(sizeBytes, 0, sizeBytes.size) < sizeBytes.size) return false
+        fun octet(index: Int) = sizeBytes[index].toInt() and 0xFF
+        val boxSize = (octet(0) shl 24) or (octet(1) shl 16) or (octet(2) shl 8) or octet(3)
+        if (boxSize < 8 || boxSize > 4096) return false
+        val brands = ByteArray(boxSize - sizeBytes.size)
+        if (peek.read(brands, 0, brands.size) < brands.size) return false
+        val text = String(brands, Charsets.US_ASCII)
+        return text.startsWith("ftyp") && ("avif" in text || "avis" in text)
+    }
+
     fun isAnimatedAndSupported(source: BufferedSource): Boolean {
         return try {
             val type = findImageType(source.peek().inputStream()) ?: return false
             when (type) {
                 ImageType.GIF -> true
+                ImageType.AVIF -> ImageDecoder.open(source.peek().inputStream()).use { dec -> dec.pages > 1 }
                 ImageType.WEBP, ImageType.HEIF -> {
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
                     ImageDecoder.open(source.peek().inputStream()).use { dec -> dec.pages > 1 }

@@ -43,7 +43,14 @@ import eu.kanade.tachiyomi.data.coil.webtoonStrips
 import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonStripImageView
 import eu.kanade.tachiyomi.util.system.animatorDurationScale
 import eu.kanade.tachiyomi.util.view.isVisibleOnScreen
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okio.BufferedSource
+import tachiyomi.core.common.util.system.ImageUtil
 
 /**
  * A wrapper view for showing page image.
@@ -88,6 +95,11 @@ open class ReaderPageImageView @JvmOverloads constructor(
     }
 
     private var stripRequest: Disposable? = null
+
+    private var avifJob: Job? = null
+    private var animatedAvif: AnimatedAvifDrawable? = null
+    private var imageGeneration = 0
+    private val animatedImageScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private var config: Config? = null
 
@@ -197,6 +209,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
     }
 
     fun setImage(drawable: Drawable, config: Config) {
+        imageGeneration++
         this.config = config
         if (drawable is Animatable) {
             prepareAnimatedImageView()
@@ -208,6 +221,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
     }
 
     fun setImage(source: BufferedSource, isAnimated: Boolean, config: Config) {
+        imageGeneration++
         this.config = config
         if (isAnimated) {
             prepareAnimatedImageView()
@@ -222,6 +236,11 @@ open class ReaderPageImageView @JvmOverloads constructor(
     }
 
     fun recycle() {
+        imageGeneration++
+        avifJob?.cancel()
+        avifJob = null
+        animatedAvif?.stop()
+        animatedAvif = null
         stripRequest?.dispose()
         stripRequest = null
         pageView?.let {
@@ -232,6 +251,18 @@ open class ReaderPageImageView @JvmOverloads constructor(
             }
             it.isVisible = false
         }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        animatedAvif?.start()
+    }
+
+    override fun onDetachedFromWindow() {
+        avifJob?.cancel()
+        avifJob = null
+        animatedAvif?.pause()
+        super.onDetachedFromWindow()
     }
 
     /**
@@ -459,6 +490,12 @@ open class ReaderPageImageView @JvmOverloads constructor(
             setZoomTransitionDuration(config.zoomDuration.getSystemScaledDuration())
         }
 
+        // Coil's custom decoder claims every AVIF and would decode just the first frame.
+        if (data is BufferedSource && ImageUtil.isAvif(data)) {
+            setAnimatedAvifImage(data, this)
+            return@apply
+        }
+
         val request = ImageRequest.Builder(context)
             .data(data)
             .memoryCachePolicy(CachePolicy.DISABLED)
@@ -480,6 +517,34 @@ open class ReaderPageImageView @JvmOverloads constructor(
             .crossfade(false)
             .build()
         context.imageLoader.enqueue(request)
+    }
+
+    private fun setAnimatedAvifImage(source: BufferedSource, view: AppCompatImageView) {
+        val generation = imageGeneration
+        avifJob?.cancel()
+        animatedAvif?.stop()
+        animatedAvif = null
+        avifJob = animatedImageScope.launch(Dispatchers.Default) {
+            val drawable = try {
+                AnimatedAvifDrawable(source.readByteArray(), animatedImageScope)
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main.immediate) {
+                    if (generation == imageGeneration) onImageLoadError(e)
+                }
+                return@launch
+            }
+            withContext(Dispatchers.Main.immediate) {
+                if (generation != imageGeneration || !isAttachedToWindow) {
+                    drawable.stop()
+                    return@withContext
+                }
+                animatedAvif = drawable
+                view.setImageDrawable(drawable)
+                drawable.start()
+                view.isVisible = true
+                onImageLoaded()
+            }
+        }
     }
 
     private fun Int.getSystemScaledDuration(): Int {
