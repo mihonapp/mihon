@@ -46,6 +46,7 @@ import ca.mpreg.webgpuviewer.renderer.Sampler
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.manga.model.readerOrientation
 import eu.kanade.domain.manga.model.readingMode
+import eu.kanade.presentation.reader.settings.ChapterJoinSettings
 import eu.kanade.presentation.reader.settings.TapZonesItems
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -162,6 +163,8 @@ internal fun WebGpuViewerSettings(viewModel: ReaderSettingsViewModel) {
             )
         }
     }
+
+    ChapterJoinSettings(viewModel)
 
     val navigationModePager by viewModel.preferences.navigationModePager.collectAsState()
     val pagerNavInverted by viewModel.preferences.pagerNavInverted.collectAsState()

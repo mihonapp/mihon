@@ -13,6 +13,7 @@ import mihon.core.navigation.MigrateSourceSearchRoute
 import mihon.core.navigation.MigrationListRoute
 import mihon.feature.migration.dialog.MigrateMangaDialog
 import mihon.feature.migration.list.MatchOverrideEvent
+
 @Composable
 fun MigrateSearchScreen(mangaId: Long) {
     val navigator = LocalNavigator.current
@@ -31,6 +32,7 @@ fun MigrateSearchScreen(mangaId: Long) {
         getManga = { viewModel.getManga(it) },
         onChangeSearchFilter = viewModel::setSourceFilter,
         onToggleResults = viewModel::toggleFilterResults,
+        onToggleChapterCountSort = viewModel::toggleChapterCountSort,
         onClickSource = { navigator.push(MigrateSourceSearchRoute(state.from!!.id, it.id, state.searchQuery)) },
         onClickItem = {
             val migrateListRoute = navigator

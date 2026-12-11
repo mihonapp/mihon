@@ -1,86 +1,66 @@
-<div align="center">
+<p align="center">
+  <img alt="Mihon" src="./.github/assets/logo.png" width="80">
+</p>
 
-<a href="https://mihon.app">
-    <img src="./.github/assets/logo.png" alt="Mihon logo" title="Mihon logo" width="80"/>
-</a>
+<p align="center">
+  Based on <a href="https://github.com/mihonapp/mihon">Mihon</a> — a manga, webtoon, and comic reader for Android 8+.<br>
+  <a href="https://mihon.app">mihon.app</a> · <a href="https://discord.gg/mihon">Discord</a> · Apache-2.0<br>
+  <sub>Official builds and the full description: <a href="https://github.com/mihonapp/mihon">mihonapp/mihon</a>.</sub>
+</p>
 
-# Mihon [App](#)
+---
 
-### Full-featured reader
-Discover and read manga, webtoons, comics, and more – easier than ever on your Android device.
+# Mihon fork
 
-[![Discord server](https://img.shields.io/discord/1195734228319617024.svg?label=&labelColor=6A7EC2&color=7389D8&logo=discord&logoColor=FFFFFF)](https://discord.gg/mihon)
-[![GitHub downloads](https://img.shields.io/github/downloads/mihonapp/mihon/total?label=downloads&labelColor=27303D&color=0D1117&logo=github&logoColor=FFFFFF&style=flat)](https://mihon.app/download)
+Unofficial build on current [upstream](https://github.com/mihonapp/mihon). The changes are in [PR #4212](https://github.com/mihonapp/mihon/pull/4212).
 
-[![CI](https://img.shields.io/github/actions/workflow/status/mihonapp/mihon/build.yml?labelColor=27303D)](https://github.com/mihonapp/mihon/actions/workflows/build_push.yml)
-[![License: Apache-2.0](https://img.shields.io/github/license/mihonapp/mihon?labelColor=27303D&color=0877d2)](/LICENSE)
-[![Translation status](https://img.shields.io/weblate/progress/mihon?labelColor=27303D&color=946300)](https://hosted.weblate.org/engage/mihon/)
+[![Download](https://img.shields.io/github/v/release/slava29r/mihon?label=Download&style=for-the-badge)](https://github.com/slava29r/mihon/releases/latest)
+[![PR](https://img.shields.io/badge/upstream-PR%20%234212-181717?style=for-the-badge&logo=github)](https://github.com/mihonapp/mihon/pull/4212)
 
-## Download
+> Not an official Mihon release. Package `app.mihon.dev`. The version in the app starts with `0.21.3-custom`.
 
-[![Mihon Stable](https://img.shields.io/github/release/mihonapp/mihon.svg?maxAge=3600&label=Stable&labelColor=06599d&color=043b69)](https://mihon.app/download)
-[![Mihon Beta](https://img.shields.io/github/v/release/mihonapp/mihon-preview.svg?maxAge=3600&label=Beta&labelColor=2c2c47&color=1c1c39)](https://mihon.app/download)
+## What changed
 
-*Requires Android 8.0 or higher.*
+| | |
+|---|---|
+| Library ratings | A source rating and vote count on the card, normalized to a 10-point scale, with sorts. |
+| Download window | New chapters download only within a few unread chapters after the furthest one you have read or started. The default is the next 5. |
+| Chapter-count search | In global search and migration, "By chapter count" asks the first 10 results of a source for their counts and re-sorts as answers arrive. |
+| Update errors | A series that failed to update is marked. The mark can be shown and sorted. |
+| Download queue | Attempt count and a short error. A chapter can start immediately, and its series can be opened. A paused queue can resume after 5–60 minutes. |
+| Sources | Each source shows how many library series come from it and how many failed to update. A long-press opens that list or migrates all of them. |
+| Extensions | Each extension shows the same library series count. |
+| Continuous reading | Chapters are one strip. The chapters behind and ahead load together, a loading gap shows at the edge while they are fetched, and the page on screen stays put. Delete-after-read waits until you leave the reader. |
 
-## Features
+Download: [releases](https://github.com/slava29r/mihon/releases/latest).
 
-<div align="left">
+---
 
-* Local reading of content.
-* A configurable reader with multiple viewers, reading directions and other settings.
-* Tracker support: [MangaBaka](https://mangabaka.org), [MyAnimeList](https://myanimelist.net/), [AniList](https://anilist.co/), [Kitsu](https://kitsu.app/), [MangaUpdates](https://mangaupdates.com), [Shikimori](https://shikimori.one), [Bangumi](https://bgm.tv/), and [Hikka](https://hikka.io/) support.
-* Categories to organize your library.
-* Light and dark themes.
-* Schedule updating your library for new chapters.
-* Create backups locally to read offline or to your desired cloud service.
-* Plus much more...
+# Mihon — форк
 
-</div>
+Неофициальная сборка поверх актуального [upstream](https://github.com/mihonapp/mihon). Изменения собраны в [PR #4212](https://github.com/mihonapp/mihon/pull/4212).
 
-## Contributing
+> Не официальный релиз Mihon. Сборка `app.mihon.dev`, версия в приложении начинается с `0.21.3-custom`.
 
-[Code of conduct](./CODE_OF_CONDUCT.md) · [Contributing guide](./CONTRIBUTING.md)
+## Что изменено
 
-Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
+| | |
+|---|---|
+| Оценки в библиотеке | На карточке — оценка источника и число голосов, приведены к шкале 10. Есть сортировки. |
+| Окно автозагрузки | Новые главы качаются только в пределах нескольких непрочитанных после самой дальней прочитанной или начатой. По умолчанию — следующие 5. |
+| Поиск по числу глав | В общем поиске и при миграции сортировка «По количеству глав» запрашивает число глав у первых 10 результатов источника и пересортировывает по мере ответов. |
+| Ошибки обновления | Серия, которую не удалось обновить, помечается. Пометку можно показать и отсортировать по ней. |
+| Очередь загрузок | Видны попытка и короткая ошибка. Главу можно запустить сразу, открыть её серию. Паузу можно возобновлять через 5–60 минут. |
+| Источники | У источника — сколько серий библиотеки с него и сколько с ошибкой обновления. Долгое нажатие открывает этот список или миграцию всех этих серий. |
+| Расширения | У расширения тот же счётчик серий библиотеки. |
+| Непрерывное чтение | Главы идут одной лентой. Запас сзади и впереди догружается целиком, на время загрузки на краю видна заглушка, страница на экране не сбрасывается. Удаление после прочтения ждёт выхода из читалки. |
 
-Before reporting a new issue, take a look at the [FAQ](https://mihon.app/docs/faq/general), the [changelog](https://mihon.app/changelogs/) and the already opened [issues](https://github.com/mihonapp/mihon/issues); if you got any questions, join our [Discord server](https://discord.gg/mihon).
+Скачать: [релизы](https://github.com/slava29r/mihon/releases/latest).
 
+---
 
-### Repositories
+## Upstream
 
-[![mihonapp/website - GitHub](https://github-stats-extended.vercel.app/api/pin/?username=mihonapp&repo=website&bg_color=161B22&text_color=c9d1d9&title_color=0877d2&icon_color=0877d2&border_radius=8&hide_border=true&description_lines_count=2)](https://github.com/mihonapp/website/)
-[![mihonapp/bitmap.kt - GitHub](https://github-stats-extended.vercel.app/api/pin/?username=mihonapp&repo=bitmap.kt&bg_color=161B22&text_color=c9d1d9&title_color=0877d2&icon_color=0877d2&border_radius=8&hide_border=true&description_lines_count=2)](https://github.com/mihonapp/bitmap.kt/)
+Reader tools, trackers, backups, and the rest come from [Mihon](https://github.com/mihonapp/mihon). Description, build, and license: [upstream README](https://github.com/mihonapp/mihon/blob/main/README.md).
 
-### Credits
-
-Thank you to all the people who have contributed!
-
-<a href="https://github.com/mihonapp/mihon/graphs/contributors">
-    <img src="https://contrib.rocks/image?repo=mihonapp/mihon" alt="Mihon app contributors" title="Mihon app contributors" width="800"/>
-</a>
-
-### Disclaimer
-
-The developer(s) of this application does not have any affiliation with the content providers available, and this application hosts zero content.
-
-### License
-
-<pre>
-Copyright © 2015 Javier Tomás
-Copyright © 2024 Mihon Open Source Project
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-</pre>
-
-</div>
+Калибровки читалки, трекеры, резервные копии и остальные возможности — из [Mihon](https://github.com/mihonapp/mihon). Описание, сборка и лицензия: [README upstream](https://github.com/mihonapp/mihon/blob/main/README.md).

@@ -84,6 +84,9 @@ data object SourcesFilterRoute : NavKey
 data class SourcePreferencesRoute(val sourceId: Long) : NavKey
 
 @Serializable
+data class SourceLibraryRoute(val sourceId: Long) : NavKey
+
+@Serializable
 data object CategoryRoute : NavKey
 
 @Serializable

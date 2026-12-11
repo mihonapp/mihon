@@ -68,6 +68,9 @@
     <string name="action_sort_chapter_fetch_date">Chapter fetch date</string>
     <string name="action_sort_date_added">Date added</string>
     <string name="action_sort_tracker_score">Tracker score</string>
+    <string name="action_sort_source_rating">Source rating</string>
+    <string name="action_sort_source_rating_count">Rating count</string>
+    <string name="action_sort_update_error">Update errors</string>
     <string name="action_sort_random">Random</string>
     <string name="action_search">Search</string>
     <string name="action_search_hint">Search…</string>
@@ -116,6 +119,9 @@
     <string name="action_open_in_web_view">Open in WebView</string>
     <string name="action_web_view" translatable="false">WebView</string>
     <string name="action_migrate">Migrate</string>
+    <string name="action_source_titles">Title list</string>
+    <string name="action_source_migrate">Migrate</string>
+    <string name="source_no_library_titles">No titles from this source</string>
     <string name="action_display_mode">Display mode</string>
     <string name="action_display">Display</string>
     <string name="action_display_grid">Compact grid</string>
@@ -126,6 +132,8 @@
     <string name="action_display_unread_badge">Unread chapters</string>
     <string name="action_display_local_badge">Local source</string>
     <string name="action_display_language_badge">Language</string>
+    <string name="action_display_update_errors">Show errors</string>
+    <string name="action_display_source_rating">Rating and rating count</string>
     <string name="action_display_show_tabs">Show category tabs</string>
     <string name="action_display_show_number_of_items">Show number of items</string>
     <string name="action_display_show_continue_reading_button">Continue reading button</string>
@@ -147,6 +155,11 @@
     <string name="action_move_to_top">Move to top</string>
     <string name="action_move_to_top_all_for_series">Move series to top</string>
     <string name="action_move_to_bottom">Move to bottom</string>
+    <string name="action_force_download">Force</string>
+    <string name="action_open_manga">Open series</string>
+    <string name="action_show_download_errors">Show errors</string>
+    <string name="download_attempt">Attempt %1$d</string>
+    <string name="download_attempt_error">Attempt %1$d · %2$s</string>
     <string name="action_move_to_bottom_all_for_series">Move series to bottom</string>
     <string name="action_notes">Notes</string>
     <string name="action_edit_notes">Edit notes</string>
@@ -516,6 +529,19 @@
     <string name="color_filter_b_value">Blue</string>
     <string name="color_filter_a_value">Alpha</string>
     <string name="pref_always_show_chapter_transition">Always show chapter transition</string>
+    <string name="pref_category_chapters">Chapters</string>
+    <string name="pref_chapter_join_mode">Chapter transition</string>
+    <string name="pref_chapter_join_mode_default">Default</string>
+    <string name="pref_chapter_join_mode_continuous">Continuous</string>
+    <string name="pref_continuous_chapter_gap">Gap between chapters</string>
+    <string name="pref_continuous_chapter_gap_none">No gap</string>
+    <string name="pref_continuous_chapter_gap_value">%d dp</string>
+    <string name="pref_continuous_join_buffer_back">Chapters joined behind</string>
+    <string name="pref_continuous_join_buffer_forward">Chapters joined ahead</string>
+    <string name="pref_continuous_join_buffer_value">%d</string>
+    <string name="pref_continuous_download_ahead">Download chapters ahead for this series</string>
+    <string name="pref_continuous_download_ahead_count">Chapters to download ahead</string>
+    <string name="pref_continuous_download_ahead_recommendation">For this reading mode, downloading more chapters ahead is recommended so scrolling stays smooth.</string>
     <string name="pref_category_reading_mode">Reading mode</string>
     <string name="pref_category_reading">Reading</string>
     <string name="pref_webtoon_side_padding">Side padding</string>
@@ -584,6 +610,10 @@
     <string name="pref_category_auto_download">Auto-download</string>
     <string name="pref_download_new">Download new chapters</string>
     <string name="pref_download_new_unread_chapters_only">Skip downloading duplicate read chapters</string>
+    <string name="pref_download_retry_interval">Retry downloads</string>
+    <string name="download_retry_minutes">%1$d min</string>
+    <string name="pref_download_new_reading_window">Only while reading</string>
+    <string name="pref_download_new_reading_window_info">Downloads a new chapter only when it is within this many unread chapters after the furthest chapter you have read or started.</string>
     <string name="pref_download_new_categories_details">Entries in excluded categories will not be downloaded even if they are also in included categories.</string>
     <string name="download_ahead">Download ahead</string>
     <string name="auto_download_while_reading">Auto download while reading</string>
@@ -686,6 +716,14 @@
     <string name="pref_reset_viewer_flags_error">Couldn\'t reset reader settings</string>
     <string name="pref_dump_crash_logs">Share crash logs</string>
     <string name="pref_dump_crash_logs_summary">Saves error logs to a file for sharing with the developers</string>
+    <string name="pref_continuous_read_debug_title">Continuous reading debug log</string>
+    <string name="pref_continuous_read_debug_collect">Record continuous reading log</string>
+    <string name="pref_continuous_read_debug_collect_summary">Scrolled pages, chapter marks, loads and deletions while you read</string>
+    <string name="pref_continuous_read_debug_status">%1$d lines, %2$s, recording: %3$s</string>
+    <string name="pref_continuous_read_debug_share">Share continuous reading log</string>
+    <string name="pref_continuous_read_debug_active">active</string>
+    <string name="pref_continuous_read_debug_inactive">paused</string>
+    <string name="pref_continuous_read_debug_empty">Log is empty. Turn recording on and read a bit first.</string>
     <string name="label_background_activity">Background activity</string>
     <string name="pref_disable_battery_optimization">Disable battery optimization</string>
     <string name="pref_disable_battery_optimization_summary">Helps with background library updates and backups</string>
@@ -755,6 +793,7 @@
     <string name="popular">Popular</string>
     <string name="browse">Browse</string>
     <string name="has_results">Has results</string>
+    <string name="search_sort_by_chapter_count">By chapter count</string>
     <string name="local_source_help_guide">Local source guide</string>
     <string name="chapter_not_found">Chapter not found</string>
     <string name="local_invalid_format">Invalid chapter format</string>

@@ -17,10 +17,23 @@ import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.chapter.model.toSChapter
+import eu.kanade.domain.manga.interactor.SetMangaReaderJoinFlags
 import eu.kanade.domain.manga.interactor.SetMangaViewerFlags
 import eu.kanade.domain.manga.interactor.UpdateManga
+import eu.kanade.domain.manga.model.chapterJoinMode
+import eu.kanade.domain.manga.model.continuousChapterGapDp
+import eu.kanade.domain.manga.model.continuousDownloadAheadCount
+import eu.kanade.domain.manga.model.continuousDownloadAheadEnabled
+import eu.kanade.domain.manga.model.continuousJoinBufferBack
+import eu.kanade.domain.manga.model.continuousJoinBufferForward
 import eu.kanade.domain.manga.model.readerOrientation
 import eu.kanade.domain.manga.model.readingMode
+import eu.kanade.domain.manga.model.withChapterJoinMode
+import eu.kanade.domain.manga.model.withContinuousChapterGapDp
+import eu.kanade.domain.manga.model.withContinuousDownloadAheadCount
+import eu.kanade.domain.manga.model.withContinuousDownloadAheadEnabled
+import eu.kanade.domain.manga.model.withContinuousJoinBufferBack
+import eu.kanade.domain.manga.model.withContinuousJoinBufferForward
 import eu.kanade.domain.source.interactor.GetIncognitoState
 import eu.kanade.domain.track.interactor.TrackChapter
 import eu.kanade.domain.track.service.TrackPreferences
@@ -29,6 +42,7 @@ import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.DownloadProvider
 import eu.kanade.tachiyomi.data.download.model.Download
+import eu.kanade.tachiyomi.data.reader.ContinuousReadDebugLogger
 import eu.kanade.tachiyomi.data.saver.Image
 import eu.kanade.tachiyomi.data.saver.ImageSaver
 import eu.kanade.tachiyomi.data.saver.Location
@@ -120,6 +134,7 @@ class ReaderViewModel(
     private val upsertHistory: UpsertHistory,
     private val updateChapter: UpdateChapter,
     private val setMangaViewerFlags: SetMangaViewerFlags,
+    private val setMangaReaderJoinFlags: SetMangaReaderJoinFlags,
     private val getIncognitoState: GetIncognitoState,
     private val libraryPreferences: LibraryPreferences,
     private val coverManager: LocalCoverManager,
@@ -127,6 +142,7 @@ class ReaderViewModel(
     private val coverCache: CoverCache,
     private val chapterCache: ChapterCache,
     private val downloadCache: DownloadCache,
+    private val continuousReadDebugLogger: ContinuousReadDebugLogger,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -200,6 +216,28 @@ class ReaderViewModel(
 
     // Serializes the progress writes, which outlive the reader, so they are applied in order
     private val progressWrites = Mutex()
+
+    private val deferredDeleteMutex = Mutex()
+    private val deferredDeleteChapters = mutableMapOf<Long, Chapter>()
+
+    private var continuousJoinBufferJob: Job? = null
+
+    private val continuousJoinBufferMutex = Mutex()
+
+    @Volatile
+    private var continuousJoinBufferExpanding = false
+
+    @Volatile
+    private var lastContinuousJoinScrollMs = 0L
+
+    // Scroll events caused by our own strip rebuild. Only the newest rebuild may release them.
+    private var continuousJoinScrollEpoch = 0
+
+    private var continuousJoinScrollEpochReleased = 0
+
+    private var pendingContinuousJoinViewport: ContinuousJoinViewport? = null
+
+    private val continuousJoinDisplayedChapterIds = mutableSetOf<Long>()
 
     // Set on Main, flushed from the chapter load too
     @Volatile
@@ -338,6 +376,7 @@ class ReaderViewModel(
      * trigger deletion of the downloaded chapters.
      */
     fun onActivityFinish() {
+        flushContinuousJoinReadMarks()
         deletePendingChapters()
     }
 
@@ -348,6 +387,7 @@ class ReaderViewModel(
      */
     private suspend fun init() {
         withContext(Dispatchers.IO) {
+            continuousJoinDisplayedChapterIds.clear()
             try {
                 val manga = getManga.await(mangaId) ?: error("Requested manga of id $mangaId not found")
                 val source = sourceManager.getOrStub(manga.source)
@@ -390,12 +430,26 @@ class ReaderViewModel(
         loader.loadChapter(chapter)
 
         val chapterPos = chapterList.indexOf(chapter)
+        val joinedChapters = if (isChapterJoinContinuous()) {
+            joinedChaptersFor(chapter)
+        } else {
+            emptyList()
+        }
         val newChapters = ViewerChapters(
             chapter,
             chapterList.getOrNull(chapterPos - 1),
             chapterList.getOrNull(chapterPos + 1),
+            joinedChapters = joinedChapters,
+        )
+        debugLog(
+            "load_chapter",
+            "centerCh=${chapter.chapter.id} #${chapter.chapter.chapterNumber} joined=" +
+                joinedChapters.joinToString { "${it.chapter.chapterNumber}" },
         )
         preloadNextChapterAfter(newChapters)
+        if (joinedChapters.isNotEmpty()) {
+            preloadJoinedBuffer(loader, chapter, joinedChapters)
+        }
 
         withContext(Dispatchers.Main) {
             val toDownload = cancelQueuedDownloads(newChapters.currChapter)
@@ -405,13 +459,495 @@ class ReaderViewModel(
                 it.viewerChapters?.unref()
 
                 chapterToDownload = toDownload
+                val previousDisplayed = it.displayedChapter
+                val keepDisplayed = previousDisplayed != null &&
+                    joinedChapters.any { joined -> joined.chapter.id == previousDisplayed.chapter.id }
                 it.copy(
                     viewerChapters = newChapters,
                     bookmarked = newChapters.currChapter.chapter.bookmark,
+                    displayedChapter = if (keepDisplayed) previousDisplayed else null,
                 )
             }
         }
         return newChapters
+    }
+
+    fun isChapterJoinContinuous(): Boolean {
+        return manga?.chapterJoinMode() == ReaderPreferences.ChapterJoinMode.CONTINUOUS
+    }
+
+    fun updateMangaReaderJoin(transform: (viewerFlags: Long) -> Long) {
+        val mangaId = manga?.id ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            setMangaReaderJoinFlags.awaitUpdate(mangaId, transform)
+            val updatedManga = getManga.await(mangaId) ?: return@launch
+            mutableState.update { it.copy(manga = updatedManga) }
+            eventChannel.trySend(Event.ReloadViewerChapters)
+        }
+    }
+
+    fun setChapterJoinMode(mode: ReaderPreferences.ChapterJoinMode) {
+        updateMangaReaderJoin { it.withChapterJoinMode(mode) }
+    }
+
+    fun setContinuousChapterGapDp(gapDp: Int) {
+        updateMangaReaderJoin { it.withContinuousChapterGapDp(gapDp) }
+    }
+
+    fun setContinuousJoinBufferBack(chapters: Int) {
+        updateMangaReaderJoin { it.withContinuousJoinBufferBack(chapters) }
+    }
+
+    fun setContinuousJoinBufferForward(chapters: Int) {
+        updateMangaReaderJoin { it.withContinuousJoinBufferForward(chapters) }
+    }
+
+    fun setContinuousDownloadAheadEnabled(enabled: Boolean) {
+        val mangaId = manga?.id ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            setMangaReaderJoinFlags.awaitUpdate(mangaId) { it.withContinuousDownloadAheadEnabled(enabled) }
+            val updatedManga = getManga.await(mangaId) ?: return@launch
+            mutableState.update { it.copy(manga = updatedManga) }
+            eventChannel.trySend(Event.ReloadViewerChapters)
+            if (enabled) {
+                downloadContinuousAheadChaptersNow(updatedManga)
+            }
+        }
+    }
+
+    fun setContinuousDownloadAheadCount(chapters: Int) {
+        val mangaId = manga?.id ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            setMangaReaderJoinFlags.awaitUpdate(mangaId) { it.withContinuousDownloadAheadCount(chapters) }
+            val updatedManga = getManga.await(mangaId) ?: return@launch
+            mutableState.update { it.copy(manga = updatedManga) }
+            eventChannel.trySend(Event.ReloadViewerChapters)
+            if (updatedManga.continuousDownloadAheadEnabled()) {
+                downloadContinuousAheadChaptersNow(updatedManga)
+            }
+        }
+    }
+
+    fun downloadContinuousAheadChapters() {
+        val manga = manga ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            downloadContinuousAheadChaptersNow(manga)
+        }
+    }
+
+    private suspend fun downloadContinuousAheadChaptersNow(manga: tachiyomi.domain.manga.model.Manga) {
+        if (!manga.continuousDownloadAheadEnabled()) return
+        if (!canLoadAhead()) return
+        val amount = manga.continuousDownloadAheadCount()
+        val currentChapter = getCurrentChapter() ?: return
+        val position = chapterList.indexOf(currentChapter)
+        if (position == -1) return
+        val chaptersToDownload = chapterList.drop(position).take(amount).map { it.chapter }
+        downloadManager.downloadChapters(manga, chaptersToDownload)
+    }
+
+    private fun isInJoinedViewerWindow(chapter: ReaderChapter): Boolean {
+        val viewerChapters = state.value.viewerChapters ?: return false
+        val joined = viewerChapters.joinedChapters
+        if (joined.isNotEmpty()) {
+            return joined.any { it.chapter.id == chapter.chapter.id }
+        }
+        return chapter == viewerChapters.currChapter ||
+            chapter == viewerChapters.prevChapter ||
+            chapter == viewerChapters.nextChapter
+    }
+
+    private var expandViewerWindowJob: Job? = null
+
+    fun suppressContinuousJoinScroll(): Int {
+        continuousJoinScrollEpoch += 1
+        return continuousJoinScrollEpoch
+    }
+
+    fun releaseContinuousJoinScroll(epoch: Int) {
+        if (epoch == continuousJoinScrollEpoch) {
+            continuousJoinScrollEpochReleased = epoch
+        }
+    }
+
+    fun isContinuousJoinScrollSuppressed(): Boolean {
+        return continuousJoinScrollEpoch != continuousJoinScrollEpochReleased
+    }
+
+    fun onContinuousJoinScrollActive() {
+        if (isContinuousJoinScrollSuppressed()) return
+        lastContinuousJoinScrollMs = System.currentTimeMillis()
+        if (!continuousJoinBufferExpanding) {
+            continuousJoinBufferJob?.cancel()
+        }
+    }
+
+    fun onContinuousJoinScroll(
+        firstVisible: Int,
+        lastVisible: Int,
+        items: List<Any>,
+    ) {
+        if (isContinuousJoinScrollSuppressed()) return
+        if (!isChapterJoinContinuous()) return
+        if (state.value.viewerChapters?.joinedChapters.orEmpty().size <= 1) return
+        if (firstVisible < 0) return
+
+        val lastIndex = lastVisible.coerceAtLeast(firstVisible)
+        applyContinuousJoinReadProgress(firstVisible, lastIndex, items)
+
+        val viewport = continuousJoinViewport(firstVisible, lastIndex, items) ?: return
+        updateContinuousJoinCurrentChapter(viewport.topPage.chapter)
+
+        val joined = state.value.viewerChapters?.joinedChapters ?: return
+        if (needsJoinBufferExpand(firstVisible, lastIndex, items, joined, viewport)) {
+            requestContinuousJoinBufferExpand(viewport, firstVisible, lastIndex, items)
+        }
+    }
+
+    fun onContinuousJoinScrollIdle(
+        firstVisible: Int,
+        lastVisible: Int,
+        itemCount: Int,
+        items: List<Any>,
+    ) {
+        if (isContinuousJoinScrollSuppressed()) return
+        if (!isChapterJoinContinuous()) return
+        if (state.value.viewerChapters?.joinedChapters.orEmpty().size <= 1) return
+        if (firstVisible < 0 || itemCount == 0) return
+        if (continuousJoinBufferExpanding) return
+
+        val settledMs = System.currentTimeMillis() - lastContinuousJoinScrollMs
+        if (settledMs < 200) return
+
+        val lastIndex = lastVisible.coerceAtLeast(firstVisible)
+        val viewport = continuousJoinViewport(firstVisible, lastIndex, items) ?: return
+        val joined = state.value.viewerChapters?.joinedChapters ?: return
+        if (!needsJoinBufferExpand(firstVisible, lastIndex, items, joined, viewport)) return
+        requestContinuousJoinBufferExpand(viewport, firstVisible, lastIndex, items)
+    }
+
+    private data class ContinuousJoinViewport(
+        val topPage: ReaderPage,
+        val bottomPage: ReaderPage,
+    )
+
+    private fun continuousJoinViewport(
+        firstVisible: Int,
+        lastVisible: Int,
+        items: List<Any>,
+    ): ContinuousJoinViewport? {
+        val topPage = ContinuousJoinScroll.readerPageAtOrAfter(items, firstVisible) ?: return null
+        val bottomPage = ContinuousJoinScroll.readerPageAtOrBefore(items, lastVisible) ?: return null
+        return ContinuousJoinViewport(topPage, bottomPage)
+    }
+
+    private fun continuousJoinBufferSettings(): Pair<Int, Int> {
+        val manga = state.value.manga
+        val back = manga?.continuousJoinBufferBack() ?: ReaderPreferences.CONTINUOUS_JOIN_BUFFER_BACK_DEFAULT
+        val forward = manga?.continuousJoinBufferForward() ?: ReaderPreferences.CONTINUOUS_JOIN_BUFFER_FORWARD_DEFAULT
+        return back to forward
+    }
+
+    private fun desiredJoinBuffer(topChapter: ReaderChapter, bottomChapter: ReaderChapter): List<ReaderChapter> {
+        val (back, forward) = continuousJoinBufferSettings()
+        return ContinuousJoinScroll.renderBuffer(chapterList, topChapter, bottomChapter, back, forward)
+    }
+
+    private fun needsJoinBufferExpand(
+        firstVisible: Int,
+        lastVisible: Int,
+        items: List<Any>,
+        joined: List<ReaderChapter>,
+        viewport: ContinuousJoinViewport,
+    ): Boolean {
+        val desired = desiredJoinBuffer(viewport.topPage.chapter, viewport.bottomPage.chapter)
+        if (ContinuousJoinScroll.bufferCovers(chapterList, joined, desired)) {
+            return false
+        }
+        val (atStripStart, atStripEnd) = stripEdgeTouches(firstVisible, lastVisible, items, joined)
+        return ContinuousJoinScroll.nextExpandStep(
+            chapterList = chapterList,
+            currentJoined = joined,
+            desiredJoined = desired,
+            atStripStart = atStripStart,
+            atStripEnd = atStripEnd,
+        ) != null
+    }
+
+    private fun stripEdgeTouches(
+        firstVisible: Int,
+        lastVisible: Int,
+        items: List<Any>,
+        joined: List<ReaderChapter>,
+    ): Pair<Boolean, Boolean> {
+        val firstStripPos = ContinuousJoinScroll.edgePagePosition(joined.first(), firstPage = true, items)
+        val lastStripPos = ContinuousJoinScroll.edgePagePosition(joined.last(), firstPage = false, items)
+        if (firstStripPos == -1 || lastStripPos == -1) {
+            return true to true
+        }
+        val atStripStart = firstVisible <= firstStripPos + 1
+        val atStripEnd = lastVisible >= lastStripPos - 1
+        return atStripStart to atStripEnd
+    }
+
+    private fun requestContinuousJoinBufferExpand(
+        viewport: ContinuousJoinViewport,
+        firstVisible: Int,
+        lastVisible: Int,
+        items: List<Any>,
+    ) {
+        if (continuousJoinBufferExpanding) return
+        pendingContinuousJoinViewport = viewport
+        continuousJoinBufferJob?.cancel()
+        continuousJoinBufferJob = viewModelScope.launch {
+            delay(80)
+            val pending = pendingContinuousJoinViewport ?: return@launch
+            pendingContinuousJoinViewport = null
+            applyContinuousJoinBufferExpand(pending, firstVisible, lastVisible, items)
+        }
+    }
+
+    private suspend fun applyContinuousJoinBufferExpand(
+        viewport: ContinuousJoinViewport,
+        firstVisible: Int,
+        lastVisible: Int,
+        items: List<Any>,
+    ) {
+        continuousJoinBufferMutex.withLock {
+            if (continuousJoinBufferExpanding) return@withLock
+            val viewerChapters = state.value.viewerChapters ?: return@withLock
+            val joined = viewerChapters.joinedChapters
+            if (joined.size <= 1) return@withLock
+
+            val desired = desiredJoinBuffer(viewport.topPage.chapter, viewport.bottomPage.chapter)
+            val (atStripStart, atStripEnd) = stripEdgeTouches(firstVisible, lastVisible, items, joined)
+            val expandStep = ContinuousJoinScroll.nextExpandStep(
+                chapterList = chapterList,
+                currentJoined = joined,
+                desiredJoined = desired,
+                atStripStart = atStripStart,
+                atStripEnd = atStripEnd,
+            ) ?: return@withLock
+
+            val chapterLoader = loader ?: return@withLock
+            continuousJoinBufferExpanding = true
+            try {
+                val awaitingPages = expandStep.chapters.filter { chapter ->
+                    chapter.state !is ReaderChapter.State.Loaded
+                }
+                val loadingEarlier = awaitingPages.firstOrNull {
+                    chapterList.indexOf(it) < chapterList.indexOf(joined.first())
+                }
+                val loadingLater = awaitingPages.lastOrNull {
+                    chapterList.indexOf(it) > chapterList.indexOf(joined.last())
+                }
+                if (loadingEarlier != null || loadingLater != null) {
+                    withContext(Dispatchers.Main) {
+                        mutableState.update {
+                            it.copy(
+                                continuousJoinLoadingEarlier = loadingEarlier,
+                                continuousJoinLoadingLater = loadingLater,
+                            )
+                        }
+                        eventChannel.trySend(Event.ReloadViewerChapters)
+                    }
+                }
+
+                for (chapter in expandStep.chapters) {
+                    preloadChapterIfNeeded(chapterLoader, chapter)
+                }
+
+                val newJoined = expandStep.joined
+                val topChapter = viewport.topPage.chapter
+                val bottomChapter = viewport.bottomPage.chapter
+                val topPos = chapterList.indexOf(topChapter)
+                val bottomPos = chapterList.indexOf(bottomChapter)
+                if (topPos == -1 || bottomPos == -1) return@withLock
+
+                val newViewerChapters = ViewerChapters(
+                    topChapter,
+                    chapterList.getOrNull(topPos - 1),
+                    chapterList.getOrNull(bottomPos + 1),
+                    joinedChapters = newJoined,
+                )
+
+                val addedNumbers = expandStep.chapters.joinToString { it.chapter.chapterNumber.toString() }
+                debugLog(
+                    "join_buffer",
+                    "step=${expandStep.direction.name} added=$addedNumbers " +
+                        "viewportTop=${topChapter.chapter.chapterNumber} " +
+                        "viewportBottom=${bottomChapter.chapter.chapterNumber} " +
+                        "joined=${newJoined.joinToString { it.chapter.chapterNumber.toString() }}",
+                )
+
+                withContext(Dispatchers.Main) {
+                    mutableState.update {
+                        newViewerChapters.ref()
+                        it.viewerChapters?.unref()
+                        it.copy(
+                            viewerChapters = newViewerChapters,
+                            displayedChapter = it.displayedChapter,
+                            continuousJoinLoadingEarlier = null,
+                            continuousJoinLoadingLater = null,
+                        )
+                    }
+                    eventChannel.trySend(Event.ReloadViewerChapters)
+                }
+            } catch (e: Throwable) {
+                if (e is CancellationException) throw e
+                withContext(Dispatchers.Main) {
+                    mutableState.update {
+                        it.copy(
+                            continuousJoinLoadingEarlier = null,
+                            continuousJoinLoadingLater = null,
+                        )
+                    }
+                    eventChannel.trySend(Event.ReloadViewerChapters)
+                }
+            } finally {
+                continuousJoinBufferExpanding = false
+            }
+        }
+    }
+
+    private fun updateContinuousJoinCurrentChapter(topChapter: ReaderChapter) {
+        mutableState.update { readerState ->
+            val windowChapter = readerState.viewerChapters?.currChapter
+            val displayed = if (topChapter === windowChapter) null else topChapter
+            if (readerState.displayedChapter == displayed && chapterId == topChapter.chapter.id) {
+                return@update readerState
+            }
+            chapterId = topChapter.chapter.id
+            readerState.copy(displayedChapter = displayed)
+        }
+    }
+
+    private fun applyContinuousJoinReadProgress(firstVisible: Int, lastVisible: Int, items: List<Any>) {
+        for (position in firstVisible..lastVisible) {
+            val page = items.getOrNull(position) as? ReaderPage ?: continue
+            updateVisiblePageProgress(page)
+        }
+    }
+
+    private fun flushContinuousJoinReadMarks() {
+        if (!isChapterJoinContinuous()) return
+        if (incognitoMode) return
+        for (readerChapter in chapterList) {
+            if (readerChapter.chapter.id !in continuousJoinDisplayedChapterIds) continue
+            if (readerChapter.chapter.read) continue
+            val pages = readerChapter.pages ?: continue
+            if (pages.isEmpty()) continue
+            val lastSeen = readerChapter.chapter.lastPageRead
+            if (lastSeen < pages.lastIndex) continue
+            completeChapterAsRead(readerChapter)
+        }
+    }
+
+    private fun updateVisiblePageProgress(page: ReaderPage) {
+        val readerChapter = page.chapter
+        val pageIndex = page.index
+        if (incognitoMode || page.status is Page.State.Error) return
+
+        continuousJoinDisplayedChapterIds.add(readerChapter.chapter.id)
+
+        mutableState.update {
+            it.copy(currentPage = pageIndex + 1)
+        }
+        readerChapter.requestedPage = pageIndex
+        chapterPageIndex = pageIndex
+
+        val newLastPageRead = maxOf(readerChapter.chapter.lastPageRead, pageIndex)
+        if (pendingProgressChapter != readerChapter) saveChapterProgress()
+        readerChapter.update { chapter ->
+            chapter.copy(lastPageRead = newLastPageRead, read = chapter.read)
+        }
+        pendingProgressSave?.cancel()
+        pendingProgressChapter = readerChapter
+        pendingProgressSave = viewModelScope.launch {
+            delay(PROGRESS_SAVE_DELAY)
+            saveChapterProgress()
+        }
+
+        val pages = readerChapter.pages ?: return
+        val inJoinedContinuous =
+            isChapterJoinContinuous() && state.value.viewerChapters?.joinedChapters.orEmpty().size > 1
+        val isLastInManga = chapterList.indexOf(readerChapter) == chapterList.lastIndex
+        if (
+            !inJoinedContinuous &&
+            isLastInManga &&
+            pageIndex == pages.lastIndex &&
+            !readerChapter.chapter.read
+        ) {
+            pendingProgressChapter = null
+            writeChapterProgress(readerChapter, onComplete = true)
+        }
+    }
+
+    private fun maybeExpandViewerWindow(chapter: ReaderChapter, page: ReaderPage) {
+        if (isChapterJoinContinuous() && state.value.viewerChapters?.joinedChapters?.isNotEmpty() == true) {
+            return
+        }
+        val viewerChapters = state.value.viewerChapters ?: return
+        val pages = chapter.pages ?: return
+        val nearStart = page.number <= 2
+        val nearEnd = page.number >= pages.lastIndex - 2
+        val shouldExpand = when (chapter) {
+            viewerChapters.prevChapter -> nearStart
+            viewerChapters.nextChapter -> nearEnd
+            else -> false
+        }
+        if (shouldExpand) {
+            scheduleExpandViewerWindow(chapter)
+        }
+    }
+
+    private fun scheduleExpandViewerWindow(recenterChapter: ReaderChapter) {
+        expandViewerWindowJob?.cancel()
+        expandViewerWindowJob = viewModelScope.launch {
+            delay(EXPAND_VIEWER_WINDOW_DEBOUNCE_MS)
+            loadNewChapter(recenterChapter)
+        }
+    }
+
+    private fun joinedChaptersFor(openingChapter: ReaderChapter): List<ReaderChapter> {
+        val (back, forward) = continuousJoinBufferSettings()
+        return ContinuousJoinScroll.renderBuffer(chapterList, openingChapter, openingChapter, back, forward)
+    }
+
+    private suspend fun preloadChapterIfNeeded(loader: ChapterLoader, chapter: ReaderChapter): Boolean {
+        if (chapter.state is ReaderChapter.State.Loaded) return false
+        if (chapter.state is ReaderChapter.State.Loading) return false
+        return try {
+            loader.loadChapter(chapter)
+            true
+        } catch (e: Throwable) {
+            if (e is CancellationException) throw e
+            false
+        }
+    }
+
+    private fun preloadJoinedBuffer(
+        loader: ChapterLoader,
+        centerChapter: ReaderChapter,
+        joined: List<ReaderChapter>,
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            var reloaded = false
+            for (chapter in joined) {
+                if (chapter === centerChapter) continue
+                if (chapter.state is ReaderChapter.State.Loaded) continue
+                if (chapter.state is ReaderChapter.State.Loading) continue
+                try {
+                    loader.loadChapter(chapter)
+                    reloaded = true
+                } catch (e: Throwable) {
+                    if (e is CancellationException) throw e
+                }
+            }
+            if (reloaded) {
+                eventChannel.trySend(Event.ReloadViewerChapters)
+            }
+        }
     }
 
     /**
@@ -547,10 +1083,32 @@ class ReaderViewModel(
         activeChapter = selectedChapter
         selectedChapter.pageLoader?.onPageSelected(page)
 
-        // Save last page read and mark as read if needed
-        updateChapterProgress(selectedChapter, page)
+        debugLog(
+            "page_selected",
+            "mangaId=$mangaId ch=${selectedChapter.chapter.chapterNumber} id=${selectedChapter.chapter.id} " +
+                "page=${page.number}/${pages.size} read=${selectedChapter.chapter.read}",
+        )
 
-        if (selectedChapter != getCurrentChapter()) {
+        val inJoinedContinuous =
+            isChapterJoinContinuous() && state.value.viewerChapters?.joinedChapters.orEmpty().size > 1
+        if (inJoinedContinuous) {
+            updateVisiblePageProgress(page)
+        } else {
+            updateChapterProgress(selectedChapter, page)
+        }
+
+        chapterId = selectedChapter.chapter.id
+        if (isChapterJoinContinuous()) {
+            if (isInJoinedViewerWindow(selectedChapter)) {
+                val windowCenter = state.value.viewerChapters?.currChapter
+                val displayed = if (selectedChapter === windowCenter) null else selectedChapter
+                mutableState.update { it.copy(displayedChapter = displayed) }
+                maybeExpandViewerWindow(selectedChapter, page)
+            } else {
+                logcat { "Setting ${selectedChapter.chapter.url} as active" }
+                loadNewChapter(selectedChapter)
+            }
+        } else if (selectedChapter != getCurrentChapter()) {
             logcat { "Setting ${selectedChapter.chapter.url} as active" }
             loadNewChapter(selectedChapter)
         }
@@ -558,6 +1116,14 @@ class ReaderViewModel(
         val inDownloadRange = page.number.toDouble() / pages.size > 0.25
         if (inDownloadRange) {
             downloadNextChapters()
+            if (isChapterJoinContinuous() && manga?.continuousDownloadAheadEnabled() == true) {
+                val currentManga = manga
+                if (currentManga != null) {
+                    viewModelScope.launch(Dispatchers.IO) {
+                        downloadContinuousAheadChaptersNow(currentManga)
+                    }
+                }
+            }
         }
 
         eventChannel.trySend(Event.PageChanged)
@@ -611,9 +1177,32 @@ class ReaderViewModel(
      * If both conditions are satisfied enqueues chapter for delete
      * @param currentChapter current chapter, which is going to be marked as read.
      */
+    private fun removeAfterReadSlotsForCurrentManga(): Int {
+        val slots = downloadPreferences.removeAfterReadSlots.get()
+        if (slots < 0) return slots
+        if (!isChapterJoinContinuous()) return slots
+        // Settings use 0 = last read, 1 = second before it, etc.; doubling the ordinal (e.g. 5th → 10th)
+        return slots * 2 + 1
+    }
+
     private suspend fun deleteChapterIfNeeded(currentChapter: ReaderChapter) {
-        val removeAfterReadSlots = downloadPreferences.removeAfterReadSlots.get()
+        val removeAfterReadSlots = removeAfterReadSlotsForCurrentManga()
         if (removeAfterReadSlots == -1) return
+
+        if (isChapterJoinContinuous()) {
+            val joinIds = state.value.viewerChapters?.joinedChapters
+                ?.map { it.chapter.id }
+                .orEmpty()
+            val chapterToMaybeDelete = chapterList.getOrNull(
+                chapterList.indexOf(currentChapter) - removeAfterReadSlots,
+            )
+            if (chapterToMaybeDelete != null) {
+                val id = chapterToMaybeDelete.chapter.id
+                if (id in joinIds || id in continuousJoinDisplayedChapterIds) {
+                    return
+                }
+            }
+        }
 
         // Determine which chapter should be deleted and enqueue
         val currentChapterPosition = chapterList.indexOf(currentChapter)
@@ -638,7 +1227,13 @@ class ReaderViewModel(
         } else {
             emptyList()
         }
-        enqueueDeleteChapters(listOf(chapterToDelete.chapter) + duplicateChapters)
+        val toStage = listOf(chapterToDelete.chapter) + duplicateChapters
+        debugLog(
+            "delete_stage",
+            "after completing ch=${currentChapter.chapter.chapterNumber} " +
+                "slots=$removeAfterReadSlots staged=${toStage.map { it.chapterNumber }}",
+        )
+        stageChaptersForDeleteAfterReader(toStage)
     }
 
     /**
@@ -659,13 +1254,27 @@ class ReaderViewModel(
 
         if (incognitoMode || page.status is Page.State.Error) return
 
-        val read = readerChapter.chapter.read || readerChapter.pages?.lastIndex == pageIndex
+        val joined = state.value.viewerChapters?.joinedChapters.orEmpty()
+        val inContinuousJoin = isChapterJoinContinuous() && joined.size > 1
+        val onLastPage = readerChapter.pages?.lastIndex == pageIndex
+        val isLastInManga = chapterList.indexOf(readerChapter) == chapterList.lastIndex
+        val read = when {
+            readerChapter.chapter.read -> true
+            inContinuousJoin && isLastInManga && onLastPage -> true
+            inContinuousJoin -> false
+            onLastPage -> true
+            else -> false
+        }
+        val completeChapter = when {
+            inContinuousJoin -> isLastInManga && onLastPage
+            else -> onLastPage
+        }
         // A page change in another chapter would replace that chapter's pending save
         if (pendingProgressChapter != readerChapter) saveChapterProgress()
         readerChapter.update { it.copy(lastPageRead = pageIndex, read = read) }
         pendingProgressSave?.cancel()
 
-        if (readerChapter.pages?.lastIndex == pageIndex) {
+        if (completeChapter) {
             pendingProgressChapter = null
             writeChapterProgress(readerChapter, onComplete = true)
         } else {
@@ -892,6 +1501,46 @@ class ReaderViewModel(
         }
     }
 
+    fun reloadViewerChapters() {
+        val chapter = state.value.currentChapter ?: state.value.viewerChapters?.currChapter ?: run {
+            eventChannel.trySend(Event.ReloadViewerChapters)
+            return
+        }
+        val loader = loader ?: run {
+            eventChannel.trySend(Event.ReloadViewerChapters)
+            return
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                loadChapter(loader, chapter)
+                debugLog("reload_viewer", "rebuilt join around ch=${chapter.chapter.id}")
+            } catch (e: Throwable) {
+                if (e is CancellationException) throw e
+                logcat(LogPriority.ERROR, e)
+                eventChannel.trySend(Event.ReloadViewerChapters)
+            }
+        }
+    }
+
+    fun logContinuousReadDebug(category: String, message: String) {
+        debugLog(category, message)
+    }
+
+    private fun debugLog(category: String, message: String) {
+        continuousReadDebugLogger.log(category, message)
+    }
+
+    private fun completeChapterAsRead(readerChapter: ReaderChapter) {
+        val lastPageIndex = readerChapter.pages?.lastIndex ?: return
+        if (readerChapter.chapter.read) return
+        debugLog(
+            "mark_read",
+            "complete ch=${readerChapter.chapter.chapterNumber} id=${readerChapter.chapter.id}",
+        )
+        readerChapter.update { it.copy(read = true, lastPageRead = lastPageIndex) }
+        writeChapterProgress(readerChapter, onComplete = true)
+    }
+
     fun toggleCropBorders(): Boolean {
         val isPagerType = ReadingMode.isPagerType(getMangaReadingMode())
         return if (isPagerType) {
@@ -1072,6 +1721,18 @@ class ReaderViewModel(
     }
 
     /**
+     * Remembers [chapters] to delete when the reader closes, so nothing is removed from disk while
+     * chapters in the buffer may still be on screen.
+     */
+    private suspend fun stageChaptersForDeleteAfterReader(chapters: List<Chapter>) {
+        deferredDeleteMutex.withLock {
+            for (chapter in chapters) {
+                deferredDeleteChapters[chapter.id] = chapter
+            }
+        }
+    }
+
+    /**
      * Enqueues these [chapters] to be deleted when [deletePendingChapters] is called. The download
      * manager handles persisting them across process deaths.
      */
@@ -1086,9 +1747,19 @@ class ReaderViewModel(
      */
     private fun deletePendingChapters() {
         appScope.launch {
-            // Progress writes started before leaving may still enqueue the chapter just finished
+            // Progress writes started before leaving may still decide on the chapter just finished
             progressWrites.withLock {}
+            val staged = deferredDeleteMutex.withLock {
+                val chapters = deferredDeleteChapters.values.toList()
+                deferredDeleteChapters.clear()
+                chapters
+            }
+            if (staged.isNotEmpty()) {
+                debugLog("delete_flush", "enqueue count=${staged.size} ids=${staged.map { it.id }}")
+                enqueueDeleteChapters(staged)
+            }
             downloadManager.deletePendingChapters()
+            debugLog("delete_flush", "disk delete finished")
         }
     }
 
@@ -1103,9 +1774,12 @@ class ReaderViewModel(
         val currentPage: Int = -1,
         val dialog: Dialog? = null,
         val menuVisible: Boolean = false,
+        val displayedChapter: ReaderChapter? = null,
+        val continuousJoinLoadingEarlier: ReaderChapter? = null,
+        val continuousJoinLoadingLater: ReaderChapter? = null,
     ) {
         val currentChapter: ReaderChapter?
-            get() = viewerChapters?.currChapter
+            get() = displayedChapter ?: viewerChapters?.currChapter
 
         val totalPages: Int
             get() = currentChapter?.pages?.size ?: -1
@@ -1131,3 +1805,4 @@ class ReaderViewModel(
 }
 
 private val PROGRESS_SAVE_DELAY = 2.seconds
+private const val EXPAND_VIEWER_WINDOW_DEBOUNCE_MS = 400L
