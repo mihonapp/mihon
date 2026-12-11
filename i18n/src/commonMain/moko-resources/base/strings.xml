@@ -272,6 +272,12 @@
     <string name="firebase_summary">Sending crash logs and analytics will allow us to identify and fix issues, improve performance, and make future updates more relevant to your needs</string>
 
     <string name="pref_category_extensions">Extensions</string>
+    <string name="pref_max_sexual_content">Highest allowed sexual content</string>
+    <string name="sexual_content_safe">Safe</string>
+    <string name="sexual_content_suggestive">Suggestive</string>
+    <string name="sexual_content_sensual">Sensual</string>
+    <string name="sexual_content_erotic">Erotic</string>
+    <string name="sexual_content_pornographic">Pornographic</string>
     <string name="pref_allowed_content_warnings">Allowed content warnings</string>
     <string name="pref_apply_content_warnings_to_installed">Also apply to installed extensions</string>
     <string name="pref_apply_content_warnings_to_installed_summary">When off, extensions you already installed keep loading and updating regardless of their warning</string>
