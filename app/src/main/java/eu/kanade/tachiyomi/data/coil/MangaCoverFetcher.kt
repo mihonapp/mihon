@@ -48,8 +48,8 @@ class MangaCoverFetcher(
     private val url: String?,
     private val isLibraryManga: Boolean,
     private val options: Options,
-    private val coverFileLazy: Lazy<File?>,
-    private val customCoverFileLazy: Lazy<File>,
+    private val coverFileLazy: Lazy<File?> = lazy { null },
+    private val customCoverFileLazy: Lazy<File?> = lazy { null },
     private val diskCacheKeyLazy: Lazy<String>,
     private val getSource: suspend () -> HttpSource?,
     private val callFactoryLazy: Lazy<Call.Factory>,
@@ -64,7 +64,7 @@ class MangaCoverFetcher(
         val useCustomCover = options.extras.getOrDefault(USE_CUSTOM_COVER_KEY)
         if (useCustomCover && isLibraryManga) {
             val customCoverFile = customCoverFileLazy.value
-            if (customCoverFile.exists()) {
+            if (customCoverFile?.exists() == true) {
                 return fileLoader(customCoverFile)
             }
         }
@@ -340,6 +340,24 @@ class MangaCoverFetcher(
         }
     }
 
+    class ChapterThumbnailFactory(
+        private val callFactoryLazy: Lazy<Call.Factory>,
+        private val sourceManager: SourceManager,
+    ) : Fetcher.Factory<ChapterThumbnailImage> {
+
+        override fun create(data: ChapterThumbnailImage, options: Options, imageLoader: ImageLoader): Fetcher {
+            return MangaCoverFetcher(
+                url = data.url,
+                isLibraryManga = false,
+                options = options,
+                diskCacheKeyLazy = lazy { imageLoader.components.key(data, options)!! },
+                getSource = { sourceManager.get(data.sourceId) as? HttpSource },
+                callFactoryLazy = callFactoryLazy,
+                imageLoader = imageLoader,
+            )
+        }
+    }
+
     companion object {
         val USE_CUSTOM_COVER_KEY = Extras.Key(true)
 
@@ -351,3 +369,5 @@ class MangaCoverFetcher(
         private val concurrentRequests = DeDupeConcurrentRequests<FetchResult>()
     }
 }
+
+data class ChapterThumbnailImage(val sourceId: Long, val url: String)
