@@ -174,7 +174,6 @@
     <string name="zoom_start_right">右邊</string>
     <string name="zoom_start_center">中間</string>
     <string name="used_cache">已使用：%1$s</string>
-    <string name="cache_deleted">已清除快取，刪除了 %1$d 個檔案</string>
     <string name="cache_delete_error">清除時發生錯誤</string>
     <string name="cookies_cleared">已清除 Cookie</string>
     <string name="login_title">登入 %1$s</string>
@@ -308,7 +307,6 @@
     <string name="action_select_inverse">反向選擇</string>
     <string name="pref_library_update_refresh_metadata">自動重新整理中繼資料</string>
     <string name="pref_library_update_refresh_metadata_summary">更新書櫃時一併檢查封面與簡介是否有更動</string>
-    <string name="pref_refresh_library_covers">重新整理書櫃中的封面</string>
     <string name="ext_updates_pending">等待更新中</string>
     <string name="pref_disable_battery_optimization_summary">有助於背景更新書櫃與自動備份</string>
     <string name="pinned_sources">已釘選</string>
@@ -363,7 +361,6 @@
     <string name="recent_manga_time">第 %1$s 章 - %2$s</string>
     <string name="notification_chapters_single">第 %1$s 章</string>
     <string name="notification_chapters_multiple">第 %1$s 章</string>
-    <string name="notification_chapters_single_and_more">第 %1$s 章以及另外 %2$d 章</string>
     <string name="whats_new">更新日誌</string>
     <string name="unknown_author">佚名</string>
     <string name="action_global_search_query">在所有範圍內搜尋「%1$s」</string>
@@ -510,7 +507,6 @@
     <string name="download_queue_size_warning">警告：大量批次下載可能壅塞來源，甚至使其封鎖 %s，輕觸以瞭解詳情</string>
     <string name="ext_update_all">全部更新</string>
     <string name="pref_auto_clear_chapter_cache">啟動應用程式時清除章節快取</string>
-    <string name="clear_database_source_item_count">資料庫中有 %1$d 部作品未加入書櫃</string>
     <string name="database_clean">無須清理</string>
     <string name="extension_api_error">無法取得可用的擴充套件</string>
     <string name="privacy_policy">隱私權政策</string>
@@ -944,4 +940,9 @@
     <string name="pref_redact_sensitive_headers">遮蔽敏感標頭</string>
     <string name="pref_redact_sensitive_headers_summary">在紀錄中遮蔽特定的敏感內容。與他人分享紀錄時，請保持開啟以維護自身安全。</string>
     <string name="no_app_found">找不到可開啟此內容的應用程式</string>
+    <string name="ext_unsupported">不支援的擴充套件</string>
+    <string name="ext_unsupported_install_message">這個擴充套件是針對此應用程式版本不支援的擴充套件程式庫版本所建置，因此無法安裝。\n\n更新應用程式可能有幫助。否則，請等待較新版本的擴充套件。</string>
+    <string name="scanlator_unknown_summary">未列出翻譯組的章節</string>
+    <string name="missing_storage_permission">未授予儲存權限</string>
+    <string name="download_cbz_create_error">無法建立 CBZ 檔案</string>
 </resources>

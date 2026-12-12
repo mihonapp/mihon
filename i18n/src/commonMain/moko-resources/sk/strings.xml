@@ -166,7 +166,6 @@
     <string name="creating_backup">Vytvára sa záloha</string>
     <string name="pref_clear_chapter_cache">Vymazať vyrovnávaciu pamäť kapitol</string>
     <string name="used_cache">Použité: %1$s</string>
-    <string name="cache_deleted">Cache sa vyčistila. %1$d súborov bolo odstráneno</string>
     <string name="cache_delete_error">Počas vymazania sa vyskytla chyba</string>
     <string name="pref_clear_cookies">Vymazať cookies</string>
     <string name="cookies_cleared">Súbory cookie boli vymazané</string>
@@ -287,7 +286,6 @@
     <string name="label_sources">Zdroje</string>
     <string name="label_more">Viac</string>
     <string name="notification_chapters_multiple">Kapitoly %1$s</string>
-    <string name="notification_chapters_single_and_more">Kapitola %1$s a %2$d ďalšie</string>
     <string name="notification_chapters_single">Kapitola %1$s</string>
     <string name="secure_screen">Zabezpečená obrazovka</string>
     <string name="action_show_errors">Ťuknutím zobrazíte podrobnosti</string>
@@ -366,7 +364,6 @@
     <string name="pref_grayscale">Odtiene šedej</string>
     <string name="pref_highest">Najvyššie</string>
     <string name="backup_in_progress">Zálohovanie už prebieha</string>
-    <string name="pref_refresh_library_covers">Obnoviť obaly knižnice</string>
     <string name="logout_title">Odhlásiť sa z %1$s?</string>
     <string name="complete_list">Kompletný zoznam</string>
     <string name="file_picker_error">Nenašla sa žiadna aplikácia na výber súborov</string>
@@ -456,7 +453,6 @@
     <string name="tracking_info">Jednosmerná synchronizácia postupu v mange na externé sledovacie služby (sledovače). Nastavte sledovanie pre jednotlivé položky mangy z ich tlačidla sledovania.</string>
     <string name="pref_category_reading_mode">Režim čítania</string>
     <string name="channel_new_chapters">Aktualizácie kapitol</string>
-    <string name="clear_database_source_item_count">V databáze je manga %1$d, ktorá sa nenachádza v knižnici</string>
     <string name="updating_library">Aktualizácia knižnice</string>
     <string name="track_started_reading_date">Dátum začatia</string>
     <string name="pref_reset_viewer_flags_summary">Obnovenie režimu čítania a orientácie pre všetky série</string>

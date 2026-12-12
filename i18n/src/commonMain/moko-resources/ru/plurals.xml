@@ -138,4 +138,22 @@
         <item quantity="many">%1$d ошибок обновлений</item>
         <item quantity="other">%1$d ошибок обновлений</item>
     </plurals>
+    <plurals name="auto_scroll_interval">
+        <item quantity="one">%1$d секунда на экран</item>
+        <item quantity="few">%1$d секунды на экран</item>
+        <item quantity="many">%1$d секунд на экран</item>
+        <item quantity="other">%1$d seconds a screen</item>
+    </plurals>
+    <plurals name="auto_flip_interval">
+        <item quantity="one">%1$d секунда на страницу</item>
+        <item quantity="few">%1$d секунды на страницу</item>
+        <item quantity="many">%1$d секунд на страницу</item>
+        <item quantity="other">%1$d seconds a page</item>
+    </plurals>
+    <plurals name="cache_deleted">
+        <item quantity="one">Кэш очищен, %1$d файл удален</item>
+        <item quantity="few">Кэш очищен, %1$d файла удалено</item>
+        <item quantity="many">Кэш очищен, %1$d файлов удалено</item>
+        <item quantity="other">Cache cleared, %1$d files deleted</item>
+    </plurals>
 </resources>

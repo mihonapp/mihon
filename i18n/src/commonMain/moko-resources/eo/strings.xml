@@ -202,7 +202,6 @@
     <string name="update_check_no_new_updates">Sen novaj ĝisdatigoj disponeblaj</string>
     <string name="update_check_confirm">Elŝuti</string>
     <string name="notification_chapters_multiple">Ĉapitroj %1$s</string>
-    <string name="notification_chapters_single_and_more">Ĉapitro %1$s kaj %2$d pli</string>
     <string name="notification_chapters_single">Ĉapitro %1$s</string>
     <string name="notification_new_chapters">Novaj ĉapitroj trovitaj</string>
     <string name="copy">Kopii</string>
@@ -286,7 +285,6 @@
     <string name="clear_database_completed">Elementoj forigitaj</string>
     <string name="pref_clear_database">Viŝi datumbazon</string>
     <string name="cache_delete_error">Eraro okazis dum viŝado</string>
-    <string name="cache_deleted">Kaŝmemoro viŝita, %1$d dosieroj forigitaj</string>
     <string name="used_cache">Uzata: %1$s</string>
     <string name="pref_clear_chapter_cache">Viŝi ĉapitran kaŝmemoron</string>
     <string name="label_data">Datumoj</string>
@@ -402,7 +400,6 @@
     <string name="pref_show_navigation_mode">Montri plustavolon kun tuŝetzonoj</string>
     <string name="secure_screen">Sekura ekrano</string>
     <string name="lock_with_biometrics">Devigi malŝlosi</string>
-    <string name="pref_refresh_library_covers">Aktualigi kovrilojn en biblioteko</string>
     <string name="confirm_set_image_as_cover">Ĉu uzi ĉi tiun bildon kiel kovrilo?</string>
     <string name="notification_cover_update_failed">Aktualigo de kovrilo fiaskis</string>
     <string name="migration_dialog_what_to_include">Elekti datumojn por inkluzivi</string>
@@ -637,7 +634,6 @@
     <string name="pref_invalidate_download_cache">Reindeksi elŝutojn</string>
     <string name="download_cache_invalidated">Rekreado de indekso de elŝutoj</string>
     <string name="pref_clear_database_summary">Forigi historion de elementoj ne konservitaj en biblioteko</string>
-    <string name="clear_database_source_item_count">%1$d nebibliotekaj elementoj en datumbazo</string>
     <string name="database_clean">Nenio por viŝi</string>
     <string name="pref_invalidate_download_cache_summary">Devigu apon rekontroli elŝutitajn ĉapitrojn</string>
     <string name="webview_data_deleted">Datumoj de WebView viŝitaj</string>
@@ -949,4 +945,5 @@
     <string name="pref_redact_sensitive_headers">Cenzuri konfidencajn kapojn</string>
     <string name="pref_redact_sensitive_headers_summary">Tio cenzuras certajn konfidencajn valorojn en la protokolo. Tenu ĝin ŝaltita por via sekureco, kiam vi kunigas protokolojn kun aliuloj.</string>
     <string name="no_app_found">Neniu apo trovita por malfermi ĉi tion</string>
+    <string name="ext_unsupported">Nesubtenata etendaĵo</string>
 </resources>

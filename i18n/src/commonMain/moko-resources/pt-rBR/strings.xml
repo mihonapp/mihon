@@ -135,7 +135,6 @@
     <string name="creating_backup">Criando backup</string>
     <string name="pref_clear_chapter_cache">Limpar o cache de capítulos</string>
     <string name="used_cache">Utilizado: %1$s</string>
-    <string name="cache_deleted">Cache limpo. %1$d arquivos excluídos</string>
     <string name="cache_delete_error">Ocorreu um erro ao limpar</string>
     <string name="pref_clear_cookies">Limpar os cookies</string>
     <string name="cookies_cleared">Cookies limpos</string>
@@ -292,7 +291,6 @@
     <string name="secure_screen_summary">A tela segura oculta os conteúdos do aplicativo durante a troca de aplicativos e impede capturas de tela</string>
     <string name="pref_category_display">Visualização</string>
     <string name="notification_chapters_single">Capítulo %1$s</string>
-    <string name="notification_chapters_single_and_more">Capítulo %1$s e mais %2$d</string>
     <string name="notification_chapters_multiple">Capítulos %1$s</string>
     <string name="hide_notification_content">Ocultar conteúdo da notificação</string>
     <string name="pref_disable_battery_optimization">Desativar a otimização de bateria</string>
@@ -341,7 +339,6 @@
     <string name="pref_category_for_this_series">Para esta série</string>
     <string name="battery_optimization_setting_activity_not_found">Não foi possível abrir as configurações do dispositivo</string>
     <string name="tracking_info">Sincronização unidirecional para atualizar o progresso dos capítulos nos serviços monitoradores externos. Configure o monitoramento para itens individuais a partir de seus botões de monitoramento.</string>
-    <string name="pref_refresh_library_covers">Atualizar as capas da biblioteca</string>
     <string name="sort_by_upload_date">Pela data de envio</string>
     <string name="label_data">Dados</string>
     <string name="backup_restore_missing_sources">Fontes faltando:</string>
@@ -510,7 +507,6 @@
     <string name="download_queue_size_warning">Aviso: grandes downloads em massa podem levar as fontes a ficarem lentas e/ou começarem a bloquear o %s. Toque para saber mais.</string>
     <string name="ext_update_all">Atualizar tudo</string>
     <string name="pref_auto_clear_chapter_cache">Limpar o cache de capítulos ao abrir o aplicativo</string>
-    <string name="clear_database_source_item_count">%1$d itens que não estão na biblioteca no banco de dados</string>
     <string name="database_clean">Nada a ser limpo</string>
     <string name="extension_api_error">Erro ao obter as extensões disponíveis</string>
     <string name="privacy_policy">Política de privacidade</string>

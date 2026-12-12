@@ -248,7 +248,6 @@
     <string name="notification_first_add_to_library">Maaaring ilagay ang entry sa iyong library bago ito gawin</string>
     <string name="notification_cover_update_failed">Bigong ma-update ang pabalat</string>
     <string name="notification_chapters_multiple">Mga kabanata %1$s</string>
-    <string name="notification_chapters_single_and_more">Kabanata %1$s at karagdagang %2$d iba pa</string>
     <string name="notification_chapters_single">Kabanata %1$s</string>
     <string name="notification_new_chapters">May mga bagong kabanata</string>
     <string name="download_insufficient_space">Di ma-download ang mga kabanata dahil sa mababang espasyo sa storage</string>
@@ -352,12 +351,10 @@
     <string name="battery_optimization_disabled">Nakapatay na ang pag-o-optimisa sa baterya</string>
     <string name="pref_disable_battery_optimization">Patayin ang pag-o-optimisa sa baterya</string>
     <string name="pref_disable_battery_optimization_summary">Nakatutulong sa pag-update ng aklatan sa background at pag-backup</string>
-    <string name="pref_refresh_library_covers">I-refresh ang mga pabalat ng aklatan</string>
     <string name="clear_database_completed">Binura na</string>
     <string name="pref_clear_database_summary">Burahin ang kasaysasan sa mga entry na hindi naka-save sa iyong aklatan</string>
     <string name="pref_clear_database">Linisin ang database</string>
     <string name="cache_delete_error">Nagka-error habang nililinis</string>
-    <string name="cache_deleted">Nalinisan na ang cache, natanggal ang %1$d na file</string>
     <string name="used_cache">Nagamit: %1$s</string>
     <string name="pref_clear_chapter_cache">Linisin ang cache ng kabanata</string>
     <string name="label_data">Data</string>
@@ -509,7 +506,6 @@
     <string name="update_72hour">Kada 3 araw</string>
     <string name="download_queue_size_warning">Babala: maaaring humantong sa pagbagal at/o pagharang ng mga source sa %s ang maramihang pag-download. I-tap para matuto pa.</string>
     <string name="ext_update_all">I-update lahat</string>
-    <string name="clear_database_source_item_count">%1$d na entry sa database na wala sa aklatan</string>
     <string name="pref_auto_clear_chapter_cache">Linisin ang cache ng kabanata sa paglulunsad ng app</string>
     <string name="database_clean">Walang malilinis</string>
     <string name="extension_api_error">Bigong makuha ng mga available na extension</string>

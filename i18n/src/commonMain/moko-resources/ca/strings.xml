@@ -156,7 +156,6 @@
     <string name="creating_backup">S’està creant la còpia de seguretat</string>
     <string name="pref_clear_chapter_cache">Buida la memòria cau de capítols</string>
     <string name="used_cache">Ús: %1$s</string>
-    <string name="cache_deleted">S’ha buidat la memòria cau i s’han suprimit %1$d fitxers</string>
     <string name="cache_delete_error">S’ha produït un error en netejar</string>
     <string name="pref_clear_cookies">Esborra les galetes</string>
     <string name="cookies_cleared">S’han esborrat les galetes</string>
@@ -292,7 +291,6 @@
     <string name="secure_screen_summary">El mode discret amaga el contingut de l’aplicació en canviar entre aplicacions i bloca les captures de pantalla</string>
     <string name="pref_category_display">Visualització</string>
     <string name="notification_chapters_single">Capítol %1$s</string>
-    <string name="notification_chapters_single_and_more">Capítol %1$s i %2$d més</string>
     <string name="notification_chapters_multiple">Capítols %1$s</string>
     <string name="hide_notification_content">Amaga el contingut de les notificacions</string>
     <string name="pref_disable_battery_optimization">Desactiva l’optimització de la bateria</string>
@@ -341,7 +339,6 @@
     <string name="pref_category_for_this_series">Per a aquesta sèrie</string>
     <string name="battery_optimization_setting_activity_not_found">No s’ha pogut obrir la configuració del dispositiu</string>
     <string name="tracking_info">La sincronització és unidireccional per a actualitzar el progrés dels capítols als serveis de seguiment externs. Configureu el seguiment d’elements individuals al seu botó de seguiment.</string>
-    <string name="pref_refresh_library_covers">Refresca les portades de la biblioteca</string>
     <string name="sort_by_upload_date">Per data de pujada</string>
     <string name="label_data">Dades</string>
     <string name="backup_restore_missing_sources">Manquen fonts:</string>
@@ -505,7 +502,6 @@
     <string name="pref_auto_clear_chapter_cache">Buida la memòria cau de capítols en obrir l’aplicació</string>
     <string name="enhanced_tracking_info">Proporciona funcionalitats millorades per a fonts específiques. Els elements se segueixen automàticament en afegir-los a la vostra biblioteca.</string>
     <string name="about_dont_kill_my_app">Alguns fabricants tenen restriccions addicionals per a les aplicacions que finalitzen els serveis en segon pla. Aquest lloc web té més informació de com solucionar-ho.</string>
-    <string name="clear_database_source_item_count">Hi ha %1$d elements a la base de dades que no són a la biblioteca</string>
     <string name="cancelled">Cancel·lada</string>
     <string name="library_errors_help">Per a obtenir ajuda per a resoldre errors d’actualització de la biblioteca, vegeu %1$s</string>
     <string name="extension_api_error">No s’han pogut obtenir les extensions disponibles</string>

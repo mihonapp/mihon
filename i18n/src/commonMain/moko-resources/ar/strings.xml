@@ -136,7 +136,6 @@
     <string name="color_filter_a_value">ألفا</string>
     <string name="pref_clear_chapter_cache">مسح الذاكرة المؤقتة للفصول</string>
     <string name="used_cache">المستخدمة: %1$s</string>
-    <string name="cache_deleted">تم محو الذاكرة المؤقتة. %1$d ملف تم محوه</string>
     <string name="cache_delete_error">حدث خطأ أثناء محو ذاكرة التخزين المؤقت</string>
     <string name="pref_clear_cookies">محو ملفات تعريف الارتباط</string>
     <string name="cookies_cleared">تم محو ملفات تعريف الارتباط</string>
@@ -316,7 +315,6 @@
     <string name="information_webview_required">إن وجود WebView لازم ليعمل التطبيق</string>
     <string name="information_cloudflare_bypass_failure">فشل في تجاوز Cloudflare</string>
     <string name="notification_chapters_multiple">الفصول %1$s</string>
-    <string name="notification_chapters_single_and_more">الفصل %1$s و%2$d فصول أخرى</string>
     <string name="notification_chapters_single">الفصل %1$s</string>
     <string name="recent_manga_time">الفصل %1$s - %2$s</string>
     <string name="updating_library">تَحديثُ المكتبة</string>
@@ -348,7 +346,6 @@
     <string name="pref_library_update_refresh_metadata_summary">تحقق من وجود غلاف جديد وتفاصيل جديدة عند تحديث المكتبة</string>
     <string name="pref_library_update_refresh_metadata">تحديث ابيانات الوصف تلقائياً</string>
     <string name="sort_by_upload_date">حسب تاريخ الرفع</string>
-    <string name="pref_refresh_library_covers">حدّث صور اغلفة المكتبة</string>
     <string name="action_display_comfortable_grid">شبكة مريحة</string>
     <string name="tabs_header">قوائم</string>
     <string name="action_display_show_tabs">إظهار قوائم الفئة</string>
@@ -516,7 +513,6 @@
     <string name="ext_installer_legacy">قياسي</string>
     <string name="pref_auto_clear_chapter_cache">امسح ملفات التخزين المؤقت عند فتح التطبيق</string>
     <string name="database_clean">لا شئ للتنظيف</string>
-    <string name="clear_database_source_item_count">%1$d مدخلةً في قاعدة البيانات وليست في المكتبة</string>
     <string name="extension_api_error">فشل الحصول على قائمة الإضافات</string>
     <string name="ext_installer_shizuku_unavailable_dialog">ثبِّت «Shizuku» وشغِّله لتستخدمه كمثبِّت للإضافات.</string>
     <string name="download_queue_size_warning">تحذير: يمكن أن تؤدِّي التنزيلات كبيرة الحجم والعدد إلى إبطاء المصادر، وقد يُحظر %s منها بسبب ذلك. اضغط لمعرفة المزيد۔</string>

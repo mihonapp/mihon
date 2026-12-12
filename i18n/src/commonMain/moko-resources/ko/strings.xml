@@ -135,7 +135,6 @@
     <string name="creating_backup">백업 생성중</string>
     <string name="pref_clear_chapter_cache">회차별 캐시 삭제</string>
     <string name="used_cache">%1$s 사용중</string>
-    <string name="cache_deleted">캐시 삭제됨, %1$d개의 파일이 삭제됨</string>
     <string name="cache_delete_error">지우는 동안 오류가 발생했습니다</string>
     <string name="pref_clear_cookies">쿠키 삭제</string>
     <string name="cookies_cleared">쿠키 삭제됨</string>
@@ -412,7 +411,6 @@
     <string name="backup_restore_missing_sources">없어진 소스:</string>
     <string name="backup_restore_missing_trackers">로그인 되지않은 트래커:</string>
     <string name="pref_auto_clear_chapter_cache">앱 실행 시 회차 캐시 삭제</string>
-    <string name="clear_database_source_item_count">서재에 없는 항목이 데이터베이스에 %1$d개 있습니다</string>
     <string name="about_dont_kill_my_app">일부 제조사는 백그라운드 서비스를 종료하는 추가적인 제한 사항이 있습니다. 자세한 사항은 웹사이트를 참조하세요.</string>
     <string name="pref_tablet_ui_mode">태블릿 UI</string>
     <string name="tabs_header">탭</string>
@@ -446,7 +444,6 @@
     <string name="ext_install_service_notif">확장 앱 설치 중…</string>
     <string name="ext_installer_legacy">레거시</string>
     <string name="action_track">트래킹</string>
-    <string name="pref_refresh_library_covers">서재 표지 새로고침</string>
     <string name="pref_dump_crash_logs">오류 로그 공유</string>
     <string name="chapter_not_found">회차를 찾을 수 없습니다</string>
     <string name="error_no_match">결과가 없습니다</string>
@@ -528,7 +525,6 @@
     <string name="pref_library_update_categories_details">카테고리가 업데이트에서 제외된 경우 다른 카테고리에 포함되어 있어도 업데이트 되지 않습니다.</string>
     <string name="ext_updates_pending">업데이트 대기 중</string>
     <string name="pref_library_update_refresh_metadata_summary">서재 업데이트 시 새로운 표지와 설명 확인</string>
-    <string name="notification_chapters_single_and_more">%1$s화와 그 외 %2$d화</string>
     <string name="notification_chapters_multiple">%1$s화</string>
     <string name="file_picker_error">파일 선택 어플리케이션이 없습니다</string>
     <string name="empty_backup_error">백업할 서재 항목이 없습니다</string>
@@ -949,4 +945,9 @@
     <string name="pref_redact_sensitive_headers">민감한 헤더 가리기</string>
     <string name="pref_redact_sensitive_headers_summary">로그에 기록되는 일부 민감한 값을 가립니다. 다른 사람과 로그를 공유할 때 보안을 위해 활성화해 두십시오.</string>
     <string name="no_app_found">열 수 있는 앱이 없습니다</string>
+    <string name="ext_unsupported">지원되지 않는 확장 앱</string>
+    <string name="ext_unsupported_install_message">이 확장 앱은 현재 앱 버전에서 지원하지 않는 확장 라이브러리 버전으로 제작되어 설치할 수 없습니다.\n\n앱을 업데이트하면 해결될 수도 있습니다. 그렇지 않다면 확장 앱의 새 버전이 나올 때까지 기다려 주십시오.</string>
+    <string name="scanlator_unknown_summary">스캔레이터 정보가 없는 회차</string>
+    <string name="missing_storage_permission">저장공간 권한 없음</string>
+    <string name="download_cbz_create_error">CBZ 파일 생성 실패</string>
 </resources>
