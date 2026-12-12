@@ -100,8 +100,8 @@ fun ReaderPageActionsMenu(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                tonalElevation = 3.dp,
+                // The actions take the theme's accent colour, like the app's other text buttons
+                contentColor = MaterialTheme.colorScheme.primary,
             ) {
                 Column {
                     Row(Modifier.height(IntrinsicSize.Min)) {
