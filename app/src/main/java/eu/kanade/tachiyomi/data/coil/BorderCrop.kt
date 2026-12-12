@@ -1,3 +1,6 @@
+// Adapted from https://github.com/tachiyomiorg/image-decoder
+// Copyright tachiyomiorg image-decoder contributors, MPL-2.0
+
 package eu.kanade.tachiyomi.data.coil
 
 import kotlin.math.round
