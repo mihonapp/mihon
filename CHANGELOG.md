@@ -73,7 +73,6 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix long text not scrolling while moving the cursor in category names, text settings, source filters and the extra migration search ([@AntsyLich](https://github.com/AntsyLich))
 - Fix crop borders not working in long strip modes
 
-
 ## [v0.21.3] - 2026-10-26
 ### Added
 - Add a Time Format setting to customize how times are displayed ([@MajorTanya](https://github.com/MajorTanya)) ([#4118](https://github.com/mihonapp/mihon/pull/4118))
