@@ -77,4 +77,16 @@
         <item quantity="one">%1$d second a page</item>
         <item quantity="other">페이지당 %1$d초</item>
     </plurals>
+    <plurals name="cache_deleted">
+        <item quantity="one">Cache cleared, %1$d file deleted</item>
+        <item quantity="other">캐시 삭제됨, %1$d개의 파일이 삭제됨</item>
+    </plurals>
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="one">Chapter %1$s and %2$d more</item>
+        <item quantity="other">%1$s화와 그 외 %2$d화</item>
+    </plurals>
+    <plurals name="clear_database_source_item_count">
+        <item quantity="one">%1$d non-library entry in database</item>
+        <item quantity="other">서재에 없는 항목 %1$d개</item>
+    </plurals>
 </resources>

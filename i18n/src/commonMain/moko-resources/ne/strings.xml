@@ -362,13 +362,10 @@
     <string name="pref_restore_backup">ब्याकअप रिस्टोर गर्नुहोस्</string>
     <string name="pref_backup_interval">स्वचालित ब्याकअप फ्रिक्वेन्सी</string>
     <string name="used_cache">प्रयोग गरिएको: %1$s</string>
-    <string name="cache_deleted">Cache खाली गरियो। %1$d फाइलहरू हटाएका छन्</string>
-    <string name="notification_chapters_single_and_more">अध्याय %1$s र %2$d अरू</string>
     <string name="channel_ext_updates">एक्सटेन्शन अपडेट्स</string>
     <string name="pref_dump_crash_logs_summary">विकासकर्ताहरूसँग साझेदारी गर्नको लागि फाइलमा error logs सेभ गर्दछ</string>
     <string name="label_background_activity">ब्याकग्राउण्ड गतिविधि</string>
     <string name="whats_new">नयाँ के छ</string>
-    <string name="clear_database_source_item_count">डेटाबेसमा %1$d गैर-पुस्तकालय इन्ट्रीहरू छन्</string>
     <string name="battery_optimization_disabled">ब्याट्री अप्टिमाइजेसन पहिले नै असक्षम छ</string>
     <string name="about_dont_kill_my_app">केही निर्माताहरूसँग अतिरिक्त एप प्रतिबन्धहरू छन् जसले ब्याकग्राउण्ड सेवाहरूलाई मार्छ। यो वेबसाइटमा यसलाई कसरी ठीक गर्ने बारे थप जानकारी छ।</string>
     <string name="clear_database_completed">इन्ट्रीहरू हटाइयो</string>
@@ -384,7 +381,6 @@
     <string name="local_filter_order_by">द्वारा अर्डर गर्नुहोस्</string>
     <string name="date">मिति</string>
     <string name="login_title">%1$s मा लगइन गर्नुहोस्</string>
-    <string name="pref_refresh_library_covers">पुस्तकालयका आवरणहरू रिफ्रेस गर्नुहोस्</string>
     <string name="notification_incognito_text">गुप्त मोड असक्षम गर्नुहोस्</string>
     <string name="unknown_error">अज्ञात त्रुटि</string>
     <string name="downloaded_chapters">डाउनलोड गरिएका अध्यायहरू</string>
@@ -816,4 +812,8 @@
     <string name="migrationListScreen.exitDialog.cancelLabel">रद्द गर्नुहोस्</string>
     <string name="migrationListScreen.migrateDialog.copyLabel">प्रतिलिपि गर्नुहोस्</string>
     <string name="migrationListScreen.matchWithoutChapterToast">कुनै अध्यायहरू फेला परेनन्, यो इन्ट्री स्थानान्तरणका लागि प्रयोग गर्न सकिँदैन</string>
+    <string name="label_support_us">सहयोग गर्नुहोस्</string>
+    <string name="action_start_auto_scroll">स्वतः स्क्रोल सुरु गर्नुहोस्</string>
+    <string name="action_auto_scroll_faster">अझ छिटो</string>
+    <string name="action_auto_scroll_slower">अझ ढिलो</string>
 </resources>

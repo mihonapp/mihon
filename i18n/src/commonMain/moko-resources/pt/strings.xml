@@ -96,7 +96,6 @@
     <string name="services">Serviços</string>
     <string name="pref_clear_chapter_cache">Limpar a cache dos capítulos</string>
     <string name="used_cache">Usado: %1$s</string>
-    <string name="cache_deleted">Cache limpa. %1$d ficheiros foram eliminados</string>
     <string name="cache_delete_error">Ocorreu um erro ao limpar a cache</string>
     <string name="pref_clear_cookies">Limpar cookies</string>
     <string name="cookies_cleared">Cookies limpos</string>
@@ -291,7 +290,6 @@
     <string name="channel_new_chapters">Atualizações de capítulos</string>
     <string name="secure_screen_summary">Ecrã seguro esconde os conteúdos da app durante a troca de apps e impedir capturas de ecrã</string>
     <string name="pref_category_display">Visualização</string>
-    <string name="notification_chapters_single_and_more">Capítulo %1$s e %2$d mais</string>
     <string name="notification_chapters_multiple">Capítulos %1$s</string>
     <string name="hide_notification_content">Esconder conteúdo das notificações</string>
     <string name="pref_disable_battery_optimization">Desativar otimização de bateria</string>
@@ -340,7 +338,6 @@
     <string name="viewer">Modo de leitura</string>
     <string name="pref_category_for_this_series">Para esta série</string>
     <string name="battery_optimization_setting_activity_not_found">Não foi possível abrir as definições do aparelho</string>
-    <string name="pref_refresh_library_covers">Atualizar capas da biblioteca</string>
     <string name="tracking_info">Sincronização unidirecional para atualizar o progresso dos capítulos nos serviços de monitoramento. Configure o monitoramento para itens individuais a partir dos botões de monitoramento deles.</string>
     <string name="pref_show_reading_mode_summary">Mostra brevemente o modo atual quando o leitor é aberto</string>
     <string name="page_list_empty_error">Nenhuma página encontrada</string>
@@ -493,7 +490,6 @@
     <string name="pref_verbose_logging_summary">Imprimir registos detalhados no registo de eventos do sistema (reduz o desempenho da app)</string>
     <string name="action_track">Monitorizar</string>
     <string name="save_chapter_as_cbz">Guardar como ficheiro CBZ</string>
-    <string name="clear_database_source_item_count">%1$d itens que não estão na biblioteca no banco de dados</string>
     <string name="database_clean">Nada para limpar</string>
     <string name="download_queue_size_warning">Aviso: downloads grandes em massa podem levar as fontes a ficarem lentas e/ou começarem a bloquear o %s. Toque para saber mais.</string>
     <string name="notification_size_warning">Grandes atualizações prejudicam as fontes e podem levar a atualizações lentas e ainda ao aumento do uso da bateria. Toque para saber mais.</string>

@@ -156,7 +156,6 @@
     <string name="creating_backup">Creând copia de rezervă</string>
     <string name="pref_clear_chapter_cache">Curățare capitole depozitate</string>
     <string name="used_cache">Folosit: %1$s</string>
-    <string name="cache_deleted">Depozit curățat. %1$d fișiere au fost șterse</string>
     <string name="cache_delete_error">A apărut o eroare în timpul ștergerii</string>
     <string name="pref_clear_cookies">Curăță cookies</string>
     <string name="cookies_cleared">Cookies curățate</string>
@@ -292,7 +291,6 @@
     <string name="secure_screen_summary">Ecranul securizat ascunde conținutul aplicațiilor la schimbarea aplicațiilor și blochează capturile de ecran</string>
     <string name="pref_category_display">Afișare</string>
     <string name="notification_chapters_single">Capitolul %1$s</string>
-    <string name="notification_chapters_single_and_more">Capitolul %1$s și %2$d în plus</string>
     <string name="notification_chapters_multiple">Capitolele %1$s</string>
     <string name="hide_notification_content">Ascunde conținutul notificării</string>
     <string name="pref_disable_battery_optimization">Dezactivați optimizarea bateriei</string>
@@ -341,7 +339,6 @@
     <string name="gray_background">Gri</string>
     <string name="battery_optimization_setting_activity_not_found">Imposibil de deschis setările dispozitivului</string>
     <string name="tracking_info">Sincronizare unidirecțională pentru actualizarea progresului capitolului în cadrul serviciilor de urmărire. Configurați urmărirea pentru intrările individuale din butonul de urmărire al acestora.</string>
-    <string name="pref_refresh_library_covers">Reîmprospătarea coperților bibliotecii</string>
     <string name="sort_by_upload_date">După data încărcării</string>
     <string name="backup_restore_missing_sources">Surse lipsă:</string>
     <string name="pref_library_update_refresh_metadata_summary">Verifica dacă exista copertă și detalii noi când biblioteca este actualizată</string>
@@ -479,7 +476,6 @@
     <string name="pref_hide_threshold">Sensibilitatea pentru ascunderea meniului la defilare</string>
     <string name="action_show_manga">Afișează intrarea</string>
     <string name="ext_installer_shizuku_unavailable_dialog">Instalați și porniți Shizuku pentru a utiliza Shizuku ca instalator de extensii.</string>
-    <string name="clear_database_source_item_count">%1$d înregistrări în baza de datecare nu aparțin bibliotecii</string>
     <string name="delete_category_confirmation">Doriți să ștergeți categoria \"%s\"?</string>
     <string name="internal_error">InternalError: Verificați jurnalele de accident pentru informații suplimentare</string>
     <string name="theme_lavender">Lavandă</string>

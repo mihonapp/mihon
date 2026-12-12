@@ -69,11 +69,35 @@
         <item quantity="other">In %1$d dies</item>
     </plurals>
     <plurals name="num_repos">
-        <item quantity="one">%d depòsitu</item>
-        <item quantity="other">%d depòsitos</item>
+        <item quantity="one">%d butega</item>
+        <item quantity="other">%d butegas</item>
     </plurals>
     <plurals name="pref_pages">
         <item quantity="one">1 pàgina</item>
         <item quantity="other">%1$s pàginas</item>
+    </plurals>
+    <plurals name="auto_scroll_interval">
+        <item quantity="one">%1$d segundu pro ischermada</item>
+        <item quantity="other">%1$d segundos pro ischermada</item>
+    </plurals>
+    <plurals name="auto_flip_interval">
+        <item quantity="one">%1$d segundu pro pàgina</item>
+        <item quantity="other">%1$d segundos pro pàgina</item>
+    </plurals>
+    <plurals name="migrationListScreen.migrateDialog.migrateTitle">
+        <item quantity="one">Cheres tramudare %1$d elementu?</item>
+        <item quantity="other">Cheres tramudare %1$d elementos?</item>
+    </plurals>
+    <plurals name="migrationListScreen.migrateDialog.copyTitle">
+        <item quantity="one">Cheres copiare %1$d elementu?</item>
+        <item quantity="other">Cheres copiare %1$d elementos?</item>
+    </plurals>
+    <plurals name="migrationListScreen.migrateDialog.skipText">
+        <item quantity="one">Un\'elementu est istadu brincadu</item>
+        <item quantity="other">%1$d elementos sunt istados brincados</item>
+    </plurals>
+    <plurals name="notification_update_error">
+        <item quantity="one">%1$d agiornamentu fallidu</item>
+        <item quantity="other">%1$d agiornamentos fallidos</item>
     </plurals>
 </resources>

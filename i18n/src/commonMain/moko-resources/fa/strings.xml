@@ -6,7 +6,6 @@
     <string name="notification_first_add_to_library">لطفا قبل این کار مانگای موردنظر را به کتابخانه اضافه کنید</string>
     <string name="notification_cover_update_failed">آپدیت عکس روی جلد با خطا مواجه شد</string>
     <string name="notification_chapters_multiple">قسمت های %1$s</string>
-    <string name="notification_chapters_single_and_more">قسمت %1$s و %2$d قسمت دیگر</string>
     <string name="notification_chapters_single">قسمت %1$s</string>
     <string name="notification_new_chapters">قسمت‌های جدید پیدا شدند</string>
     <string name="copy">کپی</string>
@@ -303,14 +302,12 @@
     <string name="battery_optimization_disabled">بهینه سازی باتری از قبل غیرفعال شده است</string>
     <string name="pref_disable_battery_optimization_summary">به بروزرسانی‌ها و پشتیبان‌گیری از کتابخانه در حالت پس زمینه کمک می‌کند</string>
     <string name="pref_disable_battery_optimization">غیر فعال کردن بهینه سازی باتری</string>
-    <string name="pref_refresh_library_covers">تازه کردن عکس روی جلد مانگاها</string>
     <string name="clear_database_completed">اطلاعات حذف شدند</string>
     <string name="pref_clear_database_summary">حذف سابقه برای مانگاهایی که در کتابخانه ذخیره نشده اند</string>
     <string name="pref_clear_database">پاک کردن پایگاه داده</string>
     <string name="cookies_cleared">کوکی ها پاک شدند</string>
     <string name="pref_clear_cookies">پاک کردن کوکی ها</string>
     <string name="cache_delete_error">هنگام پاک کردن حافظه نهان خطایی روی داد</string>
-    <string name="cache_deleted">حافظه نهان پاک شد. %1$d فایل پاک شدند</string>
     <string name="used_cache">مصرف شده: %1$s</string>
     <string name="pref_clear_chapter_cache">پاک کردن حافظه پنهان قسمت‌ها</string>
     <string name="label_data">اطلاعات</string>
@@ -737,7 +734,6 @@
     <string name="migrationConfigScreen.removeDownloadsTitle">حذف فایل‌های دانلودی مورد جاری پس از انتقال</string>
     <string name="pref_flash_style_white_black">سفید و سیاه</string>
     <string name="migrationListScreenTitleWithProgress">مهاجرت (%1$d/%2$d)</string>
-    <string name="clear_database_source_item_count">%1$d ورودی غیرکتابخانه‌ای در پایگاه داده</string>
     <string name="source_empty_screen">هیچ منبعی یافت نشد</string>
     <string name="action_webview_close_tab">بستن زبانه</string>
     <string name="pref_user_agent_string">رشته عامل کاربر پیش‌فرض</string>

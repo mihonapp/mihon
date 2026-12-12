@@ -356,7 +356,6 @@
     <string name="logout_title">%1$s-ден шығасыз ба?</string>
     <string name="downloaded_chapters">Жүктелген тараулар</string>
     <string name="pinned_sources">Бекітілген</string>
-    <string name="clear_database_source_item_count">Кітапханадағы емес %1$d жазбалар дерекқорда</string>
     <string name="restore_miui_warning">MIUI өңтайландыруы қосылып тұрмаса сақтық көшірмесі / Қалыпқа келтіру дұрыс істемеуі мүмкін.</string>
     <string name="pref_dump_crash_logs_summary">Қателіктер тіркеуін әзірлеушілерге жіберу үшін файлға сақтайды</string>
     <string name="pref_disable_battery_optimization_summary">Аялық кітапхананың жаңартуымен және сақтық көшірмесіне көмектеседі</string>
@@ -375,7 +374,6 @@
     <string name="pref_dump_crash_logs">Қателер тіркеулерімен бөлісу</string>
     <string name="clear_database_completed">Жазбалар жойылды</string>
     <string name="database_clean">Тазалайтын түк жоқ</string>
-    <string name="pref_refresh_library_covers">Туындылар мұқабасын жаңарту</string>
     <string name="information_cloudflare_bypass_failure">Cloudflare айналып өтілмеді</string>
     <string name="information_webview_outdated">Жақсырақ үйлесімділік үшін WebView-ді жаңартыңыз</string>
     <string name="backup_restore_missing_trackers">Бақылау қызметіне кірілмеген:</string>
@@ -445,7 +443,6 @@
     <string name="action_global_search_query">\"%1$s\" ауқымды іздеу</string>
     <string name="browse">Іздеу</string>
     <string name="pref_reset_user_agent_string">User agent-ті әдепкіге қайтару</string>
-    <string name="cache_deleted">Кеш тазаланды. %1$d файл жойылды</string>
     <string name="check_for_updates">Жаңартуларға тексеру</string>
     <string name="source_filter_empty_screen">Орнатылған дереккөз табылмады</string>
     <string name="update_already_running">Жаңарту әлдеқашан қосылған</string>
@@ -530,7 +527,6 @@
     <string name="crash_screen_description">%s күтпеген қатеге ұшырады. Жаңылыс журналдарын Discord сайтындағы қолдау арнамызда ортақ пайдалануды ұсынамыз.</string>
     <string name="crash_screen_restart_application">Қолданбаны өшіріп қосу</string>
     <string name="download_insufficient_space">Жадта орын аз болғандықтан тараулар жүктелмейді</string>
-    <string name="notification_chapters_single_and_more">%1$s тарау мен %2$d</string>
     <string name="notification_first_add_to_library">Бұны істер алдыңда жазбаны кітапханаңызға қосыңыз</string>
     <string name="skipped_reason_completed">Туынды аяқталған үшін өткізіп жіберілді</string>
     <string name="update_check_open">GitHub-та ашу</string>

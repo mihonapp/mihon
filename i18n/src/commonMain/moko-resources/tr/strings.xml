@@ -156,7 +156,6 @@
     <string name="creating_backup">Yedek oluşturuluyor</string>
     <string name="pref_clear_chapter_cache">Bölüm önbelleğini temizle</string>
     <string name="used_cache">Kullanılan: %1$s</string>
-    <string name="cache_deleted">Önbellek temizlendi, %1$d dosya silindi</string>
     <string name="cache_delete_error">Temizlenirken sorun oluştu</string>
     <string name="pref_clear_cookies">Çerezleri temizle</string>
     <string name="cookies_cleared">Çerezler temizlendi</string>
@@ -292,7 +291,6 @@
     <string name="secure_screen_summary">Güvenli ekran, uygulamalar arasında geçiş yaparken uygulama içeriğini gizler ve ekran görüntüsü alınmasını engeller</string>
     <string name="pref_category_display">Ekran</string>
     <string name="notification_chapters_single">Bölüm %1$s</string>
-    <string name="notification_chapters_single_and_more">Bölüm %1$s ve %2$d daha</string>
     <string name="notification_chapters_multiple">Bölüm %1$s</string>
     <string name="hide_notification_content">Bildirim içeriğini gizle</string>
     <string name="pref_disable_battery_optimization">Pil iyileştirmesini devre dışı bırak</string>
@@ -341,7 +339,6 @@
     <string name="pref_category_for_this_series">Bu seri için</string>
     <string name="battery_optimization_setting_activity_not_found">Cihaz ayarları açılamadı</string>
     <string name="tracking_info">Bölüm ilerlemesini harici izleyici hizmetlerine güncellemek için tek yönlü eşitleme. Her girdinin izleme düğmesinden izlemeyi ayarlayın.</string>
-    <string name="pref_refresh_library_covers">Kitaplıktakilerin kapaklarını yenile</string>
     <string name="sort_by_upload_date">Yükleme tarihine göre</string>
     <string name="label_data">Veri</string>
     <string name="backup_restore_missing_sources">Eksik kaynaklar:</string>
@@ -510,7 +507,6 @@
     <string name="update_72hour">3 günde bir</string>
     <string name="ext_update_all">Tümünü güncelle</string>
     <string name="pref_auto_clear_chapter_cache">Uygulama başlatıldığında bölüm önbelleğini temizle</string>
-    <string name="clear_database_source_item_count">Veri tabanında %1$d kitaplık dışı girdi</string>
     <string name="database_clean">Temizlenecek bir şey yok</string>
     <string name="extension_api_error">Kullanılabilir uzantılar alınamadı</string>
     <string name="save_chapter_as_cbz">CBZ arşivi olarak kaydet</string>
@@ -765,14 +761,14 @@
     <string name="pref_mark_duplicate_read_chapter_read_new">Yeni bir bölüm geldiğinde</string>
     <string name="action_edit_notes">Notları düzenle</string>
     <string name="action_notes">Notlar</string>
-    <string name="notes_placeholder">…olduğu kısmı beğendim.</string>
+    <string name="notes_placeholder">Beğendiğim kısım…</string>
     <string name="possible_duplicates_title">Muhtemel yinelenenler</string>
     <string name="possible_duplicates_summary">Kitaplığınızda benzer isimli girdiler var.\n\nTaşımak için bir girdi seçin veya yine de ekleyin.</string>
     <string name="clear_database_history_warning">Kitaplıkta olmayan girdilerin okunmuş bölümleri ve ilerlemeleri kaybolacaktır</string>
     <string name="clear_database_text">Girdileri veri tabanından kaldırmak üzeresiniz</string>
     <string name="clear_db_exclude_read">Okunmuş bölümleri olan girdileri koru</string>
-    <string name="storage_failed_to_create_download_directory">İndirme dosya konumu oluşturulamadı</string>
-    <string name="storage_failed_to_create_directory">Dosya konumu oluşturulamadı: %s</string>
+    <string name="storage_failed_to_create_download_directory">İndirme dizini oluşturma başarısız oldu</string>
+    <string name="storage_failed_to_create_directory">Dizin oluşturma başarısız: %s</string>
     <string name="logging_in">Giriş yapılıyor…</string>
     <string name="pref_update_library_manga_titles">Kitaplıktaki mangaların başlıklarını kaynakla eşleşecek şekilde güncelle</string>
     <string name="pref_update_library_manga_titles_summary">Uyarı: Eğer bir manga yeniden adlandırılırsa (eğer mevcutsa) indirme sırasından kaldırılacaktır.</string>
@@ -949,4 +945,9 @@
     <string name="shader_parameters">Parametreler</string>
     <string name="shader_param_range">%1$s ile %2$s arası, varsayılan değer: %3$s</string>
     <string name="shader_param_default">Varsayılan: %1$s</string>
+    <string name="ext_unsupported">Uzantı desteklenmiyor</string>
+    <string name="ext_unsupported_install_message">Bu uzantı, uzantı kütüphanesinin daha eski bir sürümü için üretildi ve bu sürümde yüklenemiyor.\n\nUygulamayı güncellemeyi ya da uzantının daha yeni bir sürümünü yüklemeyi deneyin.</string>
+    <string name="scanlator_unknown_summary">Çeviren bilgisi bulunmayan bölümler</string>
+    <string name="missing_storage_permission">Depolama izni verilmedi</string>
+    <string name="download_cbz_create_error">CBZ dosyası oluşturulamadı</string>
 </resources>

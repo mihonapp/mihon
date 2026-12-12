@@ -112,7 +112,6 @@
     <string name="pref_download_new">Télécharger les nouveaux chapitres</string>
     <string name="services">Services</string>
     <string name="used_cache">Utilisé : %1$s</string>
-    <string name="cache_deleted">Cache effacé, %1$d fichiers supprimés</string>
     <string name="cache_delete_error">Une erreur est survenue lors de l\'effacement du cache</string>
     <string name="pref_clear_cookies">Effacer les cookies</string>
     <string name="cookies_cleared">Cookies effacés</string>
@@ -292,7 +291,6 @@
     <string name="secure_screen_summary">L\'écran sécurisé cache le contenu lors du changement d\'application et bloque les captures d\'écran</string>
     <string name="pref_category_display">Affichage</string>
     <string name="notification_chapters_single">Chapitre %1$s</string>
-    <string name="notification_chapters_single_and_more">Chapitre %1$s et %2$d autres</string>
     <string name="notification_chapters_multiple">Chapitres %1$s</string>
     <string name="hide_notification_content">Cacher le contenu des notifications</string>
     <string name="pref_disable_battery_optimization">Désactiver la fonction d\'optimisation de la batterie</string>
@@ -340,7 +338,6 @@
     <string name="pref_category_for_this_series">Pour cette série</string>
     <string name="viewer">Mode de lecture</string>
     <string name="battery_optimization_setting_activity_not_found">Impossible d\'ouvrir les paramètres de l\'appareil</string>
-    <string name="pref_refresh_library_covers">Actualiser les couvertures de la bibliothèque</string>
     <string name="tracking_info">Synchronisation à sens unique pour mettre à jour la progression du chapitre dans les services de suivi. Configurez le suivi des séries à partir de leur bouton de suivi.</string>
     <string name="pref_library_update_refresh_metadata_summary">Vérifier s\'il y a une nouvelle couverture ou synopsis lors des mises à jour de la bibliothèque</string>
     <string name="sort_by_upload_date">Par date de téléversement</string>
@@ -510,7 +507,6 @@
     <string name="download_queue_size_warning">Attention : les téléchargements massifs peuvent entraîner un ralentissement des sources ou le blocage de %s. Appuyez pour en savoir plus.</string>
     <string name="ext_update_all">Tout mettre à jour</string>
     <string name="pref_auto_clear_chapter_cache">Vider le cache de chapitre au lancement de l\'application</string>
-    <string name="clear_database_source_item_count">%1$d séries hors de la bibliothèque dans la base de données</string>
     <string name="database_clean">Rien à effacer</string>
     <string name="extension_api_error">Aucune extension trouvée</string>
     <string name="privacy_policy">Politique de confidentialité</string>

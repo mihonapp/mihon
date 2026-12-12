@@ -194,7 +194,6 @@
     <string name="creating_backup">Luodaan varmuuskopiota</string>
     <string name="pref_clear_chapter_cache">Tyhjennä lukujen välimuisti</string>
     <string name="used_cache">Käytössä: %1$s</string>
-    <string name="cache_deleted">Välimuisti tyhjennetty. %1$d tiedostoa poistettu</string>
     <string name="cache_delete_error">Virhe tapahtui välimuistia tyhjentäessä</string>
     <string name="pref_clear_cookies">Tyhjennä keksit</string>
     <string name="cookies_cleared">Keksit tyhjennetty</string>
@@ -288,7 +287,6 @@
     <string name="ext_updates_pending">Päivitettävät</string>
     <string name="information_webview_outdated">Päivitä WebView-sovellus yhteensopivuuden parantamiseksi</string>
     <string name="notification_chapters_single">Luku %1$s</string>
-    <string name="notification_chapters_single_and_more">Luku %1$s ja %2$d lisää</string>
     <string name="notification_chapters_multiple">Luvut %1$s</string>
     <string name="hide_notification_content">Piilota ilmoitusten sisältö</string>
     <string name="lock_when_idle">Lukitse käyttämättömänä</string>
@@ -341,7 +339,6 @@
     <string name="viewer">Lukutila</string>
     <string name="battery_optimization_setting_activity_not_found">Laiteasetuksia ei voitu avata</string>
     <string name="tracking_info">Yksisuuntainen synkronointi lukujen seurantapalveluiden päivittämiseksi. Määritä yksittäisten mangamerkintöjen seuranta seurantapainikkeesta.</string>
-    <string name="pref_refresh_library_covers">Päivitä kirjaston manga-kannet</string>
     <string name="sort_by_upload_date">Latauspäivämäärän mukaan</string>
     <string name="label_data">Tiedot</string>
     <string name="backup_restore_missing_sources">Puuttuvat lähteet:</string>
@@ -542,7 +539,6 @@
     <string name="label_background_activity">Taustatoiminta</string>
     <string name="pref_clear_webview_data">Tyhjennä WebView-tiedot</string>
     <string name="privacy_policy">Tietosuojakäytäntö</string>
-    <string name="clear_database_source_item_count">%1$d sarjaa joita ei olla lisätty kirjastoon tietokanassa</string>
     <string name="database_clean">Ei mitään tyhjennettävää</string>
     <string name="pref_reset_viewer_flags">Poista sarjakohtaiset lukijan asetukset</string>
     <string name="pref_reset_viewer_flags_summary">Poista kaikkien sarjojen lukutila ja lukusuunta</string>
