@@ -885,6 +885,10 @@
     <string name="translate_page">Translate</string>
     <string name="translating_page">Translating page…</string>
     <string name="translation_failed">The page couldn\'t be translated</string>
+    <string name="translation_language">Translation language</string>
+    <string name="translation_engine">Translation engine</string>
+    <string name="translation_api_key">API key</string>
+    <string name="translation_api_key_note">Required for DeepL and OpenAI. LibreTranslate uses it as an API key, or as the server address if it starts with http. Google ignores it.</string>
     <string name="cover_updated">Cover updated</string>
     <string name="share_page_info">%1$s: %2$s, page %3$d</string>
     <string name="chapter_progress">Page: %1$d</string>

@@ -47,10 +47,9 @@ fun ReaderPageActionsDialog(
                 modifier = Modifier.fillMaxWidth(),
                 title = stringResource(MR.strings.translate_page),
                 icon = MaterialSymbols.Rounded.SortByAlpha,
-                onClick = {
-                    onTranslate()
-                    onDismissRequest()
-                },
+                // No dismiss here: starting the translation swaps this sheet for
+                // the translation dialog, which also keeps the current page handy.
+                onClick = { onTranslate() },
             )
             Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
                 ActionButton(

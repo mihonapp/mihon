@@ -381,6 +381,10 @@ class ReaderActivity : BaseActivity() {
                         state = dialog.state,
                         onDismissRequest = onDismissRequest,
                         onRetry = viewModel::retryTranslation,
+                        onConfirm = viewModel::startTranslationWithSettings,
+                        initialLanguage = viewModel.translationLanguage,
+                        initialEngine = viewModel.translationEngine,
+                        initialApiKey = viewModel.translationApiKey,
                     )
                 }
                 null -> {}

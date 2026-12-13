@@ -117,6 +117,16 @@ class ReaderPreferences(
 
     // endregion
 
+    // region Translation
+
+    val translationLanguage: Preference<String> = preferenceStore.getString("pref_translation_language", "ar")
+
+    val translationEngine: Preference<String> = preferenceStore.getString("pref_translation_engine", "google")
+
+    val translationApiKey: Preference<String> = preferenceStore.getString("pref_translation_api_key", "")
+
+    // endregion
+
     // region Split two-page spread
 
     val dualPageSplitPaged: Preference<Boolean> = preferenceStore.getBoolean("pref_dual_page_split", false)

@@ -38,12 +38,19 @@ object PageTranslator {
     // round trip and the decoded bitmap stay inside what low-end devices can allocate.
     private const val MAX_DIMENSION = 3000
 
-    // Devices ship different Arabic notches; the first one present is used.
-    private val FONT_CANDIDATES = listOf(
+    // Devices ship different font notches; the first one present is used.
+    private val ARABIC_FONT_CANDIDATES = listOf(
         "/system/fonts/NotoNaskhArabic-Regular.ttf",
         "/system/fonts/NotoSansArabic-Regular.ttf",
         "/system/fonts/NotoNaskhArabic-Regular.otf",
         "/system/fonts/DroidSansArabic.ttf",
+    )
+
+    private val DEFAULT_FONT_CANDIDATES = listOf(
+        "/system/fonts/NotoSans-Regular.ttf",
+        "/system/fonts/Roboto-Regular.ttf",
+        "/system/fonts/NotoSans-Regular.otf",
+        "/system/fonts/DroidSans.ttf",
     )
 
     val isAvailable: Boolean = runCatching { System.loadLibrary(LIBRARY) }.isSuccess
@@ -60,26 +67,40 @@ object PageTranslator {
         options.map { TextRecognition.getClient(it) }
     }
 
-    suspend fun translate(page: ByteArray): Bitmap = withContext(Dispatchers.Default) {
+    suspend fun translate(
+        page: ByteArray,
+        targetLang: String = TARGET_LANGUAGE,
+        translator: String = TRANSLATOR,
+        apiKey: String = "",
+    ): Bitmap = withContext(Dispatchers.Default) {
         check(isAvailable) { "native translation library is missing for this ABI" }
-        val font = FONT_CANDIDATES.firstOrNull { File(it).exists() }
-            ?: error("no Arabic font on this device")
+        val candidates = if (targetLang == "ar") {
+            ARABIC_FONT_CANDIDATES
+        } else {
+            DEFAULT_FONT_CANDIDATES + ARABIC_FONT_CANDIDATES
+        }
+        val font = candidates.firstOrNull { File(it).exists() }
+            ?: error("no font for this language on this device")
 
         val source = decode(page)
-        val lines = recognise(source)
+        val recognised = recognise(source)
+        // An empty result would come back as the untouched page, which reads as
+        // "nothing happened" — surface it instead.
+        require(recognised.isNotEmpty()) { "no text detected on this page" }
         val translated = nativeTranslate(
             image = encode(source),
-            linesJson = lines,
-            targetLang = TARGET_LANGUAGE,
+            linesJson = recognised.toJson(),
+            targetLang = targetLang,
             sourceLang = "auto",
-            translator = TRANSLATOR,
+            translator = translator,
             fontPath = font,
             fontScale = 1f,
+            apiKey = apiKey,
         )
         decode(translated)
     }
 
-    private suspend fun recognise(bitmap: Bitmap): String {
+    private suspend fun recognise(bitmap: Bitmap): List<OcrLine> {
         val image = InputImage.fromBitmap(bitmap, 0)
         val candidates = coroutineScope {
             recognizers.map { recognizer ->
@@ -90,7 +111,7 @@ object PageTranslator {
             }.awaitAll()
         }
         val best = candidates.maxByOrNull { lines -> lines.sumOf { it.characterCount } }
-        return (best ?: emptyList()).toJson()
+        return best ?: emptyList()
     }
 
     private suspend fun TextRecognizer.readLines(image: InputImage): List<OcrLine> =
@@ -156,5 +177,6 @@ object PageTranslator {
         translator: String,
         fontPath: String,
         fontScale: Float,
+        apiKey: String,
     ): ByteArray
 }

@@ -1,18 +1,30 @@
 package eu.kanade.presentation.reader
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
@@ -30,6 +42,10 @@ fun TranslatePageDialog(
     state: TranslationState,
     onDismissRequest: () -> Unit,
     onRetry: () -> Unit,
+    onConfirm: (language: String, engine: String, apiKey: String) -> Unit,
+    initialLanguage: String,
+    initialEngine: String,
+    initialApiKey: String,
 ) {
     Dialog(
         onDismissRequest = onDismissRequest,
@@ -41,6 +57,12 @@ fun TranslatePageDialog(
         Surface(modifier = Modifier.fillMaxSize()) {
             Box(modifier = Modifier.fillMaxSize()) {
                 when (state) {
+                    is TranslationState.Pick -> TranslationPickerContent(
+                        initialLanguage = initialLanguage,
+                        initialEngine = initialEngine,
+                        initialApiKey = initialApiKey,
+                        onConfirm = onConfirm,
+                    )
                     is TranslationState.Loading -> TranslatingContent()
                     is TranslationState.Done -> Image(
                         bitmap = state.image.asImageBitmap(),
@@ -70,6 +92,102 @@ fun TranslatePageDialog(
         }
     }
 }
+
+@Composable
+private fun TranslationPickerContent(
+    initialLanguage: String,
+    initialEngine: String,
+    initialApiKey: String,
+    onConfirm: (language: String, engine: String, apiKey: String) -> Unit,
+) {
+    var language by remember { mutableStateOf(initialLanguage) }
+    var engine by remember { mutableStateOf(initialEngine) }
+    var apiKey by remember { mutableStateOf(initialApiKey) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 64.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = stringResource(MR.strings.translation_language),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        for ((code, label) in TRANSLATION_LANGUAGES) {
+            ChoiceRow(label = label, selected = language == code) { language = code }
+        }
+
+        Text(
+            text = stringResource(MR.strings.translation_engine),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(top = 20.dp),
+        )
+        for ((value, label) in TRANSLATION_ENGINES) {
+            ChoiceRow(label = label, selected = engine == value) { engine = value }
+        }
+
+        OutlinedTextField(
+            value = apiKey,
+            onValueChange = { apiKey = it },
+            label = { Text(stringResource(MR.strings.translation_api_key)) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp),
+            singleLine = true,
+        )
+        Text(
+            text = stringResource(MR.strings.translation_api_key_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        Button(
+            onClick = { onConfirm(language, engine, apiKey) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 20.dp),
+        ) {
+            Text(stringResource(MR.strings.translate_page))
+        }
+    }
+}
+
+@Composable
+private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        RadioButton(selected = selected, onClick = onClick)
+        Text(label)
+    }
+}
+
+private val TRANSLATION_LANGUAGES = listOf(
+    "ar" to "العربية",
+    "en" to "English",
+    "fr" to "Français",
+    "es" to "Español",
+    "de" to "Deutsch",
+    "tr" to "Türkçe",
+    "it" to "Italiano",
+    "pt" to "Português",
+    "ru" to "Русский",
+    "id" to "Bahasa Indonesia",
+)
+
+private val TRANSLATION_ENGINES = listOf(
+    "google" to "Google",
+    "deepl" to "DeepL",
+    "libre" to "LibreTranslate",
+    "openai" to "OpenAI",
+)
 
 @Composable
 private fun TranslatingContent() {

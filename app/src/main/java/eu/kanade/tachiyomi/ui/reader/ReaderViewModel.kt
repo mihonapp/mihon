@@ -945,8 +945,26 @@ class ReaderViewModel(
     fun translatePage() {
         val page = (state.value.dialog as? Dialog.PageActions)?.page ?: return
         if (page.status != Page.State.Ready) return
+        mutableState.update { it.copy(dialog = Dialog.TranslatePage(page, TranslationState.Pick)) }
+    }
+
+    fun startTranslationWithSettings(language: String, engine: String, apiKey: String) {
+        val page = (state.value.dialog as? Dialog.TranslatePage)?.page ?: return
+        if (page.status != Page.State.Ready) return
+        readerPreferences.translationLanguage.set(language)
+        readerPreferences.translationEngine.set(engine)
+        readerPreferences.translationApiKey.set(apiKey)
         startTranslation(page)
     }
+
+    val translationLanguage: String
+        get() = readerPreferences.translationLanguage.get()
+
+    val translationEngine: String
+        get() = readerPreferences.translationEngine.get()
+
+    val translationApiKey: String
+        get() = readerPreferences.translationApiKey.get()
 
     fun retryTranslation() {
         val page = (state.value.dialog as? Dialog.TranslatePage)?.page ?: return
@@ -965,7 +983,14 @@ class ReaderViewModel(
                     val stream = page.stream ?: error("page is not loaded")
                     stream().use { it.readBytes() }
                 }
-                TranslationState.Done(PageTranslator.translate(bytes))
+                TranslationState.Done(
+                    PageTranslator.translate(
+                        bytes,
+                        targetLang = readerPreferences.translationLanguage.get(),
+                        translator = readerPreferences.translationEngine.get(),
+                        apiKey = readerPreferences.translationApiKey.get(),
+                    ),
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -1167,6 +1192,7 @@ class ReaderViewModel(
     }
 
     sealed interface TranslationState {
+        data object Pick : TranslationState
         data object Loading : TranslationState
         data class Done(val image: Bitmap) : TranslationState
         data class Error(val detail: String?) : TranslationState
