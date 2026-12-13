@@ -4,6 +4,10 @@
 -keepattributes Signature
 -keep,allowshrinking class * extends uy.kohesive.injekt.api.FullTypeReference
 
+# JNI resolves the native method by class and method name, which R8 can't see
+-keepclasseswithmembernames,includedescriptorclasses class eu.kanade.tachiyomi.data.translate.** { native <methods>; }
+-keep class eu.kanade.tachiyomi.data.translate.PageTranslator { *; }
+
 # Keep common dependencies used in extensions
 -keep,allowoptimization class androidx.preference.** { public protected *; }
 -keep,allowoptimization class kotlin.** { public protected *; }

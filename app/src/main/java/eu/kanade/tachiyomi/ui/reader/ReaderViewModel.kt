@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.reader
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
@@ -32,6 +33,7 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.saver.Image
 import eu.kanade.tachiyomi.data.saver.ImageSaver
 import eu.kanade.tachiyomi.data.saver.Location
+import eu.kanade.tachiyomi.data.translate.PageTranslator
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
@@ -940,6 +942,48 @@ class ReaderViewModel(
         mutableState.update { it.copy(dialog = null) }
     }
 
+    fun translatePage() {
+        val page = (state.value.dialog as? Dialog.PageActions)?.page ?: return
+        if (page.status != Page.State.Ready) return
+        startTranslation(page)
+    }
+
+    fun retryTranslation() {
+        val page = (state.value.dialog as? Dialog.TranslatePage)?.page ?: return
+        if (page.status != Page.State.Ready) return
+        startTranslation(page)
+    }
+
+    private fun startTranslation(page: ReaderPage) {
+        mutableState.update { it.copy(dialog = Dialog.TranslatePage(page, TranslationState.Loading)) }
+        viewModelScope.launch {
+            val result = try {
+                check(PageTranslator.isAvailable) {
+                    "translation isn't available for this device"
+                }
+                val bytes = withContext(Dispatchers.IO) {
+                    val stream = page.stream ?: error("page is not loaded")
+                    stream().use { it.readBytes() }
+                }
+                TranslationState.Done(PageTranslator.translate(bytes))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e)
+                TranslationState.Error(e.message)
+            }
+
+            mutableState.update { current ->
+                val dialog = current.dialog
+                if (dialog is Dialog.TranslatePage && dialog.page === page) {
+                    current.copy(dialog = dialog.copy(state = result))
+                } else {
+                    current
+                }
+            }
+        }
+    }
+
     /**
      * Saves the image of the selected page on the pictures directory and notifies the UI of the result.
      * There's also a notification to allow sharing the image somewhere else or deleting it.
@@ -1116,6 +1160,16 @@ class ReaderViewModel(
         data object ReadingModeSelect : Dialog
         data object OrientationModeSelect : Dialog
         data class PageActions(val page: ReaderPage) : Dialog
+        data class TranslatePage(
+            val page: ReaderPage,
+            val state: TranslationState,
+        ) : Dialog
+    }
+
+    sealed interface TranslationState {
+        data object Loading : TranslationState
+        data class Done(val image: Bitmap) : TranslationState
+        data class Error(val detail: String?) : TranslationState
     }
 
     sealed interface Event {

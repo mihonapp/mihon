@@ -139,6 +139,7 @@ android {
                 "libarchive-jni",
                 "libconscrypt_jni",
                 "libimagedecoder",
+                "libmanhwa_translate",
                 "libquickjs",
                 "libsqlite3x",
             )
@@ -208,6 +209,11 @@ dependencies {
     implementation(projects.icons.customMaterialSymbols)
     implementation(projects.icons.materialSymbols)
     implementation(projects.icons.simpleIcons)
+
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation("com.google.mlkit:text-recognition-korean:16.0.1")
+    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
+    implementation("com.google.mlkit:text-recognition-japanese:16.0.1")
     implementation(projects.core.archive)
     implementation(projects.core.common)
     implementation(projects.core.metro)

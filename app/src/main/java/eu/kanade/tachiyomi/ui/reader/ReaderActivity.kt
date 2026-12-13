@@ -79,6 +79,7 @@ import eu.kanade.presentation.reader.ReaderNavigationOverlayState
 import eu.kanade.presentation.reader.ReaderPageActionsDialog
 import eu.kanade.presentation.reader.ReaderPageIndicator
 import eu.kanade.presentation.reader.ReadingModeSelectDialog
+import eu.kanade.presentation.reader.TranslatePageDialog
 import eu.kanade.presentation.reader.appbars.ReaderAppBars
 import eu.kanade.presentation.reader.components.ChapterNavigatorType
 import eu.kanade.presentation.reader.settings.ReaderSettingsDialog
@@ -372,6 +373,14 @@ class ReaderActivity : BaseActivity() {
                                 requestStoragePermission.launch(LEGACY_STORAGE_PERMISSION)
                             }
                         },
+                        onTranslate = viewModel::translatePage,
+                    )
+                }
+                is ReaderViewModel.Dialog.TranslatePage -> {
+                    TranslatePageDialog(
+                        state = dialog.state,
+                        onDismissRequest = onDismissRequest,
+                        onRetry = viewModel::retryTranslation,
                     )
                 }
                 null -> {}
