@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.reader
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
@@ -34,6 +35,7 @@ import eu.kanade.tachiyomi.data.saver.Image
 import eu.kanade.tachiyomi.data.saver.ImageSaver
 import eu.kanade.tachiyomi.data.saver.Location
 import eu.kanade.tachiyomi.data.translate.PageTranslator
+import eu.kanade.tachiyomi.data.translate.TranslatedPageCache
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
@@ -567,7 +569,7 @@ class ReaderViewModel(
             state.value.dialog == null &&
             page.status == Page.State.Ready
         ) {
-            startTranslation(page)
+            startBackgroundTranslation(page)
         }
 
         eventChannel.trySend(Event.PageChanged)
@@ -956,13 +958,14 @@ class ReaderViewModel(
         mutableState.update { it.copy(dialog = Dialog.TranslatePage(page, TranslationState.Pick)) }
     }
 
-    fun startTranslationWithSettings(language: String, engine: String, apiKey: String, auto: Boolean) {
+    fun startTranslationWithSettings(language: String, engine: String, apiKey: String, auto: Boolean, ocr: String) {
         val page = (state.value.dialog as? Dialog.TranslatePage)?.page ?: return
         if (page.status != Page.State.Ready) return
         readerPreferences.translationLanguage.set(language)
         readerPreferences.translationEngine.set(engine)
         readerPreferences.translationApiKey.set(apiKey)
         readerPreferences.autoTranslatePages.set(auto)
+        readerPreferences.translationOcr.set(ocr)
         startTranslation(page)
     }
 
@@ -977,6 +980,9 @@ class ReaderViewModel(
 
     val autoTranslatePages: Boolean
         get() = readerPreferences.autoTranslatePages.get()
+
+    val translationOcr: String
+        get() = readerPreferences.translationOcr.get()
 
     /** Whether the current manga reads right-to-left, for paging direction in the translation dialog. */
     val translationIsRtl: Boolean
@@ -1025,22 +1031,7 @@ class ReaderViewModel(
         mutableState.update { it.copy(dialog = Dialog.TranslatePage(page, TranslationState.Loading)) }
         viewModelScope.launch {
             val result = try {
-                check(PageTranslator.isAvailable) {
-                    "translation isn't available for this device"
-                }
-                val bytes = withContext(Dispatchers.IO) {
-                    val stream = page.stream ?: error("page is not loaded")
-                    stream().use { it.readBytes() }
-                }
-                val bitmap = PageTranslator.translate(
-                    bytes,
-                    context.applicationContext,
-                    targetLang = readerPreferences.translationLanguage.get(),
-                    translator = readerPreferences.translationEngine.get(),
-                    apiKey = readerPreferences.translationApiKey.get(),
-                )
-                translationCache[page] = bitmap
-                TranslationState.Done(bitmap)
+                TranslationState.Done(loadTranslatedBitmap(page))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -1060,6 +1051,51 @@ class ReaderViewModel(
                 }
             }
         }
+    }
+
+    /**
+     * Translates [page] without showing a dialog; the result lands in the caches
+     * and the reader viewers substitute it for the original image on next bind.
+     */
+    private fun startBackgroundTranslation(page: ReaderPage) {
+        if (translationCache.containsKey(page)) return
+        if (TranslatedPageCache.fileIfExists(context, page) != null) return
+        viewModelScope.launch {
+            runCatching { loadTranslatedBitmap(page) }
+                .onFailure { logcat(LogPriority.ERROR, it) }
+        }
+    }
+
+    private suspend fun loadTranslatedBitmap(page: ReaderPage): Bitmap {
+        translationCache[page]?.let { return it }
+
+        val cachedFile = TranslatedPageCache.fileIfExists(context, page)
+        if (cachedFile != null) {
+            val cachedBitmap = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(cachedFile.absolutePath) }
+            if (cachedBitmap != null) {
+                translationCache[page] = cachedBitmap
+                return cachedBitmap
+            }
+        }
+
+        check(PageTranslator.isAvailable) {
+            "translation isn't available for this device"
+        }
+        val bytes = withContext(Dispatchers.IO) {
+            val stream = page.stream ?: error("page is not loaded")
+            stream().use { it.readBytes() }
+        }
+        val bitmap = PageTranslator.translate(
+            bytes,
+            context.applicationContext,
+            targetLang = readerPreferences.translationLanguage.get(),
+            translator = readerPreferences.translationEngine.get(),
+            apiKey = readerPreferences.translationApiKey.get(),
+            ocrEngine = readerPreferences.translationOcr.get(),
+        )
+        translationCache[page] = bitmap
+        withContext(Dispatchers.IO) { TranslatedPageCache.save(context, page, bitmap) }
+        return bitmap
     }
 
     /**

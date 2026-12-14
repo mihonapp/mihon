@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.reader.viewer.pager
 
 import android.annotation.SuppressLint
 import android.content.Context
+import eu.kanade.tachiyomi.data.translate.TranslatedPageCache
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageErrorView
@@ -141,6 +142,48 @@ class PagerPageHolder(
         progressIndicator?.setProgress(0)
 
         val streamFn = page.stream ?: return
+
+        // Auto-translate: show the translated bitmap in place of the original page.
+        val translatedFile = if (viewer.activity.viewModel.readerPreferences.autoTranslatePages.get()) {
+            withContext(Dispatchers.IO) { TranslatedPageCache.fileIfExists(context, page) }
+        } else {
+            null
+        }
+        if (translatedFile != null) {
+            try {
+                val buffer = withContext(Dispatchers.IO) {
+                    translatedFile.inputStream().use { Buffer().readFrom(it) }
+                }
+                val background = withContext(Dispatchers.Default) {
+                    if (viewer.general.automaticBackground) {
+                        ImageUtil.chooseBackground(context, buffer.peek().inputStream())
+                    } else {
+                        null
+                    }
+                }
+                withContext(Dispatchers.Main) {
+                    setImage(
+                        buffer,
+                        false,
+                        Config(
+                            zoomDuration = viewer.general.doubleTapAnimDuration,
+                            minimumScaleType = viewer.paged.page.imageScaleType.value,
+                            cropBorders = viewer.paged.page.cropBorders,
+                            zoomStartPosition = viewer.imageZoomType,
+                            landscapeZoom = viewer.paged.page.landscapeZoom,
+                        ),
+                    )
+                    pageBackground = background
+                    removeErrorLayout()
+                }
+            } catch (e: Throwable) {
+                logcat(LogPriority.ERROR, e)
+                withContext(Dispatchers.Main) {
+                    setError(e)
+                }
+            }
+            return
+        }
 
         try {
             val buffer = withContext(Dispatchers.IO) { streamFn().use { Buffer().readFrom(it) } }

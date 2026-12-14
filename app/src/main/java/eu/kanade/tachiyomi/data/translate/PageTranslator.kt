@@ -13,6 +13,7 @@ import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import eu.kanade.tachiyomi.data.translate.ocr.PpOcrEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -73,12 +74,14 @@ object PageTranslator {
         targetLang: String = TARGET_LANGUAGE,
         translator: String = TRANSLATOR,
         apiKey: String = "",
+        ocrEngine: String = "mlkit",
     ): Bitmap = withContext(Dispatchers.Default) {
         check(isAvailable) { "native translation library is missing for this ABI" }
-        val candidates = if (targetLang == "ar") {
-            ARABIC_FONT_CANDIDATES
-        } else {
-            DEFAULT_FONT_CANDIDATES + ARABIC_FONT_CANDIDATES
+        val bundled = if (targetLang == "ar") bundledArabicFont(appContext) else null
+        val candidates = when {
+            bundled != null -> listOf(bundled.absolutePath) + ARABIC_FONT_CANDIDATES
+            targetLang == "ar" -> ARABIC_FONT_CANDIDATES
+            else -> DEFAULT_FONT_CANDIDATES + ARABIC_FONT_CANDIDATES
         }
         val font = candidates.firstOrNull { File(it).exists() }
             ?: error("no font for this language on this device")
@@ -93,7 +96,7 @@ object PageTranslator {
             MlKitContext.initializeIfNeeded(appContext)
             recognizers
         }
-        val recognised = recognise(source)
+        val recognised = recognise(source, appContext, ocrEngine)
         // An empty result would come back as the untouched page, which reads as
         // "nothing happened" — surface it instead.
         require(recognised.isNotEmpty()) { "no text detected on this page" }
@@ -128,7 +131,10 @@ object PageTranslator {
         decode(translated)
     }
 
-    private suspend fun recognise(bitmap: Bitmap): List<OcrLine> {
+    private suspend fun recognise(bitmap: Bitmap, appContext: Context, ocrEngine: String): List<OcrLine> {
+        if (ocrEngine == "ppocr") {
+            return PpOcrEngine.recognize(appContext, bitmap).map { OcrLine(it.text, it.box) }
+        }
         // Sequential on purpose: running the four recognizers concurrently races
         // their first native model load and fails with a NullPointerException.
         var best: List<OcrLine> = emptyList()
@@ -196,6 +202,24 @@ object PageTranslator {
     private fun encode(bitmap: Bitmap): ByteArray = ByteArrayOutputStream().use { stream ->
         bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
         stream.toByteArray()
+    }
+
+    /**
+     * The bundled Cairo ExtraBold (OFL) copied out of assets on first use; its
+     * heavier strokes stay readable at bubble sizes where system Naskh thins out.
+     */
+    private fun bundledArabicFont(context: Context): File? {
+        val out = File(File(context.filesDir, "translation/fonts"), "Cairo-ExtraBold.ttf")
+        if (out.exists() && out.length() > 0) return out
+        return try {
+            out.parentFile?.mkdirs()
+            context.assets.open("fonts/Cairo-ExtraBold.ttf").use { input ->
+                out.outputStream().use { input.copyTo(it) }
+            }
+            out.takeIf { it.exists() && it.length() > 0 }
+        } catch (e: Exception) {
+            null
+        }
     }
 
     private data class OcrLine(val text: String, val box: IntArray) {

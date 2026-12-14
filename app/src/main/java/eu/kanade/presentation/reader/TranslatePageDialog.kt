@@ -45,7 +45,7 @@ fun TranslatePageDialog(
     state: TranslationState,
     onDismissRequest: () -> Unit,
     onRetry: () -> Unit,
-    onConfirm: (language: String, engine: String, apiKey: String, auto: Boolean) -> Unit,
+    onConfirm: (language: String, engine: String, apiKey: String, auto: Boolean, ocr: String) -> Unit,
     onPreviousPage: () -> Unit,
     onNextPage: () -> Unit,
     isRtl: Boolean,
@@ -54,6 +54,7 @@ fun TranslatePageDialog(
     initialEngine: String,
     initialApiKey: String,
     initialAuto: Boolean,
+    initialOcr: String,
 ) {
     Dialog(
         onDismissRequest = onDismissRequest,
@@ -70,6 +71,7 @@ fun TranslatePageDialog(
                         initialEngine = initialEngine,
                         initialApiKey = initialApiKey,
                         initialAuto = initialAuto,
+                        initialOcr = initialOcr,
                         onConfirm = onConfirm,
                     )
                     is TranslationState.Loading -> TranslatingContent()
@@ -188,12 +190,19 @@ private fun TranslationPickerContent(
     initialEngine: String,
     initialApiKey: String,
     initialAuto: Boolean,
-    onConfirm: (language: String, engine: String, apiKey: String, auto: Boolean) -> Unit,
+    initialOcr: String,
+    onConfirm: (language: String, engine: String, apiKey: String, auto: Boolean, ocr: String) -> Unit,
 ) {
     var language by remember { mutableStateOf(initialLanguage) }
     var engine by remember { mutableStateOf(initialEngine) }
     var apiKey by remember { mutableStateOf(initialApiKey) }
     var auto by remember { mutableStateOf(initialAuto) }
+    var ocr by remember { mutableStateOf(initialOcr) }
+
+    val ocrOptions = listOf(
+        "mlkit" to stringResource(MR.strings.translation_ocr_mlkit),
+        "ppocr" to stringResource(MR.strings.translation_ocr_ppocr),
+    )
 
     Column(
         modifier = Modifier
@@ -203,8 +212,17 @@ private fun TranslationPickerContent(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
+            text = stringResource(MR.strings.translation_ocr),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        for ((value, label) in ocrOptions) {
+            ChoiceRow(label = label, selected = ocr == value) { ocr = value }
+        }
+
+        Text(
             text = stringResource(MR.strings.translation_language),
             style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(top = 20.dp),
         )
         for ((code, label) in TRANSLATION_LANGUAGES) {
             ChoiceRow(label = label, selected = language == code) { language = code }
@@ -244,7 +262,7 @@ private fun TranslationPickerContent(
         }
 
         Button(
-            onClick = { onConfirm(language, engine, apiKey, auto) },
+            onClick = { onConfirm(language, engine, apiKey, auto, ocr) },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 20.dp),

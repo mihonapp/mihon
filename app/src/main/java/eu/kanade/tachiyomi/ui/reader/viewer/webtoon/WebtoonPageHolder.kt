@@ -8,6 +8,7 @@ import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updateMargins
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
+import eu.kanade.tachiyomi.data.translate.TranslatedPageCache
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageErrorView
@@ -181,6 +182,39 @@ class WebtoonPageHolder(
         progressIndicator.setProgress(0)
 
         val streamFn = page?.stream ?: return
+        val currentPage = page ?: return
+
+        // Auto-translate: show the translated bitmap in place of the original page.
+        val translatedFile = if (viewer.activity.viewModel.readerPreferences.autoTranslatePages.get()) {
+            withContext(Dispatchers.IO) { TranslatedPageCache.fileIfExists(context, currentPage) }
+        } else {
+            null
+        }
+        if (translatedFile != null) {
+            try {
+                val buffer = withContext(Dispatchers.IO) {
+                    translatedFile.inputStream().use { Buffer().readFrom(it) }
+                }
+                withContext(Dispatchers.Main) {
+                    frame.setImage(
+                        buffer,
+                        false,
+                        ReaderPageImageView.Config(
+                            zoomDuration = viewer.general.doubleTapAnimDuration,
+                            minimumScaleType = SubsamplingScaleImageView.SCALE_TYPE_FIT_WIDTH,
+                            cropBorders = viewer.longStrip.cropBorders,
+                        ),
+                    )
+                    removeErrorLayout()
+                }
+            } catch (e: Throwable) {
+                logcat(LogPriority.ERROR, e)
+                withContext(Dispatchers.Main) {
+                    setError(e)
+                }
+            }
+            return
+        }
 
         try {
             val buffer = withContext(Dispatchers.IO) { streamFn().use { Buffer().readFrom(it) } }

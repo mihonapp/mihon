@@ -390,6 +390,7 @@ class ReaderActivity : BaseActivity() {
                         initialEngine = viewModel.translationEngine,
                         initialApiKey = viewModel.translationApiKey,
                         initialAuto = viewModel.autoTranslatePages,
+                        initialOcr = viewModel.translationOcr,
                     )
                 }
                 null -> {}

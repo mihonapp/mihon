@@ -127,6 +127,8 @@ class ReaderPreferences(
 
     val autoTranslatePages: Preference<Boolean> = preferenceStore.getBoolean("pref_translation_auto", false)
 
+    val translationOcr: Preference<String> = preferenceStore.getString("pref_translation_ocr", "mlkit")
+
     // endregion
 
     // region Split two-page spread

@@ -890,6 +890,9 @@
     <string name="translation_api_key">API key</string>
     <string name="translation_api_key_note">Required for DeepL and OpenAI. LibreTranslate uses it as an API key, or as the server address if it starts with http. Google ignores it.</string>
     <string name="translation_auto">Auto-translate pages when paging</string>
+    <string name="translation_ocr">Text recognition (OCR)</string>
+    <string name="translation_ocr_mlkit">ML Kit (on-device)</string>
+    <string name="translation_ocr_ppocr">PP-OCRv6 (on-device)</string>
     <string name="cover_updated">Cover updated</string>
     <string name="share_page_info">%1$s: %2$s, page %3$d</string>
     <string name="chapter_progress">Page: %1$d</string>
