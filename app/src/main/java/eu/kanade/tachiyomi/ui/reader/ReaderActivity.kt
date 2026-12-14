@@ -382,6 +382,8 @@ class ReaderActivity : BaseActivity() {
                         onDismissRequest = onDismissRequest,
                         onRetry = viewModel::retryTranslation,
                         onConfirm = viewModel::startTranslationWithSettings,
+                        onPreviousPage = { viewModel.translateAdjacentPage(-1) },
+                        onNextPage = { viewModel.translateAdjacentPage(1) },
                         initialLanguage = viewModel.translationLanguage,
                         initialEngine = viewModel.translationEngine,
                         initialApiKey = viewModel.translationApiKey,

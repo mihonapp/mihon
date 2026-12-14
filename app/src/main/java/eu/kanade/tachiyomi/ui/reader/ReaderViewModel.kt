@@ -972,7 +972,31 @@ class ReaderViewModel(
         startTranslation(page)
     }
 
+    fun translateAdjacentPage(delta: Int) {
+        val current = (state.value.dialog as? Dialog.TranslatePage)?.page ?: return
+        val chapters = state.value.viewerChapters ?: return
+        val pages = chapters.currChapter.pages ?: return
+        val index = pages.indexOf(current)
+        if (index < 0) return
+        val target = pages.getOrNull(index + delta)
+            ?: if (delta > 0) {
+                chapters.nextChapter?.pages?.firstOrNull()
+            } else {
+                chapters.prevChapter?.pages?.lastOrNull()
+            }
+            ?: return
+        if (target.status != Page.State.Ready) return
+        startTranslation(target)
+    }
+
+    private val translationCache = mutableMapOf<ReaderPage, Bitmap>()
+
     private fun startTranslation(page: ReaderPage) {
+        val cached = translationCache[page]
+        if (cached != null) {
+            mutableState.update { it.copy(dialog = Dialog.TranslatePage(page, TranslationState.Done(cached))) }
+            return
+        }
         mutableState.update { it.copy(dialog = Dialog.TranslatePage(page, TranslationState.Loading)) }
         viewModelScope.launch {
             val result = try {
@@ -983,15 +1007,15 @@ class ReaderViewModel(
                     val stream = page.stream ?: error("page is not loaded")
                     stream().use { it.readBytes() }
                 }
-                TranslationState.Done(
-                    PageTranslator.translate(
-                        bytes,
-                        context.applicationContext,
-                        targetLang = readerPreferences.translationLanguage.get(),
-                        translator = readerPreferences.translationEngine.get(),
-                        apiKey = readerPreferences.translationApiKey.get(),
-                    ),
+                val bitmap = PageTranslator.translate(
+                    bytes,
+                    context.applicationContext,
+                    targetLang = readerPreferences.translationLanguage.get(),
+                    translator = readerPreferences.translationEngine.get(),
+                    apiKey = readerPreferences.translationApiKey.get(),
                 )
+                translationCache[page] = bitmap
+                TranslationState.Done(bitmap)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

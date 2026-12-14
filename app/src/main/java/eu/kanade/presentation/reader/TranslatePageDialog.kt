@@ -2,6 +2,7 @@ package eu.kanade.presentation.reader
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -43,6 +45,8 @@ fun TranslatePageDialog(
     onDismissRequest: () -> Unit,
     onRetry: () -> Unit,
     onConfirm: (language: String, engine: String, apiKey: String) -> Unit,
+    onPreviousPage: () -> Unit,
+    onNextPage: () -> Unit,
     initialLanguage: String,
     initialEngine: String,
     initialApiKey: String,
@@ -64,18 +68,52 @@ fun TranslatePageDialog(
                         onConfirm = onConfirm,
                     )
                     is TranslationState.Loading -> TranslatingContent()
-                    is TranslationState.Done -> Image(
-                        bitmap = state.image.asImageBitmap(),
-                        contentDescription = null,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .safeDrawingPadding()
-                            .padding(8.dp),
-                        contentScale = ContentScale.Fit,
-                    )
+                    is TranslationState.Done -> Box(modifier = Modifier.fillMaxSize()) {
+                        var dragX by remember { mutableStateOf(0f) }
+                        Image(
+                            bitmap = state.image.asImageBitmap(),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .safeDrawingPadding()
+                                .padding(8.dp)
+                                .pointerInput(state) {
+                                    detectHorizontalDragGestures(
+                                        onDragEnd = {
+                                            when {
+                                                dragX < -80f -> onNextPage()
+                                                dragX > 80f -> onPreviousPage()
+                                            }
+                                            dragX = 0f
+                                        },
+                                    ) { change, amount ->
+                                        dragX += amount
+                                        change.consume()
+                                    }
+                                },
+                            contentScale = ContentScale.Fit,
+                        )
+                        Row(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .safeDrawingPadding()
+                                .padding(16.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Button(onClick = onPreviousPage) {
+                                Text(stringResource(MR.strings.spen_previous_page))
+                            }
+                            Button(onClick = onNextPage) {
+                                Text(stringResource(MR.strings.spen_next_page))
+                            }
+                        }
+                    }
                     is TranslationState.Error -> TranslationErrorContent(
                         detail = state.detail,
                         onRetry = onRetry,
+                        onPreviousPage = onPreviousPage,
+                        onNextPage = onNextPage,
                     )
                 }
 
@@ -205,7 +243,12 @@ private fun TranslatingContent() {
 }
 
 @Composable
-private fun TranslationErrorContent(detail: String?, onRetry: () -> Unit) {
+private fun TranslationErrorContent(
+    detail: String?,
+    onRetry: () -> Unit,
+    onPreviousPage: () -> Unit,
+    onNextPage: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -228,6 +271,17 @@ private fun TranslationErrorContent(detail: String?, onRetry: () -> Unit) {
         }
         TextButton(onClick = onRetry) {
             Text(stringResource(MR.strings.action_retry))
+        }
+        Row(
+            modifier = Modifier.padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            TextButton(onClick = onPreviousPage) {
+                Text(stringResource(MR.strings.spen_previous_page))
+            }
+            TextButton(onClick = onNextPage) {
+                Text(stringResource(MR.strings.spen_next_page))
+            }
         }
     }
 }
