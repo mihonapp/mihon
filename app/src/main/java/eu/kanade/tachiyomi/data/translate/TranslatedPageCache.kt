@@ -14,6 +14,17 @@ import java.io.File
  */
 object TranslatedPageCache {
 
+    /** Empties the cache if it was filled with other translation [settings]. Returns whether it did. */
+    fun dropIfSettingsChanged(context: Context, settings: String): Boolean {
+        val root = File(context.cacheDir, "translation")
+        val marker = File(root, "settings")
+        if (marker.exists() && marker.readText() == settings) return false
+        root.deleteRecursively()
+        root.mkdirs()
+        marker.writeText(settings)
+        return true
+    }
+
     fun fileFor(context: Context, page: ReaderPage): File {
         val chapterId = page.chapter.chapter.id
         val index = page.chapter.pages?.indexOf(page)?.takeIf { it >= 0 }

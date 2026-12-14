@@ -123,7 +123,19 @@ class ReaderPreferences(
 
     val translationEngine: Preference<String> = preferenceStore.getString("pref_translation_engine", "google")
 
-    val translationApiKey: Preference<String> = preferenceStore.getString("pref_translation_api_key", "")
+    val translationApiKey: Preference<String> = preferenceStore.getString(
+        Preference.privateKey("pref_translation_api_key"),
+        "",
+    )
+
+    init {
+        // Migrate the key saved by earlier builds into the backup-excluded slot.
+        val legacy = preferenceStore.getString("pref_translation_api_key", "")
+        if (translationApiKey.get().isEmpty() && legacy.get().isNotEmpty()) {
+            translationApiKey.set(legacy.get())
+            legacy.delete()
+        }
+    }
 
     val autoTranslatePages: Preference<Boolean> = preferenceStore.getBoolean("pref_translation_auto", false)
 

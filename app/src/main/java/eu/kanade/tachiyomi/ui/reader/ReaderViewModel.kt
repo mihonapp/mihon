@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.util.LruCache
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -69,6 +70,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -1024,14 +1026,41 @@ class ReaderViewModel(
         startTranslation(target)
     }
 
-    private val translationCache = mutableMapOf<ReaderPage, Pair<Bitmap, List<BubbleData>>>()
+    // Translated bitmaps are large, so only the pages around the current one stay in memory.
+    private val translationCache = LruCache<ReaderPage, Pair<Bitmap, List<BubbleData>>>(TRANSLATIONS_IN_MEMORY)
 
     private val _translatedPages = MutableSharedFlow<ReaderPage>(extraBufferCapacity = 16)
 
     /** Emitted after a translation is written to disk, so visible page views can refresh. */
     val translatedPages: SharedFlow<ReaderPage> = _translatedPages.asSharedFlow()
 
+    // Declared after the cache it clears, which has to exist when this starts.
+    init {
+        combine(
+            readerPreferences.translationLanguage.changes(),
+            readerPreferences.translationEngine.changes(),
+            readerPreferences.translationOcr.changes(),
+            readerPreferences.translationApiKey.changes(),
+        ) { _, _, _, _ -> }
+            .onEach { dropStaleTranslations() }
+            .launchIn(viewModelScope)
+    }
+
+    /** Forgets translations made with other settings than the current ones, so pages are translated again. */
+    private fun dropStaleTranslations() {
+        val settings = listOf(
+            readerPreferences.translationLanguage.get(),
+            readerPreferences.translationEngine.get(),
+            readerPreferences.translationOcr.get(),
+            readerPreferences.translationApiKey.get().hashCode(),
+        ).joinToString("|")
+        if (TranslatedPageCache.dropIfSettingsChanged(context, settings)) {
+            translationCache.evictAll()
+        }
+    }
+
     private fun startTranslation(page: ReaderPage) {
+        dropStaleTranslations()
         val cached = translationCache[page]
         if (cached != null) {
             mutableState.update { it.copy(dialog = Dialog.TranslatePage(page, TranslationState.Done(cached.first))) }
@@ -1067,7 +1096,7 @@ class ReaderViewModel(
      * and the reader viewers substitute it for the original image on next bind.
      */
     private fun startBackgroundTranslation(page: ReaderPage) {
-        if (translationCache.containsKey(page)) return
+        if (translationCache[page] != null) return
         if (TranslatedPageCache.fileIfExists(context, page) != null) return
         viewModelScope.launch {
             runCatching { loadTranslatedBitmap(page) }
@@ -1083,7 +1112,7 @@ class ReaderViewModel(
             val cachedBitmap = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(cachedFile.absolutePath) }
             if (cachedBitmap != null) {
                 val cached = cachedBitmap to TranslatedPageCache.loadData(context, page)
-                translationCache[page] = cached
+                translationCache.put(page, cached)
                 return cached
             }
         }
@@ -1104,7 +1133,7 @@ class ReaderViewModel(
             ocrEngine = readerPreferences.translationOcr.get(),
         )
         val result = bitmap to bubbles
-        translationCache[page] = result
+        translationCache.put(page, result)
         withContext(Dispatchers.IO) {
             TranslatedPageCache.save(context, page, bitmap)
             TranslatedPageCache.saveData(context, page, bubbles)
@@ -1149,7 +1178,7 @@ class ReaderViewModel(
                     edited,
                     readerPreferences.translationLanguage.get(),
                 )
-                translationCache[page] = bitmap to edited
+                translationCache.put(page, bitmap to edited)
                 withContext(Dispatchers.IO) {
                     TranslatedPageCache.save(context, page, bitmap)
                     TranslatedPageCache.saveData(context, page, edited)
@@ -1381,3 +1410,5 @@ class ReaderViewModel(
 }
 
 private val PROGRESS_SAVE_DELAY = 2.seconds
+
+private const val TRANSLATIONS_IN_MEMORY = 3
