@@ -41,7 +41,11 @@ object PageTranslator {
 
     // Pages are downscaled before translation: OCR stays accurate while the JNI
     // round trip and the decoded bitmap stay inside what low-end devices can allocate.
-    private const val MAX_DIMENSION = 6000
+    private const val MAX_DIMENSION = 4500
+
+    // Tall webtoon strips are OCRed in overlapping tiles of this height.
+    private const val TILE_HEIGHT = 2800
+    private const val TILE_OVERLAP = 260
 
     // Devices ship different font notches; the first one present is used.
     private val ARABIC_FONT_CANDIDATES = listOf(
@@ -60,16 +64,22 @@ object PageTranslator {
 
     val isAvailable: Boolean = runCatching { System.loadLibrary(LIBRARY) }.isSuccess
 
-    // Every bundled model is tried at once because the source script isn't known
-    // before reading the page, and the wrong model returns far less text.
-    private val recognizers: List<TextRecognizer> by lazy {
-        val options: List<TextRecognizerOptionsInterface> = listOf(
-            KoreanTextRecognizerOptions.Builder().build(),
-            ChineseTextRecognizerOptions.Builder().build(),
-            JapaneseTextRecognizerOptions.Builder().build(),
-            TextRecognizerOptions.Builder().build(),
+    private enum class Script { KOREAN, LATIN, JAPANESE, CHINESE }
+
+    private data class ScriptRecognizer(val script: Script, val client: TextRecognizer)
+
+    // Korean first: manhwa is the common case, and the script-match early exit
+    // in recogniseTile then costs a single inference per tile.
+    private val recognizers: List<ScriptRecognizer> by lazy {
+        listOf(
+            ScriptRecognizer(Script.KOREAN, TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())),
+            ScriptRecognizer(Script.LATIN, TextRecognition.getClient(TextRecognizerOptions.Builder().build())),
+            ScriptRecognizer(
+                Script.JAPANESE,
+                TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build()),
+            ),
+            ScriptRecognizer(Script.CHINESE, TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())),
         )
-        options.map { TextRecognition.getClient(it) }
     }
 
     suspend fun translate(
@@ -188,15 +198,52 @@ object PageTranslator {
         if (ocrEngine == "ppocr") {
             return PpOcrEngine.recognize(appContext, bitmap).map { OcrLine(it.text, it.box) }
         }
-        // Sequential on purpose: running the four recognizers concurrently races
-        // their first native model load and fails with a NullPointerException.
+        // Tall webtoon strips are OCRed in overlapping tiles; a single pass
+        // over a very tall bitmap misses most of the smaller lettering.
+        if (bitmap.height <= TILE_HEIGHT) {
+            return recogniseTile(bitmap)
+        }
+        val lines = mutableListOf<OcrLine>()
+        var top = 0
+        while (top < bitmap.height) {
+            val tileHeight = minOf(TILE_HEIGHT, bitmap.height - top)
+            val tile = Bitmap.createBitmap(bitmap, 0, top, bitmap.width, tileHeight)
+            for (line in recogniseTile(tile)) {
+                val moved = OcrLine(
+                    line.text,
+                    intArrayOf(line.box[0], line.box[1] + top, line.box[2], line.box[3]),
+                )
+                val duplicate = lines.any { existing ->
+                    existing.text == moved.text &&
+                        kotlin.math.abs(centerX(existing) - centerX(moved)) < 6 &&
+                        kotlin.math.abs(centerY(existing) - centerY(moved)) < 6
+                }
+                if (!duplicate) lines.add(moved)
+            }
+            if (tileHeight < TILE_HEIGHT) break
+            top += TILE_HEIGHT - TILE_OVERLAP
+        }
+        return lines
+    }
+
+    private fun centerX(line: OcrLine): Int = line.box[0] + line.box[2] / 2
+
+    private fun centerY(line: OcrLine): Int = line.box[1] + line.box[3] / 2
+
+    /**
+     * Runs the recognizers sequentially and stops at the first whose output
+     * actually matches its script, so a typical page costs one inference
+     * instead of four. Falls back to the longest output if none matches.
+     */
+    private suspend fun recogniseTile(bitmap: Bitmap): List<OcrLine> {
         var best: List<OcrLine> = emptyList()
         var bestCount = -1
         for (recognizer in recognizers) {
             val image = InputImage.fromBitmap(bitmap, 0)
-            val lines = withTimeoutOrNull(30_000) {
-                runCatching { recognizer.readLines(image) }.getOrDefault(emptyList())
+            val lines = withTimeoutOrNull(15_000) {
+                runCatching { recognizer.client.readLines(image) }.getOrDefault(emptyList())
             } ?: emptyList()
+            if (scriptMatches(recognizer.script, lines)) return lines
             val count = lines.sumOf { it.characterCount }
             if (count > bestCount) {
                 bestCount = count
@@ -204,6 +251,20 @@ object PageTranslator {
             }
         }
         return best
+    }
+
+    private fun scriptMatches(script: Script, lines: List<OcrLine>): Boolean {
+        val chars = lines.flatMap { it.text.toList() }.filter { !it.isWhitespace() }
+        if (chars.size < 20) return false
+        val matched = chars.count { c ->
+            when (script) {
+                Script.KOREAN -> c.code in 0xAC00..0xD7A3 || c.code in 0x1100..0x11FF
+                Script.LATIN -> c.isLetter() && c.code < 0x250
+                Script.JAPANESE -> c.code in 0x3040..0x30FF || c.code in 0x4E00..0x9FFF
+                Script.CHINESE -> c.code in 0x4E00..0x9FFF
+            }
+        }
+        return matched.toFloat() / chars.size >= 0.6f
     }
 
     private suspend fun TextRecognizer.readLines(image: InputImage): List<OcrLine> =
