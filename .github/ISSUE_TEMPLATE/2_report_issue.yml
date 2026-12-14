@@ -1,6 +1,6 @@
 name: 🐞 Issue report
 description: Report an issue in Mihon
-labels: [bug]
+type: Bug
 body:
   - type: textarea
     id: reproduce-steps

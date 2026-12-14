@@ -35,7 +35,6 @@
     <string name="update_12hour">Saben 12 jam</string>
     <string name="update_6hour">Saben 6 jam</string>
     <string name="landscape">Lansekap</string>
-    <string name="portrait">Potret</string>
     <string name="pref_category_display">Tampilan</string>
     <string name="pref_date_format">Format tanggal</string>
     <string name="theme_dark">Murup</string>
@@ -43,7 +42,6 @@
     <string name="pref_category_theme">Tema</string>
     <string name="pref_category_downloads">Donlot</string>
     <string name="action_webview_back">Bali</string>
-    <string name="action_open_log">Mbukak log</string>
     <string name="action_save">Simpen</string>
     <string name="action_move_to_bottom">Pindhah paling ngisor</string>
     <string name="action_move_to_top">Pindhah paling ndhuwur</string>
@@ -111,7 +109,6 @@
     <string name="action_global_search">Penggolekan global</string>
     <string name="action_sort_chapter_fetch_date">Tanggal njupuk chapter</string>
     <string name="action_sort_last_read">Terakhir di waca</string>
-    <string name="action_filter_empty">Ngilangno saringan</string>
     <string name="action_filter_tracked">Kelacak</string>
     <string name="action_filter_bookmarked">Diwenehi tandha</string>
     <string name="action_menu">Menu</string>
@@ -133,7 +130,6 @@
     <string name="action_webview_forward">Maju</string>
     <string name="action_restore">Pulihke</string>
     <string name="action_show_errors">Klik gae Inpo luwih lanjut</string>
-    <string name="action_undo">Baleni</string>
     <string name="action_reset">Balekke</string>
     <string name="action_share">Bagi</string>
     <string name="action_install">Pasang</string>
@@ -303,9 +299,7 @@
     <string name="scanlator">Diluru</string>
     <string name="label_auto">Otomatis</string>
     <string name="unlock_app_title">Bikak kunci %s</string>
-    <string name="action_set_interval">Trapake jeda wayah</string>
     <string name="action_filter_interval_custom">Nganyari panyaris frekuensi</string>
-    <string name="action_sort_next_updated">nganyari kang diarep-arep sabanjure</string>
     <string name="action_sort_tracker_score">Skor pelacak</string>
     <string name="action_sort_random">mawut</string>
     <string name="action_update_category">Mbaharui kategori</string>
@@ -328,6 +322,5 @@
     <string name="onboarding_description">Ayo awakdewe atur sawetara perkara ndhisik. Sampeyan uga mesthi isa ngowahi ing menu setelan mengko.</string>
     <string name="onboarding_action_next">Terusane</string>
     <string name="onboarding_action_finish">Rampung</string>
-    <string name="onboarding_action_skip">Nglangkungi</string>
     <string name="onboarding_storage_info">Milih direktori kanggo nyimpen isi saka %1$s, kalebu unduhan bab, data backup, lan liya-liyane. \n \nApike kudu nganggo direktori kapisah. \n \ndirektori ingkang dipunpilih: %2$s</string>
 </resources>

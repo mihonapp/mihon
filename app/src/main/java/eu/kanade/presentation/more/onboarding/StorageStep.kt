@@ -1,6 +1,5 @@
 package eu.kanade.presentation.more.onboarding
 
-import android.content.ActivityNotFoundException
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.more.settings.screen.SettingsDataScreen
-import eu.kanade.tachiyomi.util.system.toast
+import eu.kanade.tachiyomi.util.system.launchOrToast
 import kotlinx.coroutines.flow.collectLatest
 import mihon.app.di.appGraph
 import tachiyomi.i18n.MR
@@ -56,13 +55,7 @@ internal class StorageStep : OnboardingStep {
 
             Button(
                 modifier = Modifier.fillMaxWidth(),
-                onClick = {
-                    try {
-                        pickStorageLocation.launch(null)
-                    } catch (e: ActivityNotFoundException) {
-                        context.toast(MR.strings.file_picker_error)
-                    }
-                },
+                onClick = { pickStorageLocation.launchOrToast(context, null) },
             ) {
                 Text(stringResource(MR.strings.onboarding_storage_action_select))
             }

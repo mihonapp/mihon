@@ -8,11 +8,18 @@
   be. Short KDoc is fine on any declaration whose purpose its name doesn't make clear. No comments that restate the
   code, no section banners, no TODOs without an issue.
 - No speculative abstractions, settings or "just in case" error handling.
+- Write for the reader, not the line limit. Break complex expressions over lines and name their intermediate
+  values rather than packing logic onto one line.
+- Prefer plain values and direct calls. Add indirection only when something actually needs it.
+- Don't shadow names. When two values would clash, give each a name that says what it is, not an arbitrary
+  variant of the other.
+- Add behaviour through the shared interface so every implementation gets it, rather than casting to one concrete
+  type to special-case it.
 - Every file holding substantial code copied from elsewhere names its source, copyright holders and licence in
   its header, wherever the code lands: `// From <repo url>` for a verbatim copy or `// Adapted from <repo url>` for
   code that was modified, split or taken partially, followed by `// Copyright <holders>, <licence>`. A source file
   that already has such a header keeps it. Licence texts reach users through the app's licences screen, not the
-  repo.
+  repo. Code taken from a pull request to this repo needs no header; the commit credits it instead.
 
 ## Scope
 
@@ -24,18 +31,41 @@
 Run `./gradlew check` before committing and fix what fails; never skip or disable a check. If you can't run it,
 stop and tell the user.
 
+A change to behaviour or UI isn't done when it compiles. Run it on a device or emulator through every path it
+touches, edge cases included. Report what you ran, what you saw and what you couldn't check.
+
 ## Commits
 
 - One concern per commit; each compiles on its own.
-- Imperative title in the style of the history, e.g. `Restore the window size on launch`. Body only for context
-  the title can't carry.
+- Imperative title in the style of the history, e.g. `Restore the window size on launch`, at most 72 characters.
+  Body only for context the title can't carry.
+- A change users notice gets a `CHANGELOG.md` entry in plain words, without technical terms.
+- When a change builds on someone else's work, name it in the body and add `Co-authored-by` for the authors whose
+  code or ideas it takes. Add closing keywords for the issues and pull requests it settles.
+
+## Communication
+
+Never speak for the user to anyone else. Don't write, post or send comments, review replies, chat messages or
+any other message to maintainers, reviewers or other contributors, even when asked to. The user writes these
+themselves, in their own words and whatever language they're comfortable with: maintainers would rather read a
+message in another language than one an agent wrote. Give the user what they need to write it, such as facts,
+links and test results, and leave the wording to them.
 
 ## Pull requests
 
-When asked to open a PR, end its description with a collapsed summary of the prompt: what the user asked for and
-the decisions they made along the way.
+Don't open pull requests. Give the user a link that opens one prefilled for them to submit:
+`https://github.com/<repo>/compare/<base>...<fork owner>:<branch>?quick_pull=1&title=<title>&body=<body>`, with
+the title and body URL-encoded. In the body, fill in only the closing keywords and, at the end, two collapsed
+summaries: how the change was tested, and the prompt, covering what the user asked for and the decisions they made
+along the way. Leave a placeholder for the description; the user writes it in their own words.
 
 ```markdown
+<details>
+<summary>Testing summary</summary>
+
+...
+</details>
+
 <details>
 <summary>Prompt summary</summary>
 

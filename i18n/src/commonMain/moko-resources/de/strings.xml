@@ -14,7 +14,6 @@
     <string name="action_filter">Filter</string>
     <string name="action_filter_bookmarked">Lesezeichen</string>
     <string name="action_filter_unread">Ungelesen</string>
-    <string name="action_filter_empty">Filter entfernen</string>
     <string name="action_sort_alpha">Alphabetisch</string>
     <string name="action_sort_total">Kapitelanzahl</string>
     <string name="action_sort_last_read">Zuletzt gelesen</string>
@@ -52,8 +51,6 @@
     <string name="action_share">Teilen</string>
     <string name="action_save">Speichern</string>
     <string name="action_reset">Zurücksetzen</string>
-    <string name="action_undo">Rückgängig machen</string>
-    <string name="action_open_log">Protokoll öffnen</string>
     <string name="action_restore">Wiederherstellen</string>
     <string name="loading">Wird geladen…</string>
     <string name="app_not_available">App nicht verfügbar</string>
@@ -64,7 +61,6 @@
     <string name="pref_category_advanced">Erweitert</string>
     <string name="pref_category_about">Über</string>
     <string name="pref_library_columns">Elemente pro Zeile</string>
-    <string name="portrait">Hochformat</string>
     <string name="landscape">Querformat</string>
     <string name="pref_library_update_interval">Automatische Aktualisierungen</string>
     <string name="update_never">Aus</string>
@@ -83,7 +79,7 @@
     <string name="pref_fullscreen">Vollbild</string>
     <string name="pref_page_transitions">Animierte Seitenübergänge</string>
     <string name="pref_show_page_number">Seitennummer anzeigen</string>
-    <string name="pref_crop_borders">Rand abschneiden</string>
+    <string name="pref_crop_borders">Rand zuschneiden</string>
     <string name="pref_custom_brightness">Benutzerdefinierte Helligkeit</string>
     <string name="pref_custom_color_filter">Benutzerdefinierten Farbfilter</string>
     <string name="pref_keep_screen_on">Bildschirm anlassen</string>
@@ -129,13 +125,10 @@
     <string name="pref_download_new">Neue Kapitel herunterladen</string>
     <string name="services">Tracker</string>
     <string name="pref_create_backup">Datensicherung erstellen</string>
-    <string name="pref_create_backup_summ">Kann benutzt werden, um die aktuelle Bibliothek wiederherzustellen</string>
     <string name="pref_restore_backup">Datensicherung wiederherstellen</string>
-    <string name="pref_restore_backup_summ">Bibliothek mit Hilfe einer Datensicherung wiederherstellen</string>
     <string name="pref_backup_interval">Automatische Sicherungshäufigkeit</string>
     <string name="backup_created">Datensicherung erstellt</string>
     <string name="restore_completed">Wiederherstellen abgeschlossen</string>
-    <string name="backup_choice">Was möchtest du sichern?</string>
     <string name="restoring_backup">Datensicherung wird wiederhergestellt</string>
     <string name="creating_backup">Datensicherung wird erstellt</string>
     <string name="pref_clear_chapter_cache">Kapitel-Zwischenspeicher leeren</string>
@@ -148,8 +141,6 @@
     <string name="pref_clear_database_summary">Verlauf für Einträge löschen, die nicht in deiner Bibliothek gespeichert sind</string>
     <string name="clear_database_completed">Einträge gelöscht</string>
     <string name="version">Version</string>
-    <string name="pref_enable_acra">Fehlerberichte senden</string>
-    <string name="pref_acra_summary">Hilft bei der Behebung von Fehlern. Keine sensiblen Daten werden gesendet</string>
     <string name="login_title">Bei %1$s anmelden</string>
     <string name="username">Benutzername</string>
     <string name="password">Passwort</string>
@@ -157,12 +148,10 @@
     <string name="login_success">Angemeldet</string>
     <string name="unknown_error">Unbekannter Fehler</string>
     <string name="updating_category">Kategorie wird aktualisiert</string>
-    <string name="no_more_results">Keine weiteren Ergebnisse</string>
     <string name="local_source">Lokale Quelle</string>
     <string name="ongoing">Fortlaufend</string>
     <string name="unknown">Unbekannt</string>
     <string name="licensed">Lizenziert</string>
-    <string name="remove_from_library">Aus der Bibliothek entfernen</string>
     <string name="delete_downloads_for_manga">Heruntergeladene Kapitel löschen?</string>
     <string name="display_mode_chapter">Kapitel %1$s</string>
     <string name="chapter_downloading_progress">Wird heruntergeladen (%1$d/%2$d)</string>
@@ -185,7 +174,6 @@
     <string name="title">Titel</string>
     <string name="status">Status</string>
     <string name="error_category_exists">Eine Kategorie mit diesem Namen existiert bereits!</string>
-    <string name="snack_categories_deleted">Kategorien gelöscht</string>
     <string name="dialog_with_checkbox_remove_description">Das Lesedatum dieses Kapitels wird gelöscht. Bist du sicher?</string>
     <string name="dialog_with_checkbox_reset">Alle Kapitel dieses Eintrags zurücksetzen</string>
     <string name="snack_add_to_library">Zur Bibliothek hinzufügen?</string>
@@ -197,12 +185,9 @@
     <string name="no_next_chapter">Nächstes Kapitel nicht gefunden</string>
     <string name="decode_image_error">Das Bild konnte nicht geladen werden</string>
     <string name="confirm_set_image_as_cover">Dieses Bild als Vorschaubild setzen?</string>
-    <string name="download_queue_error">Fehler beim Herunterladen der Kapitel. Du kannst es in der Downloadsektion erneut versuchen</string>
     <string name="notification_new_chapters">Neue Kapitel gefunden</string>
     <string name="notification_cover_update_failed">Ändern des Vorschaubildes fehlgeschlagen</string>
     <string name="notification_first_add_to_library">Bitte füge den Eintrag deiner Bibliothek hinzu, bevor du dies tust</string>
-    <string name="file_select_cover">Wähle ein Vorschaubild</string>
-    <string name="file_select_backup">Wähle eine Sicherungsdatei</string>
     <string name="update_check_confirm">Herunterladen</string>
     <string name="update_check_no_new_updates">Kein neues Update verfügbar</string>
     <string name="update_check_notification_update_available">Neue Version verfügbar!</string>
@@ -240,8 +225,6 @@
     <string name="double_tap_anim_speed_0">Keine Animation</string>
     <string name="double_tap_anim_speed_normal">Normal</string>
     <string name="double_tap_anim_speed_fast">Schnell</string>
-    <string name="manga_added_library">Zur Bibliothek hinzugefügt</string>
-    <string name="manga_removed_library">Aus der Bibliothek entfernt</string>
     <string name="copied_to_clipboard">In die Zwischenablage kopiert: \n%1$s</string>
     <string name="migrate">Migrieren</string>
     <string name="copy">Kopieren</string>
@@ -362,7 +345,6 @@
     <string name="sort_by_upload_date">Nach Uploaddatum</string>
     <string name="label_data">Daten</string>
     <string name="backup_restore_missing_sources">Fehlende Quellen:</string>
-    <string name="invalid_backup_file_missing_manga">Datensicherung beinhaltet keinerlei Bibliothekseinträge.</string>
     <string name="invalid_backup_file">Ungültige Sicherungsdatei:</string>
     <string name="pref_library_update_refresh_metadata_summary">Auf neue Cover und Details überprüfen, wenn die Bibliothek aktualisiert wird</string>
     <string name="pref_library_update_refresh_metadata">Metadaten automatisch aktualisieren</string>
@@ -385,7 +367,6 @@
     <string name="tapping_inverted_vertical">Vertikal</string>
     <string name="tapping_inverted_horizontal">Horizontal</string>
     <string name="tapping_inverted_none">–</string>
-    <string name="unknown_status">Unbekannter Status</string>
     <string name="unknown_author">Unbekannter Autor</string>
     <string name="whats_new">Was ist neu</string>
     <string name="download_insufficient_space">Herunterladen von Kapiteln aufgrund von zu wenig Speicherplatz nicht möglich</string>
@@ -393,7 +374,6 @@
     <string name="action_sort_date_added">Hinzufügedatum</string>
     <string name="pref_category_reading_mode">Lesemodus</string>
     <string name="pref_category_theme">Thema</string>
-    <string name="no_pinned_sources">Du hast keine angehefteten Quellen</string>
     <string name="channel_complete">Abgeschlossen</string>
     <string name="channel_progress">Fortschritt</string>
     <string name="channel_errors">Fehler</string>
@@ -419,7 +399,6 @@
     <string name="spen_previous_page">Vorherige Seite</string>
     <string name="migration_help_guide">Quellenmigration</string>
     <string name="file_picker_error">Keine Dateiauswahl-App gefunden</string>
-    <string name="myanimelist_relogin">Bitte logge dich erneut in MAL ein</string>
     <string name="edge_nav">Rand</string>
     <string name="pref_viewer_nav">Tippzonen</string>
     <string name="kindlish_nav">Kindle-Stil</string>
@@ -467,7 +446,6 @@
     <string name="automatic_background">Automatisch</string>
     <string name="cancel_all_for_series">Alles für diese Serie abbrechen</string>
     <string name="error_no_match">Keine Übereinstimmung gefunden</string>
-    <string name="source_unsupported">Quelle wird nicht unterstützt</string>
     <string name="unread">Ungelesen</string>
     <string name="date">Datum</string>
     <string name="local_filter_order_by">Sortiere nach</string>
@@ -514,7 +492,6 @@
     <string name="getting_started_guide">Leitfaden für den Einstieg</string>
     <string name="pref_tablet_ui_mode">Tablet-Benutzeroberfläche</string>
     <string name="pref_remove_exclude_categories">Ausgeschlossene Kategorien</string>
-    <string name="help_translate">Beim Übersetzen mithelfen</string>
     <string name="ext_app_info">App-Informationen</string>
     <string name="ext_installer_shizuku_unavailable_dialog">Installiere und starte Shizuku, um Shizuku als Installationsprogramm für Erweiterungen zu verwenden.</string>
     <string name="ext_installer_shizuku_stopped">Shizuku läuft nicht</string>
@@ -551,7 +528,6 @@
     <string name="skipped_reason_completed">Übersprungen, da die Serie abgeschlossen ist</string>
     <string name="skipped_reason_not_caught_up">Übersprungen, weil es ungelesene Kapitel gibt</string>
     <string name="skipped_reason_not_started">Übersprungen, weil keine Kapitel gelesen wurden</string>
-    <string name="learn_more">Antippen, um mehr zu erfahren</string>
     <string name="rotation_reverse_portrait">Umgekehrtes Hochformat</string>
     <string name="action_move_to_top_all_for_series">Serie nach oben verschieben</string>
     <string name="disabled_nav">Deaktiviert</string>
@@ -565,9 +541,6 @@
     <string name="source_empty_screen">Keine Quelle gefunden</string>
     <string name="action_sort_unread_count">Anzahl an Ungelesenem</string>
     <string name="action_sort_last_manga_update">Letzte Aktualisierungsprüfung</string>
-    <string name="split_tall_images_summary">Verbessert die Leserleistung</string>
-    <string name="download_notifier_split_page_not_found">Seite %d während des Aufteilens nicht gefunden</string>
-    <string name="download_notifier_split_page_path_not_found">Dateipfad der Seite %d konnte nicht gefunden werden</string>
     <string name="pref_reset_viewer_flags_summary">Setzt den Lesemodus und die Ausrichtung aller Serien zurück</string>
     <string name="pref_reset_viewer_flags">Lesereinstellungen für jede Serie zurücksetzen</string>
     <string name="pref_reset_viewer_flags_success">Alle Lesereinstellungen zurückgesetzt</string>
@@ -581,7 +554,6 @@
     <string name="unfinished_list">Unvollendet-Liste</string>
     <string name="reading_list">Leseliste</string>
     <string name="network_not_metered">Nur im nicht tarifgebundenen Netz</string>
-    <string name="cant_open_last_read_chapter">Zuletzt gelesenes Kapitel konnte nicht geöffnet werden</string>
     <string name="custom_cover">Benutzerdefiniertes Cover</string>
     <string name="not_installed">Nicht installiert</string>
     <string name="pref_app_language">App-Sprache</string>
@@ -596,7 +568,6 @@
     <string name="appwidget_updates_description">Deine kürzlich aktualisierten Bibliothekseinträge ansehen</string>
     <string name="appwidget_unavailable_locked">Widget ist nicht verfügbar, wenn die App-Sperre aktiviert ist</string>
     <string name="update_already_running">Ein Update ist bereits im Gange</string>
-    <string name="error_user_agent_string_blank">User-Agent-Text darf nicht leer sein</string>
     <string name="theme_tidalwave">Flutwelle</string>
     <string name="download_ahead">Im Voraus herunterladen</string>
     <string name="auto_download_while_reading">Automatisch während des Lesens herunterladen</string>
@@ -606,7 +577,6 @@
     <string name="multi_lang">Mehrere Sprachen</string>
     <string name="updates_last_update_info">Bibliothek zuletzt aktualisiert: %s</string>
     <string name="popular">Beliebt</string>
-    <string name="missing_storage_permission">Speicherberechtigungen nicht erteilt</string>
     <string name="skipped_reason_not_always_update">Übersprungen, da die Serie keine Aktualisierung benötigt</string>
     <string name="action_search_hint">Suchen…</string>
     <string name="pref_appearance_summary">Thema, Datums- und Zeitformat</string>
@@ -628,7 +598,6 @@
     <string name="download_notifier_cache_renewal">Downloads werden überprüft</string>
     <string name="action_open_random_manga">Zufälligen Eintrag öffnen</string>
     <string name="information_no_entries_found">Keine Einträge in dieser Kategorie gefunden</string>
-    <string name="fdroid_warning">F-Droid-Builds werden nicht offiziell unterstützt. \nTippe, um mehr zu erfahren.</string>
     <string name="action_display_show_continue_reading_button">Weiterlesen-Button</string>
     <string name="pref_invalidate_download_cache">Downloads neu indizieren</string>
     <string name="track_remove_date_conf_title">Datum entfernen?</string>
@@ -658,7 +627,6 @@
     <string name="action_not_now">Nicht jetzt</string>
     <string name="information_no_manga_category">Kategorie ist leer</string>
     <string name="pref_library_update_show_tab_badge">Anzahl an Ungelesenem auf dem „Neues“-Symbol anzeigen</string>
-    <string name="copied_to_clipboard_plain">In die Zwischenablage kopiert</string>
     <string name="enhanced_services_not_installed">Verfügbar, aber Quelle ist nicht installiert: %s</string>
     <string name="pref_skip_dupe_chapters">Doppelte Kapitel überspringen</string>
     <string name="track_error">%1$s-Fehler: %2$s</string>
@@ -666,7 +634,6 @@
     <string name="pref_hide_in_library_items">Einträge verbergen, die bereits in der Bibliothek sind</string>
     <string name="action_copy_to_clipboard">In die Zwischenablage kopieren</string>
     <string name="action_update_category">Kategorie aktualisieren</string>
-    <string name="split_tall_images">Hohe Bilder teilen</string>
     <string name="overlay_header">Overlay</string>
     <string name="pref_page_rotate">Breite Seiten drehen, damit sie passen</string>
     <string name="pref_page_rotate_invert">Ausrichtung gedrehter breiter Seiten spiegeln</string>
@@ -674,14 +641,9 @@
     <string name="pref_chapter_swipe_end">Kapitel beim Streichen nach rechts</string>
     <string name="pref_chapter_swipe_start">Kapitel beim Streichen nach links</string>
     <string name="pref_double_tap_zoom">Zum Zoomen doppeltippen</string>
-    <string name="intervals_header">Intervalle</string>
     <string name="action_filter_interval_custom">Benutzerdefiniertes Aktualisierungsintervall</string>
-    <string name="action_set_interval">Intervall einstellen</string>
-    <string name="action_sort_next_updated">Nächste erwartete Aktualisierung</string>
     <string name="pref_update_only_in_release_period">Nächsten Veröffentlichungszeitpunkt vorhersagen</string>
     <string name="skipped_reason_not_in_release_period">Übersprungen, da heute keine Veröffentlichung erwartet wurde</string>
-    <string name="manga_display_interval_title">Schätzt alle</string>
-    <string name="manga_display_modified_interval_title">Aktualisiert alle</string>
     <string name="track_delete_text">Dies wird das lokale Tracking entfernen.</string>
     <string name="track_delete_remote_text">Auch aus %s entfernen</string>
     <string name="action_ok">OK</string>
@@ -728,10 +690,8 @@
     <string name="pref_onboarding_guide">Einführungstour</string>
     <string name="onboarding_guides_new_user">Neu bei %s? Wir empfehlen dir, unseren Einstiegsleitfaden anzusehen.</string>
     <string name="onboarding_action_finish">Loslegen</string>
-    <string name="onboarding_storage_selection_required">Es muss ein Ordner ausgewählt sein</string>
     <string name="onboarding_heading">Willkommen!</string>
     <string name="onboarding_guides_returning_user">%s reinstalliert?</string>
-    <string name="onboarding_action_skip">Überspringen</string>
     <string name="onboarding_action_next">Weiter</string>
     <string name="onboarding_description">Lass uns zuerst ein paar Dinge einrichten. Du kannst diese später in den Einstellungen jederzeit ändern.</string>
     <string name="no_location_set">Kein Speicherort festgelegt</string>
@@ -756,7 +716,6 @@
     <string name="manga_interval_expected_update_soon">Bald</string>
     <string name="ext_revoke_trust">Zertifikatsbestätigungen zurücknehmen</string>
     <string name="pref_webtoon_disable_zoom_out">Rauszoomen deaktivieren</string>
-    <string name="pref_display_profile">Benutzerdefiniertes Anzeigeprofil</string>
     <string name="action_add_anyway">Trotzdem hinzufügen</string>
     <string name="upcoming_calendar_next">Nächster Monat</string>
     <string name="upcoming_calendar_prev">Vorheriger Monat</string>
@@ -785,9 +744,6 @@
     <string name="onboarding_permission_crashlytics_description">Anonymisierte Absturzprotokolle an das Entwicklerteam senden.</string>
     <string name="pref_security">Sicherheit</string>
     <string name="firebase_summary">Das Übermitteln von Absturzprotokollen und erhobenen Daten ermöglicht es uns, Probleme zu erkennen und zu beheben, die Leistung zu verbessern und künftige Updates besser auf deine Bedürfnisse abzustimmen</string>
-    <string name="ext_remove">Entfernen</string>
-    <string name="ext_confirm_remove">Erweiterung entfernen?</string>
-    <string name="remove_private_extension_message">Möchtest du die Erweiterung „%s“ wirklich entfernen?</string>
     <string name="non_library_settings">Alle gelesenen Einträge</string>
     <string name="pref_auto_update_manga_on_mark_read">Fortschritt aktualisieren, wenn als gelesen markiert wird</string>
     <string name="trackers_updated_summary">Tracker auf Kapitel %d aktualisiert</string>
@@ -965,4 +921,12 @@
     <string name="ext_content_warning_nsfw">Ü18</string>
     <string name="ext_content_warning_mixed_description">Quellen dieser Erweiterung könnten sowohl unbedenkliche als auch Ü18-Inhalte enthalten.</string>
     <string name="ext_content_warning_nsfw_description">Quellen dieser Erweiterung bieten überwiegend Ü18-Inhalte an.</string>
+    <string name="action_start_auto_scroll">Automatisches Scrollen aktivieren</string>
+    <string name="action_auto_scroll_faster">Schneller</string>
+    <string name="action_auto_scroll_slower">Langsamer</string>
+    <string name="ext_confirm_uninstall">Soll diese Erweiterung deinstalliert werden?</string>
+    <string name="pref_auto_scroll">Automatisches Scrollen</string>
+    <string name="pref_auto_scroll_controls">Bedienelemente im Lesermenü anzeigen</string>
+    <string name="pref_auto_scroll_controls_summary">Seiten blättern oder scrollen von selbst, bis du den Bildschirm berührst</string>
+    <string name="pref_crop_instead_of_zoom">Zuschneiden anstatt Zoomen</string>
 </resources>

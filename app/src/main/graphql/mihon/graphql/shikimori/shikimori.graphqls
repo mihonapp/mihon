@@ -653,6 +653,11 @@ enum ExternalLinkKindEnum {
   ivi
 
   """
+  DEEP
+  """
+  deep
+
+  """
   KinoPoisk HD
   """
   kinopoisk_hd
