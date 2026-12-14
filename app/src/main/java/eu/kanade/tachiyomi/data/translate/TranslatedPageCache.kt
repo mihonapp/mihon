@@ -3,6 +3,8 @@ package eu.kanade.tachiyomi.data.translate
 import android.content.Context
 import android.graphics.Bitmap
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 
 /**
@@ -29,5 +31,45 @@ object TranslatedPageCache {
         val tmp = File(file.parentFile, file.name + ".tmp")
         tmp.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         tmp.renameTo(file)
+    }
+
+    /** Sidecar JSON next to the PNG: bubbles with rect, source and current translation. */
+    fun dataFileFor(context: Context, page: ReaderPage): File {
+        val png = fileFor(context, page)
+        return File(png.parentFile, png.nameWithoutExtension + ".json")
+    }
+
+    fun saveData(context: Context, page: ReaderPage, bubbles: List<BubbleData>) {
+        val array = JSONArray()
+        for (bubble in bubbles) {
+            array.put(
+                JSONObject()
+                    .put("rect", JSONArray(bubble.rect.toList()))
+                    .put("source", bubble.source)
+                    .put("translation", bubble.translation),
+            )
+        }
+        val file = dataFileFor(context, page)
+        file.parentFile?.mkdirs()
+        file.writeText(array.toString(), Charsets.UTF_8)
+    }
+
+    fun loadData(context: Context, page: ReaderPage): List<BubbleData> {
+        val file = dataFileFor(context, page)
+        if (!file.exists()) return emptyList()
+        return try {
+            val array = JSONArray(file.readText(Charsets.UTF_8))
+            List(array.length()) { index ->
+                val item = array.getJSONObject(index)
+                val rect = item.getJSONArray("rect")
+                BubbleData(
+                    rect = intArrayOf(rect.getInt(0), rect.getInt(1), rect.getInt(2), rect.getInt(3)),
+                    source = item.optString("source"),
+                    translation = item.optString("translation"),
+                )
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
     }
 }

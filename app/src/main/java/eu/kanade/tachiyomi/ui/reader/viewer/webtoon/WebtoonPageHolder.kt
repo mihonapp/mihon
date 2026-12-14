@@ -131,6 +131,11 @@ class WebtoonPageHolder(
             launch(Dispatchers.IO) {
                 loader.loadPage(page)
             }
+            launch {
+                viewer.activity.viewModel.translatedPages.collect { translated ->
+                    if (translated === page) setImage()
+                }
+            }
             page.statusFlow.collectLatest { state ->
                 when (state) {
                     Page.State.Queue -> setQueued()

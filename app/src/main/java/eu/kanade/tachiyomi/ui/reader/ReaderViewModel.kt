@@ -34,6 +34,7 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.saver.Image
 import eu.kanade.tachiyomi.data.saver.ImageSaver
 import eu.kanade.tachiyomi.data.saver.Location
+import eu.kanade.tachiyomi.data.translate.BubbleData
 import eu.kanade.tachiyomi.data.translate.PageTranslator
 import eu.kanade.tachiyomi.data.translate.TranslatedPageCache
 import eu.kanade.tachiyomi.source.Source
@@ -63,7 +64,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -1020,18 +1024,23 @@ class ReaderViewModel(
         startTranslation(target)
     }
 
-    private val translationCache = mutableMapOf<ReaderPage, Bitmap>()
+    private val translationCache = mutableMapOf<ReaderPage, Pair<Bitmap, List<BubbleData>>>()
+
+    private val _translatedPages = MutableSharedFlow<ReaderPage>(extraBufferCapacity = 16)
+
+    /** Emitted after a translation is written to disk, so visible page views can refresh. */
+    val translatedPages: SharedFlow<ReaderPage> = _translatedPages.asSharedFlow()
 
     private fun startTranslation(page: ReaderPage) {
         val cached = translationCache[page]
         if (cached != null) {
-            mutableState.update { it.copy(dialog = Dialog.TranslatePage(page, TranslationState.Done(cached))) }
+            mutableState.update { it.copy(dialog = Dialog.TranslatePage(page, TranslationState.Done(cached.first))) }
             return
         }
         mutableState.update { it.copy(dialog = Dialog.TranslatePage(page, TranslationState.Loading)) }
         viewModelScope.launch {
             val result = try {
-                TranslationState.Done(loadTranslatedBitmap(page))
+                TranslationState.Done(loadTranslatedBitmap(page).first)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -1066,15 +1075,16 @@ class ReaderViewModel(
         }
     }
 
-    private suspend fun loadTranslatedBitmap(page: ReaderPage): Bitmap {
+    private suspend fun loadTranslatedBitmap(page: ReaderPage): Pair<Bitmap, List<BubbleData>> {
         translationCache[page]?.let { return it }
 
         val cachedFile = TranslatedPageCache.fileIfExists(context, page)
         if (cachedFile != null) {
             val cachedBitmap = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(cachedFile.absolutePath) }
             if (cachedBitmap != null) {
-                translationCache[page] = cachedBitmap
-                return cachedBitmap
+                val cached = cachedBitmap to TranslatedPageCache.loadData(context, page)
+                translationCache[page] = cached
+                return cached
             }
         }
 
@@ -1085,7 +1095,7 @@ class ReaderViewModel(
             val stream = page.stream ?: error("page is not loaded")
             stream().use { it.readBytes() }
         }
-        val bitmap = PageTranslator.translate(
+        val (bitmap, bubbles) = PageTranslator.translate(
             bytes,
             context.applicationContext,
             targetLang = readerPreferences.translationLanguage.get(),
@@ -1093,9 +1103,73 @@ class ReaderViewModel(
             apiKey = readerPreferences.translationApiKey.get(),
             ocrEngine = readerPreferences.translationOcr.get(),
         )
-        translationCache[page] = bitmap
-        withContext(Dispatchers.IO) { TranslatedPageCache.save(context, page, bitmap) }
-        return bitmap
+        val result = bitmap to bubbles
+        translationCache[page] = result
+        withContext(Dispatchers.IO) {
+            TranslatedPageCache.save(context, page, bitmap)
+            TranslatedPageCache.saveData(context, page, bubbles)
+        }
+        _translatedPages.emit(page)
+        return result
+    }
+
+    fun openTranslationEditor() {
+        val page = (state.value.dialog as? Dialog.PageActions)?.page ?: return
+        if (page.status != Page.State.Ready) return
+        val bubbles = translationCache[page]?.second ?: TranslatedPageCache.loadData(context, page)
+        if (bubbles.isEmpty()) {
+            // Nothing translated yet: run the normal picker flow first.
+            mutableState.update { it.copy(dialog = Dialog.TranslatePage(page, TranslationState.Pick)) }
+            return
+        }
+        mutableState.update { it.copy(dialog = Dialog.EditTranslation(page, bubbles, busy = false, error = null)) }
+    }
+
+    fun saveTranslationEdits(translations: List<String>) {
+        val dialog = state.value.dialog as? Dialog.EditTranslation ?: return
+        if (dialog.busy) return
+        val page = dialog.page
+        mutableState.update { it.copy(dialog = dialog.copy(busy = true, error = null)) }
+        viewModelScope.launch {
+            try {
+                val edited = dialog.bubbles.mapIndexed { index, bubble ->
+                    BubbleData(
+                        rect = bubble.rect,
+                        source = bubble.source,
+                        translation = translations.getOrElse(index) { bubble.translation },
+                    )
+                }
+                val bytes = withContext(Dispatchers.IO) {
+                    val stream = page.stream ?: error("page is not loaded")
+                    stream().use { it.readBytes() }
+                }
+                val bitmap = PageTranslator.renderEdited(
+                    bytes,
+                    context.applicationContext,
+                    edited,
+                    readerPreferences.translationLanguage.get(),
+                )
+                translationCache[page] = bitmap to edited
+                withContext(Dispatchers.IO) {
+                    TranslatedPageCache.save(context, page, bitmap)
+                    TranslatedPageCache.saveData(context, page, edited)
+                }
+                _translatedPages.emit(page)
+                mutableState.update { it.copy(dialog = null) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e)
+                mutableState.update { current ->
+                    val currentDialog = current.dialog
+                    if (currentDialog is Dialog.EditTranslation && currentDialog.page === page) {
+                        current.copy(dialog = currentDialog.copy(busy = false, error = e.message))
+                    } else {
+                        current
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -1277,6 +1351,13 @@ class ReaderViewModel(
         data class TranslatePage(
             val page: ReaderPage,
             val state: TranslationState,
+        ) : Dialog
+
+        data class EditTranslation(
+            val page: ReaderPage,
+            val bubbles: List<BubbleData>,
+            val busy: Boolean,
+            val error: String?,
         ) : Dialog
     }
 

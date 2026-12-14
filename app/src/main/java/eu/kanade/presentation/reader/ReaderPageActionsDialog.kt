@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AdaptiveSheet
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.ContentCopy
+import mihon.icons.materialsymbols.rounded.EditNote
 import mihon.icons.materialsymbols.rounded.Photo
 import mihon.icons.materialsymbols.rounded.Save
 import mihon.icons.materialsymbols.rounded.Share
@@ -35,6 +36,7 @@ fun ReaderPageActionsDialog(
     onShare: (Boolean) -> Unit,
     onSave: () -> Unit,
     onTranslate: () -> Unit,
+    onEditTranslation: () -> Unit,
 ) {
     var showSetCoverDialog by remember { mutableStateOf(false) }
 
@@ -50,6 +52,12 @@ fun ReaderPageActionsDialog(
                 // No dismiss here: starting the translation swaps this sheet for
                 // the translation dialog, which also keeps the current page handy.
                 onClick = { onTranslate() },
+            )
+            ActionButton(
+                modifier = Modifier.fillMaxWidth(),
+                title = stringResource(MR.strings.edit_translation),
+                icon = MaterialSymbols.Rounded.EditNote,
+                onClick = { onEditTranslation() },
             )
             Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
                 ActionButton(

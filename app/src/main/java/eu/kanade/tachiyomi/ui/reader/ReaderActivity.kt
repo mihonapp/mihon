@@ -80,6 +80,7 @@ import eu.kanade.presentation.reader.ReaderPageActionsDialog
 import eu.kanade.presentation.reader.ReaderPageIndicator
 import eu.kanade.presentation.reader.ReadingModeSelectDialog
 import eu.kanade.presentation.reader.TranslatePageDialog
+import eu.kanade.presentation.reader.TranslationEditDialog
 import eu.kanade.presentation.reader.appbars.ReaderAppBars
 import eu.kanade.presentation.reader.components.ChapterNavigatorType
 import eu.kanade.presentation.reader.settings.ReaderSettingsDialog
@@ -374,6 +375,7 @@ class ReaderActivity : BaseActivity() {
                             }
                         },
                         onTranslate = viewModel::translatePage,
+                        onEditTranslation = viewModel::openTranslationEditor,
                     )
                 }
                 is ReaderViewModel.Dialog.TranslatePage -> {
@@ -391,6 +393,15 @@ class ReaderActivity : BaseActivity() {
                         initialApiKey = viewModel.translationApiKey,
                         initialAuto = viewModel.autoTranslatePages,
                         initialOcr = viewModel.translationOcr,
+                    )
+                }
+                is ReaderViewModel.Dialog.EditTranslation -> {
+                    TranslationEditDialog(
+                        bubbles = dialog.bubbles,
+                        busy = dialog.busy,
+                        error = dialog.error,
+                        onDismissRequest = onDismissRequest,
+                        onSave = viewModel::saveTranslationEdits,
                     )
                 }
                 null -> {}

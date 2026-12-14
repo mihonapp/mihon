@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.data.translate
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.Base64
 import com.google.mlkit.common.sdkinternal.MlKitContext
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
@@ -24,6 +25,9 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+
+/** One bubble of a translated page: geometry plus source and current translation. */
+data class BubbleData(val rect: IntArray, val source: String, val translation: String)
 
 /**
  * Translates a reader page to Arabic: ML Kit recognises the text on-device, the
@@ -75,16 +79,9 @@ object PageTranslator {
         translator: String = TRANSLATOR,
         apiKey: String = "",
         ocrEngine: String = "mlkit",
-    ): Bitmap = withContext(Dispatchers.Default) {
+    ): Pair<Bitmap, List<BubbleData>> = withContext(Dispatchers.Default) {
         check(isAvailable) { "native translation library is missing for this ABI" }
-        val bundled = if (targetLang == "ar") bundledArabicFont(appContext) else null
-        val candidates = when {
-            bundled != null -> listOf(bundled.absolutePath) + ARABIC_FONT_CANDIDATES
-            targetLang == "ar" -> ARABIC_FONT_CANDIDATES
-            else -> DEFAULT_FONT_CANDIDATES + ARABIC_FONT_CANDIDATES
-        }
-        val font = candidates.firstOrNull { File(it).exists() }
-            ?: error("no font for this language on this device")
+        val font = resolveFont(appContext, targetLang)
 
         val source = decode(page)
         // ML Kit clients must be created on the main thread; creating them lazily
@@ -103,32 +100,88 @@ object PageTranslator {
         val image = encode(source)
         val linesJson = recognised.toJson()
         val translated = try {
-            nativeTranslate(
-                image = image,
-                linesJson = linesJson,
-                targetLang = targetLang,
-                sourceLang = "auto",
-                translator = translator,
-                fontPath = font,
-                fontScale = 1f,
-                apiKey = apiKey,
+            parseTranslated(
+                nativeTranslateWithData(
+                    image = image,
+                    linesJson = linesJson,
+                    targetLang = targetLang,
+                    sourceLang = "auto",
+                    translator = translator,
+                    fontPath = font.absolutePath,
+                    fontScale = 1f,
+                    apiKey = apiKey,
+                ),
             )
         } catch (e: Exception) {
             // The chosen engine failed (no credits, bad key, network...). Fall
             // back to the free keyless engine so the page still translates.
             if (translator == "google") throw e
-            nativeTranslate(
-                image = image,
-                linesJson = linesJson,
-                targetLang = targetLang,
-                sourceLang = "auto",
-                translator = "google",
-                fontPath = font,
-                fontScale = 1f,
-                apiKey = "",
+            parseTranslated(
+                nativeTranslateWithData(
+                    image = image,
+                    linesJson = linesJson,
+                    targetLang = targetLang,
+                    sourceLang = "auto",
+                    translator = "google",
+                    fontPath = font.absolutePath,
+                    fontScale = 1f,
+                    apiKey = "",
+                ),
             )
         }
-        decode(translated)
+        translated
+    }
+
+    /**
+     * Re-renders [page] with user-edited bubble translations (in-reader editor).
+     * [page] is the original page image bytes.
+     */
+    suspend fun renderEdited(
+        page: ByteArray,
+        appContext: Context,
+        bubbles: List<BubbleData>,
+        targetLang: String,
+    ): Bitmap = withContext(Dispatchers.Default) {
+        check(isAvailable) { "native translation library is missing for this ABI" }
+        val font = resolveFont(appContext, targetLang)
+        val array = JSONArray()
+        for (bubble in bubbles) {
+            array.put(
+                JSONObject()
+                    .put("rect", JSONArray(bubble.rect.toList()))
+                    .put("source", bubble.source)
+                    .put("translation", bubble.translation),
+            )
+        }
+        decode(nativeRenderEdited(page, array.toString(), targetLang, font.absolutePath))
+    }
+
+    private fun resolveFont(appContext: Context, targetLang: String): File {
+        val bundled = if (targetLang == "ar") bundledArabicFont(appContext) else null
+        val candidates = when {
+            bundled != null -> listOf(bundled.absolutePath) + ARABIC_FONT_CANDIDATES
+            targetLang == "ar" -> ARABIC_FONT_CANDIDATES
+            else -> DEFAULT_FONT_CANDIDATES + ARABIC_FONT_CANDIDATES
+        }
+        val path = candidates.firstOrNull { File(it).exists() }
+            ?: error("no font for this language on this device")
+        return File(path)
+    }
+
+    private fun parseTranslated(json: String): Pair<Bitmap, List<BubbleData>> {
+        val root = JSONObject(json)
+        val bitmap = decode(Base64.decode(root.getString("pngBase64"), Base64.DEFAULT))
+        val array = root.optJSONArray("bubbles") ?: JSONArray()
+        val bubbles = List(array.length()) { index ->
+            val item = array.getJSONObject(index)
+            val rect = item.getJSONArray("rect")
+            BubbleData(
+                rect = intArrayOf(rect.getInt(0), rect.getInt(1), rect.getInt(2), rect.getInt(3)),
+                source = item.optString("source"),
+                translation = item.optString("translation"),
+            )
+        }
+        return bitmap to bubbles
     }
 
     private suspend fun recognise(bitmap: Bitmap, appContext: Context, ocrEngine: String): List<OcrLine> {
@@ -226,7 +279,7 @@ object PageTranslator {
         val characterCount: Int = text.count { !it.isWhitespace() }
     }
 
-    private external fun nativeTranslate(
+    private external fun nativeTranslateWithData(
         image: ByteArray,
         linesJson: String,
         targetLang: String,
@@ -235,5 +288,12 @@ object PageTranslator {
         fontPath: String,
         fontScale: Float,
         apiKey: String,
+    ): String
+
+    private external fun nativeRenderEdited(
+        image: ByteArray,
+        bubblesJson: String,
+        targetLang: String,
+        fontPath: String,
     ): ByteArray
 }

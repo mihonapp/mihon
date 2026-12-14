@@ -200,6 +200,8 @@
     <string name="translation_ocr_ppocr">PP-OCRv6 (على الجهاز)</string>
     <string name="translation_settings">الترجمة</string>
     <string name="translation_auto_summary">تُترجم كل صفحة تلقائياً عند فتحها في القارئ</string>
+    <string name="edit_translation">تعديل الترجمة</string>
+    <string name="translation_original">النص الأصلي</string>
     <string name="cover_updated">حُدِّث الغلاف</string>
     <string name="chapter_progress">الصفحة: %1$d</string>
     <string name="no_next_chapter">لم يتم العثور على الفصل التالي</string>
