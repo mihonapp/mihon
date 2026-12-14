@@ -53,7 +53,11 @@ internal object BorderCrop {
         var x = 0
         while (x < width) {
             val pixel = luma[x]
-            if (isBlack(pixel)) black++ else if (isWhite(pixel)) white++
+            if (isBlack(pixel)) {
+                black++
+            } else if (isWhite(pixel)) {
+                white++
+            }
             x += 2
         }
         if (isMixed(white, black, filledLimit)) return 0
@@ -81,7 +85,11 @@ internal object BorderCrop {
         var x = 0
         while (x < width) {
             val pixel = luma[lastY * width + x]
-            if (isBlack(pixel)) black++ else if (isWhite(pixel)) white++
+            if (isBlack(pixel)) {
+                black++
+            } else if (isWhite(pixel)) {
+                white++
+            }
             x += 2
         }
         if (isMixed(white, black, filledLimit)) return height
@@ -108,7 +116,11 @@ internal object BorderCrop {
         var y = top
         while (y < bottom) {
             val pixel = luma[y * width]
-            if (isBlack(pixel)) black++ else if (isWhite(pixel)) white++
+            if (isBlack(pixel)) {
+                black++
+            } else if (isWhite(pixel)) {
+                white++
+            }
             y += 2
         }
         if (isMixed(white, black, filledLimit)) return 0
@@ -136,7 +148,11 @@ internal object BorderCrop {
         var y = top
         while (y < bottom) {
             val pixel = luma[y * width + lastX]
-            if (isBlack(pixel)) black++ else if (isWhite(pixel)) white++
+            if (isBlack(pixel)) {
+                black++
+            } else if (isWhite(pixel)) {
+                white++
+            }
             y += 2
         }
         if (isMixed(white, black, filledLimit)) return width
