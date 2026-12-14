@@ -562,6 +562,14 @@ class ReaderViewModel(
             downloadNextChapters()
         }
 
+        if (
+            readerPreferences.autoTranslatePages.get() &&
+            state.value.dialog == null &&
+            page.status == Page.State.Ready
+        ) {
+            startTranslation(page)
+        }
+
         eventChannel.trySend(Event.PageChanged)
     }
 
@@ -948,12 +956,13 @@ class ReaderViewModel(
         mutableState.update { it.copy(dialog = Dialog.TranslatePage(page, TranslationState.Pick)) }
     }
 
-    fun startTranslationWithSettings(language: String, engine: String, apiKey: String) {
+    fun startTranslationWithSettings(language: String, engine: String, apiKey: String, auto: Boolean) {
         val page = (state.value.dialog as? Dialog.TranslatePage)?.page ?: return
         if (page.status != Page.State.Ready) return
         readerPreferences.translationLanguage.set(language)
         readerPreferences.translationEngine.set(engine)
         readerPreferences.translationApiKey.set(apiKey)
+        readerPreferences.autoTranslatePages.set(auto)
         startTranslation(page)
     }
 
@@ -965,6 +974,9 @@ class ReaderViewModel(
 
     val translationApiKey: String
         get() = readerPreferences.translationApiKey.get()
+
+    val autoTranslatePages: Boolean
+        get() = readerPreferences.autoTranslatePages.get()
 
     /** Whether the current manga reads right-to-left, for paging direction in the translation dialog. */
     val translationIsRtl: Boolean

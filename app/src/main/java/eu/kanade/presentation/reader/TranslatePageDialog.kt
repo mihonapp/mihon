@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,7 +45,7 @@ fun TranslatePageDialog(
     state: TranslationState,
     onDismissRequest: () -> Unit,
     onRetry: () -> Unit,
-    onConfirm: (language: String, engine: String, apiKey: String) -> Unit,
+    onConfirm: (language: String, engine: String, apiKey: String, auto: Boolean) -> Unit,
     onPreviousPage: () -> Unit,
     onNextPage: () -> Unit,
     isRtl: Boolean,
@@ -52,6 +53,7 @@ fun TranslatePageDialog(
     initialLanguage: String,
     initialEngine: String,
     initialApiKey: String,
+    initialAuto: Boolean,
 ) {
     Dialog(
         onDismissRequest = onDismissRequest,
@@ -67,6 +69,7 @@ fun TranslatePageDialog(
                         initialLanguage = initialLanguage,
                         initialEngine = initialEngine,
                         initialApiKey = initialApiKey,
+                        initialAuto = initialAuto,
                         onConfirm = onConfirm,
                     )
                     is TranslationState.Loading -> TranslatingContent()
@@ -184,11 +187,13 @@ private fun TranslationPickerContent(
     initialLanguage: String,
     initialEngine: String,
     initialApiKey: String,
-    onConfirm: (language: String, engine: String, apiKey: String) -> Unit,
+    initialAuto: Boolean,
+    onConfirm: (language: String, engine: String, apiKey: String, auto: Boolean) -> Unit,
 ) {
     var language by remember { mutableStateOf(initialLanguage) }
     var engine by remember { mutableStateOf(initialEngine) }
     var apiKey by remember { mutableStateOf(initialApiKey) }
+    var auto by remember { mutableStateOf(initialAuto) }
 
     Column(
         modifier = Modifier
@@ -229,8 +234,17 @@ private fun TranslationPickerContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
+        Row(
+            modifier = Modifier.padding(top = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Switch(checked = auto, onCheckedChange = { auto = it })
+            Text(stringResource(MR.strings.translation_auto))
+        }
+
         Button(
-            onClick = { onConfirm(language, engine, apiKey) },
+            onClick = { onConfirm(language, engine, apiKey, auto) },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 20.dp),

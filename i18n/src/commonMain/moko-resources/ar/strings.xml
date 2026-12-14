@@ -194,6 +194,7 @@
     <string name="translation_engine">محرك الترجمة</string>
     <string name="translation_api_key">مفتاح API</string>
     <string name="translation_api_key_note">مطلوب لـ DeepL وOpenAI. يُستخدم في LibreTranslate كمفتاح API، أو كعنوان للخادم إذا بدأ بـ http. يتجاهله Google.</string>
+    <string name="translation_auto">ترجمة تلقائية عند تقليب الصفحات</string>
     <string name="cover_updated">حُدِّث الغلاف</string>
     <string name="chapter_progress">الصفحة: %1$d</string>
     <string name="no_next_chapter">لم يتم العثور على الفصل التالي</string>

@@ -125,6 +125,8 @@ class ReaderPreferences(
 
     val translationApiKey: Preference<String> = preferenceStore.getString("pref_translation_api_key", "")
 
+    val autoTranslatePages: Preference<Boolean> = preferenceStore.getBoolean("pref_translation_auto", false)
+
     // endregion
 
     // region Split two-page spread
