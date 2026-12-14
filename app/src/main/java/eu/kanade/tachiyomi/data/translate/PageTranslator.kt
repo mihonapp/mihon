@@ -1,7 +1,9 @@
 package eu.kanade.tachiyomi.data.translate
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import com.google.mlkit.common.sdkinternal.MlKitContext
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
@@ -67,6 +69,7 @@ object PageTranslator {
 
     suspend fun translate(
         page: ByteArray,
+        appContext: Context,
         targetLang: String = TARGET_LANGUAGE,
         translator: String = TRANSLATOR,
         apiKey: String = "",
@@ -83,7 +86,13 @@ object PageTranslator {
         val source = decode(page)
         // ML Kit clients must be created on the main thread; creating them lazily
         // from a background thread races their native initialisation and fails.
-        withContext(Dispatchers.Main) { recognizers }
+        // The init provider should already have initialised ML Kit at startup,
+        // but initialising explicitly is idempotent and covers configurations
+        // where its component discovery did not run.
+        withContext(Dispatchers.Main) {
+            MlKitContext.initializeIfNeeded(appContext)
+            recognizers
+        }
         val recognised = recognise(source)
         // An empty result would come back as the untouched page, which reads as
         // "nothing happened" — surface it instead.

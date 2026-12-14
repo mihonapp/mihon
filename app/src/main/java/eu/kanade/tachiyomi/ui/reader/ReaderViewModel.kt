@@ -986,6 +986,7 @@ class ReaderViewModel(
                 TranslationState.Done(
                     PageTranslator.translate(
                         bytes,
+                        context.applicationContext,
                         targetLang = readerPreferences.translationLanguage.get(),
                         translator = readerPreferences.translationEngine.get(),
                         apiKey = readerPreferences.translationApiKey.get(),
