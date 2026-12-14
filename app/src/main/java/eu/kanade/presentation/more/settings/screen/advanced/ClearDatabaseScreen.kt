@@ -60,6 +60,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.LazyColumnWithAction
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -212,7 +213,7 @@ private fun ClearDatabaseItem(
                 text = source.visualName,
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Text(text = stringResource(MR.strings.clear_database_source_item_count, count))
+            Text(text = pluralStringResource(MR.plurals.clear_database_source_item_count, count.toInt(), count))
         }
         Checkbox(
             checked = isSelected,

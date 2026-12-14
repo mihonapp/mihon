@@ -7,9 +7,11 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
+import mihon.domain.manga.model.toSManga
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.metadata.comicinfo.ComicInfo
 import tachiyomi.core.metadata.comicinfo.ComicInfoPublishingStatus
+import tachiyomi.core.metadata.comicinfo.toComicInfoManga
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
 
@@ -38,12 +40,23 @@ fun Manga.chaptersFiltered(downloadedOnly: Boolean): Boolean {
 fun Manga.toSManga(): SManga = SManga.create().also {
     it.url = url
     it.title = title
+    it.altTitles = altTitles
     it.artist = artist
     it.author = author
     it.description = description
-    it.genre = genre.orEmpty().joinToString()
-    it.status = status.toInt()
+    it.genres = genre.orEmpty()
+    it.status = status.code
     it.thumbnail_url = thumbnailUrl
+    it.banner = banner
+    it.language = language
+    it.contentRating = contentRating?.toSManga()
+    it.rating = rating?.toSManga()
+    it.originalLanguage = originalLanguage
+    it.externalLinks = externalLinks.toSManga()
+    it.extraInfo = extraInfo.toSManga()
+    it.trackers = trackers.toSManga()
+    it.stats = stats.toSManga()
+    it.readingMode = preferredReadingMode?.toSManga()
     it.initialized = initialized
     it.memo = memo
 }
@@ -67,21 +80,18 @@ fun getComicInfo(
     return ComicInfo(
         title = ComicInfo.Title(chapter.name),
         series = ComicInfo.Series(manga.title),
-        number = chapter.chapterNumber.takeIf { it >= 0 }?.let {
-            if ((it.rem(1) == 0.0)) {
-                ComicInfo.Number(it.toInt().toString())
-            } else {
-                ComicInfo.Number(it.toString())
-            }
-        },
+        number = chapter.number?.takeIf { chapter.isRecognizedNumber }?.let { ComicInfo.Number(it) },
+        volume = chapter.volume?.takeIf { it.toIntOrNull() != null }?.let { ComicInfo.Volume(it) },
         web = ComicInfo.Web(urls.joinToString(" ")),
+        languageISO = chapter.language?.let { ComicInfo.LanguageISO(it) },
+        manga = manga.preferredReadingMode?.toSManga()?.toComicInfoManga(),
         summary = manga.description?.let { ComicInfo.Summary(it) },
         writer = manga.author?.let { ComicInfo.Writer(it) },
         penciller = manga.artist?.let { ComicInfo.Penciller(it) },
-        translator = chapter.scanlator?.takeIf { it.isNotEmpty() }?.let { ComicInfo.Translator(it) },
+        translator = chapter.scanlators.joinToString().ifEmpty { null }?.let { ComicInfo.Translator(it) },
         genre = manga.genre?.let { ComicInfo.Genre(it.joinToString()) },
         publishingStatus = ComicInfo.PublishingStatusTachiyomi(
-            ComicInfoPublishingStatus.toComicInfoValue(manga.status),
+            ComicInfoPublishingStatus.toComicInfoValue(manga.status.code.toLong()),
         ),
         categories = categories?.let { ComicInfo.CategoriesTachiyomi(it.joinToString()) },
         source = ComicInfo.SourceMihon(sourceName),
