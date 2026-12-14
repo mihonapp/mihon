@@ -384,6 +384,8 @@ class ReaderActivity : BaseActivity() {
                         onConfirm = viewModel::startTranslationWithSettings,
                         onPreviousPage = { viewModel.translateAdjacentPage(-1) },
                         onNextPage = { viewModel.translateAdjacentPage(1) },
+                        isRtl = viewModel.translationIsRtl,
+                        pageLabel = viewModel.translationPageLabel,
                         initialLanguage = viewModel.translationLanguage,
                         initialEngine = viewModel.translationEngine,
                         initialApiKey = viewModel.translationApiKey,

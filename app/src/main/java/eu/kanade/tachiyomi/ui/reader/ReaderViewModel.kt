@@ -966,6 +966,19 @@ class ReaderViewModel(
     val translationApiKey: String
         get() = readerPreferences.translationApiKey.get()
 
+    /** Whether the current manga reads right-to-left, for paging direction in the translation dialog. */
+    val translationIsRtl: Boolean
+        get() = ReadingMode.fromPreference(getMangaReadingMode()) == ReadingMode.RIGHT_TO_LEFT
+
+    val translationPageLabel: String?
+        get() {
+            val page = (state.value.dialog as? Dialog.TranslatePage)?.page ?: return null
+            val pages = state.value.currentChapter?.pages ?: return null
+            val index = pages.indexOf(page)
+            if (index < 0) return null
+            return "${index + 1} / ${pages.size}"
+        }
+
     fun retryTranslation() {
         val page = (state.value.dialog as? Dialog.TranslatePage)?.page ?: return
         if (page.status != Page.State.Ready) return

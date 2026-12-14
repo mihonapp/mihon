@@ -47,6 +47,8 @@ fun TranslatePageDialog(
     onConfirm: (language: String, engine: String, apiKey: String) -> Unit,
     onPreviousPage: () -> Unit,
     onNextPage: () -> Unit,
+    isRtl: Boolean,
+    pageLabel: String?,
     initialLanguage: String,
     initialEngine: String,
     initialApiKey: String,
@@ -77,12 +79,15 @@ fun TranslatePageDialog(
                                 .fillMaxSize()
                                 .safeDrawingPadding()
                                 .padding(8.dp)
-                                .pointerInput(state) {
+                                .pointerInput(state, isRtl) {
+                                    val threshold = 48.dp.toPx()
                                     detectHorizontalDragGestures(
                                         onDragEnd = {
+                                            val forward = if (isRtl) dragX > threshold else dragX < -threshold
+                                            val backward = if (isRtl) dragX < -threshold else dragX > threshold
                                             when {
-                                                dragX < -80f -> onNextPage()
-                                                dragX > 80f -> onPreviousPage()
+                                                forward -> onNextPage()
+                                                backward -> onPreviousPage()
                                             }
                                             dragX = 0f
                                         },
@@ -93,19 +98,62 @@ fun TranslatePageDialog(
                                 },
                             contentScale = ContentScale.Fit,
                         )
-                        Row(
+                        Surface(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .safeDrawingPadding()
-                                .padding(16.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                                .fillMaxWidth(),
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                            tonalElevation = 4.dp,
                         ) {
-                            Button(onClick = onPreviousPage) {
-                                Text(stringResource(MR.strings.spen_previous_page))
-                            }
-                            Button(onClick = onNextPage) {
-                                Text(stringResource(MR.strings.spen_next_page))
+                            Row(
+                                modifier = Modifier
+                                    .safeDrawingPadding()
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                if (isRtl) {
+                                    Button(
+                                        onClick = onNextPage,
+                                        modifier = Modifier.weight(1f),
+                                    ) {
+                                        Text(stringResource(MR.strings.spen_next_page))
+                                    }
+                                    if (pageLabel != null) {
+                                        Text(
+                                            text = pageLabel,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                    Button(
+                                        onClick = onPreviousPage,
+                                        modifier = Modifier.weight(1f),
+                                    ) {
+                                        Text(stringResource(MR.strings.spen_previous_page))
+                                    }
+                                } else {
+                                    Button(
+                                        onClick = onPreviousPage,
+                                        modifier = Modifier.weight(1f),
+                                    ) {
+                                        Text(stringResource(MR.strings.spen_previous_page))
+                                    }
+                                    if (pageLabel != null) {
+                                        Text(
+                                            text = pageLabel,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                    Button(
+                                        onClick = onNextPage,
+                                        modifier = Modifier.weight(1f),
+                                    ) {
+                                        Text(stringResource(MR.strings.spen_next_page))
+                                    }
+                                }
                             }
                         }
                     }
