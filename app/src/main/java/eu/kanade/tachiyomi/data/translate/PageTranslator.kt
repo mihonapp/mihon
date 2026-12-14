@@ -97,16 +97,34 @@ object PageTranslator {
         // An empty result would come back as the untouched page, which reads as
         // "nothing happened" — surface it instead.
         require(recognised.isNotEmpty()) { "no text detected on this page" }
-        val translated = nativeTranslate(
-            image = encode(source),
-            linesJson = recognised.toJson(),
-            targetLang = targetLang,
-            sourceLang = "auto",
-            translator = translator,
-            fontPath = font,
-            fontScale = 1f,
-            apiKey = apiKey,
-        )
+        val image = encode(source)
+        val linesJson = recognised.toJson()
+        val translated = try {
+            nativeTranslate(
+                image = image,
+                linesJson = linesJson,
+                targetLang = targetLang,
+                sourceLang = "auto",
+                translator = translator,
+                fontPath = font,
+                fontScale = 1f,
+                apiKey = apiKey,
+            )
+        } catch (e: Exception) {
+            // The chosen engine failed (no credits, bad key, network...). Fall
+            // back to the free keyless engine so the page still translates.
+            if (translator == "google") throw e
+            nativeTranslate(
+                image = image,
+                linesJson = linesJson,
+                targetLang = targetLang,
+                sourceLang = "auto",
+                translator = "google",
+                fontPath = font,
+                fontScale = 1f,
+                apiKey = "",
+            )
+        }
         decode(translated)
     }
 
