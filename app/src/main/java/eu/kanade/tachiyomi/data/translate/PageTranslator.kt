@@ -313,8 +313,10 @@ object PageTranslator {
         return sample
     }
 
+    // JPEG for the JNI round trip: PNG encode/decode of a full page costs
+    // seconds and megabytes that high-quality JPEG avoids.
     private fun encode(bitmap: Bitmap): ByteArray = ByteArrayOutputStream().use { stream ->
-        bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 92, stream)
         stream.toByteArray()
     }
 

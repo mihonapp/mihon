@@ -576,6 +576,11 @@ class ReaderViewModel(
             page.status == Page.State.Ready
         ) {
             startBackgroundTranslation(page)
+            // Warm the next page too, so flipping feels instant.
+            val nextPage = pages.getOrNull(pages.indexOf(page) + 1)
+            if (nextPage != null && nextPage.status == Page.State.Ready) {
+                startBackgroundTranslation(nextPage)
+            }
         }
 
         eventChannel.trySend(Event.PageChanged)
