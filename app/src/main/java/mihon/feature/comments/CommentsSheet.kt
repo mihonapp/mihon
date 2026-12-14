@@ -16,10 +16,12 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,6 +53,7 @@ import mihon.feature.comments.components.CommentThreadRow
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Sort
 import mihon.icons.materialsymbols.rounded.Close
+import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.KeyboardArrowUp
 import mihon.icons.materialsymbols.rounded.Public
 import mihon.icons.materialsymbols.rounded.Refresh
@@ -59,7 +62,9 @@ import mihon.icons.materialsymbols.rounded.UnfoldLess
 import mihon.icons.materialsymbols.rounded.UnfoldMore
 import mihon.icons.materialsymbols.roundedfilled.Star
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import tachiyomi.core.common.preference.TriState
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.TriStateItem
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
@@ -80,10 +85,9 @@ fun CommentsSheet(
     val context = LocalContext.current
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    val referer = remember(loader) { loader.siteUrl()?.let(::origin) }
 
     LaunchedEffect(loader) { loader.open() }
-    LaunchedEffect(state.focus, state.sort, state.kind) { listState.scrollToItem(0) }
+    LaunchedEffect(state.focus, state.sort, state.kind, state.originFilter) { listState.scrollToItem(0) }
 
     // Closing something long brings its top back into view, if it went off the top of the list.
     fun scrollBackTo(id: String) {
@@ -117,6 +121,8 @@ fun CommentsSheet(
                 state = state,
                 onRefresh = loader::reload,
                 onSetKind = loader::setKind,
+                onSetOriginFilter = loader::setOriginFilter,
+                onClearOriginFilter = loader::clearOriginFilter,
                 onSetSort = loader::setSort,
                 onCollapseAll = loader::collapseAll,
                 onExpandAll = loader::expandAll,
@@ -164,11 +170,12 @@ fun CommentsSheet(
                                         hiddenCount = row.hiddenCount,
                                         ruled = ruled,
                                         showChapter = !loader.isChapterComments,
+                                        sourceName = loader.sourceName(row.comment),
                                         showAvatar = showAvatars,
                                         hideSpoilers = hideSpoilers,
                                         repliesExpanded = row.comment.id in state.expandedReplies,
                                         loadingReplies = row.comment.id in state.loadingReplies,
-                                        referer = referer,
+                                        referer = loader.siteOf(row.comment)?.let(::origin),
                                         onToggleCollapsed = { loader.toggleCollapsed(row.comment.id) },
                                         onToggleReplies = { toggleReplies(row.comment) },
                                         onOpenInBrowser = loader.url(row.comment)?.let { url ->
@@ -246,6 +253,8 @@ private fun CommentsHeader(
     state: CommentsState,
     onRefresh: () -> Unit,
     onSetKind: (CommentKind) -> Unit,
+    onSetOriginFilter: (Long, TriState) -> Unit,
+    onClearOriginFilter: () -> Unit,
     onSetSort: (CommentSort) -> Unit,
     onCollapseAll: () -> Unit,
     onExpandAll: () -> Unit,
@@ -262,9 +271,7 @@ private fun CommentsHeader(
             Column(modifier = Modifier.weight(1f)) {
                 if (state.loaded) {
                     val lines = countLines(state)
-                    val style = if (lines.size ==
-                        1
-                    ) {
+                    val style = if (lines.size == 1) {
                         MaterialTheme.typography.titleSmall
                     } else {
                         MaterialTheme.typography.labelMedium
@@ -274,6 +281,9 @@ private fun CommentsHeader(
             }
             if (CommentKind.REVIEWS in state.kinds && CommentKind.COMMENTS in state.kinds) {
                 KindToggle(state.kind) { onSetKind(state.kind.next) }
+            }
+            if (state.origins.size > 1) {
+                SourceButton(state, onSetOriginFilter, onClearOriginFilter)
             }
             SortButton(state.sort, onSetSort)
             IconButton(onClick = onRefresh, enabled = !state.loading) {
@@ -315,6 +325,45 @@ private fun countLines(state: CommentsState): List<String> {
         both && state.kind == CommentKind.ALL -> listOf(reviewText, commentText)
         state.kind == CommentKind.REVIEWS || state.kinds == setOf(CommentKind.REVIEWS) -> listOf(reviewText)
         else -> listOf(commentText)
+    }
+}
+
+/** Shows some sources alone or hides others, as the library's filters do. */
+@Composable
+private fun SourceButton(
+    state: CommentsState,
+    onSetOriginFilter: (Long, TriState) -> Unit,
+    onClearOriginFilter: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(
+                imageVector = MaterialSymbols.Rounded.FilterList,
+                contentDescription = stringResource(MR.strings.action_filter),
+                tint = if (state.originFilter.isNotEmpty()) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    LocalContentColor.current
+                },
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            state.origins.forEach { origin ->
+                TriStateItem(
+                    label = origin.count
+                        ?.let { stringResource(MR.strings.comments_source_count, origin.name, it) }
+                        ?: origin.name,
+                    state = state.originFilter[origin.id] ?: TriState.DISABLED,
+                    onClick = { onSetOriginFilter(origin.id, it) },
+                )
+            }
+            DropdownMenuItem(
+                text = { Text(stringResource(MR.strings.action_reset)) },
+                enabled = state.originFilter.isNotEmpty(),
+                onClick = onClearOriginFilter,
+            )
+        }
     }
 }
 

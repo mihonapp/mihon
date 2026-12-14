@@ -46,7 +46,6 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
-import eu.kanade.tachiyomi.source.CommentSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.getNameForMangaInfo
 import eu.kanade.tachiyomi.source.model.CommentFeed
@@ -81,6 +80,7 @@ import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.chapter.interactor.FilterChaptersForDownload
 import mihon.domain.source.interactor.UpdateMangaFromRemote
+import mihon.feature.comments.CommentMatcher
 import mihon.feature.comments.CommentsLoader
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.CheckboxState
@@ -146,6 +146,7 @@ class MangaViewModel(
     private val filterChaptersForDownload: FilterChaptersForDownload,
     private val updateMangaFromRemote: UpdateMangaFromRemote,
     private val sourceManager: SourceManager,
+    private val commentMatcher: CommentMatcher,
     private val refreshTracks: RefreshTracks,
     private val coverCache: CoverCache,
 ) : ViewModel() {
@@ -1105,14 +1106,22 @@ class MangaViewModel(
     }
 
     private var comments: CommentsLoader? = null
+    private var commentsChecked = false
 
-    private fun commentsFor(manga: Manga, source: Source): CommentsLoader? {
+    private suspend fun commentsFor(manga: Manga, source: Source): CommentsLoader? {
         if (!readerPreferences.showComments.get()) return null
-        comments?.let { return it }
-        return (source as? CommentSource)
-            ?.let { CommentsLoader(viewModelScope, it, manga.toSManga(), CommentFeed.Target.Manga, readerPreferences) }
-            ?.takeIf { it.isSupported }
-            ?.also { comments = it }
+        if (!commentsChecked) {
+            comments = CommentsLoader.create(
+                viewModelScope,
+                source,
+                manga.toSManga(),
+                CommentFeed.Target.Manga,
+                readerPreferences,
+                commentMatcher,
+            )
+            commentsChecked = true
+        }
+        return comments
     }
 
     fun showMigrateDialog(duplicate: Manga) {

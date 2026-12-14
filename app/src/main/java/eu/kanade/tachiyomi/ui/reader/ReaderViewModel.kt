@@ -33,7 +33,6 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.saver.Image
 import eu.kanade.tachiyomi.data.saver.ImageSaver
 import eu.kanade.tachiyomi.data.saver.Location
-import eu.kanade.tachiyomi.source.CommentSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.CommentFeed
 import eu.kanade.tachiyomi.source.model.Page
@@ -79,6 +78,7 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.data.cache.ChapterCache
+import mihon.feature.comments.CommentMatcher
 import mihon.feature.comments.CommentsLoader
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.util.system.logcat
@@ -110,6 +110,7 @@ class ReaderViewModel(
     @AppCoroutineScope private val appScope: CoroutineScope,
     private val context: Context,
     private val sourceManager: SourceManager,
+    private val commentMatcher: CommentMatcher,
     private val downloadManager: DownloadManager,
     private val downloadProvider: DownloadProvider,
     private val imageSaver: ImageSaver,
@@ -356,18 +357,18 @@ class ReaderViewModel(
                 val manga = getManga.await(mangaId) ?: error("Requested manga of id $mangaId not found")
                 val source = sourceManager.getOrStub(manga.source)
                 incognitoMode = getIncognitoState.await(manga.source)
-                val comments = (source as? CommentSource)
-                    ?.takeIf { readerPreferences.showComments.get() }
-                    ?.let {
-                        CommentsLoader(
-                            viewModelScope,
-                            it,
-                            manga.toSManga(),
-                            CommentFeed.Target.Chapter,
-                            readerPreferences,
-                        )
-                    }
-                    ?.takeIf { it.isSupported }
+                val comments = if (readerPreferences.showComments.get()) {
+                    CommentsLoader.create(
+                        viewModelScope,
+                        source,
+                        manga.toSManga(),
+                        CommentFeed.Target.Chapter,
+                        readerPreferences,
+                        commentMatcher,
+                    )
+                } else {
+                    null
+                }
                 mutableState.update { it.copy(manga = manga, source = source, comments = comments) }
                 if (chapterId == -1L) chapterId = initialChapterId
 

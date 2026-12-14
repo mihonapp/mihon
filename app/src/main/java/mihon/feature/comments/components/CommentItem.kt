@@ -102,6 +102,8 @@ fun CommentItem(
     /** Whether the rule under the comment is drawn here, rather than under the row that ends its replies. */
     ruled: Boolean,
     showChapter: Boolean,
+    /** The source it came from, when comments from several are shown together. */
+    sourceName: String?,
     showAvatar: Boolean,
     hideSpoilers: Boolean,
     repliesExpanded: Boolean,
@@ -179,6 +181,7 @@ fun CommentItem(
             val details = listOfNotNull(
                 comment.postedAt.takeIf { it > 0 }?.let { relativeTimeSpanString(it) },
                 comment.chapterName?.takeIf { showChapter && it.isNotBlank() },
+                sourceName,
                 stringResource(MR.strings.comments_pinned).takeIf { comment.pinned },
                 "+$hiddenCount".takeIf { collapsed && hiddenCount > 0 },
             )
