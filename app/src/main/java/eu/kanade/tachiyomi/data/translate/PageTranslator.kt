@@ -12,11 +12,9 @@ import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -83,6 +81,9 @@ object PageTranslator {
             ?: error("no font for this language on this device")
 
         val source = decode(page)
+        // ML Kit clients must be created on the main thread; creating them lazily
+        // from a background thread races their native initialisation and fails.
+        withContext(Dispatchers.Main) { recognizers }
         val recognised = recognise(source)
         // An empty result would come back as the untouched page, which reads as
         // "nothing happened" — surface it instead.
@@ -101,17 +102,22 @@ object PageTranslator {
     }
 
     private suspend fun recognise(bitmap: Bitmap): List<OcrLine> {
-        val image = InputImage.fromBitmap(bitmap, 0)
-        val candidates = coroutineScope {
-            recognizers.map { recognizer ->
-                async {
-                    runCatching { recognizer.readLines(image) }
-                        .getOrDefault(emptyList())
-                }
-            }.awaitAll()
+        // Sequential on purpose: running the four recognizers concurrently races
+        // their first native model load and fails with a NullPointerException.
+        var best: List<OcrLine> = emptyList()
+        var bestCount = -1
+        for (recognizer in recognizers) {
+            val image = InputImage.fromBitmap(bitmap, 0)
+            val lines = withTimeoutOrNull(30_000) {
+                runCatching { recognizer.readLines(image) }.getOrDefault(emptyList())
+            } ?: emptyList()
+            val count = lines.sumOf { it.characterCount }
+            if (count > bestCount) {
+                bestCount = count
+                best = lines
+            }
         }
-        val best = candidates.maxByOrNull { lines -> lines.sumOf { it.characterCount } }
-        return best ?: emptyList()
+        return best
     }
 
     private suspend fun TextRecognizer.readLines(image: InputImage): List<OcrLine> =

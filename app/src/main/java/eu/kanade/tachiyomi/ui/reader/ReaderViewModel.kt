@@ -995,7 +995,10 @@ class ReaderViewModel(
                 throw e
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e)
-                TranslationState.Error(e.message)
+                // Keep the first frames: bare messages like a bare NPE text do not
+                // say where the failure came from.
+                val detail = e.stackTraceToString().lineSequence().take(4).joinToString("\n")
+                TranslationState.Error(detail)
             }
 
             mutableState.update { current ->
