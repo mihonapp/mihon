@@ -9,8 +9,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.AbstractComposeView
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
+import mihon.feature.comments.CommentsLoader
 
 /**
  * [ReaderTransitionPage] for the view-based viewers, in the theme of its reader-themed [context].
@@ -30,8 +33,20 @@ class ReaderTransitionView @JvmOverloads constructor(context: Context, attrs: At
         onRetry: (ReaderChapter) -> Unit,
         onButtonPressChange: (pressed: Boolean) -> Unit = {},
         statusPadding: PaddingValues = PaddingValues(),
+        sidePadding: Dp = 0.dp,
+        comments: CommentsLoader? = null,
+        onOpenComments: () -> Unit = {},
     ) {
-        data = Data(transition, downloadState, onRetry, onButtonPressChange, statusPadding)
+        data = Data(
+            transition,
+            downloadState,
+            onRetry,
+            onButtonPressChange,
+            statusPadding,
+            sidePadding,
+            comments,
+            onOpenComments,
+        )
     }
 
     @Composable
@@ -45,6 +60,9 @@ class ReaderTransitionView @JvmOverloads constructor(context: Context, attrs: At
                 onRetry = data.onRetry,
                 onButtonPressChange = data.onButtonPressChange,
                 statusPadding = data.statusPadding,
+                sidePadding = data.sidePadding,
+                comments = data.comments,
+                onOpenComments = data.onOpenComments,
             )
         }
     }
@@ -55,5 +73,8 @@ class ReaderTransitionView @JvmOverloads constructor(context: Context, attrs: At
         val onRetry: (ReaderChapter) -> Unit,
         val onButtonPressChange: (pressed: Boolean) -> Unit,
         val statusPadding: PaddingValues,
+        val sidePadding: Dp,
+        val comments: CommentsLoader?,
+        val onOpenComments: () -> Unit,
     )
 }

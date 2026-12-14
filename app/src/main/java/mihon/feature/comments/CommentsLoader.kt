@@ -12,9 +12,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -57,6 +60,11 @@ class CommentsLoader(
     val state: StateFlow<CommentsState> = mutableState.asStateFlow()
 
     private val threads = MutableStateFlow<Map<Key, CommentThread>>(emptyMap())
+
+    private val previews = MutableStateFlow<Map<String, CommentsState>>(emptyMap())
+
+    /** The chapters whose threads are kept, newest first: the one shown, the one before and the one ahead. */
+    private val kept = ArrayDeque<String>()
     private val jobs = ConcurrentHashMap<Key, Job>()
 
     /** The chapter shown, or `null` for the manga's own comments. */
@@ -87,8 +95,7 @@ class CommentsLoader(
     fun setChapter(chapter: SChapter, load: Boolean) {
         if (this.chapter?.url == chapter.url) return
         this.chapter = chapter
-        wantedChapters.keys.retainAll(setOf(chapter.url))
-        threads.value.keys.filter { it.chapterUrl != chapter.url }.forEach(::drop)
+        keep(chapter.url)
         mutableState.update {
             it.copy(
                 collapsed = emptySet(),
@@ -103,7 +110,28 @@ class CommentsLoader(
 
     /** Fetches [chapter]'s comments ahead of it being shown. */
     fun preload(chapter: SChapter) {
-        if (target == CommentFeed.Target.Chapter) start(chapter)
+        if (target != CommentFeed.Target.Chapter) return
+        keep(chapter.url)
+        start(chapter)
+    }
+
+    /**
+     * What [chapterUrl]'s end shows of its comments, whichever chapter the sheet is on, or `null`
+     * once the chapter is too far back to keep.
+     */
+    fun preview(chapterUrl: String): Flow<CommentsState?> =
+        previews.map { it[chapterUrl] }.distinctUntilChanged()
+
+    /** Keeps [chapterUrl]'s threads, letting go of those of the chapters furthest back. */
+    @Synchronized
+    private fun keep(chapterUrl: String) {
+        kept.remove(chapterUrl)
+        kept.addFirst(chapterUrl)
+        while (kept.size > KEPT_CHAPTERS) {
+            val gone = kept.removeLast()
+            wantedChapters.remove(gone)
+            threads.value.keys.filter { it.chapterUrl == gone }.forEach(::drop)
+        }
     }
 
     /** Fetches what is shown, unless it already is. */
@@ -274,8 +302,10 @@ class CommentsLoader(
     private fun drains(): List<Pair<Origin, CommentFeed>> =
         origins.value.flatMap { origin -> origin.feeds.map { origin to it } }
 
-    private fun key(origin: Origin, feed: CommentFeed, chapter: SChapter?) =
-        Key(origin.source.id, chapter?.url, feed.key)
+    private fun key(origin: Origin, feed: CommentFeed, chapter: SChapter?) = key(origin, feed, chapter?.url)
+
+    private fun key(origin: Origin, feed: CommentFeed, chapterUrl: String?) =
+        Key(origin.source.id, chapterUrl, feed.key)
 
     private fun start(chapter: SChapter?) {
         if (chapter != null) wantedChapters[chapter.url] = chapter else wantedManga = true
@@ -454,7 +484,7 @@ class CommentsLoader(
             }
             val counts = shown.filter { (_, _, thread) -> thread.loaded }
                 .map { (_, feed, thread) -> count(feed, thread) }
-            val kinds = kindsOf(visible, all, shownChapter)
+            val kinds = kindsOf(visible, all, shownChapter?.url)
             val settled = done && !current.searching
             current.copy(
                 kind = current.kind.takeIf { it == CommentKind.ALL || it in kinds } ?: CommentKind.ALL,
@@ -481,6 +511,42 @@ class CommentsLoader(
                 error = failure?.takeIf { arrived || settled } ?: current.error,
             )
         }
+        if (target == CommentFeed.Target.Chapter) {
+            val current = state.value
+            val urls = synchronized(this) { kept.toList() }
+            previews.value = urls.associateWith { summary(it, current, all, drains, noSources) }
+        }
+    }
+
+    /** A chapter's comments in brief, as its end previews them, in the sheet's choice of sources. */
+    private fun summary(
+        chapterUrl: String,
+        current: CommentsState,
+        all: Map<Key, CommentThread>,
+        drains: List<Pair<Origin, CommentFeed>>,
+        noSources: Boolean,
+    ): CommentsState {
+        val visible = drains.filter { (origin, _) -> current.shows(origin.source.id) }
+        val shown = visible.mapNotNull { (origin, feed) ->
+            all[key(origin, feed, chapterUrl)]?.let { Triple(origin, feed, it) }
+        }
+        val started = shown.isNotEmpty() ||
+            visible.any { (origin, feed) -> jobs[key(origin, feed, chapterUrl)]?.isActive == true }
+        val arrived = shown.any { (_, _, thread) -> thread.loaded } || noSources
+        val failure = shown.firstNotNullOfOrNull { (_, _, thread) -> thread.failure }
+        val counts = shown.filter { (_, _, thread) -> thread.loaded }
+            .map { (_, feed, thread) -> count(feed, thread) }
+        return CommentsState(
+            kinds = kindsOf(visible, all, chapterUrl),
+            roots = shown.flatMap { (origin, feed, thread) ->
+                CommentTree.build(thread.comments).map { it.tagged(origin, feed) }
+            },
+            loading = (started || current.searching) && !arrived && failure == null,
+            loaded = arrived,
+            reviewCount = counts.sumOf { it.first },
+            commentCount = counts.sumOf { it.second },
+            error = failure,
+        )
     }
 
     /** A failure as the sheet reports it: prefixed by whose it was while several sources are showing. */
@@ -508,10 +574,10 @@ class CommentsLoader(
     private fun kindsOf(
         drains: List<Pair<Origin, CommentFeed>>,
         all: Map<Key, CommentThread>,
-        chapter: SChapter?,
+        chapterUrl: String?,
     ): Set<CommentKind> = drains.flatMapTo(mutableSetOf()) { (origin, feed) ->
         if (feed.type == CommentFeed.Type.Reviews) return@flatMapTo listOf(CommentKind.REVIEWS)
-        val thread = all[key(origin, feed, chapter)]
+        val thread = all[key(origin, feed, chapterUrl)]
         val hasReviews = thread != null && CommentTree.build(thread.comments).any { CommentKind.isReview(feed, it) }
         listOfNotNull(CommentKind.COMMENTS, CommentKind.REVIEWS.takeIf { hasReviews })
     }
@@ -546,6 +612,8 @@ class CommentsLoader(
     companion object {
         /** Pages fetched before asking the user whether to go on. */
         private const val PAGE_LIMIT = 20
+
+        private const val KEPT_CHAPTERS = 3
 
         /** The comments of [manga] on [target], or `null` when no enabled source has any. */
         suspend fun create(

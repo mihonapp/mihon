@@ -410,6 +410,8 @@
     <string name="comments_empty_chapter">No comments on this chapter yet</string>
     <string name="comments_empty_manga">No comments on this entry yet</string>
     <string name="comments_load_more">Load more comments</string>
+    <string name="comments_load">Load</string>
+    <string name="comments_view_all">View all</string>
     <string name="comments_hide_replies">Hide replies</string>
     <string name="comments_sort_top">Top</string>
     <string name="comments_collapse_all">Collapse all</string>

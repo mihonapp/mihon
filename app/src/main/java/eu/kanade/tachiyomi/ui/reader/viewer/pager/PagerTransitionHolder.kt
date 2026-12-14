@@ -4,10 +4,10 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.view.Gravity
 import android.widget.LinearLayout
+import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderTransitionView
 import eu.kanade.tachiyomi.ui.reader.viewer.transitionDownloadState
-import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.widget.ViewPagerAdapter
 
 /**
@@ -29,8 +29,6 @@ class PagerTransitionHolder(
     init {
         orientation = VERTICAL
         gravity = Gravity.CENTER
-        val sidePadding = 64.dpToPx
-        setPadding(sidePadding, 0, sidePadding, 0)
 
         val transitionView = ReaderTransitionView(context)
         addView(transitionView)
@@ -44,6 +42,9 @@ class PagerTransitionHolder(
             ),
             onRetry = viewer.activity::requestPreloadChapter,
             onButtonPressChange = { pressed -> viewer.pager.setGestureDetectorEnabled(!pressed) },
+            sidePadding = 64.dp,
+            comments = viewer.activity.viewModel.state.value.comments,
+            onOpenComments = viewer.activity.viewModel::openCommentsDialog,
         )
     }
 }

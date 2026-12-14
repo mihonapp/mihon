@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -83,8 +84,10 @@ import mihon.icons.materialsymbols.rounded.ThumbDown
 import mihon.icons.materialsymbols.rounded.ThumbUp
 import mihon.icons.materialsymbols.roundedfilled.Star
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 /**
  * One comment: a header with the avatar, name, date and rating, then the text and the counts.
@@ -574,9 +577,98 @@ private fun Count(icon: androidx.compose.ui.graphics.vector.ImageVector, count: 
     }
 }
 
+/**
+ * A comment as a chapter's end previews it: its first lines, its pictures and its counts, only to
+ * look at. A tap on it is the preview's own.
+ */
+@Composable
+fun CommentPreviewItem(
+    comment: Comment,
+    sourceName: String?,
+    showAvatar: Boolean,
+    hideSpoilers: Boolean,
+    referer: String?,
+    ruled: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val blocks = remember(comment.body) { CommentMarkup.blocks(CommentMarkup.parse(comment.body)) }
+    val hidden = hideSpoilers || blocks.any { block -> block is CommentBlock.Text && block.spans.any { it.spoiler } }
+    val replyCount = maxOf(CommentTree.count(comment.replies), comment.replyCount)
+    val byline = listOfNotNull(comment.author, comment.postedAt.takeIf { it > 0 }?.let { relativeTimeSpanString(it) })
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .rule(ruled)
+            .padding(top = 12.dp, bottom = 8.dp),
+    ) {
+        CommentAvatar(comment, avatarSize(0), showImage = showAvatar, onOpen = null)
+        Spacer(Modifier.width(GAP))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(
+                modifier = Modifier
+                    .heightIn(min = avatarSize(0))
+                    .secondaryItemAlpha(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = byline.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (sourceName != null) {
+                    Text(
+                        text = sourceName,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+            }
+            if (hidden) {
+                Text(
+                    text = stringResource(MR.strings.comments_spoiler),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontStyle = FontStyle.Italic,
+                    modifier = Modifier.secondaryItemAlpha(),
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    blocks.forEach { block ->
+                        when (block) {
+                            is CommentBlock.Media -> CommentImages(block.urls, referer)
+                            is CommentBlock.Text -> Text(
+                                text = block.spans.toAnnotatedString(
+                                    MaterialTheme.colorScheme.primary,
+                                    LocalContentColor.current.copy(alpha = SECONDARY_ALPHA),
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = PREVIEW_LINES,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+            Row(modifier = Modifier.heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
+                CommentCounts(comment, Modifier.weight(1f))
+                if (replyCount > 0) {
+                    Text(
+                        text = pluralStringResource(MR.plurals.comments_replies, replyCount, replyCount),
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.secondaryItemAlpha(),
+                    )
+                }
+            }
+        }
+    }
+}
+
 /** Every comment has an avatar, so every thread line has somewhere to start. */
 @Composable
-private fun CommentAvatar(comment: Comment, size: Dp, showImage: Boolean, onOpen: (String) -> Unit) {
+private fun CommentAvatar(comment: Comment, size: Dp, showImage: Boolean, onOpen: ((String) -> Unit)?) {
     var failed by remember(comment.avatarUrl) { mutableStateOf(false) }
     val url = comment.avatarUrl?.takeIf { showImage && !comment.deleted && !failed }
     Box(
@@ -601,7 +693,7 @@ private fun CommentAvatar(comment: Comment, size: Dp, showImage: Boolean, onOpen
                 onError = { failed = true },
                 modifier = Modifier
                     .matchParentSize()
-                    .clickable { onOpen(url) },
+                    .then(if (onOpen != null) Modifier.clickable { onOpen(url) } else Modifier),
             )
         }
     }
@@ -658,6 +750,7 @@ private val ELBOW = 10.dp
 private const val RULE_FADE = 0.18f
 private const val COLLAPSED_LINES = 8
 private const val UNFOLDED_EXTRA_LINES = 4
+private const val PREVIEW_LINES = 4
 
 private val POSITIVE_LIGHT = Color(0xFF1B873F)
 private val POSITIVE_DARK = Color(0xFF6FD08C)

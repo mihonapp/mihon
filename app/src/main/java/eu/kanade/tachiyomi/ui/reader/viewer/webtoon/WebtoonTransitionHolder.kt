@@ -6,6 +6,7 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.dp
+import androidx.core.view.updatePadding
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderTransitionView
 import eu.kanade.tachiyomi.ui.reader.viewer.transitionDownloadState
@@ -27,8 +28,7 @@ class WebtoonTransitionHolder(
         layout.gravity = Gravity.CENTER
 
         val paddingVertical = 128.dpToPx
-        val paddingHorizontal = 32.dpToPx
-        layout.setPadding(paddingHorizontal, paddingVertical, paddingHorizontal, paddingVertical)
+        layout.setPadding(0, paddingVertical, 0, paddingVertical)
 
         layout.addView(transitionView)
     }
@@ -37,6 +37,10 @@ class WebtoonTransitionHolder(
      * Binds the given [transition] with this view holder.
      */
     fun bind(transition: ChapterTransition) {
+        val comments = viewer.activity.viewModel.state.value.comments
+            ?.takeIf { transition is ChapterTransition.Next }
+        // Comments carry on from the last page rather than after a gap.
+        layout.updatePadding(top = if (comments != null) 32.dpToPx else 128.dpToPx)
         transitionView.bind(
             transition = transition,
             downloadState = viewer.downloadManager.transitionDownloadState(
@@ -46,6 +50,9 @@ class WebtoonTransitionHolder(
             ),
             onRetry = viewer.activity::requestPreloadChapter,
             statusPadding = PaddingValues(vertical = 16.dp),
+            sidePadding = 32.dp,
+            comments = comments,
+            onOpenComments = viewer.activity.viewModel::openCommentsDialog,
         )
     }
 }

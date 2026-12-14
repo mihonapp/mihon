@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.reader.viewer.webgpu
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,7 +34,9 @@ import eu.kanade.tachiyomi.ui.reader.viewer.ReaderThemedContent
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import mihon.feature.comments.ChapterCommentsPreview
 import tachiyomi.presentation.core.components.CombinedCircularProgressIndicator
+import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.source.local.isLocal
 
 /** The side padding `PagerTransitionHolder` gave the same transition view. */
@@ -42,6 +45,7 @@ private const val TRANSITION_SIDE_PADDING = 64
 /** The padding `WebtoonTransitionHolder` gave it, which took only the height it needed. */
 private const val STRIP_TRANSITION_SIDE_PADDING = 32
 private const val STRIP_TRANSITION_VERTICAL_PADDING = 128
+private const val STRIP_COMMENTS_TOP_PADDING = 32
 
 /** How much of the viewport `WebtoonPageHolder` gave its error layout. */
 private const val STRIP_ERROR_HEIGHT_FRACTION = 0.8f
@@ -175,21 +179,39 @@ class TransitionPage(
             LocalTextStyle provides MaterialTheme.typography.bodySmall,
             LocalContentColor provides MaterialTheme.colorScheme.onBackground,
         ) {
+            val comments = viewer.activity.viewModel.state.value.comments
+                ?.takeIf { transition is ChapterTransition.Next }
             // The padding the holder each viewer used to inflate this into gave it.
-            val padding = if (viewer is WebGpuViewerContinuous) {
+            val strip = viewer is WebGpuViewerContinuous
+            val padding = if (strip) {
                 Modifier.padding(
-                    horizontal = STRIP_TRANSITION_SIDE_PADDING.dp,
-                    vertical = STRIP_TRANSITION_VERTICAL_PADDING.dp,
+                    // Comments carry on from the last page rather than after a gap.
+                    top = if (comments != null) STRIP_COMMENTS_TOP_PADDING.dp else STRIP_TRANSITION_VERTICAL_PADDING.dp,
+                    bottom = STRIP_TRANSITION_VERTICAL_PADDING.dp,
                 )
             } else {
-                Modifier.padding(horizontal = TRANSITION_SIDE_PADDING.dp)
+                Modifier
             }
-            Box(modifier = padding.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                ChapterTransition(
-                    transition = transition,
-                    currChapterDownloaded = transition.from.pageLoader?.isLocal == true,
-                    goingToChapterDownloaded = goingToChapterDownloaded,
-                )
+            val sidePadding = if (strip) STRIP_TRANSITION_SIDE_PADDING.dp else TRANSITION_SIDE_PADDING.dp
+            Column(modifier = padding.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (comments != null) {
+                    ChapterCommentsPreview(
+                        loader = comments,
+                        chapter = transition.from.chapter,
+                        onOpen = viewer.activity.viewModel::openCommentsDialog,
+                        modifier = Modifier
+                            .padding(horizontal = MaterialTheme.padding.medium)
+                            .padding(bottom = MaterialTheme.padding.large),
+                    )
+                }
+                // The page's own margins, which the comments above run wider than.
+                Box(modifier = Modifier.fillMaxWidth().padding(horizontal = sidePadding)) {
+                    ChapterTransition(
+                        transition = transition,
+                        currChapterDownloaded = transition.from.pageLoader?.isLocal == true,
+                        goingToChapterDownloaded = goingToChapterDownloaded,
+                    )
+                }
             }
         }
     }

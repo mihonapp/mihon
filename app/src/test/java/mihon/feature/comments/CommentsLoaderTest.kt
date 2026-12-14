@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.jupiter.api.AfterEach
@@ -158,6 +159,41 @@ class CommentsLoaderTest {
         loader.setChapter(chapter("/2"), load = true)
         waitFor("next chapter") { loader.state.value.roots.map { it.id } == listOf("1:0//2") }
         source.requests.size shouldBe 2
+    }
+
+    @Test
+    fun `keeps a chapter's preview after moving on, and shows it again without asking`() = runBlocking<Unit> {
+        val source = FakeSource(listOf(CHAPTER_COMMENTS)) { _, chapter, _, _ ->
+            CommentsPage(listOf(comment(chapter!!.url)), hasNextPage = false)
+        }
+        val loader = loader(source, CommentFeed.Target.Chapter)
+
+        loader.setChapter(chapter("/1"), load = true)
+        waitFor("the first chapter") { loader.state.value.loaded }
+        loader.setChapter(chapter("/2"), load = true)
+        waitFor("the second chapter") { loader.state.value.roots.map { it.id } == listOf("1:0//2") }
+
+        loader.preview("/1").first()?.roots?.map { it.id } shouldBe listOf("1:0//1")
+
+        loader.setChapter(chapter("/1"), load = true)
+        loader.state.value.roots.map { it.id } shouldBe listOf("1:0//1")
+        source.requests.size shouldBe 2
+    }
+
+    @Test
+    fun `lets go of chapters too far back`() = runBlocking<Unit> {
+        val source = FakeSource(listOf(CHAPTER_COMMENTS)) { _, chapter, _, _ ->
+            CommentsPage(listOf(comment(chapter!!.url)), hasNextPage = false)
+        }
+        val loader = loader(source, CommentFeed.Target.Chapter)
+
+        listOf("/1", "/2", "/3", "/4").forEach { url ->
+            loader.setChapter(chapter(url), load = true)
+            waitFor(url) { loader.state.value.roots.map { it.id } == listOf("1:0/$url") }
+        }
+
+        loader.preview("/1").first() shouldBe null
+        loader.preview("/2").first()?.loaded shouldBe true
     }
 
     @Test

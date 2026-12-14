@@ -314,7 +314,7 @@ private fun CommentsHeader(
 
 /** Reviews and comments counted apart while both are shown. A site with no total counts what arrived. */
 @Composable
-private fun countLines(state: CommentsState): List<String> {
+internal fun countLines(state: CommentsState): List<String> {
     val format = NumberFormat.getIntegerInstance()
     val both = CommentKind.REVIEWS in state.kinds && CommentKind.COMMENTS in state.kinds
     val reviews = state.reviewCount
@@ -434,4 +434,4 @@ private fun ThreadAction(label: String, loading: Boolean, onClick: () -> Unit) {
     }
 }
 
-private fun origin(url: String): String? = url.toHttpUrlOrNull()?.let { "${it.scheme}://${it.host}/" }
+internal fun origin(url: String): String? = url.toHttpUrlOrNull()?.let { "${it.scheme}://${it.host}/" }
