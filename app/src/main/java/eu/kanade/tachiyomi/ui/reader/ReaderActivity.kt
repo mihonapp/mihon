@@ -12,7 +12,9 @@ import android.os.Bundle
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -87,6 +89,8 @@ import eu.kanade.presentation.reader.ReadingModeSelectDialog
 import eu.kanade.presentation.reader.appbars.ReaderAppBars
 import eu.kanade.presentation.reader.components.ChapterNavigatorType
 import eu.kanade.presentation.reader.settings.ReaderSettingsDialog
+import eu.kanade.presentation.util.LEGACY_STORAGE_PERMISSION
+import eu.kanade.presentation.util.hasLegacyStoragePermission
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
@@ -222,6 +226,28 @@ class ReaderActivity : BaseActivity() {
             val colorOverlay by readerPreferences.colorFilterValue.collectAsState()
             val colorOverlayMode by readerPreferences.colorFilterMode.collectAsState()
             val brightness by settingsViewModel.brightness.collectAsState()
+            // Holds the last frame drawn by the viewer, so a capture is exactly what is on screen
+            val captureLayer = rememberGraphicsLayer()
+            val captureScope = rememberCoroutineScope()
+            var pendingSave by remember { mutableStateOf<(() -> Unit)?>(null) }
+            val requestStoragePermission =
+                rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                    val save = pendingSave ?: return@rememberLauncherForActivityResult
+                    pendingSave = null
+                    if (granted) {
+                        save()
+                    } else {
+                        toast(MR.strings.missing_storage_permission)
+                    }
+                }
+            val withStoragePermission: (() -> Unit) -> Unit = { save ->
+                if (hasLegacyStoragePermission()) {
+                    save()
+                } else {
+                    pendingSave = save
+                    requestStoragePermission.launch(LEGACY_STORAGE_PERMISSION)
+                }
+            }
             val navigation = settingsViewModel.navigation.collectAsState().value
 
             val backgroundColor = remember(general.theme) { Color(baseContext.readerBackgroundColor(general.theme)) }
@@ -240,10 +266,6 @@ class ReaderActivity : BaseActivity() {
 
             val focusRequester = remember { FocusRequester() }
             LaunchedEffect(Unit) { focusRequester.requestFocus() }
-
-            // Holds the last frame drawn by the viewer, so a capture is exactly what is on screen
-            val captureLayer = rememberGraphicsLayer()
-            val captureScope = rememberCoroutineScope()
 
             val keyViewer by viewerFlow.collectAsState()
             // Ends an ease in progress with its viewer, which is gone once replaced
@@ -318,30 +340,34 @@ class ReaderActivity : BaseActivity() {
                         onDismissRequest = viewModel::closeDialog,
                         onSetAsCover = viewModel::setAsCover,
                         onShare = viewModel::shareImage,
-                        onSave = viewModel::saveImage,
+                        onSave = { page ->
+                            withStoragePermission { viewModel.saveImage(page) }
+                        },
                         onCapture = {
-                            captureScope.launch {
-                                try {
-                                    val image = captureLayer.toImageBitmap()
-                                    val bitmap = image.asAndroidBitmap()
-                                    val softwareBitmap = if (bitmap.config == Bitmap.Config.HARDWARE) {
-                                        bitmap.copy(Bitmap.Config.ARGB_8888, false)
-                                    } else {
-                                        bitmap
+                            withStoragePermission {
+                                captureScope.launch {
+                                    try {
+                                        val image = captureLayer.toImageBitmap()
+                                        val bitmap = image.asAndroidBitmap()
+                                        val softwareBitmap = if (bitmap.config == Bitmap.Config.HARDWARE) {
+                                            bitmap.copy(Bitmap.Config.ARGB_8888, false)
+                                        } else {
+                                            bitmap
+                                        }
+                                        if (softwareBitmap != null) {
+                                            viewModel.saveScreenshot(
+                                                bitmap = softwareBitmap,
+                                                page = pageActions.page,
+                                                backgroundColor = backgroundColor.toArgb(),
+                                                // A long strip shows the pages above and below, only its sides are background
+                                                cropSidesOnly = keyViewer?.isScrollable == true,
+                                            )
+                                        }
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        logcat(LogPriority.ERROR, e)
                                     }
-                                    if (softwareBitmap != null) {
-                                        viewModel.saveScreenshot(
-                                            bitmap = softwareBitmap,
-                                            page = pageActions.page,
-                                            backgroundColor = backgroundColor.toArgb(),
-                                            // A long strip shows the pages above and below, only its sides are background
-                                            cropSidesOnly = keyViewer?.isScrollable == true,
-                                        )
-                                    }
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    logcat(LogPriority.ERROR, e)
                                 }
                             }
                         },

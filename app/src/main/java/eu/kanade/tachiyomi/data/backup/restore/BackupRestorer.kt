@@ -159,7 +159,7 @@ class BackupRestorer(
             .filter {
                 sourceManager.get(it.sourceId) == null && stubSourceRepository.getStubSource(it.sourceId) == null
             }
-            .forEach { stubSourceRepository.upsertStubSource(it.sourceId, lang = "", name = it.name) }
+            .forEach { stubSourceRepository.upsertStubSource(it.sourceId, language = it.language, name = it.name) }
     }
 
     private fun CoroutineScope.restoreCategories(backupCategories: List<BackupCategory>) = launch {

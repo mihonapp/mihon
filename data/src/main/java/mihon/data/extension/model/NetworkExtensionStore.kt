@@ -7,6 +7,7 @@ import kotlinx.serialization.protobuf.ProtoNumber
 import mihon.data.extension.model.NetworkExtensionStore.ContentWarning
 import mihon.data.extension.model.NetworkExtensionStore.ExtensionList
 import mihon.domain.extension.model.ExtensionStore
+import tachiyomi.domain.source.model.legacyLangOf
 import eu.kanade.tachiyomi.extension.model.Extension as TachiyomiExtension
 import mihon.domain.extension.model.ContentWarning as DomainContentWarning
 
@@ -97,7 +98,7 @@ data class NetworkExtensionStore(
 
 fun ExtensionList.toAvailableExtensions(store: ExtensionStore): List<TachiyomiExtension.Available> {
     return extensions.map { extension ->
-        val lang = extension.sources.map { it.language }.toSet()
+        val lang = extension.sources.map { legacyLangOf(it.language) }.toSet()
         TachiyomiExtension.Available(
             name = extension.name,
             pkgName = extension.packageName,
@@ -117,7 +118,7 @@ fun ExtensionList.toAvailableExtensions(store: ExtensionStore): List<TachiyomiEx
                 TachiyomiExtension.Available.Source(
                     id = source.id,
                     name = source.name,
-                    lang = source.language,
+                    lang = legacyLangOf(source.language),
                     baseUrl = source.homeUrl,
                 )
             },
