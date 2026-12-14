@@ -70,6 +70,7 @@ data object SettingsReaderScreen : SearchableSettings {
             getEInkGroup(readerPreferences = readerPref),
             getReadingGroup(readerPreferences = readerPref),
             getAutoScrollGroup(readerPreferences = readerPref),
+            getCommentsGroup(readerPreferences = readerPref),
             getPagedGroup(readerPreferences = readerPref),
             getWebtoonGroup(readerPreferences = readerPref),
             getNavigationGroup(readerPreferences = readerPref),
@@ -199,6 +200,36 @@ data object SettingsReaderScreen : SearchableSettings {
                     subtitle = stringResource(MR.strings.pref_auto_scroll_controls_summary),
                 ),
 
+            ),
+        )
+    }
+
+    @Composable
+    private fun getCommentsGroup(readerPreferences: ReaderPreferences): Preference.PreferenceGroup {
+        val showComments by readerPreferences.showComments.collectAsState()
+        return Preference.PreferenceGroup(
+            title = stringResource(MR.strings.pref_category_comments),
+            preferenceItems = listOf(
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.showComments,
+                    title = stringResource(MR.strings.pref_show_comments),
+                    subtitle = stringResource(MR.strings.pref_show_comments_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.collapseCommentReplies,
+                    title = stringResource(MR.strings.pref_comments_collapse),
+                    visible = showComments,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.showCommentAvatars,
+                    title = stringResource(MR.strings.pref_comments_avatars),
+                    visible = showComments,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.hideCommentSpoilers,
+                    title = stringResource(MR.strings.pref_comments_hide_spoilers),
+                    visible = showComments,
+                ),
             ),
         )
     }

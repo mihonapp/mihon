@@ -8,6 +8,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.ui.reader.viewer.webgpu.WebGpuShader
 import eu.kanade.tachiyomi.ui.reader.viewer.webgpu.WebGpuShaders
+import mihon.feature.comments.CommentSort
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
@@ -207,6 +208,21 @@ class ReaderPreferences(
     val autoScroll: Preference<Boolean> = preferenceStore.getBoolean("pref_reader_auto_scroll", false)
 
     val autoScrollInterval: Preference<Int> = preferenceStore.getInt("pref_reader_auto_scroll_interval", 8)
+
+    // endregion
+
+    // region Comments
+
+    val showComments: Preference<Boolean> = preferenceStore.getBoolean("pref_comments_show", true)
+
+    val commentSort: Preference<CommentSort> = preferenceStore.getEnum("pref_comments_sort", CommentSort.TOP)
+
+    val collapseCommentReplies: Preference<Boolean> =
+        preferenceStore.getBoolean("pref_comments_collapse_replies", false)
+
+    val showCommentAvatars: Preference<Boolean> = preferenceStore.getBoolean("pref_comments_show_avatars", true)
+
+    val hideCommentSpoilers: Preference<Boolean> = preferenceStore.getBoolean("pref_comments_hide_spoilers", false)
 
     // endregion
 

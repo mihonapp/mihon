@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -88,6 +89,7 @@ import mihon.icons.materialsymbols.rounded.Check
 import mihon.icons.materialsymbols.rounded.Close
 import mihon.icons.materialsymbols.rounded.DoneAll
 import mihon.icons.materialsymbols.rounded.Favorite
+import mihon.icons.materialsymbols.rounded.Forum
 import mihon.icons.materialsymbols.rounded.HourglassEmpty
 import mihon.icons.materialsymbols.rounded.Person
 import mihon.icons.materialsymbols.rounded.Public
@@ -196,8 +198,11 @@ fun MangaActionRow(
     onTrackingClicked: () -> Unit,
     onEditIntervalClicked: (() -> Unit)?,
     onEditCategory: (() -> Unit)?,
+    onCommentsClicked: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    // Five buttons only fit with less padding.
+    val compact = onWebViewClicked != null && onCommentsClicked != null
     val defaultActionButtonColor = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
 
     // TODO: show something better when using custom interval
@@ -221,6 +226,7 @@ fun MangaActionRow(
             color = if (favorite) MaterialTheme.colorScheme.primary else defaultActionButtonColor,
             onClick = onAddToLibraryClicked,
             onLongClick = onEditCategory,
+            compact = compact,
         )
         MangaActionButton(
             title = when (nextUpdateDays) {
@@ -235,6 +241,7 @@ fun MangaActionRow(
             icon = MaterialSymbols.Rounded.HourglassEmpty,
             color = if (isUserIntervalMode) MaterialTheme.colorScheme.primary else defaultActionButtonColor,
             onClick = { onEditIntervalClicked?.invoke() },
+            compact = compact,
         )
         MangaActionButton(
             title = if (trackingCount == 0) {
@@ -245,6 +252,7 @@ fun MangaActionRow(
             icon = if (trackingCount == 0) MaterialSymbols.Rounded.Sync else MaterialSymbols.Rounded.Check,
             color = if (trackingCount == 0) defaultActionButtonColor else MaterialTheme.colorScheme.primary,
             onClick = onTrackingClicked,
+            compact = compact,
         )
         if (onWebViewClicked != null) {
             MangaActionButton(
@@ -253,6 +261,16 @@ fun MangaActionRow(
                 color = defaultActionButtonColor,
                 onClick = onWebViewClicked,
                 onLongClick = onWebViewLongClicked,
+                compact = compact,
+            )
+        }
+        if (onCommentsClicked != null) {
+            MangaActionButton(
+                title = stringResource(MR.strings.comments_discuss),
+                icon = MaterialSymbols.Rounded.Forum,
+                color = defaultActionButtonColor,
+                onClick = onCommentsClicked,
+                compact = compact,
             )
         }
     }
@@ -792,11 +810,13 @@ private fun RowScope.MangaActionButton(
     color: Color,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    compact: Boolean = false,
 ) {
     TextButton(
         onClick = onClick,
         modifier = Modifier.weight(1f),
         onLongClick = onLongClick,
+        contentPadding = if (compact) PaddingValues(vertical = 8.dp) else ButtonDefaults.TextButtonContentPadding,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(

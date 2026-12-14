@@ -21,6 +21,7 @@ import eu.kanade.domain.manga.interactor.SetMangaViewerFlags
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.manga.model.readerOrientation
 import eu.kanade.domain.manga.model.readingMode
+import eu.kanade.domain.manga.model.toSManga
 import eu.kanade.domain.source.interactor.GetIncognitoState
 import eu.kanade.domain.track.interactor.TrackChapter
 import eu.kanade.domain.track.service.TrackPreferences
@@ -32,7 +33,9 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.saver.Image
 import eu.kanade.tachiyomi.data.saver.ImageSaver
 import eu.kanade.tachiyomi.data.saver.Location
+import eu.kanade.tachiyomi.source.CommentSource
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.model.CommentFeed
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.reader.loader.ChapterLoader
@@ -76,6 +79,7 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.data.cache.ChapterCache
+import mihon.feature.comments.CommentsLoader
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
@@ -352,7 +356,19 @@ class ReaderViewModel(
                 val manga = getManga.await(mangaId) ?: error("Requested manga of id $mangaId not found")
                 val source = sourceManager.getOrStub(manga.source)
                 incognitoMode = getIncognitoState.await(manga.source)
-                mutableState.update { it.copy(manga = manga, source = source) }
+                val comments = (source as? CommentSource)
+                    ?.takeIf { readerPreferences.showComments.get() }
+                    ?.let {
+                        CommentsLoader(
+                            viewModelScope,
+                            it,
+                            manga.toSManga(),
+                            CommentFeed.Target.Chapter,
+                            readerPreferences,
+                        )
+                    }
+                    ?.takeIf { it.isSupported }
+                mutableState.update { it.copy(manga = manga, source = source, comments = comments) }
                 if (chapterId == -1L) chapterId = initialChapterId
 
                 loader = ChapterLoader(
@@ -396,6 +412,7 @@ class ReaderViewModel(
             chapterList.getOrNull(chapterPos + 1),
         )
         preloadNextChapterAfter(newChapters)
+        state.value.comments?.setChapter(chapter.chapter.toSChapter(), load = canLoadAhead())
 
         withContext(Dispatchers.Main) {
             val toDownload = cancelQueuedDownloads(newChapters.currChapter)
@@ -479,6 +496,7 @@ class ReaderViewModel(
                     page.statusFlow.first { it == Page.State.Ready || it is Page.State.Error }
                 }
             }
+            state.value.comments?.preload(nextChapter.chapter.toSChapter())
             preload(nextChapter)
         }
     }
@@ -936,6 +954,10 @@ class ReaderViewModel(
         mutableState.update { it.copy(dialog = Dialog.Settings) }
     }
 
+    fun openCommentsDialog() {
+        mutableState.update { it.copy(dialog = Dialog.Comments) }
+    }
+
     fun closeDialog() {
         mutableState.update { it.copy(dialog = null) }
     }
@@ -1103,6 +1125,8 @@ class ReaderViewModel(
         val currentPage: Int = -1,
         val dialog: Dialog? = null,
         val menuVisible: Boolean = false,
+        /** Null when the source has no chapter comments, or they are turned off. */
+        val comments: CommentsLoader? = null,
     ) {
         val currentChapter: ReaderChapter?
             get() = viewerChapters?.currChapter
@@ -1116,6 +1140,7 @@ class ReaderViewModel(
         data object ReadingModeSelect : Dialog
         data object OrientationModeSelect : Dialog
         data class PageActions(val page: ReaderPage) : Dialog
+        data object Comments : Dialog
     }
 
     sealed interface Event {

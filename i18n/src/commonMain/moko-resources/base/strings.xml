@@ -404,6 +404,34 @@
     <string name="extensionStoresScreen.deleteStore.title">Remove extension store</string>
     <string name="extensionStoresScreen.deleteStore.body">Do you wish to remove the extension store \"%1$s\" (%2$s)?</string>
 
+    <!-- Comments -->
+    <string name="comments">Comments</string>
+    <string name="comments_discuss">Discuss</string>
+    <string name="comments_empty_chapter">No comments on this chapter yet</string>
+    <string name="comments_empty_manga">No comments on this entry yet</string>
+    <string name="comments_load_more">Load more comments</string>
+    <string name="comments_hide_replies">Hide replies</string>
+    <string name="comments_sort_top">Top</string>
+    <string name="comments_collapse_all">Collapse all</string>
+    <string name="comments_expand_all">Expand all</string>
+    <string name="comments_back_to_thread">Back to all comments</string>
+    <string name="comments_pinned">Pinned</string>
+    <string name="comments_deleted">Comment removed</string>
+    <string name="comments_spoiler">Spoiler — tap to show</string>
+    <string name="comments_likes">Likes</string>
+    <string name="comments_dislikes">Dislikes</string>
+    <string name="comments_read_more">Read more</string>
+    <string name="comments_rating">Rated %1$s of %2$s</string>
+    <string name="comments_kind_all">Reviews and comments</string>
+    <string name="comments_kind_reviews">Reviews only</string>
+    <string name="comments_kind_comments">Comments only</string>
+    <string name="pref_category_comments">Comments</string>
+    <string name="pref_show_comments">Show comments</string>
+    <string name="pref_show_comments_summary">From sources that support them</string>
+    <string name="pref_comments_collapse">Start with comments collapsed</string>
+    <string name="pref_comments_avatars">Show avatars</string>
+    <string name="pref_comments_hide_spoilers">Hide comment text until tapped</string>
+
       <!-- Reader section -->
     <string name="pref_fullscreen">Fullscreen</string>
     <string name="pref_show_navigation_mode">Show tap zones overlay</string>

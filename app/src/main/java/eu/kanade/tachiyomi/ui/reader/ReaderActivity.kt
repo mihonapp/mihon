@@ -126,6 +126,7 @@ import kotlinx.coroutines.launch
 import logcat.LogPriority
 import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
+import mihon.feature.comments.CommentsSheet
 import tachiyomi.core.common.Constants
 import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
@@ -373,6 +374,11 @@ class ReaderActivity : BaseActivity() {
                             }
                         },
                     )
+                }
+                is ReaderViewModel.Dialog.Comments -> {
+                    state.comments?.let {
+                        CommentsSheet(loader = it, onDismissRequest = onDismissRequest)
+                    }
                 }
                 null -> {}
             }
@@ -750,6 +756,7 @@ class ReaderActivity : BaseActivity() {
                 menuToggleToast = toast(if (enabled) MR.strings.on else MR.strings.off)
             },
             onClickSettings = viewModel::openSettingsDialog,
+            onClickComments = viewModel::openCommentsDialog.takeIf { state.comments != null },
         )
     }
 

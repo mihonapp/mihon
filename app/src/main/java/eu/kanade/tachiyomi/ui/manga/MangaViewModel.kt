@@ -30,6 +30,7 @@ import eu.kanade.domain.manga.interactor.SetExcludedScanlators
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.manga.model.chaptersFiltered
 import eu.kanade.domain.manga.model.downloadedFilter
+import eu.kanade.domain.manga.model.toSManga
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.track.interactor.AddTracks
 import eu.kanade.domain.track.interactor.RefreshTracks
@@ -45,8 +46,10 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
+import eu.kanade.tachiyomi.source.CommentSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.getNameForMangaInfo
+import eu.kanade.tachiyomi.source.model.CommentFeed
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.chapter.getNextUnread
 import eu.kanade.tachiyomi.util.removeCovers
@@ -78,6 +81,7 @@ import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.chapter.interactor.FilterChaptersForDownload
 import mihon.domain.source.interactor.UpdateMangaFromRemote
+import mihon.feature.comments.CommentsLoader
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.TriState
@@ -120,7 +124,7 @@ class MangaViewModel(
     private val sourcePreferences: SourcePreferences,
     private val libraryPreferences: LibraryPreferences,
     trackPreferences: TrackPreferences,
-    readerPreferences: ReaderPreferences,
+    private val readerPreferences: ReaderPreferences,
     private val trackerManager: TrackerManager,
     private val trackChapter: TrackChapter,
     private val downloadManager: DownloadManager,
@@ -291,6 +295,7 @@ class MangaViewModel(
             dialog = dialog,
             hideMissingChapters = hideMissingChapters,
             downloadedOnly = downloadedOnly,
+            comments = commentsFor(mangaAndChapters.manga, mangaAndChapters.source),
         )
     }
         // Composition would otherwise build these on first read, on the main thread, for every new state
@@ -1076,6 +1081,7 @@ class MangaViewModel(
         data object RemoveFromLibrary : Dialog
         data object SettingsSheet : Dialog
         data object FullCover : Dialog
+        data object Comments : Dialog
     }
 
     fun dismissDialog() {
@@ -1092,6 +1098,21 @@ class MangaViewModel(
 
     fun showCoverDialog() {
         dialog.value = Dialog.FullCover
+    }
+
+    fun showCommentsDialog() {
+        dialog.value = Dialog.Comments
+    }
+
+    private var comments: CommentsLoader? = null
+
+    private fun commentsFor(manga: Manga, source: Source): CommentsLoader? {
+        if (!readerPreferences.showComments.get()) return null
+        comments?.let { return it }
+        return (source as? CommentSource)
+            ?.let { CommentsLoader(viewModelScope, it, manga.toSManga(), CommentFeed.Target.Manga, readerPreferences) }
+            ?.takeIf { it.isSupported }
+            ?.also { comments = it }
     }
 
     fun showMigrateDialog(duplicate: Manga) {
@@ -1131,6 +1152,8 @@ class MangaViewModel(
             val dialog: Dialog? = null,
             val hideMissingChapters: Boolean = false,
             val downloadedOnly: Boolean = false,
+            /** Null when the source has no comments on the manga itself, or they are turned off. */
+            val comments: CommentsLoader? = null,
         ) : State {
             val processedChapters by lazy {
                 chapters.applyFilters(manga).toList()

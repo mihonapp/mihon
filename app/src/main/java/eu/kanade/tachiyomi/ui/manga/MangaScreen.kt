@@ -61,6 +61,7 @@ import mihon.core.navigation.MigrationConfigRoute
 import mihon.core.navigation.Navigator
 import mihon.core.navigation.TrackInfoDialogRoute
 import mihon.core.navigation.WebViewRoute
+import mihon.feature.comments.CommentsSheet
 import mihon.feature.migration.dialog.MigrateMangaDialog
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.core.common.util.system.logcat
@@ -140,6 +141,7 @@ fun MangaScreen(
                 viewModel.source,
             )
         }.takeIf { isHttpSource },
+        onCommentsClicked = viewModel::showCommentsDialog.takeIf { successState.comments != null },
         onTrackingClicked = {
             if (!successState.hasLoggedInTrackers) {
                 navigator.openSettings(SettingsTrackingScreen, isTabletUi)
@@ -247,6 +249,9 @@ fun MangaScreen(
             scanlatorFilterActive = successState.scanlatorFilterActive,
             onScanlatorFilterClicked = { showScanlatorsDialog = true },
         )
+        MangaViewModel.Dialog.Comments -> {
+            successState.comments?.let { CommentsSheet(loader = it, onDismissRequest = onDismissRequest) }
+        }
         MangaViewModel.Dialog.FullCover -> {
             val vm =
                 assistedMetroViewModel<MangaCoverViewModel, MangaCoverViewModel.Factory> {

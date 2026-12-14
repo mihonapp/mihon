@@ -139,6 +139,32 @@
         <item quantity="one">%1$d non-library entry in database</item>
         <item quantity="other">%1$d non-library entries in database</item>
     </plurals>
+
+    <plurals name="comments_count">
+        <item quantity="one">%1$s comment</item>
+        <item quantity="other">%1$s comments</item>
+    </plurals>
+
+    <plurals name="comments_reviews_count">
+        <item quantity="one">%1$s review</item>
+        <item quantity="other">%1$s reviews</item>
+    </plurals>
+
+    <plurals name="comments_replies">
+        <item quantity="one">%1$d reply</item>
+        <item quantity="other">%1$d replies</item>
+    </plurals>
+
+    <plurals name="comments_more_replies">
+        <item quantity="one">Show %1$d more reply</item>
+        <item quantity="other">Show %1$d more replies</item>
+    </plurals>
+
+    <plurals name="comments_continue_thread">
+        <item quantity="one">Continue this thread (%1$d)</item>
+        <item quantity="other">Continue this thread (%1$d)</item>
+    </plurals>
+
     <plurals name="manga_rating_votes">
         <item quantity="one">%1$s rating</item>
         <item quantity="other">%1$s ratings</item>
