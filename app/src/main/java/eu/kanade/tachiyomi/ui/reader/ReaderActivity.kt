@@ -340,8 +340,8 @@ class ReaderActivity : BaseActivity() {
                         onDismissRequest = viewModel::closeDialog,
                         onSetAsCover = viewModel::setAsCover,
                         onShare = viewModel::shareImage,
-                        onSave = { page ->
-                            withStoragePermission { viewModel.saveImage(page) }
+                        onSave = {
+                            withStoragePermission { viewModel.saveImage(pageActions.page) }
                         },
                         onCapture = {
                             withStoragePermission {
