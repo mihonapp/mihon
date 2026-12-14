@@ -6,7 +6,15 @@ import kotlinx.serialization.protobuf.ProtoNumber
 import mihon.core.common.extensions.JsonObjectEmptyBytes
 import mihon.core.common.extensions.toInstantOrNull
 import mihon.core.common.extensions.toJsonObject
+import tachiyomi.domain.manga.model.ContentRating
+import tachiyomi.domain.manga.model.ExternalLink
+import tachiyomi.domain.manga.model.ExtraInfo
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.MangaRating
+import tachiyomi.domain.manga.model.MangaStats
+import tachiyomi.domain.manga.model.MangaStatus
+import tachiyomi.domain.manga.model.MangaTracker
+import tachiyomi.domain.manga.model.PreferredReadingMode
 import kotlin.time.Instant
 
 @Suppress("DEPRECATION")
@@ -49,12 +57,26 @@ class BackupManga(
     @ProtoNumber(111) var initialized: Boolean = false,
     @ProtoNumber(112) var memo: ByteArray = JsonObjectEmptyBytes,
     @ProtoNumber(113) var nextUpdate: Long = 0,
-    @ProtoNumber(114) var customTitle: String? = null,
-    @ProtoNumber(115) var customAuthor: String? = null,
-    @ProtoNumber(116) var customArtist: String? = null,
-    @ProtoNumber(117) var customDescription: String? = null,
-    @ProtoNumber(118) var customGenre: List<String> = emptyList(),
-    @ProtoNumber(119) var customStatus: Int? = null,
+    @ProtoNumber(114) var altTitles: List<String> = emptyList(),
+    @ProtoNumber(115) var banner: String? = null,
+    @ProtoNumber(116) var language: String? = null,
+    @ProtoNumber(117) var contentRating: Int? = null,
+    @ProtoNumber(118) var score: Int? = null,
+    @ProtoNumber(119) var readingMode: Int? = null,
+    @ProtoNumber(120) var votes: Long? = null,
+    @ProtoNumber(121) var originalLanguage: String? = null,
+    @ProtoNumber(122) var externalLinks: List<BackupExternalLink> = emptyList(),
+    @ProtoNumber(123) var trackers: Map<String, String> = emptyMap(),
+    @ProtoNumber(124) var views: Long? = null,
+    @ProtoNumber(125) var likes: Long? = null,
+    @ProtoNumber(126) var followers: Long? = null,
+    @ProtoNumber(127) var extraInfo: List<BackupExtraInfo> = emptyList(),
+    @ProtoNumber(128) var customTitle: String? = null,
+    @ProtoNumber(129) var customAuthor: String? = null,
+    @ProtoNumber(130) var customArtist: String? = null,
+    @ProtoNumber(131) var customDescription: String? = null,
+    @ProtoNumber(132) var customGenre: List<String> = emptyList(),
+    @ProtoNumber(133) var customStatus: Int? = null,
 ) {
     fun getMangaImpl(): Manga {
         return Manga.create().copy(
@@ -64,8 +86,29 @@ class BackupManga(
             author = this@BackupManga.author,
             description = this@BackupManga.description,
             genre = this@BackupManga.genre,
-            status = this@BackupManga.status.toLong(),
+            status = MangaStatus.fromCode(this@BackupManga.status),
             thumbnailUrl = this@BackupManga.thumbnailUrl,
+            altTitles = this@BackupManga.altTitles,
+            banner = this@BackupManga.banner,
+            language = this@BackupManga.language,
+            contentRating = this@BackupManga.contentRating?.let(ContentRating::fromCode),
+            rating = this@BackupManga.score?.let {
+                MangaRating(it.coerceIn(0, 100), this@BackupManga.votes?.takeIf { votes -> votes >= 0 })
+            },
+            preferredReadingMode = this@BackupManga.readingMode?.let(PreferredReadingMode::fromCode),
+            originalLanguage = this@BackupManga.originalLanguage?.lowercase(),
+            externalLinks = this@BackupManga.externalLinks.map {
+                ExternalLink(it.label, it.url, it.language?.lowercase())
+            },
+            extraInfo = this@BackupManga.extraInfo.map { ExtraInfo(it.label, it.value) },
+            trackers = this@BackupManga.trackers
+                .mapNotNull { (key, id) -> MangaTracker.fromKey(key)?.let { it to id } }
+                .toMap(),
+            stats = MangaStats(
+                views = this@BackupManga.views?.takeIf { it >= 0 },
+                likes = this@BackupManga.likes?.takeIf { it >= 0 },
+                followers = this@BackupManga.followers?.takeIf { it >= 0 },
+            ),
             source = this@BackupManga.source,
             // For libraries older than dateAdded, the favorite timestamp is the only record of when
             // an entry was added. It was written by a trigger in seconds, unlike dateAdded.
@@ -85,7 +128,7 @@ class BackupManga(
             customArtist = this@BackupManga.customArtist,
             customDescription = this@BackupManga.customDescription,
             customGenre = this@BackupManga.customGenre.takeIf { it.isNotEmpty() },
-            customStatus = this@BackupManga.customStatus?.toLong(),
+            customStatus = this@BackupManga.customStatus?.let { MangaStatus.fromCode(it) },
             initialized = this@BackupManga.initialized,
             memo = this@BackupManga.memo.toJsonObject(),
             nextUpdate = this@BackupManga.nextUpdate.toInstantOrNull(),

@@ -22,6 +22,7 @@ import tachiyomi.data.subscribeToOneOrNull
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaRemoteUpdate
+import tachiyomi.domain.manga.model.MangaStatus
 import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.manga.model.MangaWithChapterCount
 import tachiyomi.domain.manga.repository.MangaRepository
@@ -95,7 +96,7 @@ class MangaRepositoryImpl(
     }
 
     override suspend fun getUpcomingManga(
-        statuses: Set<Long>,
+        statuses: Set<MangaStatus>,
         excludedCategories: List<Long>,
         includedCategories: List<Long>,
     ): Flow<List<Manga>> {
@@ -218,6 +219,17 @@ class MangaRepositoryImpl(
                     stateCoverLastModified = it.coverLastModified,
                     remoteUpdateStrategy = it.updateStrategy,
                     remoteMemo = it.memo,
+                    remoteAltTitles = it.altTitles,
+                    remoteBanner = it.banner,
+                    remoteLanguage = it.language,
+                    remoteContentRating = it.contentRating,
+                    remoteRating = it.rating,
+                    remoteReadingMode = it.preferredReadingMode?.code?.toLong(),
+                    remoteOriginalLanguage = it.originalLanguage,
+                    remoteExternalLinks = it.externalLinks,
+                    remoteExtraInfo = it.extraInfo,
+                    remoteTrackers = it.trackers,
+                    remoteStats = it.stats,
                     updateTitle = it.title.isNotBlank(),
                     updateCover = !it.thumbnailUrl.isNullOrBlank(),
                     updateDetails = it.initialized,
@@ -242,6 +254,17 @@ class MangaRepositoryImpl(
                 stateCoverLastModified = update.coverLastModified,
                 remoteUpdateStrategy = update.updateStrategy,
                 remoteMemo = update.memo,
+                remoteAltTitles = update.altTitles,
+                remoteBanner = update.banner,
+                remoteLanguage = update.language,
+                remoteContentRating = update.contentRating,
+                remoteRating = update.rating,
+                remoteReadingMode = update.preferredReadingMode?.code?.toLong(),
+                remoteOriginalLanguage = update.originalLanguage,
+                remoteExternalLinks = update.externalLinks,
+                remoteExtraInfo = update.extraInfo,
+                remoteTrackers = update.trackers,
+                remoteStats = update.stats,
                 id = update.id,
             )
             true

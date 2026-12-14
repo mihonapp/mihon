@@ -264,11 +264,11 @@ class TrackInfoDialogHomeViewModel(
     }
 
     fun registerEnhancedTracking(item: TrackItem) {
-        item.tracker as EnhancedTracker
+        val enhancedTracker = item.tracker as EnhancedTracker
         appScope.launch {
             val manga = getManga.await(mangaId) ?: return@launch
             try {
-                val matchResult = item.tracker.match(manga) ?: throw Exception()
+                val matchResult = enhancedTracker.match(manga) ?: throw Exception()
                 item.tracker.register(matchResult, mangaId)
             } catch (_: Exception) {
                 withContext(Dispatchers.Main) {

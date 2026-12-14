@@ -4,6 +4,8 @@ class LibrarySearchParser(private val tokens: List<LibrarySearchLexer.Token>) {
     private var index = 0
 
     private fun peek(): LibrarySearchLexer.Token? = tokens.getOrNull(index)
+
+    @IgnorableReturnValue
     private fun advance(): LibrarySearchLexer.Token? = tokens.getOrNull(index++)
 
     fun parse(): QueryNode {

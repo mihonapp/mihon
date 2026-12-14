@@ -32,7 +32,6 @@
     <string name="no_results_found">Ez dira emaitzarik aurkitu</string>
     <string name="local_source">Iturri lokala</string>
     <string name="latest">Azkenak</string>
-    <string name="no_more_results">Ez dago emaitza gehiagorik</string>
     <string name="download_queue_size_warning">Abisua: deskarga handiek iturriak motelagoak izatea eta/edo %s blokeatzea ekar dezakete.</string>
     <string name="creating_backup">Babeskopia sortzen</string>
     <string name="restore_duration">%1$02d min, %2$02d seg</string>
@@ -46,10 +45,8 @@
     <string name="clear_database_completed">Sarrerak ezabatu dira</string>
     <string name="migrate">Migratu</string>
     <string name="set_as_cover">Ezarri azal gisa</string>
-    <string name="remove_from_library">Kendu liburutegitik</string>
     <string name="services">Zerbitzuak</string>
     <string name="check_for_updates">Bilatu eguneraketak</string>
-    <string name="source_unsupported">Iturria ez dago onartua</string>
     <string name="restoring_backup_canceled">Berreskuratzea bertan behera utzi da</string>
     <string name="restore_miui_warning">Baliteke babeskopiak/berreskuratzeak behar bezala ez funtzionatzea MIUI optimizazioa desgaituta badago.</string>
     <string name="requires_app_restart">Aplikazioa berrabiarazi behar da indarrean jartzeko</string>
@@ -77,7 +74,6 @@
     <string name="label_sources">Iturriak</string>
     <string name="error_saving_cover">Errorea azala gordetzean</string>
     <string name="error_sharing_cover">Errorea azala partekatzean</string>
-    <string name="portrait">Bertikala</string>
     <string name="secure_screen">Pantaila segurua</string>
     <string name="hide_notification_content">Ezkutatu jakinarazpenen edukia</string>
     <string name="landscape">Horizontala</string>
@@ -117,7 +113,6 @@
     <string name="pref_category_delete_chapters">Ezabatu kapituluak</string>
     <string name="fourth_to_last">Atzetik hasita laugarren irakurritako kapitulua</string>
     <string name="backup_restore_missing_trackers">Saioa hasi gabeko jarraitzaileak:</string>
-    <string name="backup_choice">Zeren babeskopia nahi duzu?</string>
     <string name="restore_in_progress">Berreskuratzea abian da</string>
     <string name="restoring_backup_error">Ezin izan da babeskopia berreskuratu</string>
     <string name="backup_info">Babeskopia automatikoak oso gomendagarriak dira. Kopiak beste leku batzuetan ere gorde beharko zenituzke.</string>
@@ -131,18 +126,15 @@
     <string name="website">Webgunea</string>
     <string name="licenses">Open Source lizentziak</string>
     <string name="privacy_policy">Pribatutasun politika</string>
-    <string name="pref_acra_summary">Edozein akats konpontzen laguntzen du. Ez da datu sentikorrik bidaliko</string>
     <string name="label_downloaded_only">Deskargatuak bakarrik</string>
     <string name="pref_incognito_mode">Ezkutuko modua</string>
     <string name="pref_incognito_mode_summary">Irakurketa historia gelditu egiten du</string>
     <string name="downloaded_chapters">Deskargatutako kapituluak</string>
     <string name="last_used_source">Azken erabilera</string>
     <string name="pinned_sources">Ainguratua</string>
-    <string name="no_pinned_sources">Ez duzu iturri ainguraturik</string>
     <string name="local_invalid_format">Kapituluaren formatu baliogabea</string>
     <string name="date">Data</string>
     <string name="unknown_author">Egile ezezaguna</string>
-    <string name="unknown_status">Egoera ezezaguna</string>
     <string name="delete_downloads_for_manga">Deskargatutako kapituluak ezabatu nahi dituzu?</string>
     <string name="copied_to_clipboard">Arbelean kopiatu da: \n%1$s</string>
     <string name="chapter_paused">Gelditurik</string>
@@ -167,7 +159,6 @@
     <string name="color_filter_b_value">U</string>
     <string name="login_success">Saioa hasia</string>
     <string name="logout_title">Itxi saioa %1$s-n?</string>
-    <string name="manga_added_library">Liburutegira gehitua</string>
     <string name="confirm_delete_chapters">Ziur hautatutako kapituluak ezabatu nahi dituzula?</string>
     <string name="track_finished_reading_date">Bukaera-data</string>
     <string name="track_started_reading_date">Hasiera-data</string>
@@ -189,9 +180,7 @@
     <string name="track_status">Egoera</string>
     <string name="track_type">Mota</string>
     <string name="custom_filter">Iragazki pertsonalizatua</string>
-    <string name="snack_categories_deleted">Kategoriak ezabatuak</string>
     <string name="dialog_with_checkbox_reset">Berrezarri manga honen kapitulu guztiak</string>
-    <string name="file_select_cover">Hautatu azaleko irudia</string>
     <string name="update_check_no_new_updates">Ez dago eguneraketarik</string>
     <string name="information_cloudflare_bypass_failure">Ezin izan da Cloudflare saihestu</string>
     <string name="chapter_settings_updated">Kapituluaren ezarpen lehenetsiak eguneratu dira</string>
@@ -213,7 +202,6 @@
     <string name="pref_remove_bookmarked_chapters">Baimendu laster-markadun kapituluak ezabatzea</string>
     <string name="pref_remove_after_read">Irakurri ondoren automatikoki ezabatu</string>
     <string name="enhanced_services">Zerbitzu hobetuak</string>
-    <string name="help_translate">Lagundu itzultzen</string>
     <string name="file_picker_error">Ez da aurkitu fitxategiak hautatzeko aplikaziorik</string>
     <string name="all">Denak</string>
     <string name="about_dont_kill_my_app">Fabrikatzaile batzuek aplikazioen murrizketa gehigarriak dituzte, atzeko planoko zerbitzuak akabatzen dituztenak. Webgune honek informazio gehiago du nola konpondu jakiteko.</string>
@@ -281,17 +269,14 @@
     <string name="pref_lowest">Baxuena</string>
     <string name="pref_download_new">Deskargatu kapitulu berriak</string>
     <string name="update_check_notification_update_available">Bertsio berria eskuragarri!</string>
-    <string name="pref_create_backup_summ">Liburutegia berreskuratzeko erabil daiteke</string>
     <string name="downloaded_only_summary">Zure liburutegiko manga guztiak iragazten ditu</string>
     <string name="pref_dns_over_https">DNS HTTPS bidez (DoH)</string>
-    <string name="pref_enable_acra">Bidali hutsegite-txostenak</string>
     <string name="notification_incognito_text">Desgaitu ezkutuko modua</string>
     <string name="used_cache">Erabilia: %1$s</string>
     <string name="manga_from_library">Liburutegiko manga</string>
     <string name="clipboard_copy_error">Ezin izan da arbelean kopiatu</string>
     <string name="manga_download">Deskargatu</string>
     <string name="add_to_library">Gehitu liburutegira</string>
-    <string name="myanimelist_relogin">Mesedez, hasi saioa berriro MAL-en</string>
     <string name="show_title">Iturriaren izenburua</string>
     <string name="sort_by_source">Iturriaren arabera</string>
     <string name="confirm_set_chapter_settings">Ziur ezarpen hauek lehenetsi gisa gorde nahi dituzula?</string>
@@ -333,11 +318,9 @@
     <string name="chapter_downloading_progress">Deskargatzen (%1$d/%2$d)</string>
     <string name="chapter_error">Errorea</string>
     <string name="also_set_chapter_settings_for_library">Nire liburutegiko manga guztietan ere aplikatu</string>
-    <string name="manga_removed_library">Liburutegitik kendua</string>
     <string name="manga_info_collapse">Gutxiago</string>
     <string name="source_not_installed">Iturria ez dago instalatuta: %1$s</string>
     <string name="snack_add_to_library">Manga liburutegira gehitu?</string>
-    <string name="file_select_backup">Hautatu babeskopia fitxategia</string>
     <string name="notification_cover_update_failed">Ezin izan da azala eguneratu</string>
     <string name="action_sort_date_added">Gehiketa data</string>
     <string name="action_search">Bilatu</string>
@@ -431,7 +414,6 @@
     <string name="color_filter_a_value">A</string>
     <string name="pref_highest">Altuena</string>
     <string name="pref_restore_backup">Babeskopia erabili</string>
-    <string name="pref_restore_backup_summ">Berreskuratu liburutegia babeskopia fitxategitik</string>
     <string name="pref_backup_interval">Babeskopien maiztasuna</string>
     <string name="action_sort_alpha">Alfabetikoki</string>
     <string name="label_warning">Oharra</string>
@@ -442,7 +424,6 @@
     <string name="action_filter_bookmarked">Orri-markatzailea jarria</string>
     <string name="action_filter_tracked">Jarraitua</string>
     <string name="action_filter_unread">Irakurri gabea</string>
-    <string name="action_filter_empty">Kendu iragazkia</string>
     <string name="action_sort_count">Mangak guztira</string>
     <string name="action_sort_total">Kapituluak guztira</string>
     <string name="action_sort_last_read">Azken aldiz irakurria</string>
@@ -454,8 +435,6 @@
     <string name="action_share">Partekatu</string>
     <string name="action_save">Gorde</string>
     <string name="action_reset">Erreseteatu</string>
-    <string name="action_undo">Desegin</string>
-    <string name="action_open_log">Ireki erregistroa</string>
     <string name="action_restore">Berrezarri</string>
     <string name="action_webview_back">Atzera</string>
     <string name="action_webview_forward">Aurrera</string>
@@ -498,7 +477,6 @@
     <string name="restrictions">Mugaketak: %s</string>
     <string name="pref_update_only_non_completed">Argitalpen bukatua al da</string>
     <string name="pref_library_update_refresh_metadata">Freskatu metadatuak automatikoki</string>
-    <string name="invalid_backup_file_missing_manga">Babeskopiak ez du mangarik.</string>
     <string name="manga_tracking_tab">Jarraipena</string>
     <string name="repeating">Berrirakurtzen</string>
     <string name="pref_show_reading_mode_summary">Erakutsi erabilitako irakurketa modua laburki irakurlea irekitzen denean</string>
@@ -512,7 +490,6 @@
     <string name="local_filter_order_by">Ordenatu honen arabera</string>
     <string name="ext_updates_pending">Eguneraketak egiteke</string>
     <string name="pref_cutout_short">Erakutsi edukia eremu ebakian</string>
-    <string name="download_queue_error">Ezin izan dira kapituluak deskargatu. Berriro saia zaitezke deskargen atalean</string>
     <string name="save_chapter_as_cbz">Gorde CBZ artxibo gisa</string>
     <string name="pref_refresh_library_covers">Eguneratu liburutegiko manga azalak</string>
     <string name="pref_tablet_ui_mode">Tablet interfazea</string>
@@ -566,7 +543,6 @@
     <string name="delete_downloaded">Ezabatu deskargatuak</string>
     <string name="onboarding_storage_action_select">Aukeratu karpeta bat</string>
     <string name="action_apply">Ezarri</string>
-    <string name="onboarding_storage_selection_required">Karpeta bat aukeratu behar da</string>
     <string name="onboarding_permission_notifications">Notifikazioetarako baimena</string>
     <string name="onboarding_permission_install_apps">Aplikazioak instalatzeko baimena</string>
     <string name="onboarding_heading">Ongi etorri!</string>
@@ -581,7 +557,6 @@
     <string name="action_ok">OK</string>
     <string name="reading_list">Irakurketa zerrenda</string>
     <string name="unfinished_list">Bukatu gabeko zerrenda</string>
-    <string name="action_set_interval">Ezarri denbora-bitartea</string>
     <string name="label_data_storage">Datu eta memoria</string>
     <string name="action_sort_last_manga_update">Azkenengo egunearatze egiaztapena</string>
     <string name="relative_time_span_never">Inoiz ez</string>

@@ -23,6 +23,20 @@ object WebViewUtil {
 
     const val MINIMUM_WEBVIEW_VERSION = 118
 
+    private const val MINIMUM_USER_AGENT_CHROME_VERSION = 149
+
+    fun getDefaultUserAgent(): String {
+        val webViewVersion = try {
+            WebView.getCurrentWebViewPackage()?.versionName?.substringBefore('.')?.toIntOrNull()
+        } catch (e: Throwable) {
+            logcat(LogPriority.ERROR, e)
+            null
+        }
+        val chromeVersion = maxOf(webViewVersion ?: 0, MINIMUM_USER_AGENT_CHROME_VERSION)
+        return "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) " +
+            "Chrome/$chromeVersion.0.0.0 Mobile Safari/537.36"
+    }
+
     /**
      * Uses the WebView's user agent string to create something similar to what Chrome on Android
      * would return.

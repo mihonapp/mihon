@@ -53,9 +53,10 @@ import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
 import eu.kanade.presentation.manga.components.SetIntervalDialog
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import eu.kanade.presentation.more.settings.screen.openSettings
+import eu.kanade.presentation.util.LEGACY_STORAGE_PERMISSION
+import eu.kanade.presentation.util.hasLegacyStoragePermission
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.isLocalOrStub
-import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSearchEvent
 import eu.kanade.tachiyomi.ui.home.TabEvent
@@ -65,6 +66,7 @@ import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.launchOrToast
 import eu.kanade.tachiyomi.util.system.startActivityOrToast
 import eu.kanade.tachiyomi.util.system.toShareIntent
+import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -88,6 +90,7 @@ import mihon.presentation.core.util.isTabletUi
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.MangaStatus
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -266,6 +269,7 @@ fun MangaScreen(
             onBookmarkedFilterChanged = viewModel::setBookmarkedFilter,
             onSortModeChanged = viewModel::setSorting,
             onDisplayModeChanged = viewModel::setDisplayMode,
+            onChapterThumbnailChanged = viewModel::setChapterThumbnail,
             onSetAsDefault = viewModel::setCurrentSettingsAsDefault,
             onResetToDefault = viewModel::resetToDefaultSettings,
             scanlatorFilterActive = successState.scanlatorFilterActive,
@@ -282,12 +286,26 @@ fun MangaScreen(
                     if (it == null) return@rememberLauncherForActivityResult
                     vm.editCover(context, it)
                 }
+                val requestStoragePermission =
+                    rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                        if (granted) {
+                            vm.saveCover(context)
+                        } else {
+                            context.toast(MR.strings.missing_storage_permission)
+                        }
+                    }
                 MangaCoverDialog(
                     manga = manga!!,
                     snackbarHostState = vm.snackbarHostState,
                     isCustomCover = remember(manga) { vm.hasCustomCover() },
                     onShareClick = { vm.shareCover(context) },
-                    onSaveClick = { vm.saveCover(context) },
+                    onSaveClick = {
+                        if (context.hasLegacyStoragePermission()) {
+                            vm.saveCover(context)
+                        } else {
+                            requestStoragePermission.launch(LEGACY_STORAGE_PERMISSION)
+                        }
+                    },
                     onEditClick = {
                         when (it) {
                             EditCoverAction.EDIT -> getContent.launchOrToast(context, "image/*")
@@ -352,7 +370,7 @@ fun MangaScreen(
 private fun EditMangaMetadataDialog(
     manga: Manga,
     onDismissRequest: () -> Unit,
-    onSave: (String?, String?, String?, String?, List<String>?, Long?, ReadingMode?) -> Unit,
+    onSave: (String?, String?, String?, String?, List<String>?, MangaStatus?, ReadingMode?) -> Unit,
     onReset: () -> Unit,
     onResetCover: () -> Unit,
     onEditCategories: () -> Unit,
@@ -575,15 +593,7 @@ private fun EditMangaMetadataDialog(
     )
 }
 
-private val mangaStatuses = listOf(
-    SManga.UNKNOWN.toLong(),
-    SManga.ONGOING.toLong(),
-    SManga.COMPLETED.toLong(),
-    SManga.LICENSED.toLong(),
-    SManga.PUBLISHING_FINISHED.toLong(),
-    SManga.CANCELLED.toLong(),
-    SManga.ON_HIATUS.toLong(),
-)
+private val mangaStatuses = MangaStatus.entries
 
 private val metadataTypes = listOf(
     MR.strings.metadata_type_manga to ReadingMode.RIGHT_TO_LEFT,
@@ -600,16 +610,17 @@ private fun metadataTypeLabel(readingMode: ReadingMode): dev.icerock.moko.resour
 }
 
 @Composable
-private fun mangaStatusLabel(status: Long): String {
+private fun mangaStatusLabel(status: MangaStatus): String {
     return when (status) {
-        SManga.UNKNOWN.toLong() -> stringResource(MR.strings.unknown)
-        SManga.ONGOING.toLong() -> stringResource(MR.strings.ongoing)
-        SManga.COMPLETED.toLong() -> stringResource(MR.strings.completed)
-        SManga.LICENSED.toLong() -> stringResource(MR.strings.licensed)
-        SManga.PUBLISHING_FINISHED.toLong() -> stringResource(MR.strings.publishing_finished)
-        SManga.CANCELLED.toLong() -> stringResource(MR.strings.cancelled)
-        SManga.ON_HIATUS.toLong() -> stringResource(MR.strings.on_hiatus)
-        else -> stringResource(MR.strings.unknown)
+        MangaStatus.Unknown -> stringResource(MR.strings.unknown)
+        MangaStatus.Ongoing -> stringResource(MR.strings.ongoing)
+        MangaStatus.Completed -> stringResource(MR.strings.completed)
+        MangaStatus.Licensed -> stringResource(MR.strings.licensed)
+        MangaStatus.PublishingFinished -> stringResource(MR.strings.publishing_finished)
+        MangaStatus.Cancelled -> stringResource(MR.strings.cancelled)
+        MangaStatus.OnHiatus -> stringResource(MR.strings.on_hiatus)
+        MangaStatus.Dropped -> stringResource(MR.strings.dropped)
+        MangaStatus.Upcoming -> stringResource(MR.strings.upcoming)
     }
 }
 

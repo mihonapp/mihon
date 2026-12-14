@@ -1,5 +1,6 @@
 package tachiyomi.data.history
 
+import tachiyomi.domain.chapter.model.toChapterNumber
 import tachiyomi.domain.history.model.History
 import tachiyomi.domain.history.model.HistoryWithRelations
 import tachiyomi.domain.manga.model.MangaCover
@@ -28,7 +29,7 @@ object HistoryMapper {
         sourceId: Long,
         isFavorite: Boolean,
         coverLastModified: Instant?,
-        chapterNumber: Double,
+        chapterNumber: String?,
         readAt: Instant?,
         readDuration: Long,
     ): HistoryWithRelations = HistoryWithRelations(
@@ -37,7 +38,7 @@ object HistoryMapper {
         mangaId = mangaId,
         title = title,
         customTitle = customTitle,
-        chapterNumber = chapterNumber,
+        chapterNumber = chapterNumber.toChapterNumber(),
         readAt = readAt,
         readDuration = readDuration,
         coverData = MangaCover(

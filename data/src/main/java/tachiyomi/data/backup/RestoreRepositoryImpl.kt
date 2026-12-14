@@ -15,6 +15,7 @@ import tachiyomi.domain.backup.model.RestoredHistory
 import tachiyomi.domain.backup.model.RestoredManga
 import tachiyomi.domain.backup.repository.RestoreRepository
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.chapter.repository.ChapterRepository
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
@@ -39,7 +40,7 @@ class RestoreRepositoryImpl(
             entries.forEach { entry ->
                 // A cancelled restore stops between entries and rolls the whole batch back
                 currentCoroutineContext().ensureActive()
-                mangaRepository.update(update(restore(entry)))
+                val _ = mangaRepository.update(update(restore(entry)))
             }
         }
     }
@@ -86,6 +87,17 @@ class RestoreRepositoryImpl(
             genre = details.genre,
             status = details.status,
             thumbnailUrl = details.thumbnailUrl,
+            altTitles = details.altTitles,
+            banner = details.banner,
+            language = details.language,
+            contentRating = details.contentRating,
+            rating = details.rating,
+            preferredReadingMode = details.preferredReadingMode,
+            originalLanguage = details.originalLanguage,
+            externalLinks = details.externalLinks,
+            extraInfo = details.extraInfo,
+            trackers = details.trackers,
+            stats = details.stats,
             updateStrategy = details.updateStrategy,
             initialized = dbManga.initialized || manga.initialized,
             // Merge both backup and local data with local winning
@@ -119,6 +131,17 @@ class RestoreRepositoryImpl(
             userCustomGenre = manga.customGenre,
             userCustomStatus = manga.customStatus,
             remoteMemo = manga.memo,
+            remoteAltTitles = manga.altTitles,
+            remoteBanner = manga.banner,
+            remoteLanguage = manga.language,
+            remoteContentRating = manga.contentRating,
+            remoteRating = manga.rating,
+            remoteReadingMode = manga.preferredReadingMode?.code?.toLong(),
+            remoteOriginalLanguage = manga.originalLanguage,
+            remoteExternalLinks = manga.externalLinks,
+            remoteExtraInfo = manga.extraInfo,
+            remoteTrackers = manga.trackers,
+            remoteStats = manga.stats,
         )
         return manga
     }
@@ -151,6 +174,17 @@ class RestoreRepositoryImpl(
             userCustomGenre = manga.customGenre,
             userCustomStatus = manga.customStatus,
             remoteMemo = manga.memo,
+            remoteAltTitles = manga.altTitles,
+            remoteBanner = manga.banner,
+            remoteLanguage = manga.language,
+            remoteContentRating = manga.contentRating,
+            remoteRating = manga.rating,
+            remoteReadingMode = manga.preferredReadingMode?.code?.toLong(),
+            remoteOriginalLanguage = manga.originalLanguage,
+            remoteExternalLinks = manga.externalLinks,
+            remoteExtraInfo = manga.extraInfo,
+            remoteTrackers = manga.trackers,
+            remoteStats = manga.stats,
         )
             .awaitAsOne()
     }
@@ -202,11 +236,19 @@ class RestoreRepositoryImpl(
                 mangaId = chapter.mangaId,
                 remoteUrl = chapter.url,
                 remoteName = chapter.name,
-                remoteScanlator = chapter.scanlator,
+                remoteScanlators = chapter.scanlators,
+                remoteVolume = chapter.volume,
+                remoteNumber = chapter.number,
+                remoteLanguage = chapter.language,
+                remoteContentAccess = chapter.contentAccess.code.toLong(),
+                remoteUnlockAt = (chapter.contentAccess as? ContentAccess.Scheduled)?.unlockAt,
+                remoteNote = chapter.note,
+                remoteThumbnail = chapter.thumbnail,
+                remoteStats = chapter.stats,
+                remoteHasMusic = chapter.hasMusic,
                 userRead = chapter.read,
                 userBookmark = chapter.bookmark,
                 userLastPageRead = chapter.lastPageRead,
-                remoteChapterNumber = chapter.chapterNumber,
                 remoteOrder = chapter.sourceOrder,
                 stateDateFetch = chapter.dateFetch,
                 remoteDateUpload = chapter.dateUpload,
