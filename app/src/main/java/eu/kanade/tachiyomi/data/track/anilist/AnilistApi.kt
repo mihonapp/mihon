@@ -105,7 +105,7 @@ class AnilistApi(
         val libraryId = track.libraryId
         requireNotNull(libraryId) { "AniList cannot delete track with null library_id" }
 
-        graphQlClient
+        val deletion = graphQlClient
             .mutation(
                 AniListDeleteMangaMutation(library_id = libraryId.toInt()),
             )
@@ -120,7 +120,7 @@ class AnilistApi(
                     }
                 }
             }
-            ?: throw Exception("Failed to delete manga")
+        if (deletion == null) throw Exception("Failed to delete manga")
     }
 
     suspend fun search(search: String): List<TrackSearch> {

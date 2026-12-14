@@ -37,6 +37,7 @@ class TtlDiskCacheTest {
         dispatcher: CoroutineDispatcher = StandardTestDispatcher(testScheduler),
     ) = TtlDiskCache(directory, index, ttl, backgroundScope, saveDelay, dispatcher, now = { time })
 
+    @IgnorableReturnValue
     private suspend fun TtlDiskCache.put(key: String, value: String) = put(key) { it.write(value.toByteArray()) }
 
     private suspend fun TtlDiskCache.read(key: String) = get(key)?.readText()
@@ -219,7 +220,7 @@ class TtlDiskCacheTest {
     fun `deletes writes left unfinished`() = runTest {
         directory.mkdirs()
         File(directory, "abc.tmp-1").writeText("partial")
-        index.parentFile.mkdirs()
+        index.parentFile!!.mkdirs()
         val unfinished = File(index.parentFile, "cache.index.tmp-1").apply { writeText("partial") }
 
         cache().totalSize() shouldBe 0

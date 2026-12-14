@@ -128,6 +128,8 @@ open class WebGpuViewer(
     private val animationDispatcher = Dispatchers.Default.limitedParallelism(2)
 
     // Guards pageCache, decodeQueue, deferredCleanup and chapterPreloadsInFlight.
+    // wait() and notify() are only on java.lang.Object
+    @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
     private val lock = Object()
 
     /** Without it the worker parks in [lock].wait() after [destroy], keeping the activity alive. */
@@ -1420,7 +1422,7 @@ open class WebGpuViewer(
                 if (!f.partial) return f
                 // A partial views the decoder's canvas, valid only until the next step.
                 f.use { if (onPartial != null && previewing) onPartial(it) }
-                feed()
+                val _ = feed()
             }
         }
 

@@ -123,7 +123,7 @@ class BackupStreamTest {
         // Cut inside the last entry, inside the metadata, and right after a tag
         val entryEnd = encode(Backup(backup().backupManga)).size
         listOf(entryEnd - 1, bytes.size - 1, entryEnd + 1).forEach { size ->
-            assertThrows<IOException> { read(bytes.copyOf(size)) }
+            assertThrows<IOException> { val _ = read(bytes.copyOf(size)) }
         }
     }
 
@@ -141,7 +141,7 @@ class BackupStreamTest {
             // An entry that isn't a BackupManga
             byteArrayOf(0x0A, 0x02, 0x0F, 0x00),
         ).forEach { input ->
-            assertThrows<IOException> { read(input) }
+            assertThrows<IOException> { val _ = read(input) }
         }
     }
 

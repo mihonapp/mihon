@@ -7,9 +7,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.browse.ExtensionFilterScreen
+import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.flow.collectLatest
 import mihon.core.navigation.LocalNavigator
-import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.screens.LoadingScreen
 
@@ -37,7 +37,7 @@ fun ExtensionFilterScreen() {
         viewModel.events.collectLatest {
             when (it) {
                 ExtensionFilterEvent.FailedFetchingLanguages -> {
-                    context.stringResource(MR.strings.internal_error)
+                    context.toast(MR.strings.internal_error)
                 }
             }
         }

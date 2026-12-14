@@ -25,7 +25,6 @@
     <string name="action_filter">តម្រង</string>
     <string name="action_filter_bookmarked">បានចំណាំ</string>
     <string name="action_filter_tracked">បានតាមដានការអាន</string>
-    <string name="action_filter_empty">ជម្រុះតម្រងចេញ</string>
     <string name="action_sort_count">ចំនួនត្លុកសរុប</string>
     <string name="action_sort_total">ចំនួនភាគសរុប</string>
     <string name="action_sort_chapter_fetch_date">ថ្ងៃខែដែលបានឆែកមើល</string>
@@ -103,8 +102,6 @@
     <string name="action_share">ចែករំលែក</string>
     <string name="action_save">រក្សាទុក</string>
     <string name="action_reset">Reset</string>
-    <string name="action_undo">ត្រឡប់វាវិញ</string>
-    <string name="action_open_log">បើកlog</string>
     <string name="action_show_errors">ប៉ះដើម្បីមើលលម្អិត</string>
     <string name="action_restore">restore</string>
     <string name="action_webview_back">ត្រឡប់</string>
@@ -140,7 +137,6 @@
     <string name="relative_time_today">ថ្ងៃនេះ</string>
     <string name="pref_category_display">ការបង្ហាញ</string>
     <string name="pref_library_columns">ធាតុក្នុងមួយជួ</string>
-    <string name="portrait">បញ្ឈរ</string>
     <string name="landscape">ផ្ដេក</string>
     <string name="pref_library_update_interval">ការធ្វើប្ចុប្បន្នភាពដោយស្វ័យប្រវត្ត</string>
     <string name="update_never">បិទ</string>
@@ -202,5 +198,4 @@
     <string name="action_sort_unread_count">ចំនួនមិនទាន់អាន</string>
     <string name="action_sort_last_manga_update">ពិនិត្យបច្ចុប្បន្នភាពចុងក្រោយ</string>
     <string name="delete_category">លុបថ្នាក់ក្រម</string>
-    <string name="action_sort_next_updated">ភាគថ្មីរំពឹងទុកនៅ</string>
 </resources>

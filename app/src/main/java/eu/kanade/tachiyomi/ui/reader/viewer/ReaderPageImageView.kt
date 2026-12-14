@@ -187,7 +187,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
                 }
 
                 val targetScale = height.toFloat() / sHeight.toFloat()
-                animateScaleAndCenter(targetScale, point)!!
+                (animateScaleAndCenter(targetScale, point) ?: return@postDelayed)
                     .withDuration(500)
                     .withEasing(EASE_IN_OUT_QUAD)
                     .withInterruptible(true)
@@ -326,6 +326,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
         }
     }
 
+    @IgnorableReturnValue
     private fun setNonAnimatedImage(
         data: Any,
         config: Config,
@@ -449,6 +450,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
         applyPageColorFilter()
     }
 
+    @IgnorableReturnValue
     private fun setAnimatedImage(
         data: Any,
         config: Config,
