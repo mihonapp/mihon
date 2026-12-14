@@ -8,6 +8,14 @@
 -keepclasseswithmembernames,includedescriptorclasses class eu.kanade.tachiyomi.data.translate.** { native <methods>; }
 -keep class eu.kanade.tachiyomi.data.translate.PageTranslator { *; }
 
+# ML Kit discovers its component registrars reflectively from manifest meta-data
+# names, so R8 must not shrink their constructors away.
+-keep class com.google.mlkit.vision.text.internal.TextRegistrar { <init>(); }
+-keep class com.google.mlkit.vision.common.internal.VisionCommonRegistrar { <init>(); }
+-keep class com.google.mlkit.common.internal.CommonComponentRegistrar { <init>(); }
+-keep class com.google.mlkit.common.internal.MlKitComponentDiscoveryService { <init>(); }
+-keep class com.google.mlkit.common.internal.MlKitInitProvider { <init>(); }
+
 # Keep common dependencies used in extensions
 -keep,allowoptimization class androidx.preference.** { public protected *; }
 -keep,allowoptimization class kotlin.** { public protected *; }
