@@ -893,6 +893,8 @@
     <string name="translation_ocr">Text recognition (OCR)</string>
     <string name="translation_ocr_mlkit">ML Kit (on-device)</string>
     <string name="translation_ocr_ppocr">PP-OCRv6 (on-device)</string>
+    <string name="translation_settings">Translation</string>
+    <string name="translation_auto_summary">Translate each page automatically when it opens in the reader</string>
     <string name="cover_updated">Cover updated</string>
     <string name="share_page_info">%1$s: %2$s, page %3$d</string>
     <string name="chapter_progress">Page: %1$d</string>

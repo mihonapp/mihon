@@ -74,6 +74,7 @@ data object SettingsReaderScreen : SearchableSettings {
             getWebtoonGroup(readerPreferences = readerPref),
             getNavigationGroup(readerPreferences = readerPref),
             getActionsGroup(readerPreferences = readerPref),
+            getTranslationGroup(readerPreferences = readerPref),
         )
     }
 
@@ -446,6 +447,59 @@ data object SettingsReaderScreen : SearchableSettings {
                     preference = readerPreferences.folderPerManga,
                     title = stringResource(MR.strings.pref_create_folder_per_manga),
                     subtitle = stringResource(MR.strings.pref_create_folder_per_manga_summary),
+                ),
+            ),
+        )
+    }
+
+    @Composable
+    private fun getTranslationGroup(readerPreferences: ReaderPreferences): Preference.PreferenceGroup {
+        return Preference.PreferenceGroup(
+            title = stringResource(MR.strings.translation_settings),
+            preferenceItems = listOf(
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.autoTranslatePages,
+                    title = stringResource(MR.strings.translation_auto),
+                    subtitle = stringResource(MR.strings.translation_auto_summary),
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = readerPreferences.translationLanguage,
+                    entries = mapOf(
+                        "ar" to "العربية",
+                        "en" to "English",
+                        "fr" to "Français",
+                        "es" to "Español",
+                        "de" to "Deutsch",
+                        "tr" to "Türkçe",
+                        "it" to "Italiano",
+                        "pt" to "Português",
+                        "ru" to "Русский",
+                        "id" to "Bahasa Indonesia",
+                    ),
+                    title = stringResource(MR.strings.translation_language),
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = readerPreferences.translationEngine,
+                    entries = mapOf(
+                        "google" to "Google",
+                        "deepl" to "DeepL",
+                        "libre" to "LibreTranslate",
+                        "openai" to "OpenAI",
+                    ),
+                    title = stringResource(MR.strings.translation_engine),
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = readerPreferences.translationOcr,
+                    entries = mapOf(
+                        "mlkit" to stringResource(MR.strings.translation_ocr_mlkit),
+                        "ppocr" to stringResource(MR.strings.translation_ocr_ppocr),
+                    ),
+                    title = stringResource(MR.strings.translation_ocr),
+                ),
+                Preference.PreferenceItem.EditTextPreference(
+                    preference = readerPreferences.translationApiKey,
+                    title = stringResource(MR.strings.translation_api_key),
+                    subtitle = stringResource(MR.strings.translation_api_key_note),
                 ),
             ),
         )
