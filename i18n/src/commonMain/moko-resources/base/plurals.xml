@@ -139,4 +139,8 @@
         <item quantity="one">%1$d non-library entry in database</item>
         <item quantity="other">%1$d non-library entries in database</item>
     </plurals>
+    <plurals name="manga_rating_votes">
+        <item quantity="one">%1$s rating</item>
+        <item quantity="other">%1$s ratings</item>
+    </plurals>
 </resources>

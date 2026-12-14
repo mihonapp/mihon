@@ -1,5 +1,6 @@
 package eu.kanade.presentation.manga.components
 
+import android.icu.text.CompactDecimalFormat
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -55,8 +56,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
@@ -93,11 +97,13 @@ import mihon.icons.materialsymbols.rounded.UpdateDisabled
 import mihon.icons.materialsymbols.roundedfilled.Brush
 import mihon.icons.materialsymbols.roundedfilled.Favorite
 import mihon.icons.materialsymbols.roundedfilled.Pause
+import mihon.icons.materialsymbols.roundedfilled.Star
 import mihon.icons.materialsymbols.roundedfilled.Warning
 import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.MarkdownTokenTypes
 import org.intellij.markdown.ast.findChildOfType
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.MangaRating
 import tachiyomi.domain.manga.model.MangaStatus
 import tachiyomi.domain.source.model.legacyLang
 import tachiyomi.i18n.MR
@@ -108,6 +114,8 @@ import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.clickableNoIndication
 import tachiyomi.presentation.core.util.secondaryItemAlpha
+import java.text.NumberFormat
+import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -380,6 +388,7 @@ private fun MangaAndSourceTitlesLarge(
             source = source,
             sourceName = sourceName,
             isStubSource = isStubSource,
+            rating = manga.rating,
             doSearch = doSearch,
             textAlign = TextAlign.Center,
         )
@@ -425,6 +434,7 @@ private fun MangaAndSourceTitlesSmall(
                 source = source,
                 sourceName = sourceName,
                 isStubSource = isStubSource,
+                rating = manga.rating,
                 doSearch = doSearch,
             )
         }
@@ -440,6 +450,7 @@ private fun ColumnScope.MangaContentInfo(
     source: Source,
     sourceName: String,
     isStubSource: Boolean,
+    rating: MangaRating?,
     doSearch: (query: String, global: Boolean) -> Unit,
     textAlign: TextAlign? = LocalTextStyle.current.textAlign,
 ) {
@@ -576,6 +587,10 @@ private fun ColumnScope.MangaContentInfo(
                 maxLines = 1,
             )
         }
+    }
+
+    if (rating != null) {
+        MangaRatingLine(rating)
     }
 }
 
@@ -728,6 +743,45 @@ private fun TagsChip(
             onClick = onClick,
             label = { Text(text = text, style = MaterialTheme.typography.bodySmall) },
         )
+    }
+}
+
+/** The source's rating on five stars, and how many gave it. */
+@Composable
+private fun MangaRatingLine(rating: MangaRating) {
+    val stars = String.format(Locale.getDefault(), "%.1f", rating.score / 20.0)
+    val votes = rating.votes
+    val ratingText = stringResource(MR.strings.manga_rating, stars)
+    val description = if (votes != null) {
+        val voteCount = NumberFormat.getIntegerInstance().format(votes)
+        "$ratingText, ${pluralStringResource(MR.plurals.manga_rating_votes, votes, voteCount)}"
+    } else {
+        ratingText
+    }
+    Row(
+        modifier = Modifier
+            .padding(top = 2.dp)
+            .semantics(mergeDescendants = true) { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = MaterialSymbols.RoundedFilled.Star,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .padding(end = 4.dp)
+                .size(16.dp),
+        )
+        ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
+            Text(text = stars, fontWeight = FontWeight.Medium, maxLines = 1)
+            if (votes != null) {
+                val compactFormat = CompactDecimalFormat.getInstance(
+                    Locale.getDefault(),
+                    CompactDecimalFormat.CompactStyle.SHORT,
+                )
+                Text(text = " (${compactFormat.format(votes)})", modifier = Modifier.secondaryItemAlpha(), maxLines = 1)
+            }
+        }
     }
 }
 
