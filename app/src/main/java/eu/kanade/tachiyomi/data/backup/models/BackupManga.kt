@@ -63,7 +63,7 @@ class BackupManga(
     @ProtoNumber(117) var contentRating: Int? = null,
     @ProtoNumber(118) var score: Int? = null,
     @ProtoNumber(119) var readingMode: Int? = null,
-    @ProtoNumber(120) var votes: Long? = null,
+    @ProtoNumber(120) var votes: Int? = null,
     @ProtoNumber(121) var originalLanguage: String? = null,
     @ProtoNumber(122) var externalLinks: List<BackupExternalLink> = emptyList(),
     @ProtoNumber(123) var trackers: Map<String, String> = emptyMap(),
