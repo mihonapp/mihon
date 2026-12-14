@@ -41,7 +41,7 @@ object PageTranslator {
 
     // Pages are downscaled before translation: OCR stays accurate while the JNI
     // round trip and the decoded bitmap stay inside what low-end devices can allocate.
-    private const val MAX_DIMENSION = 3000
+    private const val MAX_DIMENSION = 6000
 
     // Devices ship different font notches; the first one present is used.
     private val ARABIC_FONT_CANDIDATES = listOf(
