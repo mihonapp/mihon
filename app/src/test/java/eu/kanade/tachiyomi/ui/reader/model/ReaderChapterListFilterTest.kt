@@ -15,7 +15,8 @@ class ReaderChapterListFilterTest {
 
     @Test
     fun `no filter keeps every chapter`() {
-        chapters.applyChapterListFilter(ReaderChapterListFilter(), isDownloaded = { false }) shouldContainExactly chapters
+        chapters.applyChapterListFilter(ReaderChapterListFilter(), isDownloaded = { false }) shouldContainExactly
+            chapters
     }
 
     @Test

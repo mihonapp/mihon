@@ -228,6 +228,7 @@ class ReaderViewModel(
     @Volatile
     private var allChapters: List<Chapter> = emptyList()
     private var startChapterAtFirstPage = false
+
     @Volatile
     private var jumpToChapterStart = false
 
