@@ -35,6 +35,7 @@ import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.FlipToBack
 import mihon.icons.materialsymbols.rounded.Refresh
 import mihon.icons.materialsymbols.rounded.SelectAll
+import mihon.icons.materialsymbols.rounded.TravelExplore
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.material.PullRefresh
@@ -63,6 +64,7 @@ fun UpdateScreen(
     onOpenChapter: (UpdatesItem) -> Unit,
     onFilterClicked: () -> Unit,
     hasActiveFilters: Boolean,
+    onDailyClicked: () -> Unit = {},
 ) {
     BackHandler(enabled = state.selectionMode) {
         onSelectAll(false)
@@ -74,6 +76,7 @@ fun UpdateScreen(
         topBar = { scrollBehavior ->
             UpdatesAppBar(
                 onCalendarClicked = { onCalendarClicked() },
+                onDailyClicked = onDailyClicked,
                 onUpdateLibrary = { scope.launch { val _ = onUpdateLibrary() } },
                 onFilterClicked = { onFilterClicked() },
                 hasFilters = hasActiveFilters,
@@ -154,6 +157,7 @@ fun UpdateScreen(
 
 @Composable
 private fun UpdatesAppBar(
+    onDailyClicked: () -> Unit,
     onCalendarClicked: () -> Unit,
     onUpdateLibrary: () -> Unit,
     onFilterClicked: () -> Unit,
@@ -172,6 +176,11 @@ private fun UpdatesAppBar(
         actions = {
             AppBarActions(
                 listOf(
+                    AppBar.Action(
+                        title = "Daily releases",
+                        icon = MaterialSymbols.Rounded.TravelExplore,
+                        onClick = onDailyClicked,
+                    ),
                     AppBar.Action(
                         title = stringResource(MR.strings.action_filter),
                         icon = MaterialSymbols.Rounded.FilterList,
