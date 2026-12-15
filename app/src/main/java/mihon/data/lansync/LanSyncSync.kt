@@ -608,6 +608,7 @@ class LanSyncSync(
             ChangesWire.CAPABILITY,
             LanSyncRoles.CAPABILITY,
             "relay-storage/1",
+            "queue/2",
         )
 
         private const val PUSH_DELAY_MS = 2_000L
