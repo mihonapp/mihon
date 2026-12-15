@@ -72,6 +72,15 @@ sealed interface TopLevelRoute : NavKey {
     fun options(isSelected: Boolean): TabOptions
 
     @Serializable
+    data object Home : TopLevelRoute {
+        @Composable
+        override fun options(isSelected: Boolean): TabOptions {
+            val image = AnimatedImageVector.animatedVectorResource(R.drawable.animated_library)
+            return TabOptions("Home", rememberAnimatedVectorPainter(image, isSelected))
+        }
+    }
+
+    @Serializable
     data object Library : TopLevelRoute {
         @Composable
         override fun options(isSelected: Boolean): TabOptions {
@@ -136,7 +145,7 @@ sealed interface TopLevelRoute : NavKey {
 
 @Composable
 fun HomeScreen() {
-    val tabNavigator = rememberNavigator(TopLevelRoute.Library)
+    val tabNavigator = rememberNavigator(TopLevelRoute.Home)
     val navigator = LocalNavigator.current
     val resultEventBus = LocalResultEventBus.current
     val tabletUi = isTabletUi()
@@ -185,6 +194,15 @@ fun HomeScreen() {
             popTransitionSpec = { spec },
             predictivePopTransitionSpec = { predictiveBackPop() },
             entryProvider = entryProvider {
+                entry<TopLevelRoute.Home> {
+                    BunkoDashboard(
+                        onLibrary = { tabNavigator.replaceAll(TopLevelRoute.Library) },
+                        onHistory = { tabNavigator.replaceAll(TopLevelRoute.History) },
+                        onUpdates = { tabNavigator.replaceAll(TopLevelRoute.Updates) },
+                        onBrowse = { tabNavigator.replaceAll(TopLevelRoute.Browse) },
+                    )
+                }
+
                 entry<TopLevelRoute.Library> {
                     LibraryTab()
                 }
@@ -350,9 +368,9 @@ private val spec = materialFadeThroughIn(
 ) togetherWith materialFadeThroughOut(durationMillis = TabFadeDuration)
 
 private val TABS: List<TopLevelRoute> = listOf(
+    TopLevelRoute.Home,
     TopLevelRoute.Library,
     TopLevelRoute.Updates,
-    TopLevelRoute.History,
     TopLevelRoute.Browse,
     TopLevelRoute.More,
 )
