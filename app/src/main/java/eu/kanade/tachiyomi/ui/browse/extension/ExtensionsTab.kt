@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.ui.browse.extension
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -88,14 +90,14 @@ fun extensionsTab(
                 }
             }.filterValues { it.isNotEmpty() }
             Column(modifier = Modifier.padding(contentPadding)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(horizontal = 8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp)) {
                     listOf("All", "Installed", "Updates", "Available").forEach { option ->
                         FilterChip(selected = status == option, onClick = { status = option }, label = { Text(option) })
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 8.dp)) {
                     FilterChip(selected = englishOnly, onClick = { englishOnly = !englishOnly }, label = { Text("English") })
-                    TextButton(onClick = { navigator.push(ExtensionFilterRoute) }) { Text("More filters") }
+                    TextButton(onClick = { navigator.push(ExtensionFilterRoute) }) { Text("Languages & content") }
                     TextButton(onClick = { status = "All"; englishOnly = false }) { Text("Reset") }
                 }
                 Column(modifier = Modifier.weight(1f)) {
