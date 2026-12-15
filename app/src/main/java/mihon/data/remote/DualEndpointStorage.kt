@@ -39,12 +39,26 @@ class DualEndpointStorage(
             EndpointMode.OFFLINE -> "${primary.protocolName} (Offline)"
         }
 
+    @Volatile
+    private var lastLanOkMs: Long = 0L
+
+    private fun lanProbeIsFresh(): Boolean {
+        val last = lastLanOkMs
+        return last > 0L && (System.currentTimeMillis() - last) < LAN_PROBE_CACHE_TTL_MS
+    }
+
+    private fun markLanOk() {
+        lastLanOkMs = System.currentTimeMillis()
+        _mode.set(EndpointMode.LAN)
+    }
+
     /** Probes primary (LAN) first, then fallback (Remote), updating [activeMode]. */
     fun reprobe(): EndpointMode {
         if (primary.probe(lanProbeTimeoutMs)) {
-            _mode.set(EndpointMode.LAN)
+            markLanOk()
             return EndpointMode.LAN
         }
+        lastLanOkMs = 0L
         if (fallback != null && fallback.probe(maxOf(lanProbeTimeoutMs, 2000L))) {
             _mode.set(EndpointMode.REMOTE)
             return EndpointMode.REMOTE
@@ -59,24 +73,27 @@ class DualEndpointStorage(
             if (res.isSuccess) return res
             // Check if we returned to LAN before failing.
             if (primary.probe(lanProbeTimeoutMs)) {
-                _mode.set(EndpointMode.LAN)
+                markLanOk()
                 return op(primary)
             }
             _mode.set(EndpointMode.OFFLINE)
             return res
         }
 
-        val primaryReachable = fallback == null || primary.probe(lanProbeTimeoutMs)
+        val primaryReachable = fallback == null || lanProbeIsFresh() || primary.probe(lanProbeTimeoutMs)
         if (primaryReachable) {
             val res = op(primary)
             if (res.isSuccess) {
-                _mode.set(EndpointMode.LAN)
+                markLanOk()
                 return res
             }
+            lastLanOkMs = 0L
             if (fallback == null) {
                 _mode.set(EndpointMode.OFFLINE)
                 return res
             }
+        } else {
+            lastLanOkMs = 0L
         }
 
         val fb = fallback
@@ -93,12 +110,18 @@ class DualEndpointStorage(
         if (activeMode == EndpointMode.REMOTE && fallback != null) {
             return op(fallback)
         }
-        if (fallback == null || primary.probe(lanProbeTimeoutMs)) {
-            _mode.set(EndpointMode.LAN)
+        if (fallback == null || lanProbeIsFresh() || primary.probe(lanProbeTimeoutMs)) {
+            markLanOk()
             return op(primary)
         }
-        _mode.set(EndpointMode.REMOTE)
-        return op(fallback)
+        lastLanOkMs = 0L
+        val res = op(fallback)
+        if (res != null || fallback.probe(maxOf(lanProbeTimeoutMs, 2000L))) {
+            _mode.set(EndpointMode.REMOTE)
+        } else {
+            _mode.set(EndpointMode.OFFLINE)
+        }
+        return res
     }
 
     override fun testConnection(): Result<Unit> = withFailoverResult { it.testConnection() }
@@ -132,5 +155,6 @@ class DualEndpointStorage(
 
     companion object {
         const val DEFAULT_LAN_PROBE_TIMEOUT_MS = 700L
+        const val LAN_PROBE_CACHE_TTL_MS = 10_000L
     }
 }

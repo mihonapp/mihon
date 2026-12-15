@@ -73,9 +73,9 @@ class OnlineReadingPredictor : ReadingPredictor {
         lastWarmSet = mangaKeys.toSet()
     }
 
-    private fun hourOf(epochSecs: Long): Int = ((epochSecs / 3600L) % 24L).toInt()
+    private fun hourOf(epochSecs: Long): Int = Math.floorMod(Math.floorDiv(epochSecs, 3600L), 24L).toInt()
 
-    private fun dowOf(epochSecs: Long): Int = (((epochSecs / 86_400L) + 4L) % 7L).toInt()
+    private fun dowOf(epochSecs: Long): Int = Math.floorMod(Math.floorDiv(epochSecs, 86_400L) + 4L, 7L).toInt()
 
     private fun sigmoid(x: Double): Double = 1.0 / (1.0 + exp(-x))
 

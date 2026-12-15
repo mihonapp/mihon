@@ -170,8 +170,12 @@ class RelayCarrier(private val storage: RemoteStorage) {
         linkKey: String,
         entries: List<RelayEntry>,
         writtenAt: Long = System.currentTimeMillis(),
+        afterSeq: Long = 0L,
     ): Result<Long> = runCatching {
-        if (entries.isEmpty()) return@runCatching 0L
+        require(linkKey.isNotEmpty()) { "relay linkKey must not be empty" }
+        require(profileId.isNotEmpty() && !profileId.contains('/') && !profileId.contains('\\')) { "invalid profileId" }
+        require(myDeviceId.isNotEmpty() && !myDeviceId.contains('/') && !myDeviceId.contains('\\')) { "invalid deviceId" }
+        if (entries.isEmpty()) return@runCatching afterSeq
         val fromSeq = entries.minOf { it.seq }
         val toSeq = entries.maxOf { it.seq }
         val seg = RelaySegment(
@@ -200,6 +204,9 @@ class RelayCarrier(private val storage: RemoteStorage) {
         cursor: Long,
         tempDir: File,
     ): Result<RelayPullResult> = runCatching {
+        require(linkKey.isNotEmpty()) { "relay linkKey must not be empty" }
+        require(profileId.isNotEmpty() && !profileId.contains('/') && !profileId.contains('\\')) { "invalid profileId" }
+        require(peerDeviceId.isNotEmpty() && !peerDeviceId.contains('/') && !peerDeviceId.contains('\\')) { "invalid peerDeviceId" }
         val dirSegs = RelayCrypto.peerDirSegments(profileId, peerDeviceId)
         val listing = storage.list(dirSegs) ?: throw IOException("Could not list relay directory")
         val pending = listing
@@ -216,18 +223,34 @@ class RelayCarrier(private val storage: RemoteStorage) {
         val collected = mutableListOf<RelayEntry>()
         var nextCursor = cursor
         var segmentsRead = 0
-        for ((_, toSeq, name) in pending) {
+        for ((fromSeq, toSeq, name) in pending) {
             val tmp = File(tempDir, name)
             try {
+                val remoteSize = storage.sizeOf(dirSegs + name)
+                if (remoteSize != null && remoteSize > MAX_SEGMENT_BYTES) {
+                    throw IOException("Relay segment $name exceeds $MAX_SEGMENT_BYTES bytes ($remoteSize)")
+                }
                 storage.get(dirSegs + name, tmp).getOrThrow()
+                if (tmp.length() > MAX_SEGMENT_BYTES) {
+                    throw IOException("Relay segment $name exceeds $MAX_SEGMENT_BYTES bytes (${tmp.length()})")
+                }
                 val seg = RelayCrypto.unsealSegment(linkKey, profileId, peerDeviceId, tmp.readBytes()).getOrThrow()
+                if (seg.fromSeq != fromSeq || seg.toSeq != toSeq) {
+                    throw IOException(
+                        "Relay segment sequence mismatch: filename $fromSeq..$toSeq != payload ${seg.fromSeq}..${seg.toSeq}",
+                    )
+                }
                 collected += seg.entries
-                nextCursor = maxOf(nextCursor, toSeq)
+                nextCursor = maxOf(nextCursor, seg.toSeq)
                 segmentsRead++
             } finally {
                 tmp.delete()
             }
         }
         RelayPullResult(segmentsRead = segmentsRead, entries = collected, newCursor = nextCursor)
+    }
+
+    companion object {
+        const val MAX_SEGMENT_BYTES = 32L * 1024L * 1024L
     }
 }

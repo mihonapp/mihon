@@ -184,7 +184,13 @@ object DownloadRouter {
     fun parseMac(mac: String): ByteArray {
         val parts = mac.trim().split(':', '-')
         require(parts.size == 6) { "Invalid MAC address: $mac" }
-        return ByteArray(6) { i -> parts[i].toInt(16).toByte() }
+        return ByteArray(6) { i ->
+            val p = parts[i]
+            require(p.length in 1..2) { "Invalid MAC octet: $p" }
+            val v = p.toInt(16)
+            require(v in 0..255) { "Invalid MAC octet value: $p" }
+            v.toByte()
+        }
     }
 
     fun buildMagicPacket(mac: ByteArray): ByteArray {
@@ -232,7 +238,7 @@ object DownloadRouter {
         newJobs: List<PendingJob>,
         tempDir: File,
     ): Result<Int> = runCatching {
-        val existing = loadPendingOutbox(storage, tempDir).getOrDefault(emptyList()).toMutableList()
+        val existing = loadPendingOutbox(storage, tempDir).getOrThrow().toMutableList()
         var added = 0
         for (job in newJobs) {
             if (existing.none { it.id == job.id }) {

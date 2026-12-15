@@ -39,8 +39,16 @@ class RangeCbzReader private constructor(
     fun readPage(storage: RemoteStorage, pageIndex: Int): Result<ByteArray> = runCatching {
         val entry = pages.getOrNull(pageIndex)
             ?: throw IOException("Page index $pageIndex out of bounds (${pages.size})")
-        if (entry.uncompressedSize > MAX_PAGE_BYTES) {
-            throw IOException("Page ${entry.name} exceeds size limit (${entry.uncompressedSize})")
+        if (entry.uncompressedSize > MAX_PAGE_BYTES || entry.compressedSize > MAX_PAGE_BYTES) {
+            throw IOException(
+                "Page ${entry.name} exceeds size limit (uncompressed=${entry.uncompressedSize}, compressed=${entry.compressedSize})",
+            )
+        }
+        if (entry.compressedSize == 0L) {
+            return@runCatching when (entry.compressionMethod) {
+                METHOD_STORED -> ByteArray(0)
+                else -> throw IOException("Empty compressed stream for ${entry.name}")
+            }
         }
 
         val start = entry.localHeaderOffset
@@ -51,8 +59,12 @@ class RangeCbzReader private constructor(
         val raw = when (val res = storage.getRange(segments, start, endInclusive, MAX_PAGE_BYTES + 65536L).getOrThrow()) {
             is RangeResult.Partial -> res.bytes
             is RangeResult.Full -> {
+                if (start > Int.MAX_VALUE || endInclusive + 1L > Int.MAX_VALUE) {
+                    throw IOException("Full fallback offset overflow")
+                }
                 val s = start.toInt()
                 val e = minOf((endInclusive + 1L).toInt(), res.bytes.size)
+                if (s > e) throw IOException("Full fallback slice out of bounds")
                 res.bytes.copyOfRange(s, e)
             }
             RangeResult.Unsupported -> throw IOException("Server does not support Range requests")
@@ -128,7 +140,9 @@ class RangeCbzReader private constructor(
                 throw IOException("Invalid ZIP Central Directory bounds")
             }
 
-            val cdBytes = if (eocd.cdOffset >= tailStart && cdEndExcl <= fileSize) {
+            val cdBytes = if (eocd.cdSize == 0L) {
+                ByteArray(0)
+            } else if (eocd.cdOffset >= tailStart && cdEndExcl <= fileSize && tailBytes.size.toLong() == tailLen) {
                 val relStart = (eocd.cdOffset - tailStart).toInt()
                 val relEnd = (cdEndExcl - tailStart).toInt()
                 tailBytes.copyOfRange(relStart, relEnd)
@@ -180,6 +194,9 @@ class RangeCbzReader private constructor(
                 val extraLen = readU16Le(cd, pos + 30)
                 val commentLen = readU16Le(cd, pos + 32)
                 val localOffset = readU32Le(cd, pos + 42)
+                if (compSize == 0xFFFFFFFFL || uncompSize == 0xFFFFFFFFL || localOffset == 0xFFFFFFFFL) {
+                    throw IOException("ZIP64 per-entry sentinel is not supported for Range streaming")
+                }
 
                 val nameStart = pos + 46
                 val nameEnd = nameStart + nameLen
