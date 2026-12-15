@@ -4,6 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.result.LocalResultEventBus
@@ -27,6 +30,12 @@ import tachiyomi.i18n.MR
 
 @Composable
 fun UpdatesTab() {
+    var daily by rememberSaveable { mutableStateOf(false) }
+    if (daily) {
+        DailyReleasesScreen(onBack = { daily = false })
+        return
+    }
+
     val context = LocalContext.current
     val navigator = LocalNavigator.current
     val resultBus = LocalResultEventBus.current
@@ -54,6 +63,7 @@ fun UpdatesTab() {
         onCalendarClicked = { navigator.push(UpcomingRoute) },
         onFilterClicked = viewModel::showFilterDialog,
         hasActiveFilters = state.hasActiveFilters,
+        onDailyClicked = { daily = true },
     )
 
     val onDismissDialog = { viewModel.setDialog(null) }
