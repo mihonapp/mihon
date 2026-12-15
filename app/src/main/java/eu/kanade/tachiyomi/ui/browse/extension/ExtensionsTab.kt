@@ -1,10 +1,20 @@
 package eu.kanade.tachiyomi.ui.browse.extension
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -63,9 +73,35 @@ fun extensionsTab(
                 extensionsViewModel.search(null)
             }
 
+            var status by rememberSaveable { mutableStateOf("All") }
+            var englishOnly by rememberSaveable { mutableStateOf(false) }
+            val filtered = state.items.mapValues { (_, items) ->
+                items.filter { item ->
+                    val extension = item.extension
+                    val matches = when (status) {
+                        "Installed" -> extension is Extension.Installed
+                        "Updates" -> extension is Extension.Installed && extension.hasUpdate
+                        "Available" -> extension is Extension.Available
+                        else -> true
+                    }
+                    matches && (!englishOnly || extension.lang == "en")
+                }
+            }.filterValues { it.isNotEmpty() }
+            Column(modifier = Modifier.padding(contentPadding)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(horizontal = 8.dp)) {
+                    listOf("All", "Installed", "Updates", "Available").forEach { option ->
+                        FilterChip(selected = status == option, onClick = { status = option }, label = { Text(option) })
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 8.dp)) {
+                    FilterChip(selected = englishOnly, onClick = { englishOnly = !englishOnly }, label = { Text("English") })
+                    TextButton(onClick = { navigator.push(ExtensionFilterRoute) }) { Text("More filters") }
+                    TextButton(onClick = { status = "All"; englishOnly = false }) { Text("Reset") }
+                }
+                Column(modifier = Modifier.weight(1f)) {
             ExtensionScreen(
-                state = state,
-                contentPadding = contentPadding,
+                state = state.copy(items = filtered),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
                 searchQuery = state.searchQuery,
                 onLongClickItem = { extension ->
                     when (extension) {
@@ -99,6 +135,8 @@ fun extensionsTab(
                 onUpdateExtension = extensionsViewModel::updateExtension,
                 onRefresh = extensionsViewModel::findAvailableExtensions,
             )
+                }
+            }
 
             privateExtensionToUninstall?.let { extension ->
                 PrivateExtensionUninstallDialog(
