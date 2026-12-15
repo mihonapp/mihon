@@ -2,6 +2,11 @@ package eu.kanade.tachiyomi.ui.updates
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,10 +14,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -56,6 +64,7 @@ fun DailyReleasesScreen(onBack: () -> Unit) {
     var total by remember { mutableIntStateOf(0) }
     var refresh by rememberSaveable { mutableIntStateOf(0) }
     var query by rememberSaveable { mutableStateOf("") }
+    var selectedSource by rememberSaveable { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf("") }
 
     BackHandler(onBack = onBack)
@@ -63,6 +72,7 @@ fun DailyReleasesScreen(onBack: () -> Unit) {
     LaunchedEffect(refresh) {
         loading = true
         entries = emptyList()
+        selectedSource = null
         failures = emptyList()
         checked = 0
         total = 0
@@ -121,7 +131,7 @@ fun DailyReleasesScreen(onBack: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             TextButton(onClick = onBack) { Text("Back") }
-            Text("Daily releases", style = MaterialTheme.typography.titleLarge)
+            Text("Latest releases", style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = { refresh++ }) { Text("Refresh") }
         }
         Text(
@@ -143,25 +153,45 @@ fun DailyReleasesScreen(onBack: () -> Unit) {
         if (failures.isNotEmpty()) {
             Text("Unavailable sources: ${failures.joinToString()}", style = MaterialTheme.typography.bodySmall)
         }
+        val sourceNames = entries.map { it.sourceName }.distinct().sorted()
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                FilterChip(selected = selectedSource == null, onClick = { selectedSource = null }, label = { Text("All sources") })
+            }
+            items(sourceNames) { name ->
+                FilterChip(selected = selectedSource == name, onClick = { selectedSource = name }, label = { Text(name) })
+            }
+        }
         val visible = entries.filter {
-            it.manga.title.contains(query, ignoreCase = true) || it.sourceName.contains(query, ignoreCase = true)
+            (selectedSource == null || it.sourceName == selectedSource) &&
+                (it.manga.title.contains(query, ignoreCase = true) || it.sourceName.contains(query, ignoreCase = true))
         }
         if (!loading && visible.isEmpty() && message.isEmpty()) {
             Text("No matching recent titles.")
             Button(onClick = { refresh++ }) { Text("Try again") }
         }
-        LazyColumn(modifier = Modifier.weight(1f)) {
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(110.dp),
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             items(visible, key = { "${it.manga.source}:${it.manga.url}" }) { entry ->
                 Column(
                     modifier = Modifier.fillMaxWidth()
-                        .clickable { navigator.push(MangaRoute(entry.manga.id, true)) }
-                        .padding(vertical = 12.dp),
+                        .clickable { navigator.push(MangaRoute(entry.manga.id, true)) },
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text(entry.manga.title, style = MaterialTheme.typography.titleMedium)
-                    Text(entry.sourceName, style = MaterialTheme.typography.bodySmall)
+                    AsyncImage(
+                        model = entry.manga,
+                        contentDescription = entry.manga.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().height(164.dp).clip(RoundedCornerShape(12.dp)),
+                    )
+                    Text(entry.manga.title, style = MaterialTheme.typography.titleSmall, maxLines = 2)
+                    Text(entry.sourceName, style = MaterialTheme.typography.bodySmall, maxLines = 1)
                     if (entry.manga.favorite) Text("In library", style = MaterialTheme.typography.labelSmall)
                 }
-                HorizontalDivider()
             }
         }
     }
