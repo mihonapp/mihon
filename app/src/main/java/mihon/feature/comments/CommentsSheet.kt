@@ -22,10 +22,12 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -261,49 +263,67 @@ private fun CommentsHeader(
     onClearFocus: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    Column(modifier = Modifier.padding(start = MaterialTheme.padding.medium, end = MaterialTheme.padding.extraSmall)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = MaterialTheme.padding.small),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                if (state.loaded) {
-                    val lines = countLines(state)
-                    val style = if (lines.size == 1) {
-                        MaterialTheme.typography.titleSmall
+    // Starts are set so the title, the first icon and the chip all line up on the sheet's margin.
+    Column(
+        modifier = Modifier.padding(
+            start = MaterialTheme.padding.extraSmall,
+            end = MaterialTheme.padding.extraSmall,
+            top = MaterialTheme.padding.extraSmall,
+        ),
+    ) {
+        // Two rows of full-size targets would take a fifth of a phone's sheet.
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides HEADER_TARGET) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = if (state.loaded) {
+                        countLines(state).joinToString(" · ")
                     } else {
-                        MaterialTheme.typography.labelMedium
+                        stringResource(MR.strings.comments)
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 12.dp),
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(MaterialSymbols.Rounded.Close, stringResource(MR.strings.action_close))
+                }
+            }
+            // What is shown on the left, what to do with it on the right.
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (CommentKind.REVIEWS in state.kinds && CommentKind.COMMENTS in state.kinds) {
+                    KindToggle(
+                        kind = state.kind,
+                        modifier = Modifier.padding(start = 12.dp, end = MaterialTheme.padding.extraSmall),
+                    ) { onSetKind(state.kind.next) }
+                }
+                if (state.origins.size > 1) {
+                    SourceButton(state, onSetOriginFilter, onClearOriginFilter)
+                }
+                SortButton(state.sort, onSetSort)
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onRefresh, enabled = !state.loading) {
+                    Icon(MaterialSymbols.Rounded.Refresh, stringResource(MR.strings.action_webview_refresh))
+                }
+                if (state.collapsed.isEmpty()) {
+                    IconButton(onClick = onCollapseAll, enabled = state.roots.isNotEmpty()) {
+                        Icon(MaterialSymbols.Rounded.UnfoldLess, stringResource(MR.strings.comments_collapse_all))
                     }
-                    lines.forEach { Text(it, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                } else {
+                    IconButton(onClick = onExpandAll) {
+                        Icon(MaterialSymbols.Rounded.UnfoldMore, stringResource(MR.strings.comments_expand_all))
+                    }
                 }
-            }
-            if (CommentKind.REVIEWS in state.kinds && CommentKind.COMMENTS in state.kinds) {
-                KindToggle(state.kind) { onSetKind(state.kind.next) }
-            }
-            if (state.origins.size > 1) {
-                SourceButton(state, onSetOriginFilter, onClearOriginFilter)
-            }
-            SortButton(state.sort, onSetSort)
-            IconButton(onClick = onRefresh, enabled = !state.loading) {
-                Icon(MaterialSymbols.Rounded.Refresh, stringResource(MR.strings.action_webview_refresh))
-            }
-            if (state.collapsed.isEmpty()) {
-                IconButton(onClick = onCollapseAll, enabled = state.roots.isNotEmpty()) {
-                    Icon(MaterialSymbols.Rounded.UnfoldLess, stringResource(MR.strings.comments_collapse_all))
-                }
-            } else {
-                IconButton(onClick = onExpandAll) {
-                    Icon(MaterialSymbols.Rounded.UnfoldMore, stringResource(MR.strings.comments_expand_all))
-                }
-            }
-            IconButton(onClick = onDismiss) {
-                Icon(MaterialSymbols.Rounded.Close, stringResource(MR.strings.action_close))
             }
         }
         if (state.focus != null) {
-            TextButton(onClick = onClearFocus, contentPadding = PaddingValues(0.dp)) {
+            TextButton(
+                onClick = onClearFocus,
+                contentPadding = PaddingValues(0.dp),
+                modifier = Modifier.padding(start = 12.dp),
+            ) {
                 Icon(MaterialSymbols.Rounded.KeyboardArrowUp, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(MaterialTheme.padding.extraSmall))
                 Text(stringResource(MR.strings.comments_back_to_thread))
@@ -391,7 +411,7 @@ private fun SortButton(sort: CommentSort, onSetSort: (CommentSort) -> Unit) {
 
 /** Cycles between everything, reviews only and comments only. */
 @Composable
-private fun KindToggle(kind: CommentKind, onClick: () -> Unit) {
+private fun KindToggle(kind: CommentKind, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val label = stringResource(
         when (kind) {
             CommentKind.ALL -> MR.strings.comments_kind_all
@@ -404,7 +424,7 @@ private fun KindToggle(kind: CommentKind, onClick: () -> Unit) {
     FilterChip(
         selected = selected,
         onClick = onClick,
-        modifier = Modifier.semantics { contentDescription = label },
+        modifier = modifier.semantics { contentDescription = label },
         label = {
             Icon(
                 imageVector = if (selected) MaterialSymbols.RoundedFilled.Star else MaterialSymbols.Rounded.Star,
@@ -435,3 +455,5 @@ private fun ThreadAction(label: String, loading: Boolean, onClick: () -> Unit) {
 }
 
 internal fun origin(url: String): String? = url.toHttpUrlOrNull()?.let { "${it.scheme}://${it.host}/" }
+
+private val HEADER_TARGET = 40.dp
