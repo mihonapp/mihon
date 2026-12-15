@@ -184,37 +184,32 @@ fun CommentItem(
             val details = listOfNotNull(
                 comment.postedAt.takeIf { it > 0 }?.let { relativeTimeSpanString(it) },
                 comment.chapterName?.takeIf { showChapter && it.isNotBlank() },
-                sourceName,
                 stringResource(MR.strings.comments_pinned).takeIf { comment.pinned },
                 "+$hiddenCount".takeIf { collapsed && hiddenCount > 0 },
             )
-            Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = if (comment.deleted) stringResource(MR.strings.comments_deleted) else comment.author,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (comment.byUploader) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (details.isNotEmpty()) {
+            val source: (@Composable () -> Unit)? = sourceName?.let { { HeaderLabel(it) } }
+            HeaderGrid(
+                modifier = Modifier.weight(1f),
+                topStart = {
                     Text(
-                        text = details.joinToString(" · ", prefix = " · "),
+                        text = if (comment.deleted) stringResource(MR.strings.comments_deleted) else comment.author,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (comment.byUploader) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                     )
-                }
-            }
-            when {
-                rating != null -> CommentRating(rating, Modifier.padding(start = 8.dp))
-                verdict != null -> CommentVerdict(verdict, Modifier.padding(start = 8.dp))
-            }
+                },
+                // The rating's place: the stars, else the site's verdict, else the source.
+                topEnd = rating?.let { { CommentRating(it) } }
+                    ?: verdict?.let { { CommentVerdict(it) } }
+                    ?: source,
+                bottomStart = details.takeIf { it.isNotEmpty() }?.let { { HeaderLabel(it.joinToString(" · ")) } },
+                bottomEnd = source.takeIf { rating != null || verdict != null },
+            )
         }
 
         viewingAvatar?.let { url -> CommentMediaDialog(url, referer, onDismissRequest = { viewingAvatar = null }) }
@@ -539,6 +534,46 @@ private fun CommentVerdict(reaction: Comment.Reaction, modifier: Modifier = Modi
         }
         Text(label, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1)
     }
+}
+
+/**
+ * The header beside the avatar: the name with the rating across the top, the date with the source
+ * across the bottom, each pair centred on its own line. One row when there is nothing for the second.
+ */
+@Composable
+private fun HeaderGrid(
+    topStart: @Composable () -> Unit,
+    topEnd: (@Composable () -> Unit)?,
+    bottomStart: (@Composable () -> Unit)?,
+    bottomEnd: (@Composable () -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+        HeaderRow(topStart, topEnd)
+        if (bottomStart != null || bottomEnd != null) HeaderRow(bottomStart, bottomEnd)
+    }
+}
+
+@Composable
+private fun HeaderRow(start: (@Composable () -> Unit)?, end: (@Composable () -> Unit)?) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(modifier = Modifier.weight(1f)) { start?.invoke() }
+        if (end != null) {
+            Spacer(Modifier.width(8.dp))
+            end()
+        }
+    }
+}
+
+@Composable
+private fun HeaderLabel(text: String) {
+    Text(
+        text = text,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /** Likes and dislikes as the site counts them, or its net score where it gives only that. */
