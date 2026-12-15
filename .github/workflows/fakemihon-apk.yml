@@ -29,7 +29,18 @@ jobs:
         with:
           cache-disabled: true
       - name: Build signed test APK
-        run: ./gradlew :app:assembleDebug -Pdist=local -Pinclude-telemetry=false -Penable-updater=false --stacktrace
+        shell: bash
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if ./gradlew :app:assembleDebug -Pdist=local -Pinclude-telemetry=false -Penable-updater=false --stacktrace 2>&1 | tee build-output.log; then
+              exit 0
+            fi
+            if [[ "$attempt" == 3 ]] || ! grep -Eqi '429|Too Many Requests|502 Bad Gateway|503 Service Unavailable|504 Gateway Timeout' build-output.log; then
+              exit 1
+            fi
+            sleep "$((attempt * 90))"
+          done
       - name: Upload installable APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
