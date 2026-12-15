@@ -607,6 +607,7 @@ class LanSyncSync(
             "file/1",
             ChangesWire.CAPABILITY,
             LanSyncRoles.CAPABILITY,
+            "relay-storage/1",
         )
 
         private const val PUSH_DELAY_MS = 2_000L

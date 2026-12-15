@@ -1,0 +1,82 @@
+name: Upstream Merge Watch
+
+on:
+  schedule:
+    # Weekly dry-run merge check every Monday at 06:00 UTC.
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  dry-run-merge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Fetch upstream mihonapp/mihon
+        run: |
+          git remote add upstream https://github.com/mihonapp/mihon.git
+          git fetch upstream main --depth=200
+
+      - name: Dry-run merge upstream/main into main
+        id: merge
+        run: |
+          git config user.name "merge-watch"
+          git config user.email "merge-watch@users.noreply.github.com"
+          if git merge --no-commit --no-ff upstream/main; then
+            echo "status=clean" >> "$GITHUB_OUTPUT"
+            git merge --abort || true
+          else
+            echo "status=conflict" >> "$GITHUB_OUTPUT"
+            git diff --name-only --diff-filter=U > /tmp/conflicts.txt
+            echo "conflicts<<EOF" >> "$GITHUB_OUTPUT"
+            cat /tmp/conflicts.txt >> "$GITHUB_OUTPUT"
+            echo "EOF" >> "$GITHUB_OUTPUT"
+            git merge --abort || true
+          fi
+
+      - name: Open or comment on conflict issue
+        if: steps.merge.outputs.status == 'conflict'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const conflicts = `${{ steps.merge.outputs.conflicts }}`.trim();
+            const title = 'Upstream merge watch: conflicts with mihonapp/mihon';
+            const body = [
+              'Weekly dry-run merge of `mihonapp/mihon` (`main`) into `main` detected conflicts in:',
+              '',
+              '```',
+              conflicts,
+              '```',
+              '',
+              'Review and isolate any remaining upstream edits behind `mihon/fork/ForkHooks.kt`.'
+            ].join('\n');
+            const issues = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 50,
+            });
+            const existing = issues.data.find(i => i.title === title);
+            if (existing) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body,
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+              });
+            }
