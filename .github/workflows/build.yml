@@ -49,7 +49,7 @@ jobs:
 
       - name: Run unit tests
         id: unit_tests
-        run: ./gradlew testDebugUnitTest
+        run: ./gradlew testDebugUnitTest -Pinclude-telemetry=false -Penable-updater=false
 
       - name: Verify SQLDelight migrations
         run: ./gradlew verifySqlDelightMigration
@@ -62,7 +62,7 @@ jobs:
           path: app/build/reports/tests/testDebugUnitTest
 
       - name: Build app
-        run: ./gradlew assembleRelease -Pdist=ci
+        run: ./gradlew assembleRelease -Pdist=local -Pinclude-telemetry=false -Penable-updater=false
 
       - name: Upload APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
