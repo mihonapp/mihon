@@ -62,6 +62,35 @@ interface RemoteStorage {
      * series is renamed, so the remote copy follows instead of being orphaned.
      */
     fun move(from: List<String>, to: List<String>): Result<Unit>
+
+    /**
+     * Fast reachability probe with a tight timeout (used for 500–800 ms LAN checks
+     * before switching to a Remote/Tailscale fallback endpoint).
+     */
+    fun probe(timeoutMs: Long = 700L): Boolean = testConnection().isSuccess
+
+    /**
+     * Fetches an inclusive byte range `[start, endInclusive]` for HTTP `Range` CBZ streaming.
+     * Implementations that do not support byte ranges return [RangeResult.Unsupported].
+     */
+    fun getRange(
+        segments: List<String>,
+        start: Long,
+        endInclusive: Long,
+        maxBytes: Long = 200L * 1024L * 1024L,
+    ): Result<RangeResult> = Result.success(RangeResult.Unsupported)
+}
+
+/** Result of a byte-range read request. */
+sealed interface RangeResult {
+    /** Server honored `Range` (`206 Partial Content`) with the requested byte slice. */
+    data class Partial(val bytes: ByteArray) : RangeResult
+
+    /** Server ignored `Range` and sent the entire file (`200 OK`). */
+    data class Full(val bytes: ByteArray) : RangeResult
+
+    /** Backend does not support range requests; caller should fall back to [RemoteStorage.get]. */
+    data object Unsupported : RangeResult
 }
 
 /** One child of a remote directory. */

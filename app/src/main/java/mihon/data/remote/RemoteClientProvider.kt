@@ -34,7 +34,13 @@ class RemoteClientProvider(
         url: String = preferences.collectionUrl(),
         username: String = preferences.username.get(),
         password: String = preferences.password.get(),
-    ): RemoteStorage? = buildAt(url, username, password)
+    ): RemoteStorage? {
+        val primary = buildAt(url, username, password) ?: return null
+        val fallbackUrl = preferences.fallbackCollectionUrl()
+        if (fallbackUrl.isBlank() || fallbackUrl == url) return primary
+        val fallback = buildAt(fallbackUrl, username, password) ?: return primary
+        return DualEndpointStorage(primary = primary, fallback = fallback)
+    }
 
     /**
      * A client rooted at the server itself rather than at the collection, so
