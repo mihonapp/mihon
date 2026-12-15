@@ -35,6 +35,15 @@ class RemoteStoragePreferences(
     /** Path to the collection under the server root, e.g. `manga/preview`. */
     val folder: Preference<String> = preferenceStore.getString("remote_storage_folder", "")
 
+    /** Phase 1: optional Remote/Tailscale fallback endpoint when LAN is unreachable. */
+    val fallbackHost: Preference<String> = preferenceStore.getString("remote_storage_fallback_host", "")
+    val fallbackPort: Preference<String> = preferenceStore.getString("remote_storage_fallback_port", "")
+    val fallbackUseHttps: Preference<Boolean> = preferenceStore.getBoolean("remote_storage_fallback_https", true)
+    val fallbackFolder: Preference<String> = preferenceStore.getString("remote_storage_fallback_folder", "")
+
+    /** Phase 1: Idle TTL Decay window in days (blueprint §3.3: default 3 days). */
+    val idleTtlDays: Preference<Int> = preferenceStore.getInt("remote_storage_idle_ttl_days", 3)
+
     /**
      * What the settings held before they were split into the fields above.
      * Read once, at construction, and then cleared. See [adoptLegacyUrl].
@@ -129,6 +138,17 @@ class RemoteStoragePreferences(
         if (server.isEmpty()) return ""
         val folder = folder.get().trim().trim('/')
         return if (folder.isEmpty()) server else "$server/$folder"
+    }
+
+    /** Optional Remote/Tailscale fallback collection URL, or blank when not configured. */
+    fun fallbackCollectionUrl(): String {
+        val h = fallbackHost.get().trim().trimEnd('/').substringAfter("://")
+        if (h.isEmpty()) return ""
+        val scheme = if (fallbackUseHttps.get()) "https" else "http"
+        val p = fallbackPort.get().trim().toIntOrNull()?.takeIf { it in 1..65535 }
+        val server = if (p == null) "$scheme://$h" else "$scheme://$h:$p"
+        val f = fallbackFolder.get().trim().trim('/')
+        return if (f.isEmpty()) server else "$server/$f"
     }
 
     /**

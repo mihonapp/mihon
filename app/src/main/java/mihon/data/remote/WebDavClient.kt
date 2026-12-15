@@ -14,10 +14,12 @@ import okhttp3.Response
 import okio.BufferedSink
 import okio.source
 import org.xmlpull.v1.XmlPullParser
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.net.URLDecoder
+import java.util.concurrent.TimeUnit
 
 /**
  * WebDAV over the OkHttp client the app already owns.
@@ -254,6 +256,72 @@ class WebDavClient(
                         onProgress(transferred, total)
                     }
                 }
+            }
+        }
+    }
+
+    override fun probe(timeoutMs: Long): Boolean {
+        val fastClient = client.newBuilder()
+            .connectTimeout(timeoutMs, TimeUnit.MILLISECONDS)
+            .readTimeout(timeoutMs, TimeUnit.MILLISECONDS)
+            .callTimeout(timeoutMs, TimeUnit.MILLISECONDS)
+            .build()
+        val request = Request.Builder()
+            .url(base)
+            .method("PROPFIND", PROPFIND_BODY.toRequestBody(XML_MEDIA_TYPE))
+            .header("Depth", "0")
+            .withAuth()
+            .build()
+        return runCatching {
+            fastClient.newCall(request).execute().use { it.isSuccessful }
+        }.getOrDefault(false)
+    }
+
+    override fun getRange(
+        segments: List<String>,
+        start: Long,
+        endInclusive: Long,
+        maxBytes: Long,
+    ): Result<RangeResult> = runCatching {
+        if (endInclusive < start || start < 0L) {
+            throw IOException("Invalid byte range $start-$endInclusive")
+        }
+        val request = Request.Builder()
+            .url(urlFor(segments))
+            .get()
+            .header("Range", "bytes=$start-$endInclusive")
+            .withAuth()
+            .build()
+        execute(request).use { response ->
+            when (response.code) {
+                206, 200 -> {
+                    val expected = response.body.contentLength()
+                    val out = ByteArrayOutputStream()
+                    response.body.byteStream().use { input ->
+                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                        var total = 0L
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read == -1) break
+                            total += read
+                            if (total > maxBytes) {
+                                throw IOException("Range response exceeded size limit ($maxBytes)")
+                            }
+                            out.write(buffer, 0, read)
+                        }
+                    }
+                    val bytes = out.toByteArray()
+                    if (expected >= 0L && bytes.size.toLong() != expected) {
+                        throw IOException("Truncated range response: got ${bytes.size} of $expected bytes")
+                    }
+                    if (response.code == 206) {
+                        RangeResult.Partial(bytes)
+                    } else {
+                        RangeResult.Full(bytes)
+                    }
+                }
+                405, 501 -> RangeResult.Unsupported
+                else -> throw IOException("GET Range ${segments.joinToString("/")} -> ${response.code}")
             }
         }
     }

@@ -12,10 +12,12 @@ import eu.kanade.tachiyomi.util.system.isConnectedToWifi
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
@@ -180,6 +182,10 @@ class RemoteMirror(
         }
     }
 
+    /** Active sliding-window prefetch job; cancelled immediately on chapter jump. */
+    @Volatile
+    private var prefetchWindowJob: Job? = null
+
     /**
      * Asks for [segments] to be in the local cache soon. Used for read-ahead, so
      * it is deliberately best-effort and silent.
@@ -190,9 +196,54 @@ class RemoteMirror(
         prefetchQueue.trySend(segments)
     }
 
+    /**
+     * Phase 1 sliding-window prefetcher (blueprint §3.3): warms the next 10 chapters on LAN
+     * (or 2 on Remote/Tailscale) and immediately preempts any previous window on chapter jump.
+     */
+    fun focusPrefetchWindow(orderedChapters: List<List<String>>, currentIndex: Int) {
+        prefetchWindowJob?.cancel()
+        if (!isEnabled || !backgroundTransfersAllowed()) return
+        val client = clientProvider.get() ?: return
+        val mode = when (client) {
+            is DualEndpointStorage -> client.activeMode
+            else -> EndpointMode.LAN
+        }
+        val ahead = mode.prefetchAhead
+        if (ahead <= 0) return
+        val start = (currentIndex + 1).coerceAtMost(orderedChapters.size)
+        val end = (start + ahead).coerceAtMost(orderedChapters.size)
+        val window = orderedChapters.subList(start, end).toList()
+        if (window.isEmpty()) return
+
+        prefetchWindowJob = scope.launch {
+            for (segments in window) {
+                if (!isActive) break
+                if (cacheFileFor(segments).length() > 0L) continue
+                runCatching { fetch(segments) }
+                    .onFailure { logcat(LogPriority.WARN, it) { "Sliding prefetch failed: $segments" } }
+            }
+        }
+    }
+
+    /**
+     * Opens a remote `.cbz` for HTTP `Range` page streaming without blocking on a full archive download.
+     */
+    fun openRangeStream(segments: List<String>): RangeCbzReader.OpenResult? {
+        if (!isEnabled) return null
+        val client = clientProvider.get() ?: return null
+        return RangeCbzReader.open(client, segments).getOrNull()
+    }
+
     /** How many chapters ahead of the one being read to pre-fetch. */
     val readAheadCount: Int
-        get() = preferences.readAheadChapters.get()
+        get() {
+            val client = clientProvider.get()
+            return if (client is DualEndpointStorage) {
+                client.activeMode.prefetchAhead
+            } else {
+                preferences.readAheadChapters.get()
+            }
+        }
 
     /**
      * Asks the server what it holds for one series and waits for the answer.
