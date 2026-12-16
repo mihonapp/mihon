@@ -128,15 +128,10 @@ fun WebView.setUserAgent(userAgent: String) {
 
     if (!WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) return
 
-    val versionMatch = CHROME_VERSION_REGEX.find(userAgent) ?: return
-    val majorVersion = versionMatch.groupValues[1]
-    val fullVersion = majorVersion + versionMatch.groupValues[2].ifEmpty { ".0.0.0" }
-
     try {
         val metadata = WebSettingsCompat.getUserAgentMetadata(settings)
-        // Chrome reduces the user agent to "<major>.0.0.0", but its client hints keep the exact version
-        val hintFullVersion = metadata.fullVersion?.takeIf { it.substringBefore('.') == majorVersion } ?: fullVersion
-        val brandVersionList = chromeBrandVersions(majorVersion.toInt(), hintFullVersion).map { (brand, major, full) ->
+        val (brands, fullVersion) = brandVersionsFor(userAgent, metadata.fullVersion) ?: return
+        val brandVersionList = brands.map { (brand, major, full) ->
             UserAgentMetadata.BrandVersion.Builder()
                 .setBrand(brand)
                 .setMajorVersion(major)
@@ -148,12 +143,33 @@ fun WebView.setUserAgent(userAgent: String) {
             settings,
             UserAgentMetadata.Builder(metadata)
                 .setBrandVersionList(brandVersionList)
-                .setFullVersion(hintFullVersion)
+                .setFullVersion(fullVersion)
                 .build(),
         )
     } catch (e: Exception) {
         logcat(LogPriority.ERROR, e) { "Failed to set user agent metadata" }
     }
+}
+
+/**
+ * The client hint brands and full version for [userAgent], or null to leave the WebView's own. A Chrome user agent gets
+ * Chrome's brands; any other gets only a GREASE brand, the closest a WebView can get to sending no hints, since an
+ * empty list falls back to the WebView's brands.
+ */
+internal fun brandVersionsFor(
+    userAgent: String,
+    webViewFullVersion: String?,
+): Pair<List<Triple<String, String, String>>, String>? {
+    val versionMatch = CHROME_VERSION_REGEX.find(userAgent)
+    if (versionMatch == null) {
+        val webViewMajor = webViewFullVersion?.substringBefore('.')?.toIntOrNull() ?: return null
+        return listOf(greaseBrandVersion(webViewMajor)) to webViewFullVersion
+    }
+    val majorVersion = versionMatch.groupValues[1]
+    val fullVersion = majorVersion + versionMatch.groupValues[2].ifEmpty { ".0.0.0" }
+    // Chrome reduces the user agent to "<major>.0.0.0", but its client hints keep the exact version
+    val hintFullVersion = webViewFullVersion?.takeIf { it.substringBefore('.') == majorVersion } ?: fullVersion
+    return chromeBrandVersions(majorVersion.toInt(), hintFullVersion) to hintFullVersion
 }
 
 fun Headers.toWebViewHeaders(): Map<String, String> {
@@ -187,16 +203,19 @@ private val unsafeHeaderNames = listOf(
  * components/embedder_support/user_agent_utils.cc), so they can't be the engine's.
  */
 internal fun chromeBrandVersions(major: Int, fullVersion: String): List<Triple<String, String, String>> {
-    val greaseVersion = GREASED_VERSIONS[major % GREASED_VERSIONS.size]
-    val first = GREASEY_CHARS[major % GREASEY_CHARS.size]
-    val second = GREASEY_CHARS[(major + 1) % GREASEY_CHARS.size]
-    val grease = "Not${first}A${second}Brand"
     val order = BRAND_ORDERS[major % BRAND_ORDERS.size]
     val brands = arrayOfNulls<Triple<String, String, String>>(3)
-    brands[order[0]] = Triple(grease, greaseVersion, "$greaseVersion.0.0.0")
+    brands[order[0]] = greaseBrandVersion(major)
     brands[order[1]] = Triple("Chromium", "$major", fullVersion)
     brands[order[2]] = Triple("Google Chrome", "$major", fullVersion)
     return brands.requireNoNulls().toList()
+}
+
+private fun greaseBrandVersion(major: Int): Triple<String, String, String> {
+    val greaseVersion = GREASED_VERSIONS[major % GREASED_VERSIONS.size]
+    val first = GREASEY_CHARS[major % GREASEY_CHARS.size]
+    val second = GREASEY_CHARS[(major + 1) % GREASEY_CHARS.size]
+    return Triple("Not${first}A${second}Brand", greaseVersion, "$greaseVersion.0.0.0")
 }
 
 private val GREASEY_CHARS = listOf(" ", "(", ":", "-", ".", "/", ")", ";", "=", "?", "_")
