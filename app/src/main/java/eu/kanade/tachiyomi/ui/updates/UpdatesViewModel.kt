@@ -15,6 +15,7 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.core.preference.asState
 import eu.kanade.core.util.addOrRemove
+import eu.kanade.core.util.chunkConsecutive
 import eu.kanade.core.util.insertSeparators
 import eu.kanade.domain.chapter.interactor.SetReadStatus
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
@@ -160,6 +161,24 @@ class UpdatesViewModel(
         }
         .distinctUntilChanged()
 
+    private val listPreferences = combine(
+        hasActiveFilters,
+        updatesPreferences.groupChapters.changes(),
+        updatesPreferences.showUpdateTime.changes(),
+        updatesPreferences.sortByTime.changes(),
+        updatesPreferences.collapseGroupedChapters.changes(),
+        updatesPreferences.compactUpdates.changes(),
+    ) { values ->
+        ListPreferences(
+            hasActiveFilters = values[0],
+            groupChapters = values[1],
+            showUpdateTime = values[2],
+            sortByTime = values[3],
+            collapseGroupedChapters = values[4],
+            compactUpdates = values[5],
+        )
+    }
+
     private val updateItems = combine(
         // needed for SQL filters (unread, started, bookmarked, etc)
         getUpdatesItemPreferenceFlow()
@@ -194,11 +213,11 @@ class UpdatesViewModel(
         selectedChapterIds,
         queuedDownloadStates.pausedWhileUnsubscribed(),
         dialog,
-        hasActiveFilters,
-    ) { items, selectedIds, downloads, dialog, hasActiveFilters ->
+        listPreferences,
+    ) { items, selectedIds, downloads, dialog, preferences ->
         State(
             isLoading = items == null,
-            hasActiveFilters = hasActiveFilters,
+            hasActiveFilters = preferences.hasActiveFilters,
             items = items.orEmpty().map { item ->
                 val downloadState = downloads[item.update.chapterId]
                 item.copy(
@@ -211,6 +230,11 @@ class UpdatesViewModel(
                 )
             },
             dialog = dialog,
+            groupChapters = preferences.groupChapters,
+            showUpdateTime = preferences.showUpdateTime,
+            sortByTime = preferences.sortByTime,
+            collapseGroupedChapters = preferences.collapseGroupedChapters,
+            compactUpdates = preferences.compactUpdates,
         )
     }
         .flowOn(Dispatchers.Default)
@@ -496,27 +520,63 @@ class UpdatesViewModel(
     )
 
     @Immutable
+    private data class ListPreferences(
+        val hasActiveFilters: Boolean,
+        val groupChapters: Boolean,
+        val showUpdateTime: Boolean,
+        val sortByTime: Boolean,
+        val collapseGroupedChapters: Boolean,
+        val compactUpdates: Boolean,
+    )
+
+    @Immutable
     data class State(
         val isLoading: Boolean = true,
         val hasActiveFilters: Boolean = false,
         val items: List<UpdatesItem> = listOf(),
         val dialog: Dialog? = null,
+        val groupChapters: Boolean = false,
+        val showUpdateTime: Boolean = false,
+        val sortByTime: Boolean = true,
+        val collapseGroupedChapters: Boolean = true,
+        val compactUpdates: Boolean = false,
     ) {
         val selected = items.filter { it.selected }
         val selectionMode = selected.isNotEmpty()
 
         fun getUiModel(): List<UpdatesUiModel> {
-            return items
+            fun sectionDate(update: UpdatesWithRelations) =
+                if (sortByTime) update.dateFetch else update.dateUpload ?: update.dateFetch
+            val sortedItems = if (sortByTime) {
+                items
+            } else {
+                items.sortedByDescending { sectionDate(it.update) }
+            }
+            val uiModel = sortedItems
                 .map { UpdatesUiModel.Item(it) }
                 .insertSeparators { before, after ->
-                    val beforeDate = before?.item?.update?.dateFetch?.toLocalDate()
-                    val afterDate = after?.item?.update?.dateFetch?.toLocalDate()
+                    val beforeDate = before?.item?.update?.let { sectionDate(it) }?.toLocalDate()
+                    val afterDate = after?.item?.update?.let { sectionDate(it) }?.toLocalDate()
                     when {
                         beforeDate != afterDate && afterDate != null -> UpdatesUiModel.Header(afterDate)
                         // Return null to avoid adding a separator between two items.
                         else -> null
                     }
                 }
+            if (!groupChapters) return uiModel
+            return uiModel.chunkConsecutive { a, b ->
+                a is UpdatesUiModel.Item && b is UpdatesUiModel.Item &&
+                    a.item.update.mangaId == b.item.update.mangaId
+            }.map {
+                val firstItem = it.first()
+                if (firstItem is UpdatesUiModel.Item && it.size != 1) {
+                    val items = it.filterIsInstance<UpdatesUiModel.Item>().reversed()
+                    val groupDate = firstItem.item.update.dateFetch.toLocalDate()
+                    UpdatesUiModel.Group(firstItem.item.update.mangaId, items, groupDate)
+                } else {
+                    firstItem
+                }
+            }
         }
     }
 

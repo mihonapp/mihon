@@ -17,21 +17,24 @@ import kotlin.time.Instant
 @Composable
 fun relativeDateText(
     date: Instant?,
+    relative: Boolean? = null,
 ): String {
     return relativeDateText(
         localDate = date?.toLocalDateTime(TimeZone.currentSystemDefault())?.date,
+        relative = relative,
     )
 }
 
 @Composable
 fun relativeDateText(
     localDate: LocalDate?,
+    relative: Boolean? = null,
 ): String {
     val context = LocalContext.current
     val locale = LocalLocale.current
 
     val preferences = remember { context.appGraph.uiPreferences }
-    val relativeTime = remember { preferences.relativeTime.get() }
+    val relativeTime = relative ?: preferences.relativeTime.get()
     val dateFormat = remember { UiPreferences.dateFormat(preferences.dateFormat.get(), locale.platformLocale) }
 
     return localDate?.toRelativeString(
