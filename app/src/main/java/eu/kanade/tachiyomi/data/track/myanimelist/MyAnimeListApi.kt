@@ -26,7 +26,6 @@ import okhttp3.Headers
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
-import uy.kohesive.injekt.injectLazy
 import java.text.SimpleDateFormat
 import java.util.Locale
 import tachiyomi.domain.track.model.Track as DomainTrack
@@ -35,9 +34,8 @@ class MyAnimeListApi(
     private val trackerId: Long,
     private val client: OkHttpClient,
     interceptor: MyAnimeListInterceptor,
+    private val json: Json,
 ) {
-
-    private val json: Json by injectLazy()
 
     private val authClient = client.newBuilder().addInterceptor(interceptor).build()
 
@@ -230,7 +228,7 @@ class MyAnimeListApi(
             summary = searchItem.synopsis
             total_chapters = searchItem.numChapters
             score = searchItem.mean
-            cover_url = searchItem.covers?.large.orEmpty()
+            cover_url = (searchItem.covers?.large ?: searchItem.covers?.medium).orEmpty()
             tracking_url = "https://myanimelist.net/manga/$remote_id"
             publishing_status = searchItem.status.replace("_", " ")
             publishing_type = searchItem.mediaType.replace("_", " ")

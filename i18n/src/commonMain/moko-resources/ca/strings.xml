@@ -19,7 +19,6 @@
     <string name="action_filter">Filtra</string>
     <string name="action_filter_bookmarked">Marcats</string>
     <string name="action_filter_unread">No llegits</string>
-    <string name="action_filter_empty">Elimina el filtre</string>
     <string name="action_sort_alpha">Alfabèticament</string>
     <string name="action_sort_total">Nombre total de capítols</string>
     <string name="action_sort_last_read">Darrera lectura</string>
@@ -59,8 +58,6 @@
     <string name="action_share">Comparteix</string>
     <string name="action_save">Desa</string>
     <string name="action_reset">Reinicia</string>
-    <string name="action_undo">Desfés</string>
-    <string name="action_open_log">Obre el registre</string>
     <string name="action_restore">Restaura</string>
     <string name="loading">S’està carregant…</string>
     <string name="app_not_available">Aplicació no disponible</string>
@@ -71,7 +68,6 @@
     <string name="pref_category_advanced">Avançat</string>
     <string name="pref_category_about">Quant a</string>
     <string name="pref_library_columns">Elements per fila</string>
-    <string name="portrait">Vertical</string>
     <string name="landscape">Horitzontal</string>
     <string name="pref_library_update_interval">Actualitzacions automàtiques</string>
     <string name="update_never">Desactivades</string>
@@ -152,13 +148,10 @@
     <string name="pref_download_new">Baixa capítols nous</string>
     <string name="services">Serveis de seguiment</string>
     <string name="pref_create_backup">Crea una còpia de seguretat</string>
-    <string name="pref_create_backup_summ">Es pot utilitzar per a restaurar la biblioteca actual</string>
     <string name="pref_restore_backup">Restaura una còpia de seguretat</string>
-    <string name="pref_restore_backup_summ">Restaura la biblioteca del fitxer de còpia de seguretat</string>
     <string name="pref_backup_interval">Freqüència de la còpia de seguretat automàtica</string>
     <string name="backup_created">S’ha creat la còpia de seguretat</string>
     <string name="restore_completed">S’ha completat la restauració</string>
-    <string name="backup_choice">De què voleu fer una còpia de seguretat?</string>
     <string name="restoring_backup">S’està restaurant la còpia de seguretat</string>
     <string name="creating_backup">S’està creant la còpia de seguretat</string>
     <string name="pref_clear_chapter_cache">Buida la memòria cau de capítols</string>
@@ -171,8 +164,6 @@
     <string name="pref_clear_database_summary">Suprimeix l’historial dels elements que no siguin a la biblioteca</string>
     <string name="clear_database_completed">S’han suprimit les entrades</string>
     <string name="version">Versió</string>
-    <string name="pref_enable_acra">Envia informes d’errors</string>
-    <string name="pref_acra_summary">Ajuda a solucionar errades. No s’enviaran dades sensibles</string>
     <string name="login_title">Inicia la sessió a %1$s</string>
     <string name="username">Nom d’usuari</string>
     <string name="password">Contrasenya</string>
@@ -180,7 +171,6 @@
     <string name="login_success">S’ha iniciat la sessió</string>
     <string name="unknown_error">S’ha produït un error desconegut</string>
     <string name="updating_category">S’està actualitzant la categoria</string>
-    <string name="no_more_results">No hi ha més resultats</string>
     <string name="local_source">Font local</string>
     <string name="other_source">Altres</string>
     <string name="action_global_search_hint">Cerca global…</string>
@@ -189,9 +179,6 @@
     <string name="ongoing">En curs</string>
     <string name="unknown">Desconegut</string>
     <string name="licensed">Llicenciat</string>
-    <string name="remove_from_library">Elimina de la biblioteca</string>
-    <string name="manga_added_library">S’ha afegit a la biblioteca</string>
-    <string name="manga_removed_library">S’ha eliminat de la biblioteca</string>
     <string name="delete_downloads_for_manga">Voleu suprimir els capítols baixats?</string>
     <string name="copied_to_clipboard">S’ha copiat al porta-retalls:\n%1$s</string>
     <string name="source_not_installed">Font no instal·lada: %1$s</string>
@@ -219,7 +206,6 @@
     <string name="track_status">Estat</string>
     <string name="track_type">Tipus</string>
     <string name="error_category_exists">Ja hi ha una categoria amb aquest nom!</string>
-    <string name="snack_categories_deleted">S’han suprimit les categories</string>
     <string name="dialog_with_checkbox_remove_description">S’eliminarà la data de lectura d’aquest capítol. N’esteu segur?</string>
     <string name="dialog_with_checkbox_reset">Reinicia tots els capítols d’aquest element</string>
     <string name="snack_add_to_library">Voleu afegir-lo a la biblioteca?</string>
@@ -242,12 +228,9 @@
     <string name="migration_dialog_what_to_include">Seleccioneu les dades a incloure</string>
     <string name="migrate">Migra</string>
     <string name="copy">Copia</string>
-    <string name="download_queue_error">No s’han pogut baixar els capítols. Podeu tornar-ho a provar a la secció de baixades</string>
     <string name="notification_new_chapters">S’han trobat nous capítols</string>
     <string name="notification_cover_update_failed">No s’ha pogut actualitzar la portada</string>
     <string name="notification_first_add_to_library">Afegiu l’element a la vostra biblioteca abans de fer això</string>
-    <string name="file_select_cover">Seleccioneu la imatge de portada</string>
-    <string name="file_select_backup">Seleccioneu el fitxer de còpia de seguretat</string>
     <string name="update_check_confirm">Baixa</string>
     <string name="update_check_no_new_updates">No hi ha cap nova actualització disponible</string>
     <string name="update_check_notification_update_available">Nova versió disponible!</string>
@@ -362,7 +345,6 @@
     <string name="sort_by_upload_date">Per data de pujada</string>
     <string name="label_data">Dades</string>
     <string name="backup_restore_missing_sources">Manquen fonts:</string>
-    <string name="invalid_backup_file_missing_manga">La còpia de seguretat no conté cap element de la biblioteca.</string>
     <string name="invalid_backup_file">Fitxer de còpia de seguretat invàlid:</string>
     <string name="pref_library_update_refresh_metadata_summary">Comprova si hi ha noves portades o detalls en actualitzar la biblioteca</string>
     <string name="pref_library_update_refresh_metadata">Refresca les metadades automàticament</string>
@@ -380,7 +362,6 @@
     <string name="pref_read_with_tapping_inverted">Inverteix les zones de toc</string>
     <string name="download_insufficient_space">No s’han pogut baixar els capítols perquè hi ha poc espai d’emmagatzematge</string>
     <string name="loader_not_implemented_error">No s’ha trobat la font</string>
-    <string name="unknown_status">Estat desconegut</string>
     <string name="unknown_author">Autor desconegut</string>
     <string name="action_global_search_query">Cerca «%1$s» globalment</string>
     <string name="whats_new">Novetats</string>
@@ -393,7 +374,6 @@
     <string name="action_disable">Desactiva</string>
     <string name="action_start">Inicia</string>
     <string name="action_sort_date_added">Data d’incorporació</string>
-    <string name="no_pinned_sources">No teniu cap origen fixat</string>
     <string name="channel_complete">Completada</string>
     <string name="channel_progress">Progrés</string>
     <string name="channel_errors">Errors</string>
@@ -419,7 +399,6 @@
     <string name="spen_previous_page">Pàgina anterior</string>
     <string name="migration_help_guide">Guia de migració de fonts</string>
     <string name="file_picker_error">No s’ha trobat cap aplicació de selecció de fitxers</string>
-    <string name="myanimelist_relogin">Torneu a iniciar la sessió a MAL</string>
     <string name="track_finished_reading_date">Data de finalització</string>
     <string name="track_started_reading_date">Data d’inici</string>
     <string name="pref_dump_crash_logs_summary">Desa els registres d’errors en un fitxer perquè el pugueu compartir amb els desenvolupadors</string>
@@ -441,7 +420,6 @@
     <string name="backup_restore_content_full">Caldrà que instal·leu les extensions que manquin i que després inicieu la sessió als serveis de seguiment per a utilitzar-los.</string>
     <string name="update_check_eol">Aquesta versió d’Android ja no està suportada</string>
     <string name="error_no_match">No s’ha trobat cap coincidència</string>
-    <string name="source_unsupported">La font no està suportada</string>
     <string name="unread">No llegit</string>
     <string name="clipboard_copy_error">No s’ha pogut copiar al porta-retalls</string>
     <string name="notification_incognito_text">Desactiva el mode d’incògnit</string>
@@ -519,7 +497,6 @@
     <string name="restore_miui_warning">És possible que la còpia de seguretat i la restauració no funcionin correctament si l’Optimització del MIUI està desactivada.</string>
     <string name="label_background_activity">Activitat en segon pla</string>
     <string name="pref_tablet_ui_mode">Interfície de tauleta</string>
-    <string name="help_translate">Ajudeu a traduir</string>
     <string name="getting_started_guide">Guia d’introducció</string>
     <string name="privacy_policy">Política de privadesa</string>
     <string name="ext_install_service_notif">S’està instal·lant l’extensió…</string>
@@ -551,7 +528,6 @@
     <string name="skipped_reason_completed">S’ha omès perquè la sèrie està completada</string>
     <string name="skipped_reason_not_started">S’ha omès perquè no hi ha cap capítol llegit</string>
     <string name="skipped_reason_not_caught_up">S’ha omès perquè hi ha capítols no llegits</string>
-    <string name="learn_more">Premeu per a obtenir més informació</string>
     <string name="rotation_reverse_portrait">Vertical inversa</string>
     <string name="action_move_to_top_all_for_series">Mou la sèrie a dalt de tot</string>
     <string name="disabled_nav">Desactivat</string>
@@ -565,9 +541,6 @@
     <string name="source_empty_screen">No s’ha trobat cap font</string>
     <string name="action_sort_unread_count">Nombre de no llegits</string>
     <string name="action_sort_last_manga_update">Darrera comprovació d’actualitzacions</string>
-    <string name="split_tall_images_summary">Millora el rendiment del lector</string>
-    <string name="download_notifier_split_page_not_found">No s’ha trobat la pàgina %d en dividir</string>
-    <string name="download_notifier_split_page_path_not_found">No s’ha trobat el camí del fitxer de la pàgina %d</string>
     <string name="pref_reset_viewer_flags">Restableix les opcions del lector per sèrie</string>
     <string name="pref_reset_viewer_flags_summary">Restableix el mode de lectura i l’orientació de totes les sèries</string>
     <string name="pref_reset_viewer_flags_success">S’han restablert tota la configuració del lector</string>
@@ -581,7 +554,6 @@
     <string name="on_hold_list">Llista de pausats</string>
     <string name="unfinished_list">Llista d’inacabats</string>
     <string name="network_not_metered">Només en xarxes sense límits de dades</string>
-    <string name="cant_open_last_read_chapter">No s’ha pogut obrir el darrer capítol llegit</string>
     <string name="custom_cover">Portada personalitzada</string>
     <string name="not_installed">No instal·lat</string>
     <string name="pref_app_language">Llengua de l’aplicació</string>
@@ -597,7 +569,6 @@
     <string name="action_remove_everything">Elimina-ho tot</string>
     <string name="update_already_running">Ja s’està executant una actualització</string>
     <string name="theme_tidalwave">Tsunami</string>
-    <string name="error_user_agent_string_blank">La cadena de l’agent d’usuari no pot estar buida</string>
     <string name="pref_appearance_summary">Tema, formats de data i hora</string>
     <string name="pref_library_summary">Categories, actualitzacions globals i lliscament en capítols</string>
     <string name="are_you_sure">N’esteu segur?</string>
@@ -606,7 +577,6 @@
     <string name="download_ahead_info">Només funciona si el capítol actual i el següent ja estan baixats.</string>
     <string name="crash_screen_title">Ups!</string>
     <string name="crash_screen_description">S’ha produït un error inesperat al %s. Us suggerim que compartiu el registre d’errors al nostre canal d’assistència al Discord.</string>
-    <string name="missing_storage_permission">No s’han concedit permisos d’emmagatzematge</string>
     <string name="popular">Populars</string>
     <string name="pref_backup_summary">Còpies de seguretat automàtiques i manuals i espai d’emmagatzematge</string>
     <string name="pref_reader_summary">Mode de lectura, visualització i navegació</string>
@@ -627,7 +597,6 @@
     <string name="updates_last_update_info">Biblioteca actualitzada per darrera vegada: %s</string>
     <string name="download_notifier_cache_renewal">S’estan comprovant les baixades</string>
     <string name="action_open_random_manga">Obre un element aleatori</string>
-    <string name="fdroid_warning">Les compilacions de F-Droid no tenen assistència oficial.\nPremeu per a obtenir-ne més informació.</string>
     <string name="information_no_entries_found">No s’ha trobat cap element en aquesta categoria</string>
     <string name="action_display_show_continue_reading_button">Botó per a continuar llegint</string>
     <string name="pref_invalidate_download_cache">Reindexa les baixades</string>
@@ -639,7 +608,6 @@
     <string name="label_local">Local</string>
     <string name="label_downloaded">Baixats</string>
     <string name="label_started">Començats</string>
-    <string name="copied_to_clipboard_plain">S’ha copiat al porta-retalls</string>
     <string name="label_read_chapters">Llegits</string>
     <string name="label_total_chapters">Totals</string>
     <string name="pref_library_update_show_tab_badge">Mostra el recompte de no llegits a la icona d’Actualitzacions</string>
@@ -666,7 +634,6 @@
     <string name="pref_hide_in_library_items">Amaga els elements que ja són a la biblioteca</string>
     <string name="action_copy_to_clipboard">Copia al porta-retalls</string>
     <string name="action_update_category">Actualitza la categoria</string>
-    <string name="split_tall_images">Divideix les imatges altes</string>
     <string name="pref_chapter_swipe_end">En lliscar cap a la dreta en un capítol</string>
     <string name="pref_chapter_swipe_start">En lliscar cap a l’esquerra en un capítol</string>
     <string name="pref_double_tap_zoom">Toca dues vegades per a ampliar</string>
@@ -674,14 +641,9 @@
     <string name="pref_page_rotate_invert">Inverteix l’orientació de les pàgines amples rotades</string>
     <string name="pref_page_rotate">Rota les pàgines amples perquè s’ajustin a la pantalla</string>
     <string name="pref_debug_info">Informació de depuració</string>
-    <string name="action_set_interval">Estableix l’interval</string>
     <string name="action_filter_interval_custom">Freqüència d’actualització personalitzat</string>
-    <string name="action_sort_next_updated">Pròxima actualització prevista</string>
     <string name="action_ok">D’acord</string>
     <string name="pref_update_only_in_release_period">Preveu el moment de la pròxima publicació</string>
-    <string name="intervals_header">Intervals</string>
-    <string name="manga_display_interval_title">Estima cada</string>
-    <string name="manga_display_modified_interval_title">S’actualitzarà cada</string>
     <string name="track_delete_title">Voleu deixar de seguir %s?</string>
     <string name="track_delete_remote_text">Elimina també de %s</string>
     <string name="track_delete_text">Se n’eliminarà el seguiment local.</string>
@@ -728,10 +690,8 @@
     <string name="pref_onboarding_guide">Guia de benvinguda</string>
     <string name="onboarding_guides_new_user">No heu fet servir mai el %s? Us recomanem que reviseu la guia de benvinguda.</string>
     <string name="onboarding_action_finish">Comença</string>
-    <string name="onboarding_storage_selection_required">Cal que seleccioneu una carpeta</string>
     <string name="onboarding_heading">Et donem la benvinguda!</string>
     <string name="onboarding_guides_returning_user">Heu reinstal·lat %s?</string>
-    <string name="onboarding_action_skip">Omet</string>
     <string name="onboarding_action_next">Següent</string>
     <string name="onboarding_description">Primer cal configurar unes quantes coses. Sempre podràs canviar aquestes opcions a la configuració.</string>
     <string name="no_location_set">No s’ha definit una ubicació d’emmagatzematge</string>
@@ -761,7 +721,6 @@
     <string name="upcoming_calendar_next">Mes següent</string>
     <string name="action_add_anyway">Afegeix igualment</string>
     <string name="pref_webtoon_disable_zoom_out">Desactiva l’allunyament</string>
-    <string name="pref_display_profile">Perfil de visualització personalitzat</string>
     <string name="action_view_upcoming">Mostra les pròximes actualitzacions</string>
     <string name="upcoming_calendar_prev">Mes anterior</string>
     <string name="pref_flash_duration">Durada del flaix</string>
@@ -790,9 +749,6 @@
     <string name="pref_incognito_mode_extension_summary">Pausa l’historial de lectura per a aquesta extensió</string>
     <string name="trackers_updated_summary">Els serveis de seguiment s’han actualitzat al capítol %d</string>
     <string name="pref_auto_update_manga_on_mark_read">Actualitza el progrés en marcar com a llegit</string>
-    <string name="ext_remove">Elimina</string>
-    <string name="ext_confirm_remove">Voleu eliminar l’extensió?</string>
-    <string name="remove_private_extension_message">Segur que voleu eliminar l’extensió «%s»?</string>
     <string name="tracked_privately">En seguiment de manera privada</string>
     <string name="export">Exporta</string>
     <string name="library_exported">S’ha exportat la biblioteca</string>
