@@ -180,10 +180,16 @@ fun BrowseSourceScreen(
                             },
                         )
                     }
-                    if (state.filters.isNotEmpty()) {
+                    run {
                         FilterChip(
                             selected = state.listing is Listing.Search,
-                            onClick = viewModel::openFilterSheet,
+                            onClick = {
+                                if (state.filters.isNotEmpty()) {
+                                    viewModel.openFilterSheet()
+                                } else {
+                                    scope.launch { snackbarHostState.showSnackbar("This source does not provide advanced filters.") }
+                                }
+                            },
                             leadingIcon = {
                                 Icon(
                                     imageVector = MaterialSymbols.Rounded.FilterList,
@@ -193,7 +199,7 @@ fun BrowseSourceScreen(
                                 )
                             },
                             label = {
-                                Text(text = stringResource(MR.strings.action_filter))
+                                Text(text = "Filters")
                             },
                         )
                     }
