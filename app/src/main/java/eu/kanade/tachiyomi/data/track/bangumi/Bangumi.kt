@@ -126,6 +126,8 @@ class Bangumi(
         }
     }
 
+    fun verifyOAuthState(state: String): Boolean = api.verifyOAuthState(state)
+
     override suspend fun updateUserConfig() {
         val currentUser = api.getCurrentUser()
         saveDisplayUsername(currentUser.nickname?.takeIf { it.isNotBlank() } ?: currentUser.username)

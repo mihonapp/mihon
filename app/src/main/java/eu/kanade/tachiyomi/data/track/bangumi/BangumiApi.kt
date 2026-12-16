@@ -28,6 +28,8 @@ import okhttp3.Headers.Companion.headersOf
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.security.SecureRandom
+import java.util.Base64
 
 class BangumiApi(
     private val trackerId: Long,
@@ -177,6 +179,8 @@ class BangumiApi(
         }
     }
 
+    fun verifyOAuthState(state: String): Boolean = state == oauthStateParam
+
     companion object {
         private const val CLIENT_ID = "bgm291665acbd06a4c28"
         private const val CLIENT_SECRET = "43e5ce36b207de16e5d3cfd3e79118db"
@@ -189,11 +193,14 @@ class BangumiApi(
 
         private const val APP_JSON = "application/json"
 
+        private var oauthStateParam: String = ""
+
         fun authUrl(): Uri =
             LOGIN_URL.toUri().buildUpon()
                 .appendQueryParameter("client_id", CLIENT_ID)
                 .appendQueryParameter("response_type", "code")
                 .appendQueryParameter("redirect_uri", REDIRECT_URL)
+                .appendQueryParameter("state", getOAuthStateParam())
                 .build()
 
         fun refreshTokenRequest(token: String) = POST(
@@ -206,5 +213,15 @@ class BangumiApi(
                 .add("redirect_uri", REDIRECT_URL)
                 .build(),
         )
+
+        private fun getOAuthStateParam(): String {
+            val bytes = ByteArray(16)
+            SecureRandom().nextBytes(bytes)
+            oauthStateParam = Base64.getUrlEncoder()
+                .withoutPadding()
+                .encodeToString(bytes)
+
+            return oauthStateParam
+        }
     }
 }
