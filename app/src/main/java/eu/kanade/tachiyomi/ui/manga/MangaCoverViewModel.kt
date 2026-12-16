@@ -123,7 +123,7 @@ class MangaCoverViewModel(
             imageSaver.save(
                 Image.Cover(
                     bitmap = bitmap,
-                    name = manga.title,
+                    name = manga.customTitle ?: manga.title,
                     location = if (temp) Location.Cache else Location.Pictures.create(),
                 ),
             )
