@@ -1,9 +1,12 @@
 package eu.kanade.tachiyomi.extension
 
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.extension.interactor.TrustExtension
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.extension.api.ExtensionUpdateNotifier
@@ -16,6 +19,7 @@ import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,6 +28,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
@@ -38,6 +43,7 @@ import mihon.core.metro.AppCoroutineScope
 import mihon.domain.extension.interactor.UpdateExtensionStores
 import mihon.domain.extension.model.ExtensionStore
 import mihon.domain.extension.repository.ExtensionStoreRepository
+import rikka.shizuku.Shizuku
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.model.StubSource
 import tachiyomi.i18n.MR
@@ -56,6 +62,7 @@ class ExtensionManager(
     @AppCoroutineScope private val scope: CoroutineScope,
     private val context: Context,
     private val preferences: SourcePreferences,
+    private val basePreferences: BasePreferences,
     private val trustExtension: TrustExtension,
     private val extensionStoreRepository: ExtensionStoreRepository,
     private val updateExtensionStores: UpdateExtensionStores,
@@ -197,8 +204,8 @@ class ExtensionManager(
     }
 
     /**
-     * Refreshes the stores and their listings like [findAvailableExtensions], then notifies about the
-     * installed extensions that have an update. Stays silent when the stores can't be reached.
+     * Refreshes the stores and their listings like [findAvailableExtensions], then updates or
+     * notifies about the installed extensions that have an update. Stays silent when the stores can't be reached.
      */
     suspend fun checkForUpdates() {
         val extensions = try {
@@ -212,12 +219,31 @@ class ExtensionManager(
         initialized.await()
         setAvailableExtensions(extensions)
 
-        val names = (loadedExtensionMapFlow.value.values + notLoadedExtensionMapFlow.value.values)
+        val updatable = (loadedExtensionMapFlow.value.values + notLoadedExtensionMapFlow.value.values)
             .filter { it.hasUpdate }
-            .map { it.name }
-        if (names.isNotEmpty()) {
-            extensionUpdateNotifier.promptUpdates(names)
-        }
+        if (updatable.isEmpty()) return
+
+        // Run outside caller lifecycle (e.g. Activity recreation on rotation) so active installs finish
+        scope.async(Dispatchers.IO) {
+            val activeInstaller = basePreferences.extensionInstaller.get()
+            updateAndNotifyExtensions(
+                updatable = updatable,
+                autoUpdateEnabled = preferences.autoUpdateExtensions.get(),
+                canAutoUpdate = { extension ->
+                    canAutoUpdateExtension(
+                        extension = extension,
+                        installer = activeInstaller,
+                        canRequestPackageInstalls = { context.packageManager.canRequestPackageInstalls() },
+                        isShizukuReady = {
+                            Shizuku.pingBinder() &&
+                                Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+                        },
+                    )
+                },
+                updateExtension = ::updateExtension,
+                promptUpdates = extensionUpdateNotifier::promptUpdates,
+            )
+        }.await()
     }
 
     private suspend fun fetchExtensions(): List<Extension.Available> {
@@ -437,5 +463,53 @@ class ExtensionManager(
      */
     private fun <T : Extension> StateFlow<Map<String, T>>.mapExtensionsWhenInitialized(): Flow<List<T>> {
         return onStart { initialized.await() }.map { it.values.toList() }
+    }
+}
+
+internal fun canAutoUpdateExtension(
+    extension: Extension.Installed,
+    installer: BasePreferences.ExtensionInstaller,
+    sdkInt: Int = Build.VERSION.SDK_INT,
+    canRequestPackageInstalls: () -> Boolean,
+    isShizukuReady: () -> Boolean,
+): Boolean {
+    if (extension is Extension.NotLoaded && extension.reason is Extension.NotLoaded.Reason.Untrusted) {
+        return false
+    }
+    if (!extension.isShared) return true
+
+    return when (installer) {
+        BasePreferences.ExtensionInstaller.PRIVATE -> true
+        BasePreferences.ExtensionInstaller.SHIZUKU -> isShizukuReady()
+        BasePreferences.ExtensionInstaller.PACKAGEINSTALLER -> {
+            sdkInt >= Build.VERSION_CODES.S && canRequestPackageInstalls()
+        }
+        BasePreferences.ExtensionInstaller.LEGACY -> false
+    }
+}
+
+internal suspend fun updateAndNotifyExtensions(
+    updatable: List<Extension.Installed>,
+    autoUpdateEnabled: Boolean,
+    canAutoUpdate: (Extension.Installed) -> Boolean,
+    updateExtension: (Extension.Installed) -> Flow<InstallStep>,
+    promptUpdates: (List<String>) -> Unit,
+) {
+    val succeeded = mutableSetOf<String>()
+    if (autoUpdateEnabled) {
+        for (extension in updatable) {
+            if (!canAutoUpdate(extension)) continue
+            val step = updateExtension(extension).firstOrNull { it.isCompleted() }
+            if (step == InstallStep.Installed) {
+                succeeded += extension.pkgName
+            }
+        }
+    }
+
+    val remainingNames = updatable
+        .filterNot { it.pkgName in succeeded }
+        .map { it.name }
+    if (remainingNames.isNotEmpty()) {
+        promptUpdates(remainingNames)
     }
 }
