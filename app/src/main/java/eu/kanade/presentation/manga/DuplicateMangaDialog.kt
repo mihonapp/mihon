@@ -187,7 +187,10 @@ private fun DuplicateMangaListItem(
             .clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.surface)
             .combinedClickable(
-                onLongClick = { onOpenManga() },
+                onLongClick = {
+                    onDismissRequest()
+                    onOpenManga()
+                },
                 onClick = {
                     onDismissRequest()
                     onMigrate()
