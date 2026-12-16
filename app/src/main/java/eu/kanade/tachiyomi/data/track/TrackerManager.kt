@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.data.track.komga.Komga
 import eu.kanade.tachiyomi.data.track.mangabaka.MangaBaka
 import eu.kanade.tachiyomi.data.track.mangaupdates.MangaUpdates
 import eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeList
+import eu.kanade.tachiyomi.data.track.panelfall.Panelfall
 import eu.kanade.tachiyomi.data.track.shikimori.Shikimori
 import eu.kanade.tachiyomi.data.track.suwayomi.Suwayomi
 import kotlinx.coroutines.flow.combine
@@ -32,6 +33,7 @@ class TrackerManager(
     val hikka: Hikka,
     val mangaBaka: MangaBaka,
     val comick: Comick,
+    val panelfall: Panelfall,
 ) {
 
     val trackers = listOf(
@@ -47,6 +49,7 @@ class TrackerManager(
         suwayomi,
         hikka,
         comick,
+        panelfall,
     )
 
     fun loggedInTrackers() = trackers.filter { it.isLoggedIn }
