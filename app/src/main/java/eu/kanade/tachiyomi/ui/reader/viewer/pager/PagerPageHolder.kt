@@ -163,6 +163,7 @@ class PagerPageHolder(
                     isAnimated,
                     Config(
                         zoomDuration = viewer.general.doubleTapAnimDuration,
+                        doubleTapZoom = viewer.simplePaged.doubleTapZoom,
                         minimumScaleType = viewer.paged.page.imageScaleType.value,
                         cropBorders = viewer.paged.page.cropBorders,
                         zoomStartPosition = viewer.imageZoomType,
