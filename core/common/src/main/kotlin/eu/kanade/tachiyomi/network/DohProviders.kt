@@ -17,7 +17,8 @@ const val PREF_DOH_ALIDNS = 5
 const val PREF_DOH_DNSPOD = 6
 const val PREF_DOH_360 = 7
 const val PREF_DOH_QUAD101 = 8
-const val PREF_DOH_MULLVAD = 9
+
+// 9 was Mullvad, which shut down its DoH service. Don't reuse it, old backups may still have it.
 const val PREF_DOH_CONTROLD = 10
 const val PREF_DOH_NJALLA = 11
 const val PREF_DOH_SHECAN = 12
@@ -121,21 +122,6 @@ fun OkHttpClient.Builder.dohQuad101() = dns(
             InetAddress.getByName("101.101.101.101"),
             InetAddress.getByName("2001:de4::101"),
             InetAddress.getByName("2001:de4::102"),
-        )
-        .build(),
-)
-
-/*
- * Mullvad DoH
- * without ad blocking option
- * Source: https://mullvad.net/en/help/dns-over-https-and-dns-over-tls
- */
-fun OkHttpClient.Builder.dohMullvad() = dns(
-    DnsOverHttps.Builder().client(build())
-        .url(" https://dns.mullvad.net/dns-query".toHttpUrl())
-        .bootstrapDnsHosts(
-            InetAddress.getByName("194.242.2.2"),
-            InetAddress.getByName("2a07:e340::2"),
         )
         .build(),
 )
