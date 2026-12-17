@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import eu.kanade.presentation.components.UpIcon
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.presentation.more.settings.forEachRow
 import kotlinx.coroutines.flow.collectLatest
 import mihon.core.navigation.LocalBackButtonVisibility
 import mihon.core.navigation.LocalNavigator
@@ -55,6 +56,7 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.util.runOnEnterKeyPressed
+import java.util.IdentityHashMap
 
 @Composable
 fun SettingsSearchScreen() {
@@ -211,14 +213,18 @@ private fun SearchResult(
 private fun search(index: List<SettingsData>, searchKey: String): List<SearchResultItem> {
     return index.asSequence()
         .flatMap { settingsData ->
-            fun result(title: String, categoryTitle: String?) = SearchResultItem(
+            // Entries on a screen can share a title, so each result keeps the key of its own entry
+            val highlightKeys = IdentityHashMap<Preference, SearchableSettings.HighlightKey>()
+            settingsData.contents.forEachRow { preference, key, _ -> highlightKeys[preference] = key }
+
+            fun result(preference: Preference, categoryTitle: String?) = SearchResultItem(
                 route = settingsData.route,
-                title = title,
+                title = preference.title,
                 breadcrumbs = getLocalizedBreadcrumb(
                     path = settingsData.title,
                     node = categoryTitle,
                 ),
-                highlightKey = title,
+                highlightKey = highlightKeys[preference] ?: SearchableSettings.HighlightKey(preference.title),
             )
 
             fun Preference.PreferenceItem<*, *>.matches(): Boolean {
@@ -237,17 +243,17 @@ private fun search(index: List<SettingsData>, searchKey: String): List<SearchRes
                         is Preference.PreferenceGroup -> {
                             // A matching heading leads to the group itself, not to one of its items
                             val heading = if (p.title.contains(searchKey, true)) {
-                                sequenceOf(result(p.title, null))
+                                sequenceOf(result(p, null))
                             } else {
                                 emptySequence()
                             }
                             val items = p.preferenceItems.asSequence()
                                 .filter { it.visible && it.title.isNotBlank() && it.matches() }
-                                .map { result(it.title, p.title) }
+                                .map { result(it, p.title) }
                             heading + items
                         }
                         is Preference.PreferenceItem<*, *> -> {
-                            if (p.matches()) sequenceOf(result(p.title, null)) else emptySequence()
+                            if (p.matches()) sequenceOf(result(p, null)) else emptySequence()
                         }
                     }
                 }
@@ -297,5 +303,5 @@ private data class SearchResultItem(
     val route: NavKey,
     val title: String,
     val breadcrumbs: String,
-    val highlightKey: String,
+    val highlightKey: SearchableSettings.HighlightKey,
 )
