@@ -69,7 +69,7 @@ fun CombinedCircularProgressIndicator(
             )
             CircularProgressIndicator(
                 progress = { animatedProgress },
-                modifier = Modifier.graphicsLayer { rotationZ = rotation.value },
+                modifier = Modifier.graphicsLayer { rotationZ = rotation },
             )
         }
     }
