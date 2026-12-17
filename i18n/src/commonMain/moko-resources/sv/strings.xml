@@ -156,7 +156,6 @@
     <string name="creating_backup">Skapar säkerhetskopia</string>
     <string name="pref_clear_chapter_cache">Rensa kapitelcache</string>
     <string name="used_cache">Används: %1$s</string>
-    <string name="cache_deleted">Cache rensad, %1$d filer togs bort</string>
     <string name="cache_delete_error">Fel inträffade vid rensning</string>
     <string name="pref_clear_cookies">Radera cookies</string>
     <string name="cookies_cleared">Cookies rensade</string>
@@ -292,7 +291,6 @@
     <string name="secure_screen_summary">Säker skärm döljer appinnehållet när du byter app och blockerar skärmdumpar</string>
     <string name="pref_category_display">Skärmvisning</string>
     <string name="notification_chapters_single">Kapitel %1$s</string>
-    <string name="notification_chapters_single_and_more">Kapitel %1$s och %2$d till</string>
     <string name="notification_chapters_multiple">Kapitlen %1$s</string>
     <string name="hide_notification_content">Dölj notisinnehåll</string>
     <string name="pref_disable_battery_optimization">Inaktivera batterioptimering</string>
@@ -340,7 +338,6 @@
     <string name="pref_category_for_this_series">För denna serie</string>
     <string name="gray_background">Grå</string>
     <string name="battery_optimization_setting_activity_not_found">Det gick inte att öppna enhetsinställningarna</string>
-    <string name="pref_refresh_library_covers">Uppdatera bibliotekets omslag</string>
     <string name="tracking_info">Envägssynkronisering för att uppdatera kapitelläsförlopp hos externa spårningstjänster. Ställ in spårning för enskilda artiklar från deras spårningsknapp.</string>
     <string name="sort_by_upload_date">Efter uppladdningsdatum</string>
     <string name="label_data">Data</string>
@@ -510,7 +507,6 @@
     <string name="update_72hour">Var 3:e dag</string>
     <string name="ext_update_all">Uppdatera alla</string>
     <string name="pref_auto_clear_chapter_cache">Rensa kapitelcache när appen startas</string>
-    <string name="clear_database_source_item_count">%1$d icke-biblioteksartiklar i databasen</string>
     <string name="database_clean">Inget att rensa</string>
     <string name="library_errors_help">För hjälp med att åtgärda fel i biblioteksuppdateringar, se %1$s</string>
     <string name="cancelled">Avbruten</string>
