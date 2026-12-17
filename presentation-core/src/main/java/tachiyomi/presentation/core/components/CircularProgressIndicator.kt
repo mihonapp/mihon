@@ -53,7 +53,7 @@ fun CombinedCircularProgressIndicator(
         } else {
             // Determinate
             val infiniteTransition = rememberInfiniteTransition(label = "infiniteRotation")
-            val rotation = infiniteTransition.animateFloat(
+            val rotation by infiniteTransition.animateFloat(
                 initialValue = 0f,
                 targetValue = 360f,
                 animationSpec = infiniteRepeatable(
