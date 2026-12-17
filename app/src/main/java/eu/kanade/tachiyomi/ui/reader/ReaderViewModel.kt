@@ -1049,6 +1049,13 @@ class ReaderViewModel(
         ) { _, _, _, _ -> }
             .onEach { dropStaleTranslations() }
             .launchIn(viewModelScope)
+        if (readerPreferences.autoTranslatePages.get() && readerPreferences.translationOcr.get() == "mlkit") {
+            // Loads the OCR model while pages are still decoding, so the first
+            // translated page does not pay for it.
+            viewModelScope.launch {
+                runCatching { PageTranslator.warmUp(context.applicationContext) }
+            }
+        }
     }
 
     /** Forgets translations made with other settings than the current ones, so pages are translated again. */

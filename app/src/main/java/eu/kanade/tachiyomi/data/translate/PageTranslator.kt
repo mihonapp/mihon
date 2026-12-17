@@ -93,7 +93,7 @@ object PageTranslator {
         check(isAvailable) { "native translation library is missing for this ABI" }
         val font = resolveFont(appContext, targetLang)
 
-        val source = decode(page)
+        val (source, downscaled) = decodeWithInfo(page)
         // ML Kit clients must be created on the main thread; creating them lazily
         // from a background thread races their native initialisation and fails.
         // The init provider should already have initialised ML Kit at startup,
@@ -107,7 +107,10 @@ object PageTranslator {
         // An empty result would come back as the untouched page, which reads as
         // "nothing happened" — surface it instead.
         require(recognised.isNotEmpty()) { "no text detected on this page" }
-        val image = encode(source)
+        // Re-encoding a page that was not downscaled would only add a JPEG
+        // generation and tens of milliseconds; the native core reads the
+        // original bytes directly.
+        val image = if (!downscaled && isNativeFormat(page)) page else encode(source)
         val linesJson = recognised.toJson()
         val translated = try {
             parseTranslated(
@@ -296,15 +299,56 @@ object PageTranslator {
         return array.toString()
     }
 
-    private fun decode(bytes: ByteArray): Bitmap {
+    @Volatile private var warmed = false
+
+    /** Loads the OCR model ahead of the first page so that page does not pay for it. */
+    suspend fun warmUp(appContext: Context) {
+        if (warmed || !isAvailable) return
+        warmed = true
+        runCatching {
+            withContext(Dispatchers.Main) {
+                MlKitContext.initializeIfNeeded(appContext)
+                recognizers
+            }
+            withContext(Dispatchers.Default) {
+                val blank = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+                withTimeoutOrNull(20_000) {
+                    recognizers.first().client.readLines(InputImage.fromBitmap(blank, 0))
+                }
+            }
+        }
+    }
+
+    private fun decodeWithInfo(bytes: ByteArray): Pair<Bitmap, Boolean> {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        val sample = sampleSize(maxOf(bounds.outWidth, bounds.outHeight))
         val options = BitmapFactory.Options().apply {
-            inSampleSize = sampleSize(maxOf(bounds.outWidth, bounds.outHeight))
+            inSampleSize = sample
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
             ?: error("cannot decode the page image")
+        return bitmap to (sample > 1)
+    }
+
+    private fun decode(bytes: ByteArray): Bitmap = decodeWithInfo(bytes).first
+
+    /** Formats the native image crate decodes without a Kotlin re-encode. */
+    private fun isNativeFormat(bytes: ByteArray): Boolean {
+        if (bytes.size < 12) return false
+        fun at(i: Int) = bytes[i].toInt() and 0xFF
+        return when {
+            at(0) == 0xFF && at(1) == 0xD8 -> true // JPEG
+            at(0) == 0x89 && at(1) == 0x50 && at(2) == 0x4E && at(3) == 0x47 -> true // PNG
+            at(0) == 'G'.code && at(1) == 'I'.code && at(2) == 'F'.code -> true // GIF
+            at(0) == 'B'.code && at(1) == 'M'.code -> true // BMP
+            at(0) == 'I'.code && at(1) == 'I'.code && at(2) == 0x2A && at(3) == 0x00 -> true // TIFF LE
+            at(0) == 'M'.code && at(1) == 'M'.code && at(2) == 0x00 && at(3) == 0x2A -> true // TIFF BE
+            at(0) == 'R'.code && at(1) == 'I'.code && at(2) == 'F'.code && at(3) == 'F'.code &&
+                at(8) == 'W'.code && at(9) == 'E'.code && at(10) == 'B'.code && at(11) == 'P'.code -> true // WebP
+            else -> false
+        }
     }
 
     private fun sampleSize(longest: Int): Int {
