@@ -100,4 +100,16 @@
         <item quantity="one">Bir sayfa için %1$d saniye</item>
         <item quantity="other">Bir sayfa için %1$d saniye</item>
     </plurals>
+    <plurals name="cache_deleted">
+        <item quantity="one">Önbellek temizlendi, %1$d dosya silindi</item>
+        <item quantity="other">Önbellek temizlendi, %1$d dosya silindi</item>
+    </plurals>
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="one">%1$s. bölüm ve diğer %2$d bölüm</item>
+        <item quantity="other">%1$s. bölüm ve diğer %2$d bölüm</item>
+    </plurals>
+    <plurals name="clear_database_source_item_count">
+        <item quantity="one">Veri tabanında kitaplıkta olmayan %1$d girdi var</item>
+        <item quantity="other">Veri tabanında kitaplıkta olmayan %1$d girdi var</item>
+    </plurals>
 </resources>
