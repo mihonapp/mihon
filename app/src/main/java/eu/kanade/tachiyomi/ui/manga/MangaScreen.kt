@@ -32,6 +32,8 @@ import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
 import eu.kanade.presentation.manga.components.SetIntervalDialog
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import eu.kanade.presentation.more.settings.screen.openSettings
+import eu.kanade.presentation.util.LEGACY_STORAGE_PERMISSION
+import eu.kanade.presentation.util.hasLegacyStoragePermission
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.isLocalOrStub
 import eu.kanade.tachiyomi.source.online.HttpSource
@@ -39,6 +41,8 @@ import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSearchEvent
 import eu.kanade.tachiyomi.ui.home.TabEvent
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.system.copyToClipboard
+import eu.kanade.tachiyomi.util.system.launchOrToast
+import eu.kanade.tachiyomi.util.system.startActivityOrToast
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.Dispatchers
@@ -62,6 +66,7 @@ import mihon.presentation.core.util.isTabletUi
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.screens.LoadingScreen
 
 @Composable
@@ -236,6 +241,7 @@ fun MangaScreen(
             onBookmarkedFilterChanged = viewModel::setBookmarkedFilter,
             onSortModeChanged = viewModel::setSorting,
             onDisplayModeChanged = viewModel::setDisplayMode,
+            onChapterThumbnailChanged = viewModel::setChapterThumbnail,
             onSetAsDefault = viewModel::setCurrentSettingsAsDefault,
             onResetToDefault = viewModel::resetToDefaultSettings,
             scanlatorFilterActive = successState.scanlatorFilterActive,
@@ -252,15 +258,29 @@ fun MangaScreen(
                     if (it == null) return@rememberLauncherForActivityResult
                     vm.editCover(context, it)
                 }
+                val requestStoragePermission =
+                    rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                        if (granted) {
+                            vm.saveCover(context)
+                        } else {
+                            context.toast(MR.strings.missing_storage_permission)
+                        }
+                    }
                 MangaCoverDialog(
                     manga = manga!!,
                     snackbarHostState = vm.snackbarHostState,
                     isCustomCover = remember(manga) { vm.hasCustomCover() },
                     onShareClick = { vm.shareCover(context) },
-                    onSaveClick = { vm.saveCover(context) },
+                    onSaveClick = {
+                        if (context.hasLegacyStoragePermission()) {
+                            vm.saveCover(context)
+                        } else {
+                            requestStoragePermission.launch(LEGACY_STORAGE_PERMISSION)
+                        }
+                    },
                     onEditClick = {
                         when (it) {
-                            EditCoverAction.EDIT -> getContent.launch("image/*")
+                            EditCoverAction.EDIT -> getContent.launchOrToast(context, "image/*")
                             EditCoverAction.DELETE -> vm.deleteCustomCover(context)
                             EditCoverAction.ADD_TO_LIBRARY -> vm.addToLibraryWarning(context)
                         }
@@ -324,13 +344,8 @@ private fun openMangaInWebView(navigator: Navigator, manga_: Manga?, source_: So
 }
 
 private fun shareManga(context: Context, manga_: Manga?, source_: Source?) {
-    try {
-        getMangaUrl(manga_, source_)?.let { url ->
-            val intent = url.toUri().toShareIntent(context, type = "text/plain")
-            context.startActivity(intent)
-        }
-    } catch (e: Exception) {
-        context.toast(e.message)
+    getMangaUrl(manga_, source_)?.let { url ->
+        context.startActivityOrToast(url.toUri().toShareIntent(context, type = "text/plain"))
     }
 }
 

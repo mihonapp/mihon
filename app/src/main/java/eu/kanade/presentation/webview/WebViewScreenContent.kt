@@ -151,7 +151,7 @@ fun WebViewScreenContent(
                 if (url.startsWith("intent://")) return true
 
                 // Only send source headers to the source itself
-                if (request.url.host != headersHost) return false
+                if (!request.url.host.equals(headersHost, ignoreCase = true)) return false
 
                 // Only open valid web urls
                 if (url.startsWith("http") || url.startsWith("https")) {
@@ -362,7 +362,11 @@ fun WebViewScreenContent(
                         WebView.setWebContentsDebuggingEnabled(true)
                     }
 
-                    webView.setUserAgent(headers["user-agent"] ?: defaultUserAgentProvider())
+                    // Header names keep the source's case, e.g. "User-Agent"
+                    val userAgent = headers.entries
+                        .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
+                        ?.value
+                    webView.setUserAgent(userAgent ?: defaultUserAgentProvider())
                 },
                 onDispose = { webView ->
                     val window = windowStack.find { it.webView == webView }
@@ -384,7 +388,7 @@ fun WebViewScreenContent(
                         ?: WebView(context).also { webView ->
                             currentWindow.webView = webView
                             currentWindow.popupMessage?.let {
-                                initializePopup(webView, it)
+                                val _ = initializePopup(webView, it)
                             }
                         }
                 },
