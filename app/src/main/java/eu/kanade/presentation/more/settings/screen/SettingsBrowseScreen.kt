@@ -15,6 +15,7 @@ import mihon.core.navigation.ExtensionStoresRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.domain.extension.model.ContentWarning
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.domain.manga.model.ContentRating
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
@@ -76,6 +77,25 @@ data object SettingsBrowseScreen : SearchableSettings {
                             if (added.any { it != ContentWarning.SAFE }) {
                                 (context as FragmentActivity).authenticate(
                                     title = context.stringResource(MR.strings.pref_allowed_content_warnings),
+                                )
+                            } else {
+                                true
+                            }
+                        },
+                    ),
+                    Preference.PreferenceItem.ListPreference(
+                        preference = sourcePreferences.maxContentRating,
+                        entries = mapOf(
+                            ContentRating.Everyone to stringResource(MR.strings.content_rating_everyone),
+                            ContentRating.Teen to stringResource(MR.strings.content_rating_teen),
+                            ContentRating.Mature to stringResource(MR.strings.content_rating_mature),
+                            ContentRating.Adults to stringResource(MR.strings.content_rating_adults),
+                        ),
+                        title = stringResource(MR.strings.pref_max_content_rating),
+                        onValueChanged = { newValue ->
+                            if (newValue > sourcePreferences.maxContentRating.get()) {
+                                (context as FragmentActivity).authenticate(
+                                    title = context.stringResource(MR.strings.pref_max_content_rating),
                                 )
                             } else {
                                 true

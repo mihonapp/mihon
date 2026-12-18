@@ -241,6 +241,7 @@ fun MangaScreen(
             onBookmarkedFilterChanged = viewModel::setBookmarkedFilter,
             onSortModeChanged = viewModel::setSorting,
             onDisplayModeChanged = viewModel::setDisplayMode,
+            onChapterThumbnailChanged = viewModel::setChapterThumbnail,
             onSetAsDefault = viewModel::setCurrentSettingsAsDefault,
             onResetToDefault = viewModel::resetToDefaultSettings,
             scanlatorFilterActive = successState.scanlatorFilterActive,

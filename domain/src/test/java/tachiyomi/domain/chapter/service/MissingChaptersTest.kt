@@ -52,6 +52,6 @@ class MissingChaptersTest {
     }
 
     private fun chapter(number: Double) = Chapter.create().copy(
-        chapterNumber = number,
+        number = ChapterRecognition.fromDouble(number),
     )
 }
