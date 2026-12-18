@@ -1,23 +1,31 @@
 package eu.kanade.presentation.reader
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -33,10 +41,15 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import eu.kanade.tachiyomi.ui.reader.ReaderViewModel.TranslationState
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Close
+import mihon.icons.materialsymbols.rounded.Error
+import mihon.icons.materialsymbols.rounded.Refresh
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -64,122 +77,88 @@ fun TranslatePageDialog(
         ),
     ) {
         Surface(modifier = Modifier.fillMaxSize()) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                when (state) {
-                    is TranslationState.Pick -> TranslationPickerContent(
-                        initialLanguage = initialLanguage,
-                        initialEngine = initialEngine,
-                        initialApiKey = initialApiKey,
-                        initialAuto = initialAuto,
-                        initialOcr = initialOcr,
-                        onConfirm = onConfirm,
-                    )
-                    is TranslationState.Loading -> TranslatingContent()
-                    is TranslationState.Done -> Box(modifier = Modifier.fillMaxSize()) {
-                        var dragX by remember { mutableStateOf(0f) }
-                        Image(
-                            bitmap = state.image.asImageBitmap(),
-                            contentDescription = null,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .safeDrawingPadding()
-                                .padding(8.dp)
-                                .pointerInput(state, isRtl) {
-                                    val threshold = 48.dp.toPx()
-                                    detectHorizontalDragGestures(
-                                        onDragEnd = {
-                                            val forward = if (isRtl) dragX > threshold else dragX < -threshold
-                                            val backward = if (isRtl) dragX < -threshold else dragX > threshold
-                                            when {
-                                                forward -> onNextPage()
-                                                backward -> onPreviousPage()
-                                            }
-                                            dragX = 0f
-                                        },
-                                    ) { change, amount ->
-                                        dragX += amount
-                                        change.consume()
-                                    }
-                                },
-                            contentScale = ContentScale.Fit,
-                        )
-                        Surface(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth(),
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                            tonalElevation = 4.dp,
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .safeDrawingPadding()
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                if (isRtl) {
-                                    Button(
-                                        onClick = onNextPage,
-                                        modifier = Modifier.weight(1f),
-                                    ) {
-                                        Text(stringResource(MR.strings.spen_next_page))
-                                    }
-                                    if (pageLabel != null) {
-                                        Text(
-                                            text = pageLabel,
-                                            textAlign = TextAlign.Center,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
-                                    Button(
-                                        onClick = onPreviousPage,
-                                        modifier = Modifier.weight(1f),
-                                    ) {
-                                        Text(stringResource(MR.strings.spen_previous_page))
-                                    }
-                                } else {
-                                    Button(
-                                        onClick = onPreviousPage,
-                                        modifier = Modifier.weight(1f),
-                                    ) {
-                                        Text(stringResource(MR.strings.spen_previous_page))
-                                    }
-                                    if (pageLabel != null) {
-                                        Text(
-                                            text = pageLabel,
-                                            textAlign = TextAlign.Center,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
-                                    Button(
-                                        onClick = onNextPage,
-                                        modifier = Modifier.weight(1f),
-                                    ) {
-                                        Text(stringResource(MR.strings.spen_next_page))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    is TranslationState.Error -> TranslationErrorContent(
+            when (state) {
+                is TranslationState.Pick -> TranslationPickerContent(
+                    initialLanguage = initialLanguage,
+                    initialEngine = initialEngine,
+                    initialApiKey = initialApiKey,
+                    initialAuto = initialAuto,
+                    initialOcr = initialOcr,
+                    onDismiss = onDismissRequest,
+                    onConfirm = onConfirm,
+                )
+                is TranslationState.Loading -> StateScaffold(
+                    title = stringResource(MR.strings.translation_page_title),
+                    onDismiss = onDismissRequest,
+                ) {
+                    TranslatingContent()
+                }
+                is TranslationState.Done -> TranslatedPageContent(
+                    state = state,
+                    isRtl = isRtl,
+                    pageLabel = pageLabel,
+                    onDismissRequest = onDismissRequest,
+                    onPreviousPage = onPreviousPage,
+                    onNextPage = onNextPage,
+                )
+                is TranslationState.Error -> StateScaffold(
+                    title = stringResource(MR.strings.translation_page_title),
+                    onDismiss = onDismissRequest,
+                ) {
+                    TranslationErrorContent(
                         detail = state.detail,
                         onRetry = onRetry,
                         onPreviousPage = onPreviousPage,
                         onNextPage = onNextPage,
                     )
                 }
-
-                TextButton(
-                    onClick = onDismissRequest,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .safeDrawingPadding()
-                        .padding(8.dp),
-                ) {
-                    Text(stringResource(MR.strings.action_close))
-                }
             }
+        }
+    }
+}
+
+@Composable
+private fun StateScaffold(
+    title: String,
+    onDismiss: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .safeDrawingPadding(),
+    ) {
+        DialogTopBar(title = title, onClose = onDismiss)
+        HorizontalDivider()
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+        ) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun DialogTopBar(title: String, onClose: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(onClick = onClose) {
+            Icon(
+                imageVector = MaterialSymbols.Rounded.Close,
+                contentDescription = stringResource(MR.strings.action_close),
+            )
         }
     }
 }
@@ -191,6 +170,7 @@ private fun TranslationPickerContent(
     initialApiKey: String,
     initialAuto: Boolean,
     initialOcr: String,
+    onDismiss: () -> Unit,
     onConfirm: (language: String, engine: String, apiKey: String, auto: Boolean, ocr: String) -> Unit,
 ) {
     var language by remember { mutableStateOf(initialLanguage) }
@@ -199,91 +179,249 @@ private fun TranslationPickerContent(
     var auto by remember { mutableStateOf(initialAuto) }
     var ocr by remember { mutableStateOf(initialOcr) }
 
-    val ocrOptions = listOf(
-        "mlkit" to stringResource(MR.strings.translation_ocr_mlkit),
-        "ppocr" to stringResource(MR.strings.translation_ocr_ppocr),
-    )
-
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 64.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+            .safeDrawingPadding(),
     ) {
-        Text(
-            text = stringResource(MR.strings.translation_ocr),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        for ((value, label) in ocrOptions) {
-            ChoiceRow(label = label, selected = ocr == value) { ocr = value }
-        }
+        DialogTopBar(title = stringResource(MR.strings.translation_page_title), onClose = onDismiss)
+        HorizontalDivider()
 
-        Text(
-            text = stringResource(MR.strings.translation_language),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(top = 20.dp),
-        )
-        for ((code, label) in TRANSLATION_LANGUAGES) {
-            ChoiceRow(label = label, selected = language == code) { language = code }
-        }
-
-        Text(
-            text = stringResource(MR.strings.translation_engine),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(top = 20.dp),
-        )
-        for ((value, label) in TRANSLATION_ENGINES) {
-            ChoiceRow(label = label, selected = engine == value) { engine = value }
-        }
-
-        OutlinedTextField(
-            value = apiKey,
-            onValueChange = { apiKey = it },
-            label = { Text(stringResource(MR.strings.translation_api_key)) },
+        Column(
             modifier = Modifier
+                .weight(1f)
                 .fillMaxWidth()
-                .padding(top = 16.dp),
-            singleLine = true,
-        )
-        Text(
-            text = stringResource(MR.strings.translation_api_key_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        Row(
-            modifier = Modifier.padding(top = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Switch(checked = auto, onCheckedChange = { auto = it })
-            Text(stringResource(MR.strings.translation_auto))
+            PickerSection(title = stringResource(MR.strings.translation_ocr)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    for ((value, label) in TRANSLATION_OCR) {
+                        FilterChip(
+                            selected = ocr == value,
+                            onClick = { ocr = value },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+            }
+
+            PickerSection(title = stringResource(MR.strings.translation_language)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    for ((code, label) in TRANSLATION_LANGUAGES) {
+                        FilterChip(
+                            selected = language == code,
+                            onClick = { language = code },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+            }
+
+            PickerSection(title = stringResource(MR.strings.translation_engine)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    for ((value, label) in TRANSLATION_ENGINES) {
+                        FilterChip(
+                            selected = engine == value,
+                            onClick = { engine = value },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+                // Google works without a key, so the field is just noise there.
+                if (engine != "google") {
+                    OutlinedTextField(
+                        value = apiKey,
+                        onValueChange = { apiKey = it },
+                        label = { Text(stringResource(MR.strings.translation_api_key)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                    )
+                    Text(
+                        text = stringResource(MR.strings.translation_api_key_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = stringResource(MR.strings.translation_auto),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Text(
+                            text = stringResource(MR.strings.translation_auto_summary),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(checked = auto, onCheckedChange = { auto = it })
+                }
+            }
         }
 
-        Button(
-            onClick = { onConfirm(language, engine, apiKey, auto, ocr) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 20.dp),
-        ) {
-            Text(stringResource(MR.strings.translate_page))
+        Surface(tonalElevation = 3.dp) {
+            Button(
+                onClick = { onConfirm(language, engine, apiKey, auto, ocr) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+            ) {
+                Text(stringResource(MR.strings.translate_page))
+            }
         }
     }
 }
 
 @Composable
-private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        RadioButton(selected = selected, onClick = onClick)
-        Text(label)
+private fun PickerSection(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        content()
+    }
+}
+
+@Composable
+private fun TranslatedPageContent(
+    state: TranslationState.Done,
+    isRtl: Boolean,
+    pageLabel: String?,
+    onDismissRequest: () -> Unit,
+    onPreviousPage: () -> Unit,
+    onNextPage: () -> Unit,
+) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        var dragX by remember { mutableStateOf(0f) }
+        Image(
+            bitmap = state.image.asImageBitmap(),
+            contentDescription = pageLabel,
+            modifier = Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .padding(8.dp)
+                .pointerInput(state, isRtl) {
+                    val threshold = 48.dp.toPx()
+                    detectHorizontalDragGestures(
+                        onDragEnd = {
+                            val forward = if (isRtl) dragX > threshold else dragX < -threshold
+                            val backward = if (isRtl) dragX < -threshold else dragX > threshold
+                            when {
+                                forward -> onNextPage()
+                                backward -> onPreviousPage()
+                            }
+                            dragX = 0f
+                        },
+                    ) { change, amount ->
+                        dragX += amount
+                        change.consume()
+                    }
+                },
+            contentScale = ContentScale.Fit,
+        )
+        Surface(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .safeDrawingPadding()
+                .padding(8.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+            tonalElevation = 4.dp,
+        ) {
+            IconButton(onClick = onDismissRequest) {
+                Icon(
+                    imageVector = MaterialSymbols.Rounded.Close,
+                    contentDescription = stringResource(MR.strings.action_close),
+                )
+            }
+        }
+        Surface(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+            tonalElevation = 4.dp,
+        ) {
+            Row(
+                modifier = Modifier
+                    .safeDrawingPadding()
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (isRtl) {
+                    Button(onClick = onNextPage, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(MR.strings.spen_next_page), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    PageLabel(pageLabel, Modifier.weight(1f))
+                    OutlinedButton(onClick = onPreviousPage, modifier = Modifier.weight(1f)) {
+                        Text(
+                            stringResource(MR.strings.spen_previous_page),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                } else {
+                    OutlinedButton(onClick = onPreviousPage, modifier = Modifier.weight(1f)) {
+                        Text(
+                            stringResource(MR.strings.spen_previous_page),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    PageLabel(pageLabel, Modifier.weight(1f))
+                    Button(onClick = onNextPage, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(MR.strings.spen_next_page), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PageLabel(label: String?, modifier: Modifier = Modifier) {
+    if (label != null) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            modifier = modifier,
+        )
     }
 }
 
@@ -305,6 +443,11 @@ private val TRANSLATION_ENGINES = listOf(
     "deepl" to "DeepL",
     "libre" to "LibreTranslate",
     "openai" to "OpenAI",
+)
+
+private val TRANSLATION_OCR = listOf(
+    "mlkit" to "ML Kit",
+    "ppocr" to "PP-OCRv6",
 )
 
 @Composable
@@ -336,6 +479,12 @@ private fun TranslationErrorContent(
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Icon(
+            imageVector = MaterialSymbols.Rounded.Error,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.error,
+            modifier = Modifier.size(40.dp),
+        )
         Text(
             text = stringResource(MR.strings.translation_failed),
             style = MaterialTheme.typography.titleMedium,
@@ -349,8 +498,16 @@ private fun TranslationErrorContent(
                 textAlign = TextAlign.Center,
             )
         }
-        TextButton(onClick = onRetry) {
-            Text(stringResource(MR.strings.action_retry))
+        Button(onClick = onRetry) {
+            Icon(
+                imageVector = MaterialSymbols.Rounded.Refresh,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = stringResource(MR.strings.action_retry),
+                modifier = Modifier.padding(start = 8.dp),
+            )
         }
         Row(
             modifier = Modifier.padding(top = 8.dp),

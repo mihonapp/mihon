@@ -202,6 +202,9 @@
     <string name="translation_auto_summary">تُترجم كل صفحة تلقائياً عند فتحها في القارئ</string>
     <string name="edit_translation">تعديل الترجمة</string>
     <string name="translation_original">النص الأصلي</string>
+    <string name="translation_page_title">ترجمة الصفحة</string>
+    <string name="translation_bubbles_count">%1$d فقاعة</string>
+    <string name="translation_no_bubbles">لم يُعثر على نص في هذه الصفحة</string>
     <string name="cover_updated">حُدِّث الغلاف</string>
     <string name="chapter_progress">الصفحة: %1$d</string>
     <string name="no_next_chapter">لم يتم العثور على الفصل التالي</string>
