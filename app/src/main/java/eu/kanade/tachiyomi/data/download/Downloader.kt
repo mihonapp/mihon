@@ -535,7 +535,7 @@ class Downloader(
             return
         }
 
-        val filename = DownloadedPages.filePrefix(page.number, download.pages?.size ?: 0)
+        val filename = DownloadedPages.filePrefix(pageNumber, download.pages?.size ?: 0)
         val imageFile = DownloadedPages.find(tmpDir, filename)
 
         try {

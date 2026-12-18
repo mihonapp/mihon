@@ -276,7 +276,7 @@ internal class HttpPageLoader(
     }
 
     /** Uses the downloaded file for [page]. Returns false if there isn't one. */
-    private suspend fun loadFromDisk(page: ReaderPage): Boolean {
+    private fun loadFromDisk(page: ReaderPage): Boolean {
         if (pageCount <= 0 || page.index in failedDiskPages) return false
         val dir = chapterTmpDir ?: return false
         return try {
@@ -289,7 +289,7 @@ internal class HttpPageLoader(
             page.stream = { page.openStream { file.openInputStream() } }
             diskPages.add(page.index)
             page.status = Page.State.Ready
-            return true
+            true
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
             false
