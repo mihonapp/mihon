@@ -191,6 +191,22 @@ fun Context.isPackageInstalled(packageName: String): Boolean {
     }
 }
 
+/**
+ * Whether the system won't ask the user to confirm a session-installer update of the package. It
+ * only grants that to the package's update owner or installer of record, which this app is for
+ * the packages it installed itself.
+ */
+fun Context.canUpdateWithoutUserAction(pkgName: String): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+    val source = try {
+        packageManager.getInstallSourceInfo(pkgName)
+    } catch (e: PackageManager.NameNotFoundException) {
+        return false
+    }
+    return source.installingPackageName == packageName ||
+        (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && source.updateOwnerPackageName == packageName)
+}
+
 val Context.hasMiuiPackageInstaller get() = isPackageInstalled("com.miui.packageinstaller")
 
 val Context.isShizukuInstalled: Boolean
