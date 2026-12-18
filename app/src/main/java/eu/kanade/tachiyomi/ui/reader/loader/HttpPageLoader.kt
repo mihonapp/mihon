@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.ui.reader.loader
 
+import com.hippo.unifile.UniFile
 import eu.kanade.domain.chapter.model.toSChapter
+import eu.kanade.tachiyomi.data.download.DownloadedPages
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
@@ -19,7 +21,8 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mihon.data.cache.ChapterCache
-import java.io.FileNotFoundException
+import java.io.IOException
+import java.io.InputStream
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -29,6 +32,7 @@ internal class HttpPageLoader(
     private val chapter: ReaderChapter,
     private val source: HttpSource,
     private val chapterCache: ChapterCache,
+    private val chapterTmpDir: UniFile?,
     private val appScope: CoroutineScope,
     private val canLoadAhead: () -> Boolean,
     private val isBeingRead: () -> Boolean,
@@ -43,6 +47,15 @@ internal class HttpPageLoader(
     @Volatile
     private var selectedIndex = -1
 
+    @Volatile
+    private var pageCount = 0
+
+    /** Pages served from the downloader's temp dir. */
+    private val diskPages = ConcurrentHashMap.newKeySet<Int>()
+
+    /** Pages whose disk file failed to open, so retries fall back to the network. */
+    private val failedDiskPages = ConcurrentHashMap.newKeySet<Int>()
+
     override var isLocal: Boolean = false
 
     /**
@@ -52,6 +65,7 @@ internal class HttpPageLoader(
     override suspend fun getPages(): List<ReaderPage> {
         val pages = chapterCache.getPageList(chapter.chapter)
             ?: source.getPageList(chapter.chapter.toSChapter())
+        pageCount = pages.size
         return pages.mapIndexed { index, page ->
             // Don't trust sources and use our own indexing
             ReaderPage(index, page.url, page.imageUrl, page.musicKey)
@@ -103,7 +117,9 @@ internal class HttpPageLoader(
         val imageUrl = page.imageUrl
 
         // Check if the image has been deleted
-        if (page.status == Page.State.Ready && imageUrl != null && !chapterCache.isImageInCache(imageUrl)) {
+        if (page.status == Page.State.Ready && imageUrl != null &&
+            page.index !in diskPages && !chapterCache.isImageInCache(imageUrl)
+        ) {
             page.status = Page.State.Queue
         }
 
@@ -259,6 +275,27 @@ internal class HttpPageLoader(
         return result
     }
 
+    /** Uses the downloaded file for [page]. Returns false if there isn't one. */
+    private fun loadFromDisk(page: ReaderPage): Boolean {
+        if (pageCount <= 0 || page.index in failedDiskPages) return false
+        val dir = chapterTmpDir ?: return false
+        return try {
+            val file = DownloadedPages.find(
+                dir,
+                DownloadedPages.filePrefix(page.number, pageCount),
+                includeSplit = false,
+            ) ?: return false
+            page.downloadStream = null
+            page.stream = { page.openStream { file.openInputStream() } }
+            diskPages.add(page.index)
+            page.status = Page.State.Ready
+            true
+        } catch (e: Throwable) {
+            if (e is CancellationException) throw e
+            false
+        }
+    }
+
     /**
      * Loads the page, retrieving the image URL and downloading the image if necessary.
      * Downloaded images are stored in the chapter cache.
@@ -267,6 +304,9 @@ internal class HttpPageLoader(
      */
     private suspend fun internalLoadPage(page: ReaderPage, force: Boolean = false) {
         try {
+            if (!force && loadFromDisk(page)) return
+
+            diskPages.remove(page.index)
             if (page.imageUrl.isNullOrEmpty()) {
                 page.status = Page.State.LoadPage
                 page.imageUrl = source.getImageUrl(page)
@@ -289,16 +329,7 @@ internal class HttpPageLoader(
             }
 
             page.downloadStream = null
-            page.stream = {
-                try {
-                    file.inputStream()
-                } catch (e: FileNotFoundException) {
-                    // Gone from the cache since, so it's fetched again and shown once it's back
-                    page.status = Page.State.Queue
-                    launchLoadOnce(page)
-                    throw e
-                }
-            }
+            page.stream = { page.openStream { file.inputStream() } }
             page.status = Page.State.Ready
         } catch (e: Throwable) {
             page.downloadStream = null
@@ -311,6 +342,20 @@ internal class HttpPageLoader(
                 throw e
             }
             page.status = Page.State.Error(e)
+        }
+    }
+
+    private fun ReaderPage.openStream(open: () -> InputStream): InputStream {
+        return try {
+            open()
+        } catch (e: IOException) {
+            // Gone from the cache or temp dir since, so it's fetched again and shown once it's back
+            status = Page.State.Queue
+            if (diskPages.remove(index)) {
+                failedDiskPages.add(index)
+            }
+            launchLoadOnce(this)
+            throw e
         }
     }
 }
