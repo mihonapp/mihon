@@ -205,6 +205,9 @@
     <string name="translation_page_title">ترجمة الصفحة</string>
     <string name="translation_bubbles_count">%1$d فقاعة</string>
     <string name="translation_no_bubbles">لم يُعثر على نص في هذه الصفحة</string>
+    <string name="translation_bubble_hint">اضغط على فقاعة لتعديل ترجمتها</string>
+    <string name="translation_bubble_number">الفقاعة %1$d</string>
+    <string name="translation_saving">جارٍ الحفظ…</string>
     <string name="cover_updated">حُدِّث الغلاف</string>
     <string name="chapter_progress">الصفحة: %1$d</string>
     <string name="no_next_chapter">لم يتم العثور على الفصل التالي</string>

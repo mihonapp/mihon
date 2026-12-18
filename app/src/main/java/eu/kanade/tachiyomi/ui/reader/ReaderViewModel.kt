@@ -1075,13 +1075,16 @@ class ReaderViewModel(
         dropStaleTranslations()
         val cached = translationCache[page]
         if (cached != null) {
-            mutableState.update { it.copy(dialog = Dialog.TranslatePage(page, TranslationState.Done(cached.first))) }
+            mutableState.update {
+                it.copy(dialog = Dialog.TranslatePage(page, TranslationState.Done(cached.first, cached.second)))
+            }
             return
         }
         mutableState.update { it.copy(dialog = Dialog.TranslatePage(page, TranslationState.Loading)) }
         viewModelScope.launch {
             val result = try {
-                TranslationState.Done(loadTranslatedBitmap(page).first)
+                val (bitmap, bubbles) = loadTranslatedBitmap(page)
+                TranslationState.Done(bitmap, bubbles)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -1173,23 +1176,8 @@ class ReaderViewModel(
         mutableState.update { it.copy(dialog = dialog.copy(busy = true, error = null)) }
         viewModelScope.launch {
             try {
-                val edited = dialog.bubbles.mapIndexed { index, bubble ->
-                    BubbleData(
-                        rect = bubble.rect,
-                        source = bubble.source,
-                        translation = translations.getOrElse(index) { bubble.translation },
-                    )
-                }
-                val bytes = withContext(Dispatchers.IO) {
-                    val stream = page.stream ?: error("page is not loaded")
-                    stream().use { it.readBytes() }
-                }
-                val bitmap = PageTranslator.renderEdited(
-                    bytes,
-                    context.applicationContext,
-                    edited,
-                    readerPreferences.translationLanguage.get(),
-                )
+                val edited = applyBubbleTranslations(dialog.bubbles, translations)
+                val bitmap = renderEditedPage(page, edited)
                 translationCache.put(page, bitmap to edited)
                 withContext(Dispatchers.IO) {
                     TranslatedPageCache.save(context, page, bitmap)
@@ -1211,6 +1199,74 @@ class ReaderViewModel(
                 }
             }
         }
+    }
+
+    /** Applies edits made by tapping a bubble on the translated page preview. */
+    fun savePageTranslationEdits(translations: List<String>) {
+        val dialog = state.value.dialog as? Dialog.TranslatePage ?: return
+        val done = dialog.state as? TranslationState.Done ?: return
+        if (done.saving) return
+        val page = dialog.page
+        if (page.status != Page.State.Ready) return
+        replaceDoneState(page) { it.copy(saving = true, error = null) }
+        viewModelScope.launch {
+            try {
+                val edited = applyBubbleTranslations(done.bubbles, translations)
+                val bitmap = renderEditedPage(page, edited)
+                translationCache.put(page, bitmap to edited)
+                withContext(Dispatchers.IO) {
+                    TranslatedPageCache.save(context, page, bitmap)
+                    TranslatedPageCache.saveData(context, page, edited)
+                }
+                _translatedPages.emit(page)
+                replaceDoneState(page) { TranslationState.Done(bitmap, edited) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e)
+                val detail = e.stackTraceToString().lineSequence().take(4).joinToString("\n")
+                replaceDoneState(page) { it.copy(saving = false, error = detail) }
+            }
+        }
+    }
+
+    private fun replaceDoneState(page: ReaderPage, transform: (TranslationState.Done) -> TranslationState.Done) {
+        mutableState.update { current ->
+            val dialog = current.dialog
+            if (dialog is Dialog.TranslatePage && dialog.page === page) {
+                val done = dialog.state as? TranslationState.Done
+                if (done != null) {
+                    current.copy(dialog = dialog.copy(state = transform(done)))
+                } else {
+                    current
+                }
+            } else {
+                current
+            }
+        }
+    }
+
+    private fun applyBubbleTranslations(bubbles: List<BubbleData>, translations: List<String>): List<BubbleData> {
+        return bubbles.mapIndexed { index, bubble ->
+            BubbleData(
+                rect = bubble.rect,
+                source = bubble.source,
+                translation = translations.getOrElse(index) { bubble.translation },
+            )
+        }
+    }
+
+    private suspend fun renderEditedPage(page: ReaderPage, bubbles: List<BubbleData>): Bitmap {
+        val bytes = withContext(Dispatchers.IO) {
+            val stream = page.stream ?: error("page is not loaded")
+            stream().use { it.readBytes() }
+        }
+        return PageTranslator.renderEdited(
+            bytes,
+            context.applicationContext,
+            bubbles,
+            readerPreferences.translationLanguage.get(),
+        )
     }
 
     /**
@@ -1405,7 +1461,12 @@ class ReaderViewModel(
     sealed interface TranslationState {
         data object Pick : TranslationState
         data object Loading : TranslationState
-        data class Done(val image: Bitmap) : TranslationState
+        data class Done(
+            val image: Bitmap,
+            val bubbles: List<BubbleData> = emptyList(),
+            val saving: Boolean = false,
+            val error: String? = null,
+        ) : TranslationState
         data class Error(val detail: String?) : TranslationState
     }
 

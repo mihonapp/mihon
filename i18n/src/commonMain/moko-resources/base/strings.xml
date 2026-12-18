@@ -900,6 +900,9 @@
     <string name="translation_page_title">Translate page</string>
     <string name="translation_bubbles_count">%1$d bubbles</string>
     <string name="translation_no_bubbles">No text was found on this page</string>
+    <string name="translation_bubble_hint">Tap a bubble to edit it</string>
+    <string name="translation_bubble_number">Bubble %1$d</string>
+    <string name="translation_saving">Saving…</string>
     <string name="cover_updated">Cover updated</string>
     <string name="share_page_info">%1$s: %2$s, page %3$d</string>
     <string name="chapter_progress">Page: %1$d</string>
