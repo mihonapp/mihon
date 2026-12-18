@@ -59,6 +59,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import mihon.app.di.appGraph
 import mihon.core.navigation.DownloadQueueRoute
+import mihon.core.navigation.ExtensionStoresRoute
 import mihon.core.navigation.GlobalSearchRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
@@ -92,7 +93,7 @@ fun FolioDashboard(
     var alphabetical by rememberSaveable { mutableStateOf(false) }
     val shelf = remember(favorites, alphabetical) {
         val titles = favorites.orEmpty()
-        if (alphabetical) titles.sortedBy { it.title.lowercase() } else titles.sortedByDescending { it.dateAdded }
+        if (alphabetical) titles.sortedBy { it.title.lowercase() } else titles.sortedByDescending { it.favoriteAt }
     }
 
     LaunchedEffect(Unit) {
@@ -154,11 +155,11 @@ fun FolioDashboard(
                     Text("FOLIO   /   01", color = lime, letterSpacing = 2.sp, style = MaterialTheme.typography.labelMedium)
                     Text(if (shelf.isEmpty()) "Find your first read" else "Choose your next read",
                         color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                    Text(if (shelf.isEmpty()) "Open Extensions to add a repository, or browse your installed sources."
+                    Text(if (shelf.isEmpty()) "Add your extension repository URL, then install sources from Extensions."
                         else "Open a chapter and return here to pick up where you left off.", color = Color(0xFFDEDDEA))
-                    Button(onClick = if (shelf.isEmpty()) onExtensions else onLibrary,
+                    Button(onClick = if (shelf.isEmpty()) { { navigator.push(ExtensionStoresRoute) } } else onLibrary,
                         colors = ButtonDefaults.buttonColors(containerColor = lime, contentColor = Color.Black)) {
-                        Text(if (shelf.isEmpty()) "Open extensions" else "Open library")
+                        Text(if (shelf.isEmpty()) "Manage repositories" else "Open library")
                     }
                 }
             }
@@ -204,6 +205,7 @@ fun FolioDashboard(
                 item { Shortcut("Latest", panel, ink) { daily = true } }
                 item { Shortcut("Sources", panel, ink, onBrowse) }
                 item { Shortcut("Extensions", panel, ink, onExtensions) }
+                item { Shortcut("Repositories", panel, ink) { navigator.push(ExtensionStoresRoute) } }
                 item { Shortcut("Updates", panel, ink, onUpdates) }
                 item { Shortcut("History", panel, ink, onHistory) }
             }
