@@ -4,7 +4,8 @@ import androidx.compose.runtime.Composable
 
 @Composable
 fun BunkoHome(onLibrary: () -> Unit, onHistory: () -> Unit, onBrowse: () -> Unit) {
-    BunkoDashboard(
+    FolioDashboard(
+        onExtensions = onBrowse,
         onLibrary = onLibrary,
         onHistory = onHistory,
         onUpdates = onBrowse,
