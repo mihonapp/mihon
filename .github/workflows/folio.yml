@@ -1,0 +1,46 @@
+name: Folio Android
+on:
+  push:
+    branches: [folio-reader]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: folio-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          java-version-file: .github/.java-version
+          distribution: temurin
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
+      - name: Check repository integration
+        run: |
+          git grep -n 'index.min.json' -- '*.kt' || true
+          git grep -n 'name="app_name"' -- '*values/*.xml' || true
+      - name: Assemble Android release
+        run: ./gradlew assembleRelease -Pdist=local -Pinclude-telemetry=false -Penable-updater=false
+      - name: Verify package and signature
+        run: |
+          apk=app/build/outputs/apk/release/app-arm64-v8a-release.apk
+          sdk=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$sdk/apksigner" verify "$apk"
+          "$sdk/aapt" dump badging "$apk" > badging.txt
+          grep "package: name='com.bijoy.folio'" badging.txt
+          grep "application-label:'Folio'" badging.txt
+          cp "$apk" Folio-arm64.apk
+          sha256sum Folio-arm64.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Folio-Android
+          path: Folio-arm64.apk
+          if-no-files-found: error
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest -Pinclude-telemetry=false -Penable-updater=false

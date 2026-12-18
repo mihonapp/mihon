@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -75,8 +76,7 @@ sealed interface TopLevelRoute : NavKey {
     data object Home : TopLevelRoute {
         @Composable
         override fun options(isSelected: Boolean): TabOptions {
-            val image = AnimatedImageVector.animatedVectorResource(R.drawable.animated_library)
-            return TabOptions("Home", rememberAnimatedVectorPainter(image, isSelected))
+            return TabOptions("Home", painterResource(R.drawable.folio_home))
         }
     }
 
@@ -195,7 +195,11 @@ fun HomeScreen() {
             predictivePopTransitionSpec = { predictiveBackPop() },
             entryProvider = entryProvider {
                 entry<TopLevelRoute.Home> {
-                    BunkoDashboard(
+                    FolioDashboard(
+                        onExtensions = {
+                            resultEventBus.sendResult(BrowseShowExtensionsEvent)
+                            tabNavigator.replaceAll(TopLevelRoute.Browse)
+                        },
                         onLibrary = { tabNavigator.replaceAll(TopLevelRoute.Library) },
                         onHistory = { tabNavigator.replaceAll(TopLevelRoute.History) },
                         onUpdates = { tabNavigator.replaceAll(TopLevelRoute.Updates) },

@@ -2,6 +2,10 @@ package eu.kanade.tachiyomi.ui.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.material3.FilterChip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
+import eu.kanade.tachiyomi.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,7 +65,8 @@ import mihon.core.navigation.MangaRoute
 import tachiyomi.domain.manga.model.Manga
 
 @Composable
-fun BunkoDashboard(
+fun FolioDashboard(
+    onExtensions: () -> Unit,
     onLibrary: () -> Unit,
     onHistory: () -> Unit,
     onUpdates: () -> Unit,
@@ -78,11 +83,17 @@ fun BunkoDashboard(
     var loadError by remember { mutableStateOf(false) }
     var daily by rememberSaveable { mutableStateOf(false) }
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val background = if (dark) Color(0xFF0C1119) else Color(0xFFF4F6FA)
-    val panel = if (dark) Color(0xFF161F2C) else Color.White
-    val ink = if (dark) Color(0xFFF2F6FC) else Color(0xFF152133)
-    val muted = if (dark) Color(0xFFABB8CA) else Color(0xFF52627A)
-    val accent = if (dark) Color(0xFF65E3D5) else Color(0xFF006C69)
+    val background = if (dark) Color(0xFF101014) else Color(0xFFF8F7F2)
+    val panel = if (dark) Color(0xFF222229) else Color(0xFFECEBE5)
+    val ink = if (dark) Color(0xFFF9F9F4) else Color(0xFF1A1920)
+    val muted = if (dark) Color(0xFFBABAC5) else Color(0xFF585861)
+    val lime = Color(0xFFD0FA74)
+    val accent = if (dark) lime else Color(0xFF4B5926)
+    var alphabetical by rememberSaveable { mutableStateOf(false) }
+    val shelf = remember(favorites, alphabetical) {
+        val titles = favorites.orEmpty()
+        if (alphabetical) titles.sortedBy { it.title.lowercase() } else titles.sortedByDescending { it.dateAdded }
+    }
 
     LaunchedEffect(Unit) {
         (context as? MainActivity)?.ready = true
@@ -103,110 +114,132 @@ fun BunkoDashboard(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(background).statusBarsPadding(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        contentPadding = PaddingValues(vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("bunko.", color = ink, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Your reading space", color = muted, style = MaterialTheme.typography.bodyMedium)
-                }
-                TextButton(onClick = { navigator.push(GlobalSearchRoute()) }) {
-                    Text("Search", color = accent, fontWeight = FontWeight.SemiBold)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Image(painterResource(R.drawable.folio_mark), null, Modifier.width(38.dp).height(38.dp))
+                Text("Folio", color = ink, fontWeight = FontWeight.Black, fontSize = 30.sp,
+                    letterSpacing = (-1).sp, modifier = Modifier.weight(1f).padding(start = 8.dp))
+                TextButton(onClick = { navigator.push(DownloadQueueRoute) }) {
+                    Text("Downloads", color = ink)
                 }
             }
         }
         item {
             Row(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                    .background(panel).clickable { navigator.push(GlobalSearchRoute()) }.padding(18.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.padding(horizontal = 18.dp).fillMaxWidth()
+                    .clip(RoundedCornerShape(32.dp)).background(panel)
+                    .clickable { navigator.push(GlobalSearchRoute()) }.padding(horizontal = 18.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Search manga, manhwa, manhua", color = muted, modifier = Modifier.weight(1f))
-                Text("→", color = accent, fontSize = 22.sp)
+                Image(painterResource(R.drawable.folio_search), null, Modifier.width(22.dp).height(22.dp),
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(ink))
+                Text("Search all sources", color = muted, modifier = Modifier.padding(start = 12.dp))
             }
         }
-        item {
-            SectionTitle("Continue reading", "History", ink, accent, onHistory)
-            if (recent.isEmpty()) {
-                DashboardTile("Pick up where you left off", "Your recent chapters will appear here.", panel, ink, muted, onHistory)
-            } else {
-                val last = recent.first()
-                Row(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
-                        .background(Brush.linearGradient(listOf(Color(0xFF172D42), Color(0xFF143B43))))
-                        .padding(14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+        if (recent.isEmpty()) {
+            item {
+                Column(
+                    modifier = Modifier.padding(horizontal = 18.dp).fillMaxWidth()
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(Brush.linearGradient(listOf(Color(0xFF27263A), Color(0xFF363650))))
+                        .padding(22.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    AsyncImage(
-                        model = last.coverData,
-                        contentDescription = last.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.width(94.dp).height(132.dp).clip(RoundedCornerShape(12.dp))
-                            .clickable { navigator.push(MangaRoute(last.mangaId)) },
-                    )
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("LAST READ", color = Color(0xFF65E3D5), style = MaterialTheme.typography.labelMedium)
-                        Text(last.title, color = Color.White, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text("Chapter ${last.chapterNumber}", color = Color(0xFFC4D6E4))
-                        Button(
-                            onClick = { context.startActivity(ReaderActivity.newIntent(context, last.mangaId, last.chapterId)) },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF65E3D5), contentColor = Color(0xFF092B30)),
-                        ) { Text("Resume") }
+                    Text("FOLIO   /   01", color = lime, letterSpacing = 2.sp, style = MaterialTheme.typography.labelMedium)
+                    Text(if (shelf.isEmpty()) "Find your first read" else "Choose your next read",
+                        color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text(if (shelf.isEmpty()) "Open Extensions to add a repository, or browse your installed sources."
+                        else "Open a chapter and return here to pick up where you left off.", color = Color(0xFFDEDDEA))
+                    Button(onClick = if (shelf.isEmpty()) onExtensions else onLibrary,
+                        colors = ButtonDefaults.buttonColors(containerColor = lime, contentColor = Color.Black)) {
+                        Text(if (shelf.isEmpty()) "Open extensions" else "Open library")
                     }
                 }
-                if (recent.size > 1) {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 12.dp)) {
-                        items(recent.drop(1), key = { it.mangaId }) { entry ->
-                            CoverTile(entry.coverData, entry.title, ink) { navigator.push(MangaRoute(entry.mangaId)) }
+            }
+        } else {
+            item {
+                Column(Modifier.padding(horizontal = 18.dp)) {
+                    SectionTitle("Keep reading", "History", ink, accent, onHistory)
+                }
+                LazyRow(contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(recent, key = { it.mangaId }) { entry ->
+                        Box(Modifier.fillParentMaxWidth(if (recent.size > 1) 0.9f else 1f)
+                            .clip(RoundedCornerShape(24.dp)).background(Color(0xFF242431))) {
+                            AsyncImage(model = entry.coverData, contentDescription = null,
+                                contentScale = ContentScale.Crop, alpha = 0.3f, modifier = Modifier.matchParentSize())
+                            Row(
+                                modifier = Modifier.fillMaxWidth().background(Brush.horizontalGradient(
+                                    listOf(Color(0x30212130), Color(0xF2191922)))).padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                AsyncImage(model = entry.coverData, contentDescription = entry.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.width(92.dp).height(138.dp).clip(RoundedCornerShape(12.dp))
+                                        .clickable { navigator.push(MangaRoute(entry.mangaId)) })
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text("Chapter ${entry.chapterNumber.toString().removeSuffix(".0")}", color = lime,
+                                        style = MaterialTheme.typography.labelLarge)
+                                    Text(entry.title, color = Color.White, fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.titleLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                    Button(onClick = { context.startActivity(ReaderActivity.newIntent(context, entry.mangaId, entry.chapterId)) },
+                                        colors = ButtonDefaults.buttonColors(containerColor = lime, contentColor = Color.Black)) {
+                                        Text("Resume")
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
         }
         item {
-            SectionTitle("Discover", "Browse", ink, accent, onBrowse)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(modifier = Modifier.weight(1f)) {
-                    DashboardTile("Latest", "Across your sources", panel, ink, muted) { daily = true }
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    DashboardTile("Sources", "Explore and install", panel, ink, muted, onBrowse)
-                }
+            LazyRow(contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item { Shortcut("Latest", panel, ink) { daily = true } }
+                item { Shortcut("Sources", panel, ink, onBrowse) }
+                item { Shortcut("Extensions", panel, ink, onExtensions) }
+                item { Shortcut("Updates", panel, ink, onUpdates) }
+                item { Shortcut("History", panel, ink, onHistory) }
             }
         }
         item {
-            SectionTitle("Your library", "View all", ink, accent, onLibrary)
-            val saved = favorites
-            when {
-                loadError -> Text("Could not load your collection. Open Library to try again.", color = muted)
-                saved == null -> Text("Loading your library…", color = muted)
-                saved.isEmpty() -> DashboardTile("Start your collection", "Find and save a title you love.", panel, ink, muted, onBrowse)
-                else -> {
-                    Text("${saved.size} saved titles", color = muted, modifier = Modifier.padding(bottom = 10.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(saved.take(20), key = { it.id }) { manga ->
-                            CoverTile(manga, manga.title, ink) { navigator.push(MangaRoute(manga.id)) }
-                        }
+            Column(Modifier.padding(horizontal = 18.dp)) {
+                SectionTitle("My shelf", "Library", ink, accent, onLibrary)
+                when {
+                    loadError -> Text("Open Library to reload your collection.", color = muted)
+                    favorites == null -> Text("Loading…", color = muted)
+                    shelf.isEmpty() -> Text("Titles you add to your library will appear here.", color = muted)
+                    else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FilterChip(selected = !alphabetical, onClick = { alphabetical = false }, label = { Text("Newest") })
+                        FilterChip(selected = alphabetical, onClick = { alphabetical = true }, label = { Text("A–Z") })
+                        Text("${shelf.size} saved", color = muted, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
         }
-        item {
-            SectionTitle("Quick access", "", ink, accent, {})
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(modifier = Modifier.weight(1f)) {
-                    DashboardTile("Updates", "New library chapters", panel, ink, muted, onUpdates)
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    DashboardTile("Downloads", "Manage offline reading", panel, ink, muted) { navigator.push(DownloadQueueRoute) }
+        if (shelf.isNotEmpty()) {
+            item {
+                LazyRow(contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(shelf.take(30), key = { it.id }) { manga ->
+                        CoverTile(manga, manga.title, ink) { navigator.push(MangaRoute(manga.id)) }
+                    }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun Shortcut(label: String, panel: Color, ink: Color, action: () -> Unit) {
+    Text(label, color = ink, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge,
+        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(panel).clickable(onClick = action)
+            .padding(horizontal = 16.dp, vertical = 16.dp))
 }
 
 @Composable
@@ -214,19 +247,6 @@ private fun SectionTitle(title: String, action: String, ink: Color, accent: Colo
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = ink, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         if (action.isNotEmpty()) TextButton(onClick = onClick) { Text(action, color = accent) }
-    }
-}
-
-@Composable
-private fun DashboardTile(title: String, subtitle: String, panel: Color, ink: Color, muted: Color, onClick: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(panel)
-            .clickable(onClick = onClick).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(title, color = ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-        Text(subtitle, color = muted, style = MaterialTheme.typography.bodySmall)
-        Text("→", color = ink)
     }
 }
 
