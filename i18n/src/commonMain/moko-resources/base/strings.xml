@@ -453,6 +453,9 @@
     <string name="filter_mode_lighten">Dodge / Lighten</string>
     <string name="filter_mode_darken">Burn / Darken</string>
     <string name="pref_keep_screen_on">Keep screen on</string>
+    <string name="pref_play_music">Play chapter music</string>
+    <string name="action_play_music">Play music</string>
+    <string name="action_stop_music">Stop music</string>
     <string name="pref_skip_read_chapters">Skip chapters marked read</string>
     <string name="pref_skip_filtered_chapters">Skip filtered chapters</string>
     <string name="pref_skip_dupe_chapters">Skip duplicate chapters</string>
@@ -822,6 +825,8 @@
     <string name="show_chapter_stats">Views and likes</string>
     <string name="chapter_locked">Locked</string>
     <string name="chapter_unlocked">Unlocked</string>
+    <string name="chapter_has_music">Has music</string>
+    <string name="chapter_music">Music</string>
     <string name="chapter_unlock_wait_days">%1$dd</string>
     <string name="chapter_unlock_wait_hours">%1$dh</string>
     <string name="chapter_unlock_wait_minutes">%1$dm</string>

@@ -56,7 +56,7 @@ internal class DownloadPageLoader(
     private suspend fun getPagesFromDirectory(): List<ReaderPage> {
         val files = downloadManager.getPageFiles(source, manga, chapter.chapter)
         return files.mapIndexed { index, file ->
-            ReaderPage(index) { file.openInputStream() }.apply {
+            ReaderPage(index, musicKey = file.music?.uri?.toString()) { file.image.openInputStream() }.apply {
                 status = Page.State.Ready
             }
         }

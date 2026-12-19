@@ -7,6 +7,8 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Bookmark
+import mihon.icons.materialsymbols.rounded.MusicNote
+import mihon.icons.materialsymbols.rounded.MusicOff
 import mihon.icons.materialsymbols.roundedfilled.Bookmark
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -18,6 +20,8 @@ fun ReaderTopBar(
     navigateUp: () -> Unit,
     bookmarked: Boolean,
     onToggleBookmarked: () -> Unit,
+    playMusic: Boolean?,
+    onTogglePlayMusic: () -> Unit,
     onOpenInWebView: (() -> Unit)?,
     onOpenInBrowser: (() -> Unit)?,
     onShare: (() -> Unit)?,
@@ -32,6 +36,21 @@ fun ReaderTopBar(
         actions = {
             AppBarActions(
                 actions = buildList {
+                    if (playMusic != null) {
+                        add(
+                            AppBar.Action(
+                                title = stringResource(
+                                    if (playMusic) MR.strings.action_stop_music else MR.strings.action_play_music,
+                                ),
+                                icon = if (playMusic) {
+                                    MaterialSymbols.Rounded.MusicNote
+                                } else {
+                                    MaterialSymbols.Rounded.MusicOff
+                                },
+                                onClick = onTogglePlayMusic,
+                            ),
+                        )
+                    }
                     add(
                         AppBar.Action(
                             title = stringResource(

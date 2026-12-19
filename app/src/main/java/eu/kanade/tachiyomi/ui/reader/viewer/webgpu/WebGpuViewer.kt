@@ -1889,7 +1889,12 @@ open class WebGpuViewer(
                         if (!activity.isScrollingThroughPages) {
                             activity.hideMenu()
                         }
-                        progressPage(settled)?.let { activity.onPageSelected(it.page) }
+                        val settledPage = progressPage(settled)
+                        if (settledPage != null) {
+                            activity.onPageSelected(settledPage.page)
+                        } else {
+                            activity.onTransitionSelected()
+                        }
                     }
                     preloadPages(settled)
 
@@ -1925,7 +1930,8 @@ open class WebGpuViewer(
         synchronized(lock) { flushDeferredCleanup() }
 
         currentPage = newPage
-        progressPage(newPage)?.let { activity.onPageSelected(it.page) }
+        val selectedPage = progressPage(newPage)
+        if (selectedPage != null) activity.onPageSelected(selectedPage.page) else activity.onTransitionSelected()
         preloadPages(newPage)
 
         (newPage as? ViewerTransitionPage)?.let { ViewerTransitionPage ->

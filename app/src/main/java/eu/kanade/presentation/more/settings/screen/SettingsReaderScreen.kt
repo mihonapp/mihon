@@ -113,6 +113,10 @@ data object SettingsReaderScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_keep_screen_on),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.playMusic,
+                    title = stringResource(MR.strings.pref_play_music),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.showPageNumber,
                     title = stringResource(MR.strings.pref_show_page_number),
                 ),

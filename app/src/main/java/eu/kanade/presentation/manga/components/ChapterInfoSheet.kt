@@ -31,6 +31,7 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Favorite
 import mihon.icons.materialsymbols.rounded.Lock
 import mihon.icons.materialsymbols.rounded.LockOpenRight
+import mihon.icons.materialsymbols.rounded.MusicNote
 import mihon.icons.materialsymbols.rounded.Schedule
 import mihon.icons.materialsymbols.rounded.Visibility
 import tachiyomi.domain.chapter.model.Chapter
@@ -84,7 +85,7 @@ fun ChapterInfoSheet(
 @Composable
 private fun ChapterOverview(chapter: Chapter, source: Long) {
     val access = chapter.contentAccess
-    val hasPills = access != ContentAccess.Open
+    val hasPills = access != ContentAccess.Open || chapter.hasMusic
     val language = chapter.language?.let(::languageDisplayName)
     val thumbnail = chapter.thumbnail
     val hasCounts = chapter.stats.views != null || chapter.stats.likes != null
@@ -183,6 +184,12 @@ private fun AccessPills(chapter: Chapter) {
                     )
                 }
             }
+        }
+        if (chapter.hasMusic) {
+            Pill(
+                text = stringResource(MR.strings.chapter_music),
+                icon = MaterialSymbols.Rounded.MusicNote,
+            )
         }
     }
 }

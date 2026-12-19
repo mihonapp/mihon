@@ -46,6 +46,7 @@ import mihon.icons.materialsymbols.rounded.Favorite
 import mihon.icons.materialsymbols.rounded.FileDownloadOff
 import mihon.icons.materialsymbols.rounded.Lock
 import mihon.icons.materialsymbols.rounded.LockOpenRight
+import mihon.icons.materialsymbols.rounded.MusicNote
 import mihon.icons.materialsymbols.rounded.RemoveDone
 import mihon.icons.materialsymbols.rounded.Schedule
 import mihon.icons.materialsymbols.rounded.Translate
@@ -72,6 +73,7 @@ fun MangaChapterListItem(
     language: String?,
     contentAccess: ContentAccess,
     now: Instant,
+    hasMusic: Boolean,
     stats: ChapterStats?,
     thumbnail: Any?,
     thumbnailRatio: Float,
@@ -193,6 +195,14 @@ fun MangaChapterListItem(
                         color = titleColor,
                         modifier = Modifier.weight(1f, fill = false),
                     )
+                    if (hasMusic) {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.MusicNote,
+                            contentDescription = stringResource(MR.strings.chapter_has_music),
+                            modifier = titleIconModifier,
+                            tint = titleColor,
+                        )
+                    }
                 }
 
                 val subtitleStyle = MaterialTheme.typography.bodySmall
