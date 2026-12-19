@@ -42,9 +42,14 @@ data class GlobalSearchRoute(
 data object UpcomingRoute : NavKey
 
 @Serializable
+data class LinkedSourceSearchRoute(val mangaId: Long, val title: String) : NavKey
+
+@Serializable
 data class BrowseSourceRoute(
     val sourceId: Long,
     val listingQuery: String?,
+    val linkedMangaId: Long? = null,
+    val linkedSessionId: String? = null,
 ) : NavKey
 
 @Serializable

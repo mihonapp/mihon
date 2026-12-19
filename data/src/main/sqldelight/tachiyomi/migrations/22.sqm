@@ -276,7 +276,8 @@ SELECT
         JOIN excluded_scanlator ES ON ES.manga_id = EC.manga_id AND ES.scanlator = S.value
         WHERE EC.id = chapter.id
         HAVING count(*) = max(1, json_array_length(EC.remote_scanlators))
-    ) AS excludedScanlator
+    ) AS excludedScanlator,
+    chapter.remote_memo AS chapterMemo
 FROM manga JOIN chapter
 ON manga.id = chapter.manga_id
 WHERE user_favorite_at IS NOT NULL

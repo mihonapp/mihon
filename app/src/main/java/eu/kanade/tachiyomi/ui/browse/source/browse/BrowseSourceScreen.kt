@@ -33,14 +33,17 @@ import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import eu.kanade.presentation.browse.BrowseSourceContent
 import eu.kanade.presentation.browse.MissingSourceScreen
 import eu.kanade.presentation.browse.components.BrowseSourceToolbar
+import eu.kanade.presentation.browse.components.LinkedSourceScanlatorDialog
 import eu.kanade.presentation.browse.components.RemoveMangaDialog
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
 import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel.Listing
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.LinkedSourceSelectionViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import mihon.core.navigation.CategoryRoute
+import mihon.core.navigation.LinkedSourceSearchRoute
 import mihon.core.navigation.LocalAssistUrl
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
@@ -65,6 +68,8 @@ import tachiyomi.source.local.LocalSource
 fun BrowseSourceScreen(
     sourceId: Long,
     listingQuery: String?,
+    linkedMangaId: Long? = null,
+    linkedSessionId: String? = null,
 ) {
     val viewModel =
         assistedMetroViewModel<BrowseSourceViewModel, BrowseSourceViewModel.Factory> {
@@ -99,6 +104,22 @@ fun BrowseSourceScreen(
     val haptic = LocalHapticFeedback.current
     val uriHandler = LocalUriHandler.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val selection = linkedMangaId?.let { id ->
+        assistedMetroViewModel<LinkedSourceSelectionViewModel, LinkedSourceSelectionViewModel.Factory> {
+            create(mangaId = id, sessionId = requireNotNull(linkedSessionId))
+        }
+    }
+    selection?.let { LinkedSourceScanlatorDialog(it) }
+    val linkedManga = selection?.manga?.collectAsState()?.value
+    val draft = selection?.draft?.collectAsState()?.value
+    val pendingScanlators = selection?.scanlatorSelection?.collectAsState()?.value
+    val links = draft?.links.orEmpty()
+    LaunchedEffect(draft?.applied) {
+        if (draft?.applied == true) navigator.pop()
+    }
+    LaunchedEffect(selection) {
+        selection?.errors?.collect { snackbarHostState.showSnackbar(it) }
+    }
 
     val onHelpClick = { uriHandler.openUri(LocalSource.HELP_URL) }
     val onWebViewClick = f@{
@@ -124,6 +145,9 @@ fun BrowseSourceScreen(
                     .pointerInput(Unit) {},
             ) {
                 BrowseSourceToolbar(
+                    onApply = selection?.let { it::apply },
+                    onClear = selection?.let { it::clear },
+                    selectionActionsEnabled = draft?.links != null && !draft.saving && pendingScanlators == null,
                     searchQuery = state.toolbarQuery,
                     onSearchQueryChange = viewModel::setToolbarQuery,
                     source = source,
@@ -199,6 +223,13 @@ fun BrowseSourceScreen(
                     }
                 }
 
+                if (selection != null) {
+                    Text(
+                        stringResource(MR.strings.linked_sources_search_hint, linkedManga?.title.orEmpty()),
+                        modifier = Modifier.padding(MaterialTheme.padding.small),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 HorizontalDivider()
             }
         },
@@ -214,8 +245,17 @@ fun BrowseSourceScreen(
             onWebViewClick = onWebViewClick,
             onHelpClick = { uriHandler.openUri(Constants.URL_HELP) },
             onLocalSourceHelpClick = onHelpClick,
-            onMangaClick = { navigator.push(MangaRoute(it.id, true)) },
-            onMangaLongClick = { manga ->
+            isSelected = selection?.let {
+                { candidate -> links.any { it.sourceId == candidate.source && it.url == candidate.url } }
+            },
+            onMangaClick = {
+                if (selection != null) selection.toggleSource(it) else navigator.push(MangaRoute(it.id, true))
+            },
+            onMangaLongClick = longClick@{ manga ->
+                if (selection != null) {
+                    navigator.push(MangaRoute(manga.id, true))
+                    return@longClick
+                }
                 scope.launch(Dispatchers.IO) {
                     val duplicates = viewModel.getDuplicateLibraryManga(manga)
                     when {
@@ -233,6 +273,12 @@ fun BrowseSourceScreen(
 
     val onDismissRequest = { viewModel.setDialog(null) }
     when (val dialog = state.dialog) {
+        is BrowseSourceViewModel.Dialog.LinkedSources -> {
+            LaunchedEffect(dialog.manga.id) {
+                viewModel.setDialog(null)
+                navigator.push(LinkedSourceSearchRoute(dialog.manga.id, dialog.manga.title))
+            }
+        }
         is BrowseSourceViewModel.Dialog.Filter -> {
             SourceFilterDialog(
                 onDismissRequest = onDismissRequest,

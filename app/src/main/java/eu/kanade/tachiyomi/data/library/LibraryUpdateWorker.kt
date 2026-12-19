@@ -280,7 +280,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                                     manga,
                                 ) {
                                     try {
-                                        val newChapters = updateManga(manga, updateDetails, fetchWindow)
+                                        val newChapters = updateManga(manga, updateDetails, fetchWindow, failedUpdates)
                                             .sortedByDescending { it.sourceOrder }
 
                                         if (newChapters.isNotEmpty()) {
@@ -354,6 +354,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
         manga: Manga,
         updateDetails: Boolean,
         fetchWindow: ClosedRange<Instant>,
+        failedUpdates: MutableList<Pair<Manga, String?>>,
     ): List<Chapter> {
         val source = sourceManager.getOrStub(manga.source)
 
@@ -366,6 +367,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
         )
             .getOrThrow()
 
+        if (update.sourceFailures.isNotEmpty()) failedUpdates.add(manga to update.sourceFailures.joinToString("\n"))
         return if (update.manga.favorite) update.newChapters else emptyList()
     }
 

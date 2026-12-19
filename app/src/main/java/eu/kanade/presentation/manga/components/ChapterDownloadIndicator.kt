@@ -55,6 +55,7 @@ fun ChapterDownloadIndicator(
     downloadProgressProvider: () -> Int,
     onClick: (ChapterDownloadAction) -> Unit,
     modifier: Modifier = Modifier,
+    onWebViewClicked: (() -> Unit)? = null,
 ) {
     when (val downloadState = downloadStateProvider()) {
         Download.State.NOT_DOWNLOADED -> NotDownloadedIndicator(
@@ -75,6 +76,7 @@ fun ChapterDownloadIndicator(
             onClick = onClick,
         )
         Download.State.ERROR -> ErrorIndicator(
+            onWebViewClicked = onWebViewClicked,
             enabled = enabled,
             modifier = modifier,
             onClick = onClick,
@@ -229,7 +231,9 @@ private fun ErrorIndicator(
     enabled: Boolean,
     modifier: Modifier = Modifier,
     onClick: (ChapterDownloadAction) -> Unit,
+    onWebViewClicked: (() -> Unit)?,
 ) {
+    var expanded by remember { mutableStateOf(false) }
     Box(
         modifier = modifier
             .size(IconButtonTokens.StateLayerSize)
@@ -237,7 +241,9 @@ private fun ErrorIndicator(
                 enabled = enabled,
                 hapticFeedback = LocalHapticFeedback.current,
                 onLongClick = { onClick(ChapterDownloadAction.START) },
-                onClick = { onClick(ChapterDownloadAction.START) },
+                onClick = {
+                    if (onWebViewClicked == null) onClick(ChapterDownloadAction.START) else expanded = true
+                },
             ),
         contentAlignment = Alignment.Center,
     ) {
@@ -247,6 +253,24 @@ private fun ErrorIndicator(
             modifier = Modifier.size(IndicatorSize),
             tint = MaterialTheme.colorScheme.error,
         )
+        if (onWebViewClicked != null) {
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(MR.strings.action_retry)) },
+                    onClick = {
+                        expanded = false
+                        onClick(ChapterDownloadAction.START)
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(MR.strings.action_open_in_web_view)) },
+                    onClick = {
+                        expanded = false
+                        onWebViewClicked()
+                    },
+                )
+            }
+        }
     }
 }
 
