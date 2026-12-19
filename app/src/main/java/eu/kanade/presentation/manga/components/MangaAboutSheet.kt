@@ -215,21 +215,11 @@ private fun AboutOverview(manga: Manga) {
             if (stats.isNotEmpty()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     stats.forEach { stat ->
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                imageVector = stat.icon,
-                                contentDescription = stringResource(stat.label),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Text(
-                                text = formatCompactCount(stat.count),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
+                        StatCount(
+                            icon = stat.icon,
+                            label = stat.label,
+                            count = stat.count,
+                        )
                     }
                 }
             }
@@ -431,15 +421,30 @@ private fun LinkChip(
 }
 
 @Composable
-internal fun Pill(text: String, style: TextStyle = MaterialTheme.typography.labelLarge) {
-    Text(
-        text = text,
-        style = style,
-        color = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = Modifier
+internal fun Pill(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.labelLarge,
+    icon: ImageVector? = null,
+) {
+    val contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+    Row(
+        modifier = modifier
             .background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.extraSmall)
             .padding(horizontal = 6.dp, vertical = 1.dp),
-    )
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(12.dp),
+            )
+        }
+        Text(text = text, style = style, color = contentColor)
+    }
 }
 
 @Immutable
@@ -451,7 +456,26 @@ data class TrackerLink(
 )
 
 @Composable
-private fun ExtraInfoRow(label: String, value: String) {
+internal fun StatCount(icon: ImageVector, label: StringResource, count: Long) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = stringResource(label),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            text = formatCompactCount(count),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
+@Composable
+internal fun ExtraInfoRow(label: String, value: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -506,7 +530,7 @@ private fun languageSummary(entryLanguage: String?, originalLanguage: String?): 
     }
 }
 
-private fun formatCompactCount(count: Long): String =
+internal fun formatCompactCount(count: Long): String =
     CompactDecimalFormat.getInstance(Locale.getDefault(), CompactDecimalFormat.CompactStyle.SHORT).format(count)
 
 internal val ContentRating.label: StringResource

@@ -59,6 +59,7 @@ import mihon.icons.materialsymbols.rounded.BookmarkRemove
 import mihon.icons.materialsymbols.rounded.Delete
 import mihon.icons.materialsymbols.rounded.DoneAll
 import mihon.icons.materialsymbols.rounded.Download
+import mihon.icons.materialsymbols.rounded.Info
 import mihon.icons.materialsymbols.rounded.MoreVert
 import mihon.icons.materialsymbols.rounded.RemoveDone
 import mihon.icons.materialsymbols.rounded.SwapCalls
@@ -70,6 +71,7 @@ import kotlin.time.Duration.Companion.seconds
 fun MangaBottomActionMenu(
     visible: Boolean,
     modifier: Modifier = Modifier,
+    onInfoClicked: (() -> Unit)? = null,
     onBookmarkClicked: (() -> Unit)? = null,
     onRemoveBookmarkClicked: (() -> Unit)? = null,
     onMarkAsReadClicked: (() -> Unit)? = null,
@@ -90,7 +92,7 @@ fun MangaBottomActionMenu(
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             val haptic = LocalHapticFeedback.current
-            val confirm = remember { mutableStateListOf(false, false, false, false, false, false, false) }
+            val confirm = remember { mutableStateListOf(false, false, false, false, false, false, false, false) }
             var resetJob by remember { mutableStateOf<Job?>(null) }
             val onLongClickItem: (Int) -> Unit = { toConfirmIndex ->
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -110,12 +112,21 @@ fun MangaBottomActionMenu(
                     )
                     .padding(horizontal = 8.dp, vertical = 12.dp),
             ) {
+                if (onInfoClicked != null) {
+                    Button(
+                        title = stringResource(MR.strings.chapter_info),
+                        icon = MaterialSymbols.Rounded.Info,
+                        toConfirm = confirm[0],
+                        onLongClick = { onLongClickItem(0) },
+                        onClick = onInfoClicked,
+                    )
+                }
                 if (onBookmarkClicked != null) {
                     Button(
                         title = stringResource(MR.strings.action_bookmark),
                         icon = MaterialSymbols.Rounded.BookmarkAdd,
-                        toConfirm = confirm[0],
-                        onLongClick = { onLongClickItem(0) },
+                        toConfirm = confirm[1],
+                        onLongClick = { onLongClickItem(1) },
                         onClick = onBookmarkClicked,
                     )
                 }
@@ -123,8 +134,8 @@ fun MangaBottomActionMenu(
                     Button(
                         title = stringResource(MR.strings.action_remove_bookmark),
                         icon = MaterialSymbols.Rounded.BookmarkRemove,
-                        toConfirm = confirm[1],
-                        onLongClick = { onLongClickItem(1) },
+                        toConfirm = confirm[2],
+                        onLongClick = { onLongClickItem(2) },
                         onClick = onRemoveBookmarkClicked,
                     )
                 }
@@ -132,8 +143,8 @@ fun MangaBottomActionMenu(
                     Button(
                         title = stringResource(MR.strings.action_mark_as_read),
                         icon = MaterialSymbols.Rounded.DoneAll,
-                        toConfirm = confirm[2],
-                        onLongClick = { onLongClickItem(2) },
+                        toConfirm = confirm[3],
+                        onLongClick = { onLongClickItem(3) },
                         onClick = onMarkAsReadClicked,
                     )
                 }
@@ -141,8 +152,8 @@ fun MangaBottomActionMenu(
                     Button(
                         title = stringResource(MR.strings.action_mark_as_unread),
                         icon = MaterialSymbols.Rounded.RemoveDone,
-                        toConfirm = confirm[3],
-                        onLongClick = { onLongClickItem(3) },
+                        toConfirm = confirm[4],
+                        onLongClick = { onLongClickItem(4) },
                         onClick = onMarkAsUnreadClicked,
                     )
                 }
@@ -150,8 +161,8 @@ fun MangaBottomActionMenu(
                     Button(
                         title = stringResource(MR.strings.action_mark_previous_as_read),
                         icon = CustomMaterialSymbols.Rounded.DonePrevious,
-                        toConfirm = confirm[4],
-                        onLongClick = { onLongClickItem(4) },
+                        toConfirm = confirm[5],
+                        onLongClick = { onLongClickItem(5) },
                         onClick = onMarkPreviousAsReadClicked,
                     )
                 }
@@ -159,8 +170,8 @@ fun MangaBottomActionMenu(
                     Button(
                         title = stringResource(MR.strings.action_download),
                         icon = MaterialSymbols.Rounded.Download,
-                        toConfirm = confirm[5],
-                        onLongClick = { onLongClickItem(5) },
+                        toConfirm = confirm[6],
+                        onLongClick = { onLongClickItem(6) },
                         onClick = onDownloadClicked,
                     )
                 }
@@ -168,8 +179,8 @@ fun MangaBottomActionMenu(
                     Button(
                         title = stringResource(MR.strings.action_delete),
                         icon = MaterialSymbols.Rounded.Delete,
-                        toConfirm = confirm[6],
-                        onLongClick = { onLongClickItem(6) },
+                        toConfirm = confirm[7],
+                        onLongClick = { onLongClickItem(7) },
                         onClick = onDeleteClicked,
                     )
                 }

@@ -4,12 +4,16 @@ import android.content.Context
 import android.text.format.DateUtils
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.delay
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 fun Duration.toDurationString(context: Context, fallback: String): String {
     return toComponents { days, hours, minutes, seconds, _ ->
@@ -36,5 +40,15 @@ fun relativeTimeSpanString(epochMillis: Long): String {
             MR.strings.updates_last_update_info_just_now,
         )
         else -> DateUtils.getRelativeTimeSpanString(epochMillis, now, DateUtils.MINUTE_IN_MILLIS).toString()
+    }
+}
+
+/** The current time, updated at the start of every minute. */
+@Composable
+fun rememberNow(): State<Instant> = produceState(Clock.System.now()) {
+    while (true) {
+        val intoMinute = value.toEpochMilliseconds() % 1.minutes.inWholeMilliseconds
+        delay(1.minutes.inWholeMilliseconds - intoMinute)
+        value = Clock.System.now()
     }
 }

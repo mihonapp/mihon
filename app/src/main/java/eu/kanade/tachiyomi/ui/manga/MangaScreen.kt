@@ -26,6 +26,7 @@ import eu.kanade.presentation.manga.ChapterSettingsDialog
 import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.presentation.manga.EditCoverAction
 import eu.kanade.presentation.manga.MangaScreen
+import eu.kanade.presentation.manga.components.ChapterInfoSheet
 import eu.kanade.presentation.manga.components.DeleteChaptersDialog
 import eu.kanade.presentation.manga.components.MangaAboutSheet
 import eu.kanade.presentation.manga.components.MangaCoverDialog
@@ -174,6 +175,7 @@ fun MangaScreen(
         onMultiBookmarkClicked = viewModel::bookmarkChapters,
         onMultiMarkAsReadClicked = viewModel::markChaptersRead,
         onMarkPreviousAsReadClicked = viewModel::markPreviousChapterRead,
+        onChapterInfoClicked = viewModel::showChapterInfo,
         onMultiDeleteClicked = viewModel::showDeleteChapterDialog,
         onChapterSwipe = viewModel::chapterSwipe,
         onChapterSelected = viewModel::toggleSelection,
@@ -252,6 +254,11 @@ fun MangaScreen(
         MangaViewModel.Dialog.AboutSheet -> MangaAboutSheet(
             manga = successState.manga,
             trackerLinks = successState.trackerLinks,
+            onDismissRequest = onDismissRequest,
+        )
+        is MangaViewModel.Dialog.ChapterInfo -> ChapterInfoSheet(
+            chapter = dialog.chapter,
+            source = successState.manga.source,
             onDismissRequest = onDismissRequest,
         )
         MangaViewModel.Dialog.FullCover -> {

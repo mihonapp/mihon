@@ -819,6 +819,17 @@
     <string name="show_title">Source title</string>
     <string name="show_chapter_number">Chapter number</string>
     <string name="show_chapter_thumbnail">Chapter thumbnail</string>
+    <string name="chapter_locked">Locked</string>
+    <string name="chapter_unlocked">Unlocked</string>
+    <string name="chapter_unlock_wait_days">%1$dd</string>
+    <string name="chapter_unlock_wait_hours">%1$dh</string>
+    <string name="chapter_unlock_wait_minutes">%1$dm</string>
+    <string name="chapter_free_in">Free in %1$s</string>
+    <string name="chapter_info">Info</string>
+    <string name="chapter_info_note">Note</string>
+    <string name="chapter_info_details">Details</string>
+    <string name="chapter_info_free_from">Free from</string>
+    <string name="chapter_info_uploaded">Uploaded</string>
     <string name="sort_by_source">By source</string>
     <string name="sort_by_number">By chapter number</string>
     <string name="sort_by_upload_date">By upload date</string>

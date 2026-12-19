@@ -8,6 +8,12 @@ sealed interface ContentAccess {
     data object Locked : ContentAccess
     data class Scheduled(val unlockAt: Instant) : ContentAccess
 
+    fun isLockedAt(now: Instant): Boolean = when (this) {
+        Open, Unlocked -> false
+        Locked -> true
+        is Scheduled -> unlockAt > now
+    }
+
     val code: Int
         get() = when (this) {
             Open -> 0
