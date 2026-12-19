@@ -51,6 +51,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
   - Add an "Auto" reading mode that follows the source ([@AntsyLich](https://github.com/AntsyLich))
   - Keep ratings, other titles and chapter notes in ComicInfo.xml ([@AntsyLich](https://github.com/AntsyLich))
   - Play chapter music while reading, also when downloaded, with a setting to turn it off ([@AntsyLich](https://github.com/AntsyLich))
+  - Show content ratings on Browse and search covers, turned on in Settings → Browse, and an entry's language when it differs from its source ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Changed
 - Use a new decoder for images Android can't decode itself, like AVIF, JPEG XL and HEIF, and support JPEG 2000 images ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3786](https://github.com/mihonapp/mihon/pull/3786))

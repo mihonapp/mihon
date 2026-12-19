@@ -20,6 +20,8 @@ fun BrowseSourceList(
     mangaList: LazyPagingItems<StateFlow<Manga>>,
     contentPadding: PaddingValues,
     onMangaClick: (Manga) -> Unit,
+    showContentRatingBadge: Boolean,
+    sourceLanguage: String?,
     onMangaLongClick: (Manga) -> Unit,
 ) {
     LazyColumn(
@@ -37,6 +39,8 @@ fun BrowseSourceList(
                 manga = manga,
                 onClick = { onMangaClick(manga) },
                 onLongClick = { onMangaLongClick(manga) },
+                showContentRatingBadge = showContentRatingBadge,
+                sourceLanguage = sourceLanguage,
             )
         }
 
@@ -51,6 +55,8 @@ fun BrowseSourceList(
 @Composable
 private fun BrowseSourceListItem(
     manga: Manga,
+    showContentRatingBadge: Boolean,
+    sourceLanguage: String?,
     onClick: () -> Unit = {},
     onLongClick: () -> Unit = onClick,
 ) {
@@ -66,6 +72,8 @@ private fun BrowseSourceListItem(
         coverAlpha = if (manga.favorite) CommonMangaItemDefaults.BrowseFavoriteCoverAlpha else 1f,
         badge = {
             InLibraryBadge(enabled = manga.favorite)
+            if (showContentRatingBadge) ContentRatingBadge(manga.contentRating)
+            LanguageBadge(manga.language, sourceLanguage)
         },
         onLongClick = onLongClick,
         onClick = onClick,

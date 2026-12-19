@@ -41,6 +41,7 @@ fun BrowseSourceContent(
     mangaList: LazyPagingItems<StateFlow<Manga>>,
     columns: GridCells,
     displayMode: LibraryDisplayMode,
+    showContentRatingBadge: Boolean,
     snackbarHostState: SnackbarHostState,
     contentPadding: PaddingValues,
     onWebViewClick: () -> Unit,
@@ -123,6 +124,8 @@ fun BrowseSourceContent(
                 columns = columns,
                 contentPadding = contentPadding,
                 onMangaClick = onMangaClick,
+                showContentRatingBadge = showContentRatingBadge,
+                sourceLanguage = source?.language,
                 onMangaLongClick = onMangaLongClick,
             )
         }
@@ -131,6 +134,8 @@ fun BrowseSourceContent(
                 mangaList = mangaList,
                 contentPadding = contentPadding,
                 onMangaClick = onMangaClick,
+                showContentRatingBadge = showContentRatingBadge,
+                sourceLanguage = source?.language,
                 onMangaLongClick = onMangaLongClick,
             )
         }
@@ -140,6 +145,8 @@ fun BrowseSourceContent(
                 columns = columns,
                 contentPadding = contentPadding,
                 onMangaClick = onMangaClick,
+                showContentRatingBadge = showContentRatingBadge,
+                sourceLanguage = source?.language,
                 onMangaLongClick = onMangaLongClick,
             )
         }

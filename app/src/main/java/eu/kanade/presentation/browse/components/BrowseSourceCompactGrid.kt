@@ -24,6 +24,8 @@ fun BrowseSourceCompactGrid(
     columns: GridCells,
     contentPadding: PaddingValues,
     onMangaClick: (Manga) -> Unit,
+    showContentRatingBadge: Boolean,
+    sourceLanguage: String?,
     onMangaLongClick: (Manga) -> Unit,
 ) {
     LazyVerticalGrid(
@@ -44,6 +46,8 @@ fun BrowseSourceCompactGrid(
                 manga = manga,
                 onClick = { onMangaClick(manga) },
                 onLongClick = { onMangaLongClick(manga) },
+                showContentRatingBadge = showContentRatingBadge,
+                sourceLanguage = sourceLanguage,
             )
         }
 
@@ -58,6 +62,8 @@ fun BrowseSourceCompactGrid(
 @Composable
 private fun BrowseSourceCompactGridItem(
     manga: Manga,
+    showContentRatingBadge: Boolean,
+    sourceLanguage: String?,
     onClick: () -> Unit = {},
     onLongClick: () -> Unit = onClick,
 ) {
@@ -73,6 +79,10 @@ private fun BrowseSourceCompactGridItem(
         coverAlpha = if (manga.favorite) CommonMangaItemDefaults.BrowseFavoriteCoverAlpha else 1f,
         coverBadgeStart = {
             InLibraryBadge(enabled = manga.favorite)
+        },
+        coverBadgeEnd = {
+            if (showContentRatingBadge) ContentRatingBadge(manga.contentRating)
+            LanguageBadge(manga.language, sourceLanguage)
         },
         onLongClick = onLongClick,
         onClick = onClick,

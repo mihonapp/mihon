@@ -104,6 +104,7 @@ fun MigrateSourceSearchScreen(
             mangaList = viewModel.mangaPagerFlowFlow.collectAsLazyPagingItems(),
             columns = viewModel.getColumnsPreference(LocalConfiguration.current.orientation),
             displayMode = viewModel.displayMode,
+            showContentRatingBadge = viewModel.showContentRatingBadge,
             snackbarHostState = snackbarHostState,
             contentPadding = paddingValues,
             onWebViewClick = {
