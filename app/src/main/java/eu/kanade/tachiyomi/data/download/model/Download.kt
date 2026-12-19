@@ -5,15 +5,14 @@ import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
-import kotlin.time.Duration.Companion.milliseconds
 
-data class Download(
+// A new attempt owns new state flows even when its source, manga and chapter are identical.
+class Download(
     val source: HttpSource,
     val manga: Manga,
     val chapter: Chapter,
@@ -56,7 +55,6 @@ data class Download(
             }
         }
         .distinctUntilChanged()
-        .debounce(50.milliseconds)
 
     val progress: Int
         get() {
