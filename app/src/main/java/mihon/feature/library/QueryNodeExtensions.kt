@@ -99,7 +99,7 @@ private fun FieldQueryNode.matches(item: LibraryItem): Boolean {
                 MangaField.ARTIST -> manga.artist
                 MangaField.DESCRIPTION -> manga.description
                 MangaField.NOTES -> manga.notes
-                MangaField.LANGUAGE -> item.sourceLanguage
+                MangaField.LANGUAGE -> item.language
 
                 // unreachable; added here to make `when` exhaustive
                 MangaField.TITLE, MangaField.GENRE, MangaField.SOURCE, MangaField.SOURCE_ID -> error(

@@ -47,6 +47,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
   - Show and filter chapters by language ([@AntsyLich](https://github.com/AntsyLich))
   - Show chapter views and likes, turned on in the chapter display settings ([@AntsyLich](https://github.com/AntsyLich))
   - Match by other titles in migration, library search and duplicates, and by tracker links in duplicates ([@AntsyLich](https://github.com/AntsyLich))
+  - Show the entry's own language in the library language badge ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Changed
 - Use a new decoder for images Android can't decode itself, like AVIF, JPEG XL and HEIF, and support JPEG 2000 images ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3786](https://github.com/mihonapp/mihon/pull/3786))

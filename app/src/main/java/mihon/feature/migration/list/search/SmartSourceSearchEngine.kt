@@ -13,13 +13,13 @@ class SmartSourceSearchEngine(extraSearchParams: String?) : BaseSmartSearchEngin
 
     suspend fun regularSearch(source: Source, title: String, altTitles: List<String>): Manga? {
         return regularSearch(makeSearchAction(source), title, altTitles).let {
-            it?.toDomainManga(source.id)
+            it?.toDomainManga(source)
         }
     }
 
     suspend fun deepSearch(source: Source, title: String, altTitles: List<String>): Manga? {
         return deepSearch(makeSearchAction(source), title, altTitles).let {
-            it?.toDomainManga(source.id)
+            it?.toDomainManga(source)
         }
     }
 

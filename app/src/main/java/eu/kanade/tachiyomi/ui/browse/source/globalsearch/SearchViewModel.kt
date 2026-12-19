@@ -168,7 +168,7 @@ abstract class SearchViewModel(
                         }
 
                         val titles = page.mangas
-                            .map { it.toDomainManga(source.id) }
+                            .map { it.toDomainManga(source) }
                             .distinctBy { it.url }
                             .let { networkToLocalManga(it) }
 

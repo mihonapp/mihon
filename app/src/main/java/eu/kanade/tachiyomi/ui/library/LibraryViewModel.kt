@@ -433,13 +433,16 @@ class LibraryViewModel(
                 val source = sources.getValue(manga.manga.source)
                 val downloadCount = downloadCounts.getValue(manga.id)
                 val unreadCount = unreadCounts.getValue(manga.id)
+                val language =
+                    manga.manga.language?.takeUnless { it.equals(source.language, ignoreCase = true) }
+                        ?: source.legacyLang
                 LibraryItem(
                     libraryManga = manga,
                     downloadCount = downloadCount,
                     unreadCount = unreadCount,
                     isLocal = manga.manga.isLocal(),
                     sourceName = source.name.lowercase(),
-                    sourceLanguage = source.legacyLang,
+                    language = language,
                     badges = LibraryItem.Badges(
                         downloadCount = if (preferences.downloadBadge) {
                             downloadCount
@@ -456,8 +459,8 @@ class LibraryViewModel(
                         } else {
                             false
                         },
-                        sourceLanguage = if (preferences.languageBadge) {
-                            source.legacyLang
+                        language = if (preferences.languageBadge) {
+                            language
                         } else {
                             ""
                         },

@@ -8,7 +8,7 @@ data class LibraryItem(
     val unreadCount: Long,
     val isLocal: Boolean,
     val sourceName: String,
-    val sourceLanguage: String,
+    val language: String,
     val badges: Badges,
 ) {
     val id: Long = libraryManga.id
@@ -17,6 +17,6 @@ data class LibraryItem(
         val downloadCount: Int,
         val unreadCount: Long,
         val isLocal: Boolean,
-        val sourceLanguage: String,
+        val language: String,
     )
 }
