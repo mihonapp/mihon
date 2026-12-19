@@ -1,6 +1,7 @@
 package eu.kanade.presentation.history.components
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.history.model.HistoryWithRelations
 import kotlin.time.Instant
 
@@ -12,6 +13,7 @@ internal class HistoryWithRelationsProvider : PreviewParameterProvider<HistoryWi
         mangaId = 3L,
         title = "Test Title",
         chapterNumber = 10.2,
+        contentAccess = ContentAccess.Open,
         readAt = Instant.fromEpochMilliseconds(1697247357L),
         readDuration = 123L,
         coverData = tachiyomi.domain.manga.model.MangaCover(
@@ -29,6 +31,7 @@ internal class HistoryWithRelationsProvider : PreviewParameterProvider<HistoryWi
         mangaId = 3L,
         title = "Test Title",
         chapterNumber = 10.2,
+        contentAccess = ContentAccess.Open,
         readAt = null,
         readDuration = 123L,
         coverData = tachiyomi.domain.manga.model.MangaCover(
@@ -46,6 +49,7 @@ internal class HistoryWithRelationsProvider : PreviewParameterProvider<HistoryWi
         mangaId = 3L,
         title = "Test Title",
         chapterNumber = -2.0,
+        contentAccess = ContentAccess.Open,
         readAt = Instant.fromEpochMilliseconds(1697247357L),
         readDuration = 123L,
         coverData = tachiyomi.domain.manga.model.MangaCover(

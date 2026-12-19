@@ -8,6 +8,7 @@ import tachiyomi.domain.chapter.service.getChapterSort
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.applyFilter
 import tachiyomi.source.local.isLocal
+import kotlin.time.Clock
 
 /**
  * Applies the view filters to the list of chapters obtained from the database.
@@ -22,20 +23,18 @@ fun List<Chapter>.applyFilters(
     val unreadFilter = manga.unreadFilter
     val downloadedFilter = manga.downloadedFilter(downloadedOnly)
     val bookmarkedFilter = manga.bookmarkedFilter
+    val lockedFilter = manga.lockedFilter
+    val now = Clock.System.now()
+
+    fun Chapter.isDownloaded(): Boolean {
+        return isLocalManga || downloadManager.isChapterDownloaded(name, scanlator, url, manga.title, manga.source)
+    }
 
     return filter { chapter -> applyFilter(unreadFilter) { !chapter.read } }
         .filter { chapter -> applyFilter(bookmarkedFilter) { chapter.bookmark } }
+        .filter { chapter -> applyFilter(downloadedFilter) { chapter.isDownloaded() } }
         .filter { chapter ->
-            applyFilter(downloadedFilter) {
-                val downloaded = downloadManager.isChapterDownloaded(
-                    chapter.name,
-                    chapter.scanlator,
-                    chapter.url,
-                    manga.title,
-                    manga.source,
-                )
-                downloaded || isLocalManga
-            }
+            applyFilter(lockedFilter) { chapter.contentAccess.isLockedAt(now) && !chapter.isDownloaded() }
         }
         .sortedWith(getChapterSort(manga))
 }
@@ -49,9 +48,12 @@ fun List<ChapterList.Item>.applyFilters(manga: Manga, downloadedOnly: Boolean): 
     val unreadFilter = manga.unreadFilter
     val downloadedFilter = manga.downloadedFilter(downloadedOnly)
     val bookmarkedFilter = manga.bookmarkedFilter
+    val lockedFilter = manga.lockedFilter
+    val now = Clock.System.now()
     return asSequence()
         .filter { (chapter) -> applyFilter(unreadFilter) { !chapter.read } }
         .filter { (chapter) -> applyFilter(bookmarkedFilter) { chapter.bookmark } }
         .filter { applyFilter(downloadedFilter) { it.isDownloaded || isLocalManga } }
+        .filter { applyFilter(lockedFilter) { !it.isReadableAt(now) } }
         .sortedWith { (chapter1), (chapter2) -> getChapterSort(manga).invoke(chapter1, chapter2) }
 }

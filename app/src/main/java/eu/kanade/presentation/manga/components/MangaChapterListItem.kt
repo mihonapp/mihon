@@ -40,9 +40,13 @@ import mihon.icons.materialsymbols.rounded.Check
 import mihon.icons.materialsymbols.rounded.Delete
 import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.FileDownloadOff
+import mihon.icons.materialsymbols.rounded.Lock
+import mihon.icons.materialsymbols.rounded.LockOpenRight
 import mihon.icons.materialsymbols.rounded.RemoveDone
+import mihon.icons.materialsymbols.rounded.Schedule
 import mihon.icons.materialsymbols.roundedfilled.Bookmark
 import mihon.icons.materialsymbols.roundedfilled.Circle
+import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
@@ -57,6 +61,8 @@ fun MangaChapterListItem(
     date: String?,
     readProgress: String?,
     scanlator: String?,
+    contentAccess: ContentAccess,
+    now: Instant,
     thumbnail: Any?,
     thumbnailRatio: Float,
     read: Boolean,
@@ -132,11 +138,15 @@ fun MangaChapterListItem(
                     .align(Alignment.CenterVertically),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                val emphasis = if (read) DISABLED_ALPHA else 1f
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     var textHeight by remember { mutableIntStateOf(0) }
+                    val titleIconModifier = Modifier
+                        .sizeIn(maxHeight = with(LocalDensity.current) { textHeight.toDp() - 2.dp })
+                    val titleColor = LocalContentColor.current.copy(alpha = emphasis)
                     if (!read) {
                         Icon(
                             imageVector = MaterialSymbols.RoundedFilled.Circle,
@@ -151,18 +161,24 @@ fun MangaChapterListItem(
                         Icon(
                             imageVector = MaterialSymbols.RoundedFilled.Bookmark,
                             contentDescription = stringResource(MR.strings.action_filter_bookmarked),
-                            modifier = Modifier
-                                .sizeIn(maxHeight = with(LocalDensity.current) { textHeight.toDp() - 2.dp }),
+                            modifier = titleIconModifier,
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
+                    ChapterAccessMark(
+                        contentAccess = contentAccess,
+                        now = now,
+                        modifier = titleIconModifier,
+                        tint = titleColor,
+                    )
                     Text(
                         text = title,
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         onTextLayout = { textHeight = it.size.height },
-                        color = LocalContentColor.current.copy(alpha = if (read) DISABLED_ALPHA else 1f),
+                        color = titleColor,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                 }
 
@@ -208,6 +224,52 @@ fun MangaChapterListItem(
                 downloadProgressProvider = downloadProgressProvider,
                 onClick = { onDownloadClick?.invoke(it) },
             )
+        }
+    }
+}
+
+/** The lock, unlocked or wait mark before a chapter's title. Shows nothing once a scheduled chapter is free. */
+@Composable
+fun ChapterAccessMark(
+    contentAccess: ContentAccess,
+    now: Instant,
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
+    when (contentAccess) {
+        ContentAccess.Open -> {}
+        ContentAccess.Unlocked -> {
+            Icon(
+                imageVector = MaterialSymbols.Rounded.LockOpenRight,
+                contentDescription = stringResource(MR.strings.chapter_unlocked),
+                modifier = modifier,
+                tint = tint,
+            )
+        }
+        ContentAccess.Locked -> {
+            Icon(
+                imageVector = MaterialSymbols.Rounded.Lock,
+                contentDescription = stringResource(MR.strings.chapter_locked),
+                modifier = modifier,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
+        is ContentAccess.Scheduled -> {
+            if (contentAccess.isLockedAt(now)) {
+                Icon(
+                    imageVector = MaterialSymbols.Rounded.Schedule,
+                    contentDescription = null,
+                    modifier = modifier,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = unlockWaitText(contentAccess.unlockAt, now),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    modifier = Modifier.padding(end = 2.dp),
+                )
+            }
         }
     }
 }

@@ -42,6 +42,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Support TachiyomiX 1.7 extensions ([@AntsyLich](https://github.com/AntsyLich))
   - Show the entry banner, other titles and ratings, with more details and tracker links in an About sheet ([@AntsyLich](https://github.com/AntsyLich))
   - Show chapter details in an info sheet ([@AntsyLich](https://github.com/AntsyLich))
+  - Show and filter whether a chapter is locked, unlocked or free after a wait ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Changed
 - Use a new decoder for images Android can't decode itself, like AVIF, JPEG XL and HEIF, and support JPEG 2000 images ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3786](https://github.com/mihonapp/mihon/pull/3786))

@@ -38,6 +38,15 @@ class SetMangaChapterFlags(
     }
 
     @IgnorableReturnValue
+    suspend fun awaitSetLockedFilter(manga: Manga, flag: Long): Boolean {
+        return mangaRepository.update(
+            MangaUpdate(manga.id) {
+                chapterFlags = manga.chapterFlags.setFlag(flag, Manga.CHAPTER_LOCKED_MASK)
+            },
+        )
+    }
+
+    @IgnorableReturnValue
     suspend fun awaitSetDisplayMode(manga: Manga, flag: Long): Boolean {
         return mangaRepository.update(
             MangaUpdate(manga.id) {
@@ -86,6 +95,7 @@ class SetMangaChapterFlags(
         unreadFilter: Long,
         downloadedFilter: Long,
         bookmarkedFilter: Long,
+        lockedFilter: Long,
         sortingMode: Long,
         sortingDirection: Long,
         displayMode: Long,
@@ -94,6 +104,7 @@ class SetMangaChapterFlags(
         val flags = 0L.setFlag(unreadFilter, Manga.CHAPTER_UNREAD_MASK)
             .setFlag(downloadedFilter, Manga.CHAPTER_DOWNLOADED_MASK)
             .setFlag(bookmarkedFilter, Manga.CHAPTER_BOOKMARKED_MASK)
+            .setFlag(lockedFilter, Manga.CHAPTER_LOCKED_MASK)
             .setFlag(sortingMode, Manga.CHAPTER_SORTING_MASK)
             .setFlag(sortingDirection, Manga.CHAPTER_SORT_DIR_MASK)
             .setFlag(displayMode, Manga.CHAPTER_DISPLAY_MASK)
