@@ -229,10 +229,17 @@ abstract class SearchViewModel(
         val onlyShowHasResults: Boolean = false,
         val items: Map<Source, SearchItemResult> = mapOf(),
         val dialog: Dialog? = null,
+        val matchingSourceIds: Set<Long> = emptySet(),
     ) {
         val progress: Int = items.count { it.value !is SearchItemResult.Loading }
         val total: Int = items.size
-        val filteredItems = items.filter { (_, result) -> result.isVisible(onlyShowHasResults) }
+        val filteredItems = items.filterValues { it.isVisible(onlyShowHasResults) }.let { visible ->
+            if (matchingSourceIds.isEmpty()) {
+                visible
+            } else {
+                visible.entries.sortedByDescending { it.key.id in matchingSourceIds }.associate { it.toPair() }
+            }
+        }
     }
 
     sealed interface Dialog {

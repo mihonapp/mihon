@@ -5,14 +5,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import eu.kanade.presentation.browse.GlobalSearchScreen
 import eu.kanade.presentation.browse.components.LinkedSourceScanlatorDialog
 import mihon.core.navigation.BrowseSourceRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
+import mihon.domain.source.service.LinkedSourceScanlators
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import java.util.UUID
@@ -41,9 +45,25 @@ fun LinkedSourceSearchScreen(mangaId: Long, title: String) {
         selection.errors.collect { snackbar.showSnackbar(it) }
     }
 
+    val preferences by selection.preferences.collectAsState()
+    val results = state.items.filterKeys { it.id != manga?.source }
+    val matches = mutableSetOf<Long>()
+    if (manga != null && preferences.isNotEmpty()) {
+        for ((source, result) in results) {
+            val titles = (result as? SearchItemResult.Success)?.result ?: continue
+            val candidate = titles.firstOrNull { it.title.equals(title, ignoreCase = true) }
+                ?: titles.firstOrNull() ?: continue
+            key(source.id, candidate.url) {
+                var groups by remember { mutableStateOf(emptySet<String>()) }
+                LaunchedEffect(selection) { groups = selection.rankingGroups(candidate) }
+                if (LinkedSourceScanlators.match(groups, preferences) != null) matches.add(source.id)
+            }
+        }
+    }
+
     LinkedSourceScanlatorDialog(selection)
     GlobalSearchScreen(
-        state = state.copy(items = state.items.filterKeys { it.id != manga?.source }),
+        state = state.copy(items = results, matchingSourceIds = matches),
         navigateUp = navigator::pop,
         onChangeSearchQuery = viewModel::updateSearchQuery,
         onSearch = { viewModel.search() },

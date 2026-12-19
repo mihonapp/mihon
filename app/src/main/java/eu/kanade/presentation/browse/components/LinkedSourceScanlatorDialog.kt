@@ -31,7 +31,9 @@ import tachiyomi.presentation.core.i18n.stringResource
 fun LinkedSourceScanlatorDialog(viewModel: LinkedSourceSelectionViewModel) {
     val pending by viewModel.scanlatorSelection.collectAsState()
     val selection = pending ?: return
-    var selected by remember(selection.target.source, selection.target.url) { mutableStateOf(emptySet<String>()) }
+    var selected by remember(selection) {
+        mutableStateOf(setOfNotNull(selection.preferred))
+    }
     AlertDialog(
         onDismissRequest = viewModel::dismissScanlators,
         title = { Text(stringResource(MR.strings.linked_source_select_scanlators)) },
@@ -101,9 +103,11 @@ fun LinkedSourceScanlatorDialog(viewModel: LinkedSourceSelectionViewModel) {
                 TextButton(onClick = viewModel::retryScanlators) { Text(stringResource(MR.strings.action_retry)) }
             } else if (!selection.loading) {
                 TextButton(
-                    enabled = selected.isNotEmpty(),
-                    onClick = { viewModel.confirmScanlators(selected) },
-                ) { Text(stringResource(MR.strings.action_ok)) }
+                    onClick = { viewModel.confirmScanlators(selected.takeIf { it.isNotEmpty() }) },
+                ) {
+                    val label = if (selected.isEmpty()) MR.strings.linked_source_any_scanlator else MR.strings.action_ok
+                    Text(stringResource(label))
+                }
             }
         },
     )

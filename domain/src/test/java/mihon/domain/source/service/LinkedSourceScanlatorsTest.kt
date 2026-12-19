@@ -11,6 +11,28 @@ import mihon.domain.source.model.withLinkedSources
 import org.junit.jupiter.api.Test
 
 class LinkedSourceScanlatorsTest {
+    @Test
+    fun `matching groups take priority over release count and preserve the aggregator spelling`() {
+        val groups = mapOf(
+            "Group A" to LinkedSourceScanlators.Summary(2, 1.0, 2.0),
+            "Group B" to LinkedSourceScanlators.Summary(50, 1.0, 50.0),
+        )
+        LinkedSourceScanlators.preferred(groups, listOf(" group a ", "Group B")) shouldBe "Group A"
+        LinkedSourceScanlators.preferred(groups, listOf(null, "Missing", "group A")) shouldBe "Group A"
+    }
+
+    @Test
+    fun `fallback selects the largest named group and never guesses an unnamed group`() {
+        val unnamed = mapOf("" to LinkedSourceScanlators.Summary(100, 1.0, 100.0))
+        val groups = unnamed + mapOf(
+            "Group A" to LinkedSourceScanlators.Summary(2, 1.0, 2.0),
+            "Group B" to LinkedSourceScanlators.Summary(50, 1.0, 50.0),
+        )
+        LinkedSourceScanlators.match(groups.keys, listOf("Group", " ")) shouldBe null
+        LinkedSourceScanlators.preferred(groups, listOf("Group", " ")) shouldBe "Group B"
+        LinkedSourceScanlators.preferred(unnamed, emptyList()) shouldBe null
+    }
+
     private fun chapter(number: Float, scanlator: String?, url: String) = SChapter.create().also {
         it.name = "Chapter $number"
         it.number = number.takeIf { it >= 0 }?.toString()?.removeSuffix(".0") ?: "nan"
@@ -66,7 +88,7 @@ class LinkedSourceScanlatorsTest {
     }
 
     @Test
-    fun `one scanlator across many chapters needs no multiple-scanlator picker`() {
+    fun `repeated releases by one group produce one scanlator choice`() {
         LinkedSourceScanlators.available(
             listOf(chapter(1f, "Group A", "/1"), chapter(2f, "GROUP A", "/2")),
         ).size shouldBe 1

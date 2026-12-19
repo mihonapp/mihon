@@ -15,6 +15,18 @@ object LinkedSourceScanlators {
         .sortedWith(String.CASE_INSENSITIVE_ORDER)
         .toSet()
 
+    fun match(groups: Set<String>, preferences: List<String?>): String? {
+        for (preference in preferences) {
+            val name = preference?.trim()?.takeIf { it.isNotEmpty() } ?: continue
+            groups.firstOrNull { it.equals(name, ignoreCase = true) }?.let { return it }
+        }
+        return null
+    }
+
+    fun preferred(summaries: Map<String, Summary>, preferences: List<String?>): String? =
+        match(summaries.keys, preferences)
+            ?: summaries.filterKeys { it.isNotBlank() }.maxByOrNull { it.value.chapterCount }?.key
+
     fun summaries(title: String, chapters: List<SChapter>): Map<String, Summary> {
         val recognized = ChapterRecognition.parseChapterNumbers(
             title,

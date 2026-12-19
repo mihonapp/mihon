@@ -9,17 +9,26 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
+import eu.kanade.domain.chapter.model.toSourceChapter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.source.interactor.FetchLinkedChapters
 import mihon.domain.source.interactor.UpdateMangaFromRemote
@@ -27,6 +36,8 @@ import mihon.domain.source.model.LinkedSourceManga
 import mihon.domain.source.model.linkedSources
 import mihon.domain.source.model.withoutLinkedSources
 import mihon.domain.source.service.LinkedSourceScanlators
+import tachiyomi.domain.chapter.repository.ChapterRepository
+import tachiyomi.domain.history.repository.HistoryRepository
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.repository.MangaRepository
 import tachiyomi.domain.source.service.SourceManager
@@ -36,6 +47,8 @@ class LinkedSourceSelectionViewModel(
     @Assisted private val mangaId: Long,
     @Assisted private val sessionId: String,
     private val sessions: LinkedSourceDraftSessions,
+    private val chapterRepository: ChapterRepository,
+    private val historyRepository: HistoryRepository,
     private val mangaRepository: MangaRepository,
     private val updateMangaFromRemote: UpdateMangaFromRemote,
     private val fetchLinkedChapters: FetchLinkedChapters,
@@ -54,10 +67,47 @@ class LinkedSourceSelectionViewModel(
     private val _scanlatorSelection = MutableStateFlow<ScanlatorSelection?>(null)
     val scanlatorSelection = _scanlatorSelection.asStateFlow()
 
+    private val originalGroups = MutableStateFlow(emptyList<String>())
+    val preferences = combine(draft, originalGroups) { state, groups ->
+        val selected = state.links.orEmpty().asReversed().mapNotNull { it.scanlators?.singleOrNull() }
+        (selected + groups).filter { it.isNotBlank() }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private val rankingSlots = Semaphore(2)
+    private val inspections = mutableMapOf<Pair<Long, String>, Inspection>()
+
+    private class Inspection {
+        val lock = Mutex()
+        var summaries: Map<String, LinkedSourceScanlators.Summary>? = null
+    }
+
+    private suspend fun inspect(target: Manga): Map<String, LinkedSourceScanlators.Summary> {
+        val inspection =
+            synchronized(inspections) { inspections.getOrPut(target.source to target.url) { Inspection() } }
+        return inspection.lock.withLock {
+            inspection.summaries ?: run {
+                val chapters = fetchLinkedChapters.inspectScanlators(target.toLink())
+                LinkedSourceScanlators.summaries(target.title, chapters).also { inspection.summaries = it }
+            }
+        }
+    }
+
+    suspend fun rankingGroups(target: Manga): Set<String> = withContext(Dispatchers.IO) {
+        rankingSlots.withPermit {
+            try {
+                inspect(target).keys
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                emptySet()
+            }
+        }
+    }
+
     data class ScanlatorSelection(
         val target: Manga,
         val sourceName: String,
         val loading: Boolean = true,
+        val preferred: String? = null,
         val available: Set<String> = emptySet(),
         val summaries: Map<String, LinkedSourceScanlators.Summary> = emptyMap(),
         val error: String? = null,
@@ -65,7 +115,15 @@ class LinkedSourceSelectionViewModel(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            session.draft.initialize(mangaRepository.getMangaById(mangaId).linkedSources())
+            val current = mangaRepository.getMangaById(mangaId)
+            val lastRead = historyRepository.getHistoryByMangaId(mangaId)
+                .filter { it.readAt != null }
+                .maxByOrNull { it.readAt!! }
+                ?.let { chapterRepository.getChapterById(it.chapterId) }
+            val groups = lastRead?.toSourceChapter()?.scanlators.orEmpty()
+            originalGroups.value = groups + sourceManager.getOrStub(current.source).name +
+                if (groups.isEmpty()) chapterRepository.getScanlatorsByMangaId(mangaId) else emptyList()
+            session.draft.initialize(current.linkedSources())
         }
     }
 
@@ -101,18 +159,21 @@ class LinkedSourceSelectionViewModel(
                 }
                 val named = pending.copy(sourceName = sourceManager.getOrStub(target.source).name)
                 _scanlatorSelection.value = named
-                val chapters = fetchLinkedChapters.inspectScanlators(target.toLink())
-                val summaries = LinkedSourceScanlators.summaries(target.title, chapters)
+                val summaries = inspect(target)
                 val available = summaries.keys
-                if (available.size > 1) {
-                    _scanlatorSelection.value =
-                        named.copy(loading = false, available = available, summaries = summaries)
+                if (available.any { it.isNotBlank() }) {
+                    _scanlatorSelection.value = named.copy(
+                        loading = false,
+                        available = available,
+                        summaries = summaries,
+                        preferred = LinkedSourceScanlators.preferred(summaries, preferences.value),
+                    )
                 } else {
                     session.draft.select(target.toLink())
                     _scanlatorSelection.value = null
                 }
             } catch (e: Exception) {
-                if (e is CancellationException) throw e
+                currentCoroutineContext().ensureActive()
                 _scanlatorSelection.value = pending.copy(loading = false, error = e.message.orEmpty())
             }
         }
@@ -129,10 +190,10 @@ class LinkedSourceSelectionViewModel(
         toggleSource(target)
     }
 
-    fun confirmScanlators(scanlators: Set<String>) {
+    fun confirmScanlators(scanlators: Set<String>?) {
         val pending = scanlatorSelection.value ?: return
-        if (pending.loading || pending.error != null || scanlators.isEmpty() ||
-            !pending.available.containsAll(scanlators)
+        if (pending.loading || pending.error != null ||
+            (scanlators != null && (scanlators.isEmpty() || !pending.available.containsAll(scanlators)))
         ) {
             return
         }
