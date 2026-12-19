@@ -27,6 +27,7 @@ import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.presentation.manga.EditCoverAction
 import eu.kanade.presentation.manga.MangaScreen
 import eu.kanade.presentation.manga.components.DeleteChaptersDialog
+import eu.kanade.presentation.manga.components.MangaAboutSheet
 import eu.kanade.presentation.manga.components.MangaCoverDialog
 import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
 import eu.kanade.presentation.manga.components.SetIntervalDialog
@@ -162,6 +163,7 @@ fun MangaScreen(
         onShareClicked = { shareManga(context, viewModel.manga, viewModel.source) }.takeIf { isHttpSource },
         onDownloadActionClicked = viewModel::runDownloadAction.takeIf { !successState.source.isLocalOrStub() },
         onEditCategoryClicked = viewModel::showChangeCategoryDialog.takeIf { successState.manga.favorite },
+        onAboutClicked = viewModel::showAboutSheet.takeIf { successState.hasAboutDetails },
         onEditFetchIntervalClicked = viewModel::showSetFetchIntervalDialog.takeIf {
             successState.manga.favorite
         },
@@ -246,6 +248,11 @@ fun MangaScreen(
             onResetToDefault = viewModel::resetToDefaultSettings,
             scanlatorFilterActive = successState.scanlatorFilterActive,
             onScanlatorFilterClicked = { showScanlatorsDialog = true },
+        )
+        MangaViewModel.Dialog.AboutSheet -> MangaAboutSheet(
+            manga = successState.manga,
+            trackerLinks = successState.trackerLinks,
+            onDismissRequest = onDismissRequest,
         )
         MangaViewModel.Dialog.FullCover -> {
             val vm =

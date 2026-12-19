@@ -340,12 +340,12 @@ class MangaCoverFetcher(
         }
     }
 
-    class ChapterThumbnailFactory(
+    class SourceImageFactory(
         private val callFactoryLazy: Lazy<Call.Factory>,
         private val sourceManager: SourceManager,
-    ) : Fetcher.Factory<ChapterThumbnailImage> {
+    ) : Fetcher.Factory<SourceImage> {
 
-        override fun create(data: ChapterThumbnailImage, options: Options, imageLoader: ImageLoader): Fetcher {
+        override fun create(data: SourceImage, options: Options, imageLoader: ImageLoader): Fetcher {
             return MangaCoverFetcher(
                 url = data.url,
                 isLibraryManga = false,
@@ -370,4 +370,4 @@ class MangaCoverFetcher(
     }
 }
 
-data class ChapterThumbnailImage(val sourceId: Long, val url: String)
+data class SourceImage(val sourceId: Long, val url: String)

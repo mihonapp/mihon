@@ -778,6 +778,19 @@
     <string name="cancelled">Cancelled</string>
     <string name="on_hiatus">On hiatus</string>
     <string name="upcoming">Upcoming</string>
+    <string name="manga_about">About</string>
+    <string name="manga_about_alt_titles">Also known as</string>
+    <string name="manga_about_show_all">Show all %1$d</string>
+    <string name="manga_about_show_less">Show less</string>
+    <string name="manga_about_extra_info">Extra info</string>
+    <string name="manga_about_trackers">Trackers</string>
+    <string name="manga_about_links">Links</string>
+    <string name="manga_about_translated">%1$s, translated from %2$s</string>
+    <string name="manga_about_original_language">%1$s, original language</string>
+    <string name="manga_about_originally">Originally %1$s</string>
+    <string name="manga_about_views">Views</string>
+    <string name="manga_about_likes">Likes</string>
+    <string name="manga_about_followers">Followers</string>
     <string name="add_to_library">Add to library</string>
     <string name="in_library">In library</string>
     <!-- missing confirm menu after Compose rewrite #7901 -->

@@ -38,6 +38,7 @@ import eu.kanade.domain.track.model.AutoTrackState
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.presentation.manga.DownloadAction
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
+import eu.kanade.presentation.manga.components.TrackerLink
 import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.download.DownloadCache
@@ -103,6 +104,7 @@ import tachiyomi.domain.manga.interactor.SetMangaChapterFlags
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaWithChapterCount
 import tachiyomi.domain.manga.model.applyFilter
+import tachiyomi.domain.manga.service.TrackerUrlResolver
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.i18n.MR
@@ -142,6 +144,7 @@ class MangaViewModel(
     private val filterChaptersForDownload: FilterChaptersForDownload,
     private val updateMangaFromRemote: UpdateMangaFromRemote,
     private val sourceManager: SourceManager,
+    trackerUrlResolvers: Set<TrackerUrlResolver>,
     private val refreshTracks: RefreshTracks,
     private val coverCache: CoverCache,
 ) : ViewModel() {
@@ -206,6 +209,8 @@ class MangaViewModel(
 
     private val hideMissingChapters = libraryPreferences.hideMissingChapters.get()
 
+    private val urlResolversByTracker = trackerUrlResolvers.associateBy { it.mangaTracker }
+
     private var hasPromptedToAddBefore = false
 
     private val defaultChapterFlagsJob = viewModelScope.launch {
@@ -231,6 +236,16 @@ class MangaViewModel(
             source = source,
             sourceName = source.getNameForMangaInfo(sourcePreferences),
             chapters = chapters.toChapterListItems(manga),
+            trackerLinks = manga.trackers.mapNotNull { (tracker, remoteId) ->
+                urlResolversByTracker[tracker]?.let { resolver ->
+                    TrackerLink(
+                        name = resolver.name,
+                        logo = resolver.getLogo(),
+                        remoteId = remoteId,
+                        url = resolver.url(remoteId),
+                    )
+                }
+            },
         )
     }
 
@@ -273,6 +288,7 @@ class MangaViewModel(
             manga = mangaAndChapters.manga,
             source = mangaAndChapters.source,
             sourceName = mangaAndChapters.sourceName,
+            trackerLinks = mangaAndChapters.trackerLinks,
             isFromSource = isFromSource,
             chapters = mangaAndChapters.chapters.map { item ->
                 val downloadState = downloads[item.id]
@@ -1076,6 +1092,7 @@ class MangaViewModel(
         data object RemoveFromLibrary : Dialog
         data object SettingsSheet : Dialog
         data object FullCover : Dialog
+        data object AboutSheet : Dialog
     }
 
     fun dismissDialog() {
@@ -1094,6 +1111,10 @@ class MangaViewModel(
         dialog.value = Dialog.FullCover
     }
 
+    fun showAboutSheet() {
+        dialog.value = Dialog.AboutSheet
+    }
+
     fun showMigrateDialog(duplicate: Manga) {
         val manga = successState?.manga ?: return
         dialog.value = Dialog.Migrate(target = manga, current = duplicate)
@@ -1110,6 +1131,7 @@ class MangaViewModel(
         val source: Source,
         val sourceName: String,
         val chapters: List<ChapterList.Item>,
+        val trackerLinks: List<TrackerLink>,
     )
 
     sealed interface State {
@@ -1121,6 +1143,7 @@ class MangaViewModel(
             val manga: Manga,
             val source: Source,
             val sourceName: String,
+            val trackerLinks: List<TrackerLink>,
             val isFromSource: Boolean,
             val chapters: List<ChapterList.Item>,
             val availableScanlators: Set<String>,
@@ -1132,6 +1155,19 @@ class MangaViewModel(
             val hideMissingChapters: Boolean = false,
             val downloadedOnly: Boolean = false,
         ) : State {
+            val hasAboutDetails by lazy {
+                manga.altTitles.isNotEmpty() ||
+                    manga.extraInfo.isNotEmpty() ||
+                    manga.externalLinks.isNotEmpty() ||
+                    manga.trackers.isNotEmpty() ||
+                    manga.rating != null ||
+                    manga.contentRating != null ||
+                    manga.originalLanguage != null ||
+                    manga.stats.views != null ||
+                    manga.stats.likes != null ||
+                    manga.stats.followers != null
+            }
+
             val processedChapters by lazy {
                 chapters.applyFilters(manga).toList()
             }

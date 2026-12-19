@@ -2,8 +2,10 @@ package eu.kanade.tachiyomi.data.track.hikka
 
 import dev.icerock.moko.resources.StringResource
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.binding
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.BaseTracker
@@ -14,16 +16,24 @@ import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.json.Json
+import tachiyomi.domain.manga.model.MangaTracker
+import tachiyomi.domain.manga.service.TrackerUrlResolver
 import tachiyomi.i18n.MR
 import tachiyomi.domain.track.model.Track as DomainTrack
 
 @Inject
 @SingleIn(AppScope::class)
+@ContributesIntoSet(AppScope::class, binding = binding<TrackerUrlResolver>())
 class Hikka(
     dependencies: TrackerDependencies,
     private val json: Json,
 ) : BaseTracker(10L, "Hikka", dependencies),
+    TrackerUrlResolver,
     DeletableTracker {
+
+    override val mangaTracker = MangaTracker.Hikka
+
+    override fun url(remoteId: String) = "${HikkaApi.BASE_URL}/manga/$remoteId"
 
     companion object {
         const val READING = 0L
