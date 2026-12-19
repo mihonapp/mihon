@@ -14,22 +14,32 @@ abstract class BaseSmartSearchEngine<T>(
 ) {
     private val normalizedLevenshtein = NormalizedLevenshtein()
 
-    protected abstract fun getTitle(result: T): String
+    protected abstract fun getTitles(result: T): List<String>
 
-    protected suspend fun regularSearch(searchAction: SearchAction<T>, title: String): T? {
+    protected suspend fun regularSearch(searchAction: SearchAction<T>, title: String, altTitles: List<String>): T? {
+        val titles = listOf(title) + altTitles
         return baseSearch(searchAction, listOf(title)) {
-            normalizedLevenshtein.similarity(title, getTitle(it))
+            bestSimilarity(titles, getTitles(it))
         }
     }
 
-    protected suspend fun deepSearch(searchAction: SearchAction<T>, title: String): T? {
+    protected suspend fun deepSearch(searchAction: SearchAction<T>, title: String, altTitles: List<String>): T? {
         val cleanedTitle = cleanDeepSearchTitle(title)
+        // Cleaning empties titles in scripts it strips, and two empty titles would match perfectly
+        val cleanedTitles = listOf(cleanedTitle) + altTitles.map(::cleanDeepSearchTitle).filter { it.isNotBlank() }
 
         val queries = getDeepSearchQueries(cleanedTitle)
 
         return baseSearch(searchAction, queries) {
-            val cleanedMangaTitle = cleanDeepSearchTitle(getTitle(it))
-            normalizedLevenshtein.similarity(cleanedTitle, cleanedMangaTitle)
+            val resultTitles = getTitles(it).map(::cleanDeepSearchTitle)
+            val cleanedResultTitles = listOf(resultTitles.first()) + resultTitles.drop(1).filter { it.isNotBlank() }
+            bestSimilarity(cleanedTitles, cleanedResultTitles)
+        }
+    }
+
+    private fun bestSimilarity(titles: List<String>, resultTitles: List<String>): Double {
+        return titles.maxOf { title ->
+            resultTitles.maxOf { resultTitle -> normalizedLevenshtein.similarity(title, resultTitle) }
         }
     }
 

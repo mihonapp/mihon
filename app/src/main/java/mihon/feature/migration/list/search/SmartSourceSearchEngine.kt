@@ -9,16 +9,16 @@ import tachiyomi.domain.manga.model.Manga
 
 class SmartSourceSearchEngine(extraSearchParams: String?) : BaseSmartSearchEngine<SManga>(extraSearchParams) {
 
-    override fun getTitle(result: SManga) = result.title
+    override fun getTitles(result: SManga) = listOf(result.title) + result.altTitles
 
-    suspend fun regularSearch(source: Source, title: String): Manga? {
-        return regularSearch(makeSearchAction(source), title).let {
+    suspend fun regularSearch(source: Source, title: String, altTitles: List<String>): Manga? {
+        return regularSearch(makeSearchAction(source), title, altTitles).let {
             it?.toDomainManga(source.id)
         }
     }
 
-    suspend fun deepSearch(source: Source, title: String): Manga? {
-        return deepSearch(makeSearchAction(source), title).let {
+    suspend fun deepSearch(source: Source, title: String, altTitles: List<String>): Manga? {
+        return deepSearch(makeSearchAction(source), title, altTitles).let {
             it?.toDomainManga(source.id)
         }
     }
