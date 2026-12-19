@@ -53,14 +53,22 @@ SELECT
 FROM chapter C
 WHERE C.manga_id = :mangaId
 AND (
-    :applyScanlatorFilter = 0
-    -- A chapter without scanlators is excluded through the empty name
-    OR EXISTS (
-        SELECT 1
-        FROM chapter EC
-        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
-        WHERE EC.id = C.id
-        AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
+    :applyChapterFilters = 0
+    OR (
+        -- A chapter without scanlators is excluded through the empty name
+        EXISTS (
+            SELECT 1
+            FROM chapter EC
+            JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
+            WHERE EC.id = C.id
+            AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
+        )
+        -- No included languages means every language
+        AND (
+            C.remote_language IS NULL
+            OR NOT EXISTS (SELECT 1 FROM included_language IL WHERE IL.manga_id = C.manga_id)
+            OR C.remote_language IN (SELECT language FROM included_language IL WHERE IL.manga_id = C.manga_id)
+        )
     )
 );
 
@@ -80,6 +88,11 @@ AND EXISTS (
     JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
     WHERE EC.id = C.id
     AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
+)
+AND (
+    C.remote_language IS NULL
+    OR NOT EXISTS (SELECT 1 FROM included_language IL WHERE IL.manga_id = C.manga_id)
+    OR C.remote_language IN (SELECT language FROM included_language IL WHERE IL.manga_id = C.manga_id)
 );
 
 getChaptersByMangaIds:
@@ -96,6 +109,12 @@ getChapterSummaryByMangaId:
 SELECT count(*) AS total, max(CAST(remote_number AS REAL)) AS latestChapterNumber
 FROM chapter
 WHERE manga_id = :mangaId;
+
+getLanguagesByMangaId:
+SELECT DISTINCT remote_language
+FROM chapter
+WHERE manga_id = :mangaId
+AND remote_language IS NOT NULL;
 
 getScanlatorsByMangaId:
 SELECT DISTINCT remote_scanlators

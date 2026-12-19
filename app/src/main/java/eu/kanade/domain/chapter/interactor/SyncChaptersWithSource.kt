@@ -4,6 +4,7 @@ import dev.zacsweers.metro.Inject
 import eu.kanade.domain.chapter.model.copyFromSChapter
 import eu.kanade.domain.chapter.model.toSChapter
 import eu.kanade.domain.manga.interactor.GetExcludedScanlators
+import eu.kanade.domain.manga.interactor.GetIncludedLanguages
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.manga.model.toSManga
 import eu.kanade.tachiyomi.data.download.DownloadManager
@@ -39,6 +40,7 @@ class SyncChaptersWithSource(
     private val shouldUpdateDbChapter: ShouldUpdateDbChapter,
     private val updateManga: UpdateManga,
     private val getExcludedScanlators: GetExcludedScanlators,
+    private val getIncludedLanguages: GetIncludedLanguages,
     private val libraryPreferences: LibraryPreferences,
 ) {
 
@@ -258,7 +260,12 @@ class SyncChaptersWithSource(
         )
 
         val excludedScanlators = getExcludedScanlators.await(manga.id).toHashSet()
-        fun Chapter.isExcluded() = scanlators.isNotEmpty() && scanlators.all { it in excludedScanlators }
+        val includedLanguages = getIncludedLanguages.await(manga.id)
+        fun Chapter.isExcluded(): Boolean {
+            val scanlatorExcluded = scanlators.isNotEmpty() && scanlators.all { it in excludedScanlators }
+            val languageExcluded = language != null && includedLanguages.isNotEmpty() && language !in includedLanguages
+            return scanlatorExcluded || languageExcluded
+        }
 
         // A first fetch lists the back catalogue, and chapters coming back under a deleted number were out already
         val foundRelease = dbChapters.isNotEmpty() &&

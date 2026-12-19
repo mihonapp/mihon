@@ -50,6 +50,14 @@ interface MangaRepository {
 
     suspend fun setExcludedScanlators(mangaId: Long, excludedScanlators: Set<String>)
 
+    suspend fun getIncludedLanguages(mangaId: Long): Set<String>
+
+    suspend fun getIncludedLanguagesByMangaIds(mangaIds: List<Long>): Map<Long, List<String>>
+
+    fun getIncludedLanguagesAsFlow(mangaId: Long): Flow<Set<String>>
+
+    suspend fun setIncludedLanguages(mangaId: Long, includedLanguages: Set<String>)
+
     suspend fun update(update: MangaUpdate): Boolean
 
     suspend fun updateRemote(update: MangaRemoteUpdate): Boolean

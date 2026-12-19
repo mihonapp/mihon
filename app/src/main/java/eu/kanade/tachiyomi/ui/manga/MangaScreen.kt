@@ -28,6 +28,7 @@ import eu.kanade.presentation.manga.EditCoverAction
 import eu.kanade.presentation.manga.MangaScreen
 import eu.kanade.presentation.manga.components.ChapterInfoSheet
 import eu.kanade.presentation.manga.components.DeleteChaptersDialog
+import eu.kanade.presentation.manga.components.LanguageFilterDialog
 import eu.kanade.presentation.manga.components.MangaAboutSheet
 import eu.kanade.presentation.manga.components.MangaCoverDialog
 import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
@@ -184,6 +185,7 @@ fun MangaScreen(
     )
 
     var showScanlatorsDialog by remember { mutableStateOf(false) }
+    var showLanguagesDialog by remember { mutableStateOf(false) }
 
     val onDismissRequest = { viewModel.dismissDialog() }
     when (val dialog = successState.dialog) {
@@ -251,6 +253,8 @@ fun MangaScreen(
             onResetToDefault = viewModel::resetToDefaultSettings,
             scanlatorFilterActive = successState.scanlatorFilterActive,
             onScanlatorFilterClicked = { showScanlatorsDialog = true },
+            languageFilterActive = successState.languageFilterActive,
+            onLanguageFilterClicked = { showLanguagesDialog = true }.takeIf { successState.canFilterLanguages },
         )
         MangaViewModel.Dialog.AboutSheet -> MangaAboutSheet(
             manga = successState.manga,
@@ -323,6 +327,15 @@ fun MangaScreen(
             excludedScanlators = successState.excludedScanlators,
             onDismissRequest = { showScanlatorsDialog = false },
             onConfirm = viewModel::setExcludedScanlators,
+        )
+    }
+
+    if (showLanguagesDialog) {
+        LanguageFilterDialog(
+            availableLanguages = successState.availableLanguages,
+            includedLanguages = successState.includedLanguages,
+            onDismissRequest = { showLanguagesDialog = false },
+            onConfirm = viewModel::setIncludedLanguages,
         )
     }
 }

@@ -850,6 +850,9 @@
     <string name="are_you_sure">Are you sure?</string>
     <string name="exclude_scanlators">Exclude scanlators</string>
     <string name="no_scanlators_found">No scanlators found</string>
+    <string name="chapter_language_filter">Language</string>
+    <string name="show_languages">Show languages</string>
+    <string name="show_languages_summary">Every language shows when none is selected</string>
     <string name="scanlator_unknown_summary">Chapters with no scanlator listed</string>
     <string name="confirm_tracker_update">Update trackers to chapter %d?</string>
     <string name="trackers_updated_summary">Trackers updated to chapter %d</string>

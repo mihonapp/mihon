@@ -212,7 +212,7 @@ class ReaderViewModel(
 
     private suspend fun getUnfilteredChapterList(): List<Chapter> {
         return unfilteredChapterList
-            ?: getChaptersByMangaId.await(manga!!.id, applyScanlatorFilter = false)
+            ?: getChaptersByMangaId.await(manga!!.id, applyChapterFilters = false)
                 .also { unfilteredChapterList = it }
     }
 
@@ -223,7 +223,7 @@ class ReaderViewModel(
 
     private suspend fun loadChapterList(): List<ReaderChapter> {
         val manga = manga!!
-        val chapters = getChaptersByMangaId.await(manga.id, applyScanlatorFilter = true)
+        val chapters = getChaptersByMangaId.await(manga.id, applyChapterFilters = true)
             .let { filtered ->
                 if (filtered.any { it.id == chapterId }) {
                     filtered

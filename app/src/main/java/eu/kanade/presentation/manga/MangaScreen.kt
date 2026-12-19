@@ -64,6 +64,7 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.getNameForMangaInfo
 import eu.kanade.tachiyomi.ui.manga.ChapterList
 import eu.kanade.tachiyomi.ui.manga.MangaViewModel
+import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.roundedfilled.PlayArrow
@@ -466,6 +467,7 @@ private fun MangaScreenSmallImpl(
                         onChapterSelected = onChapterSelected,
                         onChapterSwipe = onChapterSwipe,
                         thumbnailRatio = state.chapterThumbnailRatio,
+                        showLanguage = state.showChapterLanguage,
                         onChapterInfoClicked = onChapterInfoClicked,
                     )
                 }
@@ -704,6 +706,7 @@ fun MangaScreenLargeImpl(
                                 onChapterSelected = onChapterSelected,
                                 onChapterSwipe = onChapterSwipe,
                                 thumbnailRatio = state.chapterThumbnailRatio,
+                                showLanguage = state.showChapterLanguage,
                                 onChapterInfoClicked = onChapterInfoClicked,
                             )
                         }
@@ -774,6 +777,7 @@ private fun LazyListScope.sharedChapterItems(
     onChapterSelected: (ChapterList.Item, Boolean, Boolean) -> Unit,
     onChapterSwipe: (ChapterList.Item, LibraryPreferences.ChapterSwipeAction) -> Unit,
     thumbnailRatio: Float,
+    showLanguage: Boolean,
     onChapterInfoClicked: (Chapter) -> Unit,
 ) {
     items(
@@ -813,6 +817,9 @@ private fun LazyListScope.sharedChapterItems(
                             )
                         },
                     scanlator = item.chapter.scanlator.takeIf { !it.isNullOrBlank() },
+                    language = item.chapter.language
+                        ?.takeIf { showLanguage }
+                        ?.let { LocaleHelper.getShortDisplayName(it, uppercase = true) },
                     contentAccess = item.chapter.contentAccess,
                     now = now,
                     thumbnail = if (manga.showChapterThumbnail) {

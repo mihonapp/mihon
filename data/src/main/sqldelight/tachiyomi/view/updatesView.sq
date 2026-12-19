@@ -32,6 +32,11 @@ FROM manga JOIN chapter
 ON manga.id = chapter.manga_id
 WHERE user_favorite_at IS NOT NULL
 AND state_date_fetch > user_favorite_at
+AND (
+    chapter.remote_language IS NULL
+    OR NOT EXISTS (SELECT 1 FROM included_language IL WHERE IL.manga_id = chapter.manga_id)
+    OR chapter.remote_language IN (SELECT language FROM included_language IL WHERE IL.manga_id = chapter.manga_id)
+)
 ORDER BY state_date_fetch DESC;
 
 getRecentUpdatesWithFilters:
