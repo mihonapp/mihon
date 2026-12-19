@@ -16,7 +16,7 @@ Each logical chapter keeps its local ID, progress, bookmark, and storage name. S
 
 ## Automatic source recovery
 
-Manual downloads and download ahead use the same queue and recovery policy. A failed chapter tries the remaining installed providers confirmed for that chapter, at most once per provider in a download attempt. The complete chapter origin list is retained; attempted providers are queue state persisted across restarts. Resuming an errored download resets its attempts so a repaired source can be tried again.
+Manual downloads and download ahead use the same queue and recovery policy. A failed chapter tries the remaining installed providers confirmed for that chapter, at most once per provider in a download attempt. The complete chapter origin list is retained; attempted providers are queue state persisted across restarts. Resuming an errored download resets its attempts so a repaired source can be tried again. Tap a failed chapter’s error icon to retry or open its original chapter page in WebView. If several providers are available, choose which one to open.
 
 Page-list and image-URL responses get up to 60 seconds, allowing slow startup before treating a stalled response as a network failure and trying another confirmed provider. Pause and cancellation do not trigger recovery. Image transfers retain the network client’s connection, read, and call timeouts.
 

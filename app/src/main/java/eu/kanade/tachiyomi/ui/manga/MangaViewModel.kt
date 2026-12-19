@@ -1104,6 +1104,9 @@ class MangaViewModel(
         data object FullCover : Dialog
     }
 
+    suspend fun chapterWebViewTargets(chapter: Chapter): List<ChapterWebViewTarget> =
+        successState?.manga?.let { chapterWebViewTargets(chapter, it.source, sourceManager::get) }.orEmpty()
+
     fun dismissDialog() {
         dialog.value = null
     }

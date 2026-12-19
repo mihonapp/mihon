@@ -1121,4 +1121,5 @@
     <string name="linked_sources_clear_selections">Clear selections</string>
     <string name="backup_official_compatibility">Compatible with official Mihon</string>
     <string name="backup_official_compatibility_summary">Splits linked titles into separate entries per source. Preserves read status and bookmarks; partial-page progress stays with the edition being read. Downloaded pages are not included. Keep a normal backup to retain source links and scanlator selections.</string>
+    <string name="chapter_webview_unavailable">No installed source could open this chapter in WebView.</string>
 </resources>

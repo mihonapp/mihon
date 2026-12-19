@@ -3,12 +3,19 @@ package eu.kanade.tachiyomi.ui.manga
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -68,6 +75,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 
 @Composable
@@ -106,6 +114,39 @@ fun MangaScreen(
                 logcat(LogPriority.ERROR, e) { "Failed to get manga URL" }
             }
         }
+    }
+
+    val scope = rememberCoroutineScope()
+    var chapterWebViewTargets by remember { mutableStateOf<List<ChapterWebViewTarget>>(emptyList()) }
+    val openChapterWebView: (ChapterWebViewTarget) -> Unit = { target ->
+        chapterWebViewTargets = emptyList()
+        navigator.push(
+            WebViewRoute(url = target.url, initialTitle = successState.manga.title, sourceId = target.sourceId),
+        )
+    }
+    if (chapterWebViewTargets.isNotEmpty()) {
+        AlertDialog(
+            title = { Text(stringResource(MR.strings.action_open_in_web_view)) },
+            text = {
+                LazyColumn {
+                    items(chapterWebViewTargets, key = { it.sourceId }) { target ->
+                        TextButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { openChapterWebView(target) },
+                        ) {
+                            Text(target.sourceName)
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { chapterWebViewTargets = emptyList() }) {
+                    Text(stringResource(MR.strings.action_cancel))
+                }
+            },
+            onDismissRequest = { chapterWebViewTargets = emptyList() },
+        )
     }
 
     MangaScreen(
@@ -181,6 +222,17 @@ fun MangaScreen(
         onMultiMarkAsReadClicked = viewModel::markChaptersRead,
         onMarkPreviousAsReadClicked = viewModel::markPreviousChapterRead,
         onMultiDeleteClicked = viewModel::showDeleteChapterDialog,
+        onChapterWebViewClicked = { chapter: Chapter ->
+            scope.launch {
+                val targets = withContext(Dispatchers.IO) { viewModel.chapterWebViewTargets(chapter) }
+                when (targets.size) {
+                    0 -> context.toast(MR.strings.chapter_webview_unavailable)
+                    1 -> openChapterWebView(targets.single())
+                    else -> chapterWebViewTargets = targets
+                }
+            }
+            Unit
+        }.takeIf { isHttpSource || successState.chapters.any { it.sourceName != null } },
         onChapterSwipe = viewModel::chapterSwipe,
         onChapterSelected = viewModel::toggleSelection,
         onAllChapterSelected = viewModel::toggleAllSelection,
