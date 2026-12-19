@@ -13,6 +13,7 @@ import eu.kanade.core.util.insertSeparators
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.track.interactor.AddTracks
 import eu.kanade.presentation.history.HistoryUiModel
+import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.util.lang.toLocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +53,7 @@ import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaWithChapterCount
 import tachiyomi.domain.source.service.SourceManager
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 
 @Inject
@@ -65,6 +67,7 @@ class HistoryViewModel(
     private val getHistory: GetHistory,
     private val getManga: GetManga,
     private val getNextChapters: GetNextChapters,
+    private val downloadManager: DownloadManager,
     private val libraryPreferences: LibraryPreferences,
     private val removeHistory: RemoveHistory,
     private val setMangaCategories: SetMangaCategories,
@@ -119,18 +122,28 @@ class HistoryViewModel(
     }
 
     suspend fun getNextChapter(): Chapter? {
-        return getNextChapters.await(onlyUnread = false).firstOrNull()
+        return getNextChapters.await(onlyUnread = false).firstReadable()
     }
 
+    /** Opens the next chapter that can be read, or the info sheet of the next one when none can be read now. */
     fun getNextChapterForManga(mangaId: Long, chapterId: Long) {
         viewModelScope.launch {
-            sendNextChapterEvent(getNextChapters.await(mangaId, chapterId, onlyUnread = false))
+            val nextChapters = getNextChapters.await(mangaId, chapterId, onlyUnread = false)
+            val readableChapter = nextChapters.firstReadable()
+            val blockingChapter = nextChapters.firstOrNull()
+            if (readableChapter == null && blockingChapter != null) {
+                val manga = getManga.await(mangaId) ?: return@launch
+                setDialog(Dialog.ChapterInfo(blockingChapter, manga.source))
+            } else {
+                _events.send(Event.OpenChapter(readableChapter))
+            }
         }
     }
 
-    private suspend fun sendNextChapterEvent(chapters: List<Chapter>) {
-        val chapter = chapters.firstOrNull()
-        _events.send(Event.OpenChapter(chapter))
+    private suspend fun List<Chapter>.firstReadable(): Chapter? {
+        val manga = firstOrNull()?.let { getManga.await(it.mangaId) } ?: return null
+        val now = Clock.System.now()
+        return firstOrNull { downloadManager.isChapterReadable(it, manga, now) }
     }
 
     fun removeFromHistory(history: HistoryWithRelations) {
@@ -273,6 +286,7 @@ class HistoryViewModel(
             val initialSelection: List<CheckboxState<Category>>,
         ) : Dialog
         data class Migrate(val target: Manga, val current: Manga) : Dialog
+        data class ChapterInfo(val chapter: Chapter, val source: Long) : Dialog
     }
 
     sealed interface Event {

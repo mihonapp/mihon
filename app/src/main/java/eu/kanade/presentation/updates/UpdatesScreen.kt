@@ -61,6 +61,7 @@ fun UpdateScreen(
     onMultiDeleteClicked: (List<UpdatesItem>) -> Unit,
     onUpdateSelected: (UpdatesItem, Boolean, Boolean) -> Unit,
     onOpenChapter: (UpdatesItem) -> Unit,
+    onChapterInfoClicked: (UpdatesItem) -> Unit,
     onFilterClicked: () -> Unit,
     hasActiveFilters: Boolean,
 ) {
@@ -142,6 +143,7 @@ fun UpdateScreen(
                                 onUpdateSelected = onUpdateSelected,
                                 onClickCover = onClickCover,
                                 onClickUpdate = onOpenChapter,
+                                onClickUnreadableUpdate = onChapterInfoClicked,
                                 onDownloadChapter = onDownloadChapter,
                             )
                         }

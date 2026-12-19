@@ -18,6 +18,7 @@ import tachiyomi.data.chapter.ChapterSanitizer
 import tachiyomi.domain.chapter.interactor.ShouldUpdateDbChapter
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterRemoteUpdate
+import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.chapter.model.NoChaptersException
 import tachiyomi.domain.chapter.repository.ChapterRepository
 import tachiyomi.domain.chapter.service.ChapterRecognition
@@ -47,7 +48,7 @@ class SyncChaptersWithSource(
      * @param rawSourceChapters the chapters from the source.
      * @param manga the manga the chapters belong to.
      * @param source the source the manga belongs to.
-     * @return Newly added chapters
+     * @return Newly added chapters, and chapters that became free to read
      */
     suspend fun await(
         rawSourceChapters: List<SChapter>,
@@ -82,6 +83,7 @@ class SyncChaptersWithSource(
 
         val newChapters = mutableListOf<Chapter>()
         val updatedChapters = mutableListOf<ChapterRemoteUpdate>()
+        val unlockedChapters = mutableListOf<Chapter>()
         val sourceUrls = mutableSetOf<String>()
 
         // Used to not set upload date of older chapters
@@ -139,6 +141,19 @@ class SyncChaptersWithSource(
                         downloadManager.renameChapter(source, manga, dbChapter, chapter)
                     }
 
+                    // A scheduled chapter whose time passed counts once the source marks it free
+                    val wasLocked = dbChapter.contentAccess.let {
+                        it is ContentAccess.Locked ||
+                            it is ContentAccess.Scheduled
+                    }
+                    val isFree = chapter.contentAccess.let { it is ContentAccess.Open || it is ContentAccess.Unlocked }
+                    val unlockedAt = nowInstant.takeIf { wasLocked && isFree }
+                    if (unlockedAt != null) {
+                        unlockedChapters.add(
+                            dbChapter.copy(contentAccess = chapter.contentAccess, dateFetch = unlockedAt),
+                        )
+                    }
+
                     updatedChapters.add(
                         ChapterRemoteUpdate(
                             id = dbChapter.id,
@@ -155,6 +170,7 @@ class SyncChaptersWithSource(
                             sourceOrder = chapter.sourceOrder,
                             dateUpload = chapter.dateUpload,
                             memo = chapter.memo,
+                            dateFetch = unlockedAt,
                         ),
                     )
                 }
@@ -255,6 +271,7 @@ class SyncChaptersWithSource(
         // Note that last_update actually represents last time the chapter list changed at all
         updateManga.awaitUpdateFetchIntervalAndLastUpdate(manga, timeZone, now, fetchWindow, foundRelease)
 
-        return added.filterNot { it.url in changedOrDuplicateReadUrls || it.isExcluded() }
+        val releasedChapters = added.filterNot { it.url in changedOrDuplicateReadUrls || it.isExcluded() }
+        return releasedChapters + unlockedChapters.filterNot { it.read || it.isExcluded() }
     }
 }

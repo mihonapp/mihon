@@ -20,6 +20,7 @@ import androidx.work.WorkQuery
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dev.zacsweers.metro.Inject
+import eu.kanade.domain.chapter.interactor.GetLibraryUnreadCounts
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.source.model.UpdateStrategy
@@ -91,6 +92,8 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
     @Inject private lateinit var libraryPreferences: LibraryPreferences
 
     @Inject private lateinit var downloadManager: DownloadManager
+
+    @Inject private lateinit var getLibraryUnreadCounts: GetLibraryUnreadCounts
 
     @Inject private lateinit var getLibraryManga: GetLibraryManga
 
@@ -167,6 +170,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
      */
     private suspend fun addMangaToQueue(categoryId: Long) {
         val libraryManga = getLibraryManga.await()
+        val unreadCounts = getLibraryUnreadCounts.await(libraryManga)
 
         val listToUpdate = if (categoryId != -1L) {
             libraryManga.filter { categoryId in it.categories }
@@ -204,7 +208,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                         false
                     }
 
-                    MANGA_HAS_UNREAD in restrictions && it.unreadCount != 0L -> {
+                    MANGA_HAS_UNREAD in restrictions && unreadCounts.getValue(it.id) != 0L -> {
                         skippedUpdates.add(it.manga to context.stringResource(MR.strings.skipped_reason_not_caught_up))
                         false
                     }
@@ -291,13 +295,21 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                                                 hasDownloads.store(true)
                                             }
 
+                                            val now = Clock.System.now()
+                                            val readableChapters = newChapters
+                                                .filterNot { it.contentAccess.isLockedAt(now) }
+
                                             // Sources update concurrently, and getAndSet is a separate read and write
                                             synchronized(libraryPreferences.newUpdatesCount) {
-                                                libraryPreferences.newUpdatesCount.getAndSet { it + newChapters.size }
+                                                libraryPreferences.newUpdatesCount.getAndSet {
+                                                    it +
+                                                        readableChapters.size
+                                                }
                                             }
 
-                                            // Convert to the manga that contains new chapters
-                                            newUpdates.add(manga to newChapters.toTypedArray())
+                                            if (readableChapters.isNotEmpty()) {
+                                                newUpdates.add(manga to readableChapters.toTypedArray())
+                                            }
                                         }
                                     } catch (e: Throwable) {
                                         val errorMessage = when (e) {

@@ -102,6 +102,7 @@ class ChapterRepositoryImpl(
                     remoteHasMusic = chapterUpdate.hasMusic,
                     remoteOrder = chapterUpdate.sourceOrder,
                     remoteDateUpload = chapterUpdate.dateUpload,
+                    stateDateFetch = chapterUpdate.dateFetch,
                     id = chapterUpdate.id,
                     remoteMemo = chapterUpdate.memo,
                 )
@@ -139,6 +140,18 @@ class ChapterRepositoryImpl(
             .getChaptersByMangaIds(mangaIds, ::mapChapter)
             .awaitAsList()
             .groupBy { it.mangaId }
+    }
+
+    override suspend fun getLockedUnreadLibraryChapters(): List<Chapter> {
+        return database.chapterQueries
+            .getLockedUnreadLibraryChapters(::mapChapter)
+            .awaitAsList()
+    }
+
+    override fun getLockedUnreadLibraryChaptersAsFlow(): Flow<List<Chapter>> {
+        return database.chapterQueries
+            .getLockedUnreadLibraryChapters(::mapChapter)
+            .subscribeToList()
     }
 
     override suspend fun getChapterSummaryByMangaId(mangaId: Long): ChapterSummary {

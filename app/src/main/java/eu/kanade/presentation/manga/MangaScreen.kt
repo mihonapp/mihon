@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.util.fastAll
 import androidx.compose.ui.util.fastAny
+import androidx.compose.ui.util.fastFilter
 import androidx.compose.ui.util.fastMap
 import eu.kanade.presentation.components.relativeDateText
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
@@ -79,6 +80,7 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.shouldExpandFAB
 import tachiyomi.source.local.isLocal
+import kotlin.time.Clock
 import kotlin.time.Instant
 
 @Composable
@@ -464,6 +466,7 @@ private fun MangaScreenSmallImpl(
                         onChapterSelected = onChapterSelected,
                         onChapterSwipe = onChapterSwipe,
                         thumbnailRatio = state.chapterThumbnailRatio,
+                        onChapterInfoClicked = onChapterInfoClicked,
                     )
                 }
             }
@@ -701,6 +704,7 @@ fun MangaScreenLargeImpl(
                                 onChapterSelected = onChapterSelected,
                                 onChapterSwipe = onChapterSwipe,
                                 thumbnailRatio = state.chapterThumbnailRatio,
+                                onChapterInfoClicked = onChapterInfoClicked,
                             )
                         }
                     }
@@ -722,6 +726,8 @@ private fun SharedMangaBottomActionMenu(
     fillFraction: Float,
     modifier: Modifier = Modifier,
 ) {
+    val now = Clock.System.now()
+    val readableSelected = selected.fastFilter { it.isReadableAt(now) }
     MangaBottomActionMenu(
         visible = selected.isNotEmpty(),
         modifier = modifier.fillMaxWidth(fillFraction),
@@ -744,9 +750,9 @@ private fun SharedMangaBottomActionMenu(
             onMarkPreviousAsReadClicked(selected[0].chapter)
         }.takeIf { selected.size == 1 },
         onDownloadClicked = {
-            onDownloadChapter!!(selected.toList(), ChapterDownloadAction.START)
+            onDownloadChapter!!(readableSelected, ChapterDownloadAction.START)
         }.takeIf {
-            onDownloadChapter != null && selected.fastAny { it.downloadState != Download.State.DOWNLOADED }
+            onDownloadChapter != null && readableSelected.fastAny { it.downloadState != Download.State.DOWNLOADED }
         },
         onDeleteClicked = {
             onMultiDeleteClicked(selected.fastMap { it.chapter })
@@ -768,6 +774,7 @@ private fun LazyListScope.sharedChapterItems(
     onChapterSelected: (ChapterList.Item, Boolean, Boolean) -> Unit,
     onChapterSwipe: (ChapterList.Item, LibraryPreferences.ChapterSwipeAction) -> Unit,
     thumbnailRatio: Float,
+    onChapterInfoClicked: (Chapter) -> Unit,
 ) {
     items(
         items = chapters,
@@ -817,6 +824,7 @@ private fun LazyListScope.sharedChapterItems(
                     },
                     thumbnailRatio = thumbnailRatio,
                     read = item.chapter.read,
+                    readable = item.isReadableAt(now),
                     bookmark = item.chapter.bookmark,
                     selected = item.selected,
                     downloadIndicatorEnabled = !isAnyChapterSelected && !manga.isLocal(),
@@ -834,6 +842,8 @@ private fun LazyListScope.sharedChapterItems(
                             isAnyChapterSelected = isAnyChapterSelected,
                             onToggleSelection = { onChapterSelected(item, !item.selected, false) },
                             onChapterClicked = onChapterClicked,
+                            onUnreadableChapterClicked = onChapterInfoClicked,
+                            readable = item.isReadableAt(now),
                         )
                     },
                     onDownloadClick = if (onDownloadChapter != null) {
@@ -855,10 +865,13 @@ private fun onChapterItemClick(
     isAnyChapterSelected: Boolean,
     onToggleSelection: (Boolean) -> Unit,
     onChapterClicked: (Chapter) -> Unit,
+    onUnreadableChapterClicked: (Chapter) -> Unit,
+    readable: Boolean,
 ) {
     when {
         chapterItem.selected -> onToggleSelection(false)
         isAnyChapterSelected -> onToggleSelection(true)
+        !readable -> onUnreadableChapterClicked(chapterItem.chapter)
         else -> onChapterClicked(chapterItem.chapter)
     }
 }

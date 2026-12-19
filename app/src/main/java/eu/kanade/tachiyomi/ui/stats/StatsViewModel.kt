@@ -10,6 +10,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.core.util.fastCountNot
+import eu.kanade.domain.chapter.interactor.GetLibraryUnreadCounts
 import eu.kanade.presentation.more.stats.StatsScreenState
 import eu.kanade.presentation.more.stats.data.StatsData
 import eu.kanade.tachiyomi.data.download.DownloadManager
@@ -37,6 +38,7 @@ import tachiyomi.source.local.isLocal
 class StatsViewModel(
     private val downloadManager: DownloadManager,
     private val getLibraryManga: GetLibraryManga,
+    private val getLibraryUnreadCounts: GetLibraryUnreadCounts,
     private val getTotalReadDuration: GetTotalReadDuration,
     private val getTracksPerManga: GetTracksPerManga,
     private val preferences: LibraryPreferences,
@@ -53,6 +55,7 @@ class StatsViewModel(
             val libraryManga = getLibraryManga.await()
 
             val distinctLibraryManga = libraryManga.fastDistinctBy { it.id }
+            val unreadCounts = getLibraryUnreadCounts.await(distinctLibraryManga)
 
             val mangaTrackMap = getMangaTrackMap(distinctLibraryManga)
             val scoredMangaTrackerMap = getScoredMangaTrackMap(mangaTrackMap)
@@ -62,13 +65,13 @@ class StatsViewModel(
             val overviewStatData = StatsData.Overview(
                 libraryMangaCount = distinctLibraryManga.size,
                 completedMangaCount = distinctLibraryManga.count {
-                    it.manga.status == MangaStatus.Completed && it.unreadCount == 0L
+                    it.manga.status == MangaStatus.Completed && unreadCounts.getValue(it.id) == 0L
                 },
                 totalReadDuration = getTotalReadDuration.await(),
             )
 
             val titlesStatData = StatsData.Titles(
-                globalUpdateItemCount = getGlobalUpdateItemCount(libraryManga),
+                globalUpdateItemCount = getGlobalUpdateItemCount(libraryManga, unreadCounts),
                 startedMangaCount = distinctLibraryManga.count { it.hasStarted },
                 localMangaCount = distinctLibraryManga.count { it.manga.isLocal() },
             )
@@ -96,7 +99,7 @@ class StatsViewModel(
         }
     }
 
-    private fun getGlobalUpdateItemCount(libraryManga: List<LibraryManga>): Int {
+    private fun getGlobalUpdateItemCount(libraryManga: List<LibraryManga>, unreadCounts: Map<Long, Long>): Int {
         val includedCategories = preferences.updateCategories.get().map { it.toLong() }
         val excludedCategories = preferences.updateCategoriesExclude.get().map { it.toLong() }
         val updateRestrictions = preferences.autoUpdateMangaRestrictions.get()
@@ -108,7 +111,7 @@ class StatsViewModel(
         }
             .fastCountNot {
                 (MANGA_NON_COMPLETED in updateRestrictions && it.manga.status == MangaStatus.Completed) ||
-                    (MANGA_HAS_UNREAD in updateRestrictions && it.unreadCount != 0L) ||
+                    (MANGA_HAS_UNREAD in updateRestrictions && unreadCounts.getValue(it.id) != 0L) ||
                     (MANGA_NON_READ in updateRestrictions && it.totalChapters > 0 && !it.hasStarted)
             }
     }

@@ -4,9 +4,11 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -50,6 +52,7 @@ import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
+import tachiyomi.presentation.core.components.material.IconButtonTokens
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.selectedBackground
@@ -66,6 +69,7 @@ fun MangaChapterListItem(
     thumbnail: Any?,
     thumbnailRatio: Float,
     read: Boolean,
+    readable: Boolean,
     bookmark: Boolean,
     selected: Boolean,
     downloadIndicatorEnabled: Boolean,
@@ -82,6 +86,7 @@ fun MangaChapterListItem(
     val start = getSwipeAction(
         action = chapterSwipeStartAction,
         read = read,
+        readable = readable,
         bookmark = bookmark,
         downloadState = downloadStateProvider(),
         background = MaterialTheme.colorScheme.primaryContainer,
@@ -90,6 +95,7 @@ fun MangaChapterListItem(
     val end = getSwipeAction(
         action = chapterSwipeEndAction,
         read = read,
+        readable = readable,
         bookmark = bookmark,
         downloadState = downloadStateProvider(),
         background = MaterialTheme.colorScheme.primaryContainer,
@@ -217,13 +223,21 @@ fun MangaChapterListItem(
                 }
             }
 
-            ChapterDownloadIndicator(
-                enabled = downloadIndicatorEnabled,
-                modifier = Modifier.padding(start = 4.dp),
-                downloadStateProvider = downloadStateProvider,
-                downloadProgressProvider = downloadProgressProvider,
-                onClick = { onDownloadClick?.invoke(it) },
-            )
+            if (readable) {
+                ChapterDownloadIndicator(
+                    enabled = downloadIndicatorEnabled,
+                    modifier = Modifier.padding(start = 4.dp),
+                    downloadStateProvider = downloadStateProvider,
+                    downloadProgressProvider = downloadProgressProvider,
+                    onClick = { onDownloadClick?.invoke(it) },
+                )
+            } else {
+                Spacer(
+                    modifier = Modifier
+                        .padding(start = 4.dp)
+                        .size(IconButtonTokens.StateLayerSize),
+                )
+            }
         }
     }
 }
@@ -287,6 +301,7 @@ internal fun unlockWaitText(unlockAt: Instant, now: Instant): String {
 private fun getSwipeAction(
     action: LibraryPreferences.ChapterSwipeAction,
     read: Boolean,
+    readable: Boolean,
     bookmark: Boolean,
     downloadState: Download.State,
     background: Color,
@@ -305,15 +320,19 @@ private fun getSwipeAction(
             isUndo = bookmark,
             onSwipe = onSwipe,
         )
-        LibraryPreferences.ChapterSwipeAction.Download -> swipeAction(
-            icon = when (downloadState) {
-                Download.State.NOT_DOWNLOADED, Download.State.ERROR -> MaterialSymbols.Rounded.Download
-                Download.State.QUEUE, Download.State.DOWNLOADING -> MaterialSymbols.Rounded.FileDownloadOff
-                Download.State.DOWNLOADED -> MaterialSymbols.Rounded.Delete
-            },
-            background = background,
-            onSwipe = onSwipe,
-        )
+        LibraryPreferences.ChapterSwipeAction.Download -> if (readable) {
+            swipeAction(
+                icon = when (downloadState) {
+                    Download.State.NOT_DOWNLOADED, Download.State.ERROR -> MaterialSymbols.Rounded.Download
+                    Download.State.QUEUE, Download.State.DOWNLOADING -> MaterialSymbols.Rounded.FileDownloadOff
+                    Download.State.DOWNLOADED -> MaterialSymbols.Rounded.Delete
+                },
+                background = background,
+                onSwipe = onSwipe,
+            )
+        } else {
+            null
+        }
         LibraryPreferences.ChapterSwipeAction.Disabled -> null
     }
 }

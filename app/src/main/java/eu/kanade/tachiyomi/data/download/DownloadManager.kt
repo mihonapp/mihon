@@ -32,6 +32,8 @@ import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * This class is used to manage chapter downloads in the application. It must be instantiated once
@@ -140,7 +142,9 @@ class DownloadManager(
      * @param autoStart whether to start the downloader after enqueing the chapters.
      */
     suspend fun downloadChapters(manga: Manga, chapters: List<Chapter>, autoStart: Boolean = true) {
-        if (downloader.queueChapters(manga, chapters, autoStart)) {
+        val now = Clock.System.now()
+        val unlockedChapters = chapters.filterNot { it.contentAccess.isLockedAt(now) }
+        if (downloader.queueChapters(manga, unlockedChapters, autoStart)) {
             startDownloads()
         }
     }
@@ -206,6 +210,14 @@ class DownloadManager(
         sourceId: Long,
     ): Boolean {
         return cache.isChapterDownloaded(chapterName, chapterScanlator, chapterUrl, mangaTitle, sourceId)
+    }
+
+    /**
+     * Whether the chapter can be read now: its source doesn't lock it, or it's downloaded.
+     */
+    fun isChapterReadable(chapter: Chapter, manga: Manga, now: Instant): Boolean {
+        if (!chapter.contentAccess.isLockedAt(now)) return true
+        return isChapterDownloaded(chapter.name, chapter.scanlator, chapter.url, manga.title, manga.source)
     }
 
     /**
