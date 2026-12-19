@@ -42,14 +42,17 @@ import mihon.icons.materialsymbols.rounded.BookmarkRemove
 import mihon.icons.materialsymbols.rounded.Check
 import mihon.icons.materialsymbols.rounded.Delete
 import mihon.icons.materialsymbols.rounded.Download
+import mihon.icons.materialsymbols.rounded.Favorite
 import mihon.icons.materialsymbols.rounded.FileDownloadOff
 import mihon.icons.materialsymbols.rounded.Lock
 import mihon.icons.materialsymbols.rounded.LockOpenRight
 import mihon.icons.materialsymbols.rounded.RemoveDone
 import mihon.icons.materialsymbols.rounded.Schedule
 import mihon.icons.materialsymbols.rounded.Translate
+import mihon.icons.materialsymbols.rounded.Visibility
 import mihon.icons.materialsymbols.roundedfilled.Bookmark
 import mihon.icons.materialsymbols.roundedfilled.Circle
+import tachiyomi.domain.chapter.model.ChapterStats
 import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
@@ -69,6 +72,7 @@ fun MangaChapterListItem(
     language: String?,
     contentAccess: ContentAccess,
     now: Instant,
+    stats: ChapterStats?,
     thumbnail: Any?,
     thumbnailRatio: Float,
     read: Boolean,
@@ -234,6 +238,9 @@ fun MangaChapterListItem(
                                 )
                             }
                         }
+                        if (stats != null) {
+                            ChapterStatCounts(stats = stats, tint = subtitleStyle.color)
+                        }
                     }
                 }
             }
@@ -254,6 +261,51 @@ fun MangaChapterListItem(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ChapterStatCounts(stats: ChapterStats, tint: Color) {
+    Row(
+        modifier = Modifier.padding(start = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        stats.views?.let { views ->
+            ChapterStatCount(
+                icon = MaterialSymbols.Rounded.Visibility,
+                label = stringResource(MR.strings.manga_about_views),
+                count = views,
+                tint = tint,
+            )
+        }
+        stats.likes?.let { likes ->
+            ChapterStatCount(
+                icon = MaterialSymbols.Rounded.Favorite,
+                label = stringResource(MR.strings.manga_about_likes),
+                count = likes,
+                tint = tint,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChapterStatCount(icon: ImageVector, label: String, count: Long, tint: Color) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            modifier = Modifier.size(14.dp),
+            tint = tint,
+        )
+        Text(
+            text = formatCompactCount(count),
+            maxLines = 1,
+        )
     }
 }
 

@@ -1000,6 +1000,16 @@ class MangaViewModel(
         }
     }
 
+    fun setChapterStats(enabled: Boolean) {
+        val manga = successState?.manga ?: return
+        appScope.launch {
+            setMangaChapterFlags.awaitSetChapterStats(
+                manga = manga,
+                flag = if (enabled) Manga.CHAPTER_STATS_MASK else 0L,
+            )
+        }
+    }
+
     fun setChapterThumbnail(enabled: Boolean) {
         val manga = successState?.manga ?: return
         appScope.launch {

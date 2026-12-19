@@ -189,6 +189,8 @@ class LibraryPreferences(
 
     val displayChapterThumbnail: Preference<Long> = preferenceStore.getLong("default_display_chapter_thumbnail", 0L)
 
+    val displayChapterStats: Preference<Long> = preferenceStore.getLong("default_display_chapter_stats", 0L)
+
     fun setChapterSettingsDefault(manga: Manga) {
         filterChapterByRead.set(manga.unreadFilterRaw)
         filterChapterByDownloaded.set(manga.downloadedFilterRaw)
@@ -200,6 +202,7 @@ class LibraryPreferences(
             if (manga.sortDescending()) Manga.CHAPTER_SORT_DESC else Manga.CHAPTER_SORT_ASC,
         )
         displayChapterThumbnail.set(manga.chapterFlags and Manga.CHAPTER_THUMBNAIL_MASK)
+        displayChapterStats.set(manga.chapterFlags and Manga.CHAPTER_STATS_MASK)
     }
 
     val autoClearChapterCache: Preference<Boolean> = preferenceStore.getBoolean("auto_clear_chapter_cache", false)

@@ -819,6 +819,7 @@
     <string name="show_title">Source title</string>
     <string name="show_chapter_number">Chapter number</string>
     <string name="show_chapter_thumbnail">Chapter thumbnail</string>
+    <string name="show_chapter_stats">Views and likes</string>
     <string name="chapter_locked">Locked</string>
     <string name="chapter_unlocked">Unlocked</string>
     <string name="chapter_unlock_wait_days">%1$dd</string>

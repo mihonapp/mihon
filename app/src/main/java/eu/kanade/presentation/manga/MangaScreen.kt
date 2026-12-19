@@ -822,6 +822,7 @@ private fun LazyListScope.sharedChapterItems(
                         ?.let { LocaleHelper.getShortDisplayName(it, uppercase = true) },
                     contentAccess = item.chapter.contentAccess,
                     now = now,
+                    stats = item.chapter.stats.takeIf { manga.showChapterStats },
                     thumbnail = if (manga.showChapterThumbnail) {
                         item.chapter.thumbnail
                             ?.let { SourceImage(manga.source, it.url) }

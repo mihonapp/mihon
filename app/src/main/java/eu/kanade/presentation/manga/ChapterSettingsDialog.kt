@@ -58,6 +58,7 @@ fun ChapterSettingsDialog(
     onSortModeChanged: (Long) -> Unit,
     onDisplayModeChanged: (Long) -> Unit,
     onChapterThumbnailChanged: (Boolean) -> Unit,
+    onChapterStatsChanged: (Boolean) -> Unit,
     onSetAsDefault: (applyToExistingManga: Boolean) -> Unit,
     onResetToDefault: () -> Unit,
 ) {
@@ -129,6 +130,8 @@ fun ChapterSettingsDialog(
                         onItemSelected = onDisplayModeChanged,
                         showChapterThumbnail = manga?.showChapterThumbnail == true,
                         onChapterThumbnailChanged = onChapterThumbnailChanged,
+                        showChapterStats = manga?.showChapterStats == true,
+                        onChapterStatsChanged = onChapterStatsChanged,
                     )
                 }
             }
@@ -246,6 +249,8 @@ private fun ColumnScope.DisplayPage(
     onItemSelected: (Long) -> Unit,
     showChapterThumbnail: Boolean,
     onChapterThumbnailChanged: (Boolean) -> Unit,
+    showChapterStats: Boolean,
+    onChapterStatsChanged: (Boolean) -> Unit,
 ) {
     listOf(
         MR.strings.show_title to Manga.CHAPTER_DISPLAY_NAME,
@@ -262,6 +267,11 @@ private fun ColumnScope.DisplayPage(
         label = stringResource(MR.strings.show_chapter_thumbnail),
         checked = showChapterThumbnail,
         onClick = { onChapterThumbnailChanged(!showChapterThumbnail) },
+    )
+    CheckboxItem(
+        label = stringResource(MR.strings.show_chapter_stats),
+        checked = showChapterStats,
+        onClick = { onChapterStatsChanged(!showChapterStats) },
     )
 }
 

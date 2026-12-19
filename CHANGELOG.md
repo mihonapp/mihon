@@ -45,6 +45,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
   - Show and filter whether a chapter is locked, unlocked or free after a wait ([@AntsyLich](https://github.com/AntsyLich))
   - Skip chapters that can't be read yet when reading, downloading and counting unread, and treat them as new once free ([@AntsyLich](https://github.com/AntsyLich))
   - Show and filter chapters by language ([@AntsyLich](https://github.com/AntsyLich))
+  - Show chapter views and likes, turned on in the chapter display settings ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Changed
 - Use a new decoder for images Android can't decode itself, like AVIF, JPEG XL and HEIF, and support JPEG 2000 images ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3786](https://github.com/mihonapp/mihon/pull/3786))
