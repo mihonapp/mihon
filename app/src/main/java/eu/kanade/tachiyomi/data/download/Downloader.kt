@@ -25,7 +25,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -381,15 +383,22 @@ class Downloader(
             return null
         }
         if (chapter.memo != current.memo) {
-            chapterRepository.updateFromRemote(
+            val _ = chapterRepository.updateFromRemote(
                 emptyList(),
                 emptyList(),
                 listOf(
                     ChapterRemoteUpdate(
                         chapter.id,
                         chapter.name,
-                        chapter.scanlator,
-                        chapter.chapterNumber,
+                        chapter.volume,
+                        chapter.number,
+                        chapter.scanlators,
+                        chapter.language,
+                        chapter.contentAccess,
+                        chapter.note,
+                        chapter.thumbnail,
+                        chapter.stats,
+                        chapter.hasMusic,
                         chapter.dateUpload,
                         chapter.sourceOrder,
                         chapter.memo,
@@ -562,18 +571,18 @@ class Downloader(
                 it.sourceId !in download.attemptedSourceIds
         }
         if (download.source.id !in installed || (download.source.id in unavailable && hasHealthyAlternative)) {
-            failChapter(download)
+            val _ = failChapter(download)
             return
         }
         val mangaDir = provider.getMangaDir(download.manga.title, download.source).getOrElse { e ->
-            failChapter(download, allowFallback = false)
+            val _ = failChapter(download, allowFallback = false)
             notifier.onError(e.message, download.chapter.name, download.manga.title, download.manga.id)
             return
         }
 
         val availSpace = DiskUtil.getAvailableStorageSpace(mangaDir)
         if (availSpace != -1L && availSpace < MIN_DISK_SPACE) {
-            failChapter(download, allowFallback = false)
+            val _ = failChapter(download, allowFallback = false)
             notifier.onError(
                 context.stringResource(MR.strings.download_insufficient_space),
                 download.chapter.name,
@@ -611,7 +620,9 @@ class Downloader(
                     throw Exception(context.stringResource(MR.strings.page_list_empty_error))
                 }
                 // Don't trust index from source
-                val reIndexedPages = pages.mapIndexed { index, page -> Page(index, page.url, page.imageUrl, page.uri) }
+                val reIndexedPages = pages.mapIndexed { index, page ->
+                    Page(index, page.url, page.imageUrl, page.musicKey)
+                }
                 download.pages = reIndexedPages
                 reIndexedPages
             }
@@ -620,7 +631,7 @@ class Downloader(
 
             // Start downloading images, consider we can have downloaded images already
             coroutineScope {
-                pageList.forEach { page ->
+                pageList.forEachIndexed { index, page ->
                     slots.acquire()
                     // Released on completion, since a page canceled before it starts never runs its body
                     launch(Dispatchers.IO) {
@@ -637,7 +648,7 @@ class Downloader(
                             }
                         }
 
-                        getOrDownloadImage(page, download, tmpDir)
+                        getOrDownloadImage(page, index + 1, download, tmpDir)
                         notifier.onProgressChange(download)
                     }.invokeOnCompletion { slots.release() }
                 }
@@ -648,7 +659,7 @@ class Downloader(
 
             if (!isDownloadSuccessful(download, tmpDir)) {
                 val errors = download.pages.orEmpty().mapNotNull { (it.status as? Page.State.Error)?.error }
-                failChapter(
+                val _ = failChapter(
                     download,
                     allowFallback = errors.isNotEmpty(),
                     sourceUnavailable = errors.any(::isSourceUnavailable),
@@ -695,17 +706,18 @@ class Downloader(
      * Gets the image from the filesystem if it exists or downloads it otherwise.
      *
      * @param page the page to download.
+     * @param pageNumber the position of the page in the chapter, from 1.
      * @param download the download of the page.
      * @param tmpDir the temporary directory of the download.
      */
-    private suspend fun getOrDownloadImage(page: Page, download: Download, tmpDir: UniFile) {
+    private suspend fun getOrDownloadImage(page: Page, pageNumber: Int, download: Download, tmpDir: UniFile) {
         // If the image URL is empty, do nothing
         if (page.imageUrl == null) {
             return
         }
 
         val digitCount = (download.pages?.size ?: 0).toString().length.coerceAtLeast(3)
-        val filename = "%0${digitCount}d".format(Locale.ENGLISH, page.number)
+        val filename = "%0${digitCount}d".format(Locale.ENGLISH, pageNumber)
 
         // Try to find the image file
         val imageFile = tmpDir.listFiles()?.firstOrNull {
@@ -714,18 +726,18 @@ class Downloader(
 
         try {
             // If the image is already downloaded, do nothing. Otherwise download from network
-            val file = when {
-                imageFile != null -> imageFile
-                else -> copyImageFromCache(page.imageUrl!!, tmpDir, filename)
+            if (imageFile == null) {
+                val _ = copyImageFromCache(page.imageUrl!!, tmpDir, filename)
                     ?: downloadImage(page, download.source, tmpDir, filename)
             }
 
-            // When the page is ready, set page path, progress (just in case) and status
-            page.uri = file.uri
+            // When the page is ready, set progress (just in case) and status
             page.progress = 100
             page.status = Page.State.Ready
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
+            // A cancelled image call fails its read with an IOException
+            currentCoroutineContext().ensureActive()
             // Recover the chapter immediately when its provider is unavailable.
             if (isSourceUnavailable(e)) throw e
             // Mark this page as error and allow to download the remaining
@@ -868,7 +880,8 @@ class Downloader(
         dirname: String,
         tmpDir: UniFile,
     ) {
-        val zip = mangaDir.createFile("$dirname.cbz$TMP_DIR_SUFFIX")!!
+        val zip = mangaDir.createFile("$dirname.cbz$TMP_DIR_SUFFIX")
+            ?: throw Exception(context.stringResource(MR.strings.download_cbz_create_error))
         ZipWriter(context, zip).use { writer ->
             tmpDir.listFiles()?.forEach { file ->
                 writer.write(file)
@@ -1012,7 +1025,11 @@ class Downloader(
         edit()
 
         if (wasRunning) {
-            if (queueState.value.isEmpty()) stopLocked() else startLocked()
+            if (queueState.value.isEmpty()) {
+                stopLocked()
+            } else {
+                val _ = startLocked()
+            }
         }
     }
 

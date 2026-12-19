@@ -22,7 +22,6 @@ import androidx.work.workDataOf
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.notification.Notifications
-import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.model.UpdateStrategy
 import eu.kanade.tachiyomi.util.storage.getUriCompat
 import eu.kanade.tachiyomi.util.system.createFileInCacheDir
@@ -67,6 +66,7 @@ import tachiyomi.domain.manga.interactor.FetchInterval
 import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.MangaStatus
 import tachiyomi.domain.source.model.SourceNotInstalledException
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
@@ -76,7 +76,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -199,7 +199,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                         false
                     }
 
-                    MANGA_NON_COMPLETED in restrictions && it.manga.status.toInt() == SManga.COMPLETED -> {
+                    MANGA_NON_COMPLETED in restrictions && it.manga.status == MangaStatus.Completed -> {
                         skippedUpdates.add(it.manga to context.stringResource(MR.strings.skipped_reason_completed))
                         false
                     }
@@ -257,6 +257,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
         val hasDownloads = AtomicBoolean(false)
         val timeZone = TimeZone.currentSystemDefault()
         val fetchWindow = fetchInterval.getWindow(Clock.System.now().toLocalDateTime(timeZone).date, timeZone)
+        val updateDetails = libraryPreferences.autoUpdateMetadata.get()
 
         coroutineScope {
             mangaToUpdate.groupBy { it.manga.source }.values
@@ -279,7 +280,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                                     manga,
                                 ) {
                                     try {
-                                        val newChapters = updateManga(manga, fetchWindow, failedUpdates)
+                                        val newChapters = updateManga(manga, updateDetails, fetchWindow, failedUpdates)
                                             .sortedByDescending { it.sourceOrder }
 
                                         if (newChapters.isNotEmpty()) {
@@ -351,6 +352,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
      */
     private suspend fun updateManga(
         manga: Manga,
+        updateDetails: Boolean,
         fetchWindow: ClosedRange<Instant>,
         failedUpdates: MutableList<Pair<Manga, String?>>,
     ): List<Chapter> {
@@ -359,8 +361,8 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
         val update = updateMangaFromRemote(
             source = source,
             manga = manga,
-            fetchDetails = libraryPreferences.autoUpdateMetadata.get(),
-            fetchChapters = true,
+            updateDetails = updateDetails,
+            updateChapters = true,
             fetchWindow = fetchWindow,
         )
             .getOrThrow()
@@ -389,7 +391,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
         ensureActive()
 
         updatingManga.remove(manga)
-        completed.incrementAndFetch()
+        completed += 1
         notifier.showProgressNotification(
             updatingManga,
             completed.load(),

@@ -24,7 +24,7 @@ class ChapterSourceRecoveryTest {
                     SChapter.create().also {
                         it.url = "/source-$sourceId/chapter-1"
                         it.name = "Chapter 1"
-                        it.chapter_number = 1f
+                        it.number = "1"
                     },
                 )
             },

@@ -107,7 +107,7 @@ object MultiSourceChapterMerger {
                     // Keep local identity and storage names stable when choosing another provider.
                     chapter.url = old?.url ?: if (selected.sourceId == primarySourceId) selected.url else "mihon://$key"
                     chapter.name = old?.name ?: selected.name
-                    chapter.scanlator = if (old != null) old.scanlator else selected.scanlator
+                    chapter.scanlators = old?.scanlators ?: selected.scanlators
                     chapter.memo = selected.memo.withChapterOrigins(origins).withAssignedSource(assignedSource)
                 }
             }.asReversed()

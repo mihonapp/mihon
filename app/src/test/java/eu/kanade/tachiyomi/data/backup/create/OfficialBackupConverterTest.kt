@@ -114,13 +114,13 @@ class OfficialBackupConverterTest {
     @Test
     fun `unresolvable removed sources fail rather than silently losing progress`() {
         assertThrows<IOException> {
-            OfficialBackupConverter.convert(manga(chapter(listOf(origin(3, "/removed/1")))))
+            val _ = OfficialBackupConverter.convert(manga(chapter(listOf(origin(3, "/removed/1")))))
         }
         assertThrows<IOException> {
-            OfficialBackupConverter.convert(manga(BackupChapter("mihon://number:1", "Chapter")))
+            val _ = OfficialBackupConverter.convert(manga(BackupChapter("mihon://number:1", "Chapter")))
         }
         assertThrows<IOException> {
-            OfficialBackupConverter.convert(manga(chapter(listOf(primary), assigned = 2)))
+            val _ = OfficialBackupConverter.convert(manga(chapter(listOf(primary), assigned = 2)))
         }
     }
 

@@ -71,7 +71,6 @@ class LinkedSourceSelectionViewModel(
 
     override fun onCleared() {
         sessions.release(sessionId)
-        super.onCleared()
     }
 
     @AssistedFactory
@@ -166,8 +165,8 @@ class LinkedSourceSelectionViewModel(
                 session.draft.finishApply(success = true)
                 val result = updateMangaFromRemote(
                     mangaRepository.getMangaById(mangaId),
-                    fetchDetails = false,
-                    fetchChapters = true,
+                    updateDetails = false,
+                    updateChapters = true,
                 ).getOrThrow()
                 if (result.sourceFailures.isNotEmpty()) messages.send(result.sourceFailures.joinToString("\n"))
             } catch (e: Exception) {

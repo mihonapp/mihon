@@ -1,6 +1,7 @@
 package tachiyomi.domain.chapter.service
 
 import tachiyomi.domain.chapter.model.Chapter
+import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
@@ -96,36 +97,30 @@ object ChapterRecognition {
     }
 
     /**
-     * Recognizes the chapter number of a single chapter, keeping [chapterNumber] when the source gave one.
-     */
-    fun parseChapterNumber(
-        mangaTitle: String,
-        chapterName: String,
-        chapterNumber: Double? = null,
-    ): Double {
-        if (chapterNumber != null && chapterNumber.isKnown()) return chapterNumber
-        return parseName(cleanName(mangaTitle, chapterName))?.let { toDouble(it.toString()) } ?: chapterNumber ?: -1.0
-    }
-
-    /**
      * Recognizes the numbers of [chapters], given from the most to the least recent, using the whole list for what a
      * name alone doesn't tell: numbers every similar name shares aren't the chapter number, and chapters without a
-     * number are numbered after the chapters around them. Numbers the source gave are kept.
+     * number are numbered after the chapters around them. Numbers and volumes the source gave are kept.
      */
     fun parseChapterNumbers(mangaTitle: String, chapters: List<Chapter>): List<ChapterNumbering> {
         val names = chapters.map { cleanName(mangaTitle, it.name) }
         // Taken out before reading the names, so a number like the 2 in "Group 2 Chapter 386" can't be picked
         val sharedNumbers = findSharedNumbers(names, chapters)
         val chapterNumbers = Array(chapters.size) { index ->
-            chapters[index].chapterNumber.takeIf { it.isKnown() }?.let(::RecognizedNumber)
+            chapters[index].takeIf { it.chapterNumber.isKnown() }?.number?.toRecognizedNumber()
                 ?: parseName(names[index].removeRanges(sharedNumbers[index]))
         }
+        val sourceVolumes = chapters.map { chapter -> chapter.volume?.takeIf(Chapter.numberPattern::matches) }
         // Only from the name: newer chapters may not be in a volume yet, so neighbours don't tell
-        val volumes = Array(chapters.size) { volume.find(names[it])?.groupValues?.get(1)?.toDouble() }
+        val volumes = Array(chapters.size) {
+            sourceVolumes[it]?.let(::toDouble) ?: volume.find(names[it])?.groupValues?.get(1)?.toDouble()
+        }
 
         fillChapterNumbers(names, chapterNumbers, volumes)
         return chapters.indices.map {
-            ChapterNumbering(volumes[it]?.let(formatter::format), chapterNumbers[it]?.toString())
+            ChapterNumbering(
+                sourceVolumes[it] ?: volumes[it]?.let(formatter::format),
+                chapterNumbers[it]?.toString(),
+            )
         }
     }
 
@@ -138,6 +133,18 @@ object ChapterRecognition {
         val value = number.removeSuffix(letter?.toString() ?: "").toDouble()
         val tenths = letter?.let { it - 'a' + 1 }
         return if (tenths != null && tenths < 10 && '.' !in number) value + tenths / 10.0 else value
+    }
+
+    /** Reverse of [toDouble] save for letters, `null` for an unknown number. */
+    fun fromDouble(chapterNumber: Double): String? {
+        if (!chapterNumber.isFinite() || !chapterNumber.isKnown()) return null
+        // BigDecimal over the shared formatter, which isn't thread-safe, rounded alike to drop float noise
+        return chapterNumber.toBigDecimal().setScale(3, RoundingMode.HALF_EVEN).stripTrailingZeros().toPlainString()
+    }
+
+    private fun String.toRecognizedNumber(): RecognizedNumber {
+        val letter = last().takeIf { it.isLetter() }
+        return RecognizedNumber(removeSuffix(letter?.toString() ?: "").toDouble(), letter)
     }
 
     /**

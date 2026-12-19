@@ -40,7 +40,7 @@ class MultiSourceChapterMergerTest {
             id = 1,
             url = "/original",
             name = "Chapter 331 - 107: Special Forces <4>",
-            chapterNumber = 331.0,
+            number = "331",
             lastPageRead = 5,
         )
         val duplicate = partial.copy(id = 2, url = "/duplicate", name = "Ch. 331", lastPageRead = 0)
@@ -77,7 +77,7 @@ class MultiSourceChapterMergerTest {
             id = 1,
             url = "/original",
             name = "Chapter 1",
-            chapterNumber = 1.0,
+            number = "1",
             memo = JsonObject(emptyMap()).withChapterOrigins(listOf(chosen)).withAssignedSource(2),
         )
         val merged = merge(listOf(remote(1f, "/a")), listOf(remote(1f, "/b")), listOf(existing))
@@ -104,7 +104,7 @@ class MultiSourceChapterMergerTest {
 
     @Test
     fun `partially read variant is retained when existing scanlations are combined`() {
-        val downloaded = Chapter.create().copy(id = 1, url = "/a", name = "Chapter 1", chapterNumber = 1.0)
+        val downloaded = Chapter.create().copy(id = 1, url = "/a", name = "Chapter 1", number = "1")
         val partial = downloaded.copy(id = 2, url = "/b", lastPageRead = 5)
         val merged = merge(
             listOf(remote(1f, "/a")),
@@ -119,7 +119,7 @@ class MultiSourceChapterMergerTest {
         SChapter.create().also {
             it.url = url
             it.name = name
-            it.chapter_number = number
+            it.number = number.takeIf { it >= 0 }?.toString()?.removeSuffix(".0") ?: "nan"
         }
 
     private fun merge(
@@ -147,7 +147,7 @@ class MultiSourceChapterMergerTest {
                 id = i.toLong() + 1,
                 url = raw.url,
                 name = raw.name,
-                chapterNumber = raw.chapter_number.toDouble(),
+                number = raw.number,
                 memo = raw.memo,
             )
         }
@@ -172,7 +172,7 @@ class MultiSourceChapterMergerTest {
             id = 5,
             url = "/original",
             name = "Chapter 1",
-            chapterNumber = 1.0,
+            number = "1",
             bookmark = true,
             memo = JsonObject(emptyMap()).withChapterOrigins(listOf(ChapterOrigin.from(2, remote(1f)))),
         )
@@ -186,7 +186,7 @@ class MultiSourceChapterMergerTest {
             id = 5,
             url = "/original",
             name = "Chapter 1",
-            chapterNumber = 1.0,
+            number = "1",
             memo = JsonObject(emptyMap()).withChapterOrigins(listOf(ChapterOrigin.from(2, remote(1f)))),
         )
         val refreshed = MultiSourceChapterMerger.merge(
@@ -203,7 +203,7 @@ class MultiSourceChapterMergerTest {
     @Test
     fun `chapters only available on one source are included`() {
         val merged = merge(listOf(remote(1f)), listOf(remote(2f))).asReversed()
-        merged.map { it.chapter_number } shouldBe listOf(1f, 2f)
+        merged.map { it.number } shouldBe listOf("1", "2")
         merged.last().memo.chapterOrigins().first().sourceId shouldBe 2L
     }
 
@@ -215,7 +215,7 @@ class MultiSourceChapterMergerTest {
 
     @Test
     fun `decimal chapter identity survives float conversion`() {
-        val existing = Chapter.create().copy(id = 7, url = "/original", name = "Chapter 1.1", chapterNumber = 1.1)
+        val existing = Chapter.create().copy(id = 7, url = "/original", name = "Chapter 1.1", number = "1.1")
         val merged = merge(listOf(remote(1.1f)), listOf(remote(1.1f)), listOf(existing))
         merged.single().url shouldBe "/original"
     }
@@ -227,7 +227,7 @@ class MultiSourceChapterMergerTest {
             id = 8,
             url = "mihon://number:2.0",
             name = "Existing chapter",
-            chapterNumber = 2.0,
+            number = "2",
             memo = JsonObject(emptyMap()).withChapterOrigins(listOf(origin)),
         )
         val merged = merge(listOf(remote(2f)), listOf(remote(2f, "/new-b2")), listOf(existing), setOf(8))
@@ -238,7 +238,7 @@ class MultiSourceChapterMergerTest {
 
     @Test
     fun `protected chapters remain when removed from remote lists`() {
-        val existing = Chapter.create().copy(id = 9, url = "/3", name = "Chapter 3", chapterNumber = 3.0)
+        val existing = Chapter.create().copy(id = 9, url = "/3", name = "Chapter 3", number = "3")
         merge(emptyList(), emptyList(), listOf(existing), setOf(9)).single().url shouldBe "/3"
     }
 

@@ -45,7 +45,7 @@ class FetchLinkedChapters(private val sourceManager: SourceManager) {
             it.memo = link.memo
         }
         return withTimeout(30_000) {
-            source.getMangaUpdate(remote, emptyList(), fetchDetails = false, fetchChapters = true).chapters
+            source.getMangaUpdate(remote, emptyList(), fetchDetails = false, fetchChapters = true).chapters()
         }.also { check(it.isNotEmpty()) { "No chapters returned" } }
     }
 
@@ -66,7 +66,9 @@ class FetchLinkedChapters(private val sourceManager: SourceManager) {
                             it.memo = link.memo
                         }
                         // Request a full list; incremental source state belongs to that source, not the aggregate.
-                        val chapters = loadChapters(link).filter { link.acceptsScanlator(it.scanlator) }
+                        val chapters = loadChapters(link).filter {
+                            it.scanlators.ifEmpty { listOf("") }.any(link::acceptsScanlator)
+                        }
                         @Suppress("DEPRECATION")
                         chapters.forEach {
                             it.name = with(ChapterSanitizer) { it.name.sanitize(link.title) }
@@ -77,7 +79,8 @@ class FetchLinkedChapters(private val sourceManager: SourceManager) {
                             chapters.map { Chapter.create().copyFromSChapter(it) },
                         )
                         chapters.zip(numbers).forEach { (chapter, number) ->
-                            chapter.chapter_number = number.chapter?.let(ChapterRecognition::toDouble)?.toFloat() ?: -1f
+                            chapter.number = chapter.number?.let { number.chapter }
+                            chapter.volume = chapter.volume?.let { number.volume }
                         }
                         Triple(link.sourceId, chapters, null)
                     } catch (e: Exception) {
@@ -93,7 +96,10 @@ class FetchLinkedChapters(private val sourceManager: SourceManager) {
                                     emptyList()
                                 }
                             }
-                        }.filter { it.sourceId == link.sourceId && link.acceptsScanlator(it.scanlator) }
+                        }.filter {
+                            it.sourceId == link.sourceId &&
+                                it.scanlators.ifEmpty { listOf("") }.any(link::acceptsScanlator)
+                        }
                             .distinctBy { it.url }.map { it.toSChapter() }
                         Triple(
                             link.sourceId,

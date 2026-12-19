@@ -9,7 +9,11 @@ import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.longOrNull
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.model.toChapterNumber
+import tachiyomi.domain.chapter.model.toScanlator
+import tachiyomi.domain.chapter.service.ChapterRecognition
 import tachiyomi.domain.manga.model.Manga
+import kotlin.time.Instant
 
 // App-owned keys are kept outside the extension's metadata when making source requests.
 const val LINKED_SOURCES_KEY = "mihon.linkedSources"
@@ -40,13 +44,37 @@ data class ChapterOrigin(
     val dateUpload: Long,
     val chapterNumber: Float,
     val memo: JsonObject,
+    val number: String? = ChapterRecognition.fromDouble(chapterNumber.toDouble()),
+    val volume: String? = null,
+    val scanlators: List<String> = listOfNotNull(scanlator),
+    val language: String? = null,
+    val note: String? = null,
+    val thumbnailUrl: String? = null,
+    val thumbnailAspectRatio: Double = 1.0,
+    val views: Long? = null,
+    val likes: Long? = null,
+    val hasMusic: Boolean = false,
+    val access: String = "open",
+    val unlockAt: Instant? = null,
 ) {
     fun toSChapter(): SChapter = SChapter.create().also {
         it.url = url
         it.name = name
-        it.scanlator = scanlator
+        it.scanlators = scanlators
         it.date_upload = dateUpload
-        it.chapter_number = chapterNumber
+        it.number = number
+        it.volume = volume
+        it.language = language
+        it.note = note
+        it.thumbnail = thumbnailUrl?.let { url -> SChapter.Thumbnail(url, thumbnailAspectRatio) }
+        it.stats = SChapter.Stats(views, likes)
+        it.hasMusic = hasMusic
+        it.contentAccess = when {
+            unlockAt != null -> SChapter.ContentAccess.Scheduled(unlockAt)
+            access == "locked" -> SChapter.ContentAccess.Locked
+            access == "unlocked" -> SChapter.ContentAccess.Unlocked
+            else -> SChapter.ContentAccess.Open
+        }
         it.memo = memo
     }
 
@@ -55,10 +83,26 @@ data class ChapterOrigin(
             sourceId,
             chapter.url,
             chapter.name,
-            chapter.scanlator,
+            chapter.scanlators.toScanlator(),
             chapter.date_upload,
-            chapter.chapter_number,
+            chapter.number.toChapterNumber().toFloat(),
             chapter.memo,
+            number = chapter.number,
+            volume = chapter.volume,
+            scanlators = chapter.scanlators,
+            language = chapter.language,
+            note = chapter.note,
+            thumbnailUrl = chapter.thumbnail?.url,
+            thumbnailAspectRatio = chapter.thumbnail?.aspectRatio ?: 1.0,
+            views = chapter.stats.views,
+            likes = chapter.stats.likes,
+            hasMusic = chapter.hasMusic,
+            access = when (chapter.contentAccess) {
+                SChapter.ContentAccess.Locked -> "locked"
+                SChapter.ContentAccess.Unlocked -> "unlocked"
+                else -> "open"
+            },
+            unlockAt = (chapter.contentAccess as? SChapter.ContentAccess.Scheduled)?.unlockAt,
         )
     }
 }

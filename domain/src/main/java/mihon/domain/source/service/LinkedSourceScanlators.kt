@@ -7,8 +7,10 @@ import tachiyomi.domain.chapter.service.ChapterRecognition
 object LinkedSourceScanlators {
     data class Summary(val chapterCount: Int, val firstChapter: Double?, val lastChapter: Double?)
 
+    private fun SChapter.groups() = scanlators.map { it.trim() }.distinctBy { it.lowercase() }.ifEmpty { listOf("") }
+
     // A blank entry represents unnamed releases and must remain selectable alongside named groups.
-    fun available(chapters: List<SChapter>): Set<String> = chapters.map { it.scanlator.orEmpty().trim() }
+    fun available(chapters: List<SChapter>): Set<String> = chapters.flatMap { it.groups() }
         .distinctBy { it.lowercase() }
         .sortedWith(String.CASE_INSENSITIVE_ORDER)
         .toSet()
@@ -16,12 +18,11 @@ object LinkedSourceScanlators {
     fun summaries(title: String, chapters: List<SChapter>): Map<String, Summary> {
         val recognized = ChapterRecognition.parseChapterNumbers(
             title,
-            chapters.map { Chapter.create().copy(name = it.name) },
+            chapters.map { Chapter.create().copy(name = it.name, number = it.number) },
         )
-        val numbered = chapters.zip(recognized).map { (chapter, numbering) ->
-            val number = chapter.chapter_number.takeIf { it.isFinite() && it >= 0 }?.toString()?.toDouble()
-                ?: numbering.chapter?.let(ChapterRecognition::toDouble)
-            chapter.scanlator.orEmpty().trim().lowercase() to number
+        val numbered = chapters.zip(recognized).flatMap { (chapter, numbering) ->
+            val number = numbering.chapter?.let(ChapterRecognition::toDouble)
+            chapter.groups().map { it.lowercase() to number }
         }.groupBy({ it.first }, { it.second })
         return available(chapters).associateWith { scanlator ->
             val entries = numbered.getValue(scanlator.lowercase())

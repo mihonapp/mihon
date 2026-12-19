@@ -306,7 +306,7 @@ class UpdatesViewModel(
      */
     fun markUpdatesRead(updates: List<UpdatesItem>, read: Boolean) {
         appScope.launch {
-            setReadStatus.await(
+            val _ = setReadStatus.await(
                 read = read,
                 chapters = updates
                     .mapNotNull { getChapter.await(it.update.chapterId) }

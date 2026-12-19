@@ -13,8 +13,8 @@ import org.junit.jupiter.api.Test
 class LinkedSourceScanlatorsTest {
     private fun chapter(number: Float, scanlator: String?, url: String) = SChapter.create().also {
         it.name = "Chapter $number"
-        it.chapter_number = number
-        it.scanlator = scanlator
+        it.number = number.takeIf { it >= 0 }?.toString()?.removeSuffix(".0") ?: "nan"
+        it.scanlators = listOfNotNull(scanlator)
         it.url = url
     }
 
@@ -79,7 +79,7 @@ class LinkedSourceScanlatorsTest {
             chapter(1f, "Group B", "/wrong-1"),
             chapter(1f, "group a", "/chosen-1"),
             chapter(2f, "Group B", "/wrong-2"),
-        ).filter { link.acceptsScanlator(it.scanlator) }
+        ).filter { link.acceptsScanlator(it.scanlators.firstOrNull()) }
         val merged = MultiSourceChapterMerger.merge(
             1,
             listOf(1L to source, 2L to listOf(chapter(1f, "Other", "/other-1"), chapter(2f, "Other", "/other-2"))),
