@@ -839,11 +839,8 @@ class ReaderViewModel(
      */
     fun getMangaReadingMode(resolveDefault: Boolean = true): Int {
         val default = readerPreferences.defaultReadingMode.get()
-        val readingMode = ReadingMode.fromPreference(manga?.readingMode?.toInt())
-        return when {
-            resolveDefault && readingMode == ReadingMode.DEFAULT -> default
-            else -> manga?.readingMode?.toInt() ?: default
-        }
+        if (!resolveDefault) return manga?.readingMode?.toInt() ?: default
+        return ReadingMode.resolve(manga?.readingMode?.toInt(), default, manga?.preferredReadingMode).flagValue
     }
 
     private var readingModeJob: Job? = null
