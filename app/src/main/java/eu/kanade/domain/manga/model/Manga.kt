@@ -11,6 +11,9 @@ import mihon.domain.manga.model.toSManga
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.metadata.comicinfo.ComicInfo
 import tachiyomi.core.metadata.comicinfo.ComicInfoPublishingStatus
+import tachiyomi.core.metadata.comicinfo.toComicInfoAgeRating
+import tachiyomi.core.metadata.comicinfo.toComicInfoAlternativeTitles
+import tachiyomi.core.metadata.comicinfo.toComicInfoCommunityRating
 import tachiyomi.core.metadata.comicinfo.toComicInfoManga
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
@@ -86,6 +89,11 @@ fun getComicInfo(
         web = ComicInfo.Web(urls.joinToString(" ")),
         languageISO = chapter.language?.let { ComicInfo.LanguageISO(it) },
         manga = manga.preferredReadingMode?.toSManga()?.toComicInfoManga(),
+        ageRating = manga.contentRating?.toSManga()?.toComicInfoAgeRating(),
+        communityRating = manga.rating?.toSManga()?.toComicInfoCommunityRating(),
+        alternativeTitles = manga.altTitles.toComicInfoAlternativeTitles(),
+        localizedSeries = null,
+        note = chapter.note?.let { ComicInfo.NoteMihon(it) },
         summary = manga.description?.let { ComicInfo.Summary(it) },
         writer = manga.author?.let { ComicInfo.Writer(it) },
         penciller = manga.artist?.let { ComicInfo.Penciller(it) },
