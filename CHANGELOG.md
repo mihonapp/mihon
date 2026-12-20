@@ -99,6 +99,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix sheets, such as the migration options, being cut off at both sides when the tablet layout is used on a narrow screen, such as a phone in portrait ([@AntsyLich](https://github.com/AntsyLich))
 - Fix sheets on tablets vanishing at once instead of fading out when closed by tapping outside or going back ([@AntsyLich](https://github.com/AntsyLich))
 - Fix Shikimori login not completing properly ([@MajorTanya](https://github.com/MajorTanya)) ([#4429](https://github.com/mihonapp/mihon/pull/4429))
+- Fix Comick tracking failing with HTTP error 401 until logging out and back in, and ask to log in again when Comick ends the login ([@biteasier](https://github.com/biteasier))
 
 ## [v0.21.3] - 2026-10-26
 ### Added
