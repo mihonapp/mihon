@@ -19,6 +19,7 @@ import tachiyomi.domain.category.interactor.SetMangaCategories
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.interactor.UpdateChapter
 import tachiyomi.domain.chapter.model.ChapterUpdate
+import tachiyomi.domain.library.removeFromLibraryUpdate
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.source.service.SourceManager
@@ -117,14 +118,13 @@ class MigrateMangaUseCase(
                 }
             }
 
-            val currentMangaUpdate = MangaUpdate(current.id) {
-                favoriteAt = null
-            }
+            val currentMangaUpdate = removeFromLibraryUpdate(current.id)
                 .takeIf { replace }
             val targetMangaUpdate = MangaUpdate(target.id) {
                 favoriteAt = current.favoriteAt?.takeIf { replace } ?: Clock.System.now()
                 chapterFlags = current.chapterFlags
                 viewerFlags = current.viewerFlags
+                pinned = current.pinned
                 if (MigrationFlag.NOTES in flags) notes = current.notes
             }
 

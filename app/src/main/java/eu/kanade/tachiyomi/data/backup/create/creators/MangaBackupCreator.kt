@@ -127,4 +127,5 @@ private fun Manga.toBackupManga() =
         likes = stats.likes,
         followers = stats.followers,
         readingMode = this.preferredReadingMode?.code,
+        pinned = this.pinned,
     )

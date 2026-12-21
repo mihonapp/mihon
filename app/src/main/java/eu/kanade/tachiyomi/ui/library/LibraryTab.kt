@@ -33,6 +33,7 @@ import eu.kanade.tachiyomi.ui.home.TopLevelRoute
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.system.workManager
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.GlobalSearchRoute
@@ -44,6 +45,7 @@ import mihon.icons.materialsymbols.automirroredrounded.Help
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.model.LibraryManga
+import tachiyomi.domain.library.shouldPinLibrarySelection
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -66,6 +68,15 @@ fun LibraryTab() {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(Unit) {
+        viewModel.events.collectLatest { event ->
+            when (event) {
+                LibraryViewModel.Event.InternalError ->
+                    snackbarHostState.showSnackbar(context.stringResource(MR.strings.internal_error))
+            }
+        }
+    }
 
     val onClickRefresh: suspend (Category?) -> Boolean = { category ->
         val started = LibraryUpdateWorker.startNow(context.workManager, category)
@@ -116,8 +127,11 @@ fun LibraryTab() {
             )
         },
         bottomBar = {
+            val pinSelection = shouldPinLibrarySelection(state.selectedManga.map { it.pinned })
             LibraryBottomActionMenu(
                 visible = state.selectionMode,
+                pin = pinSelection,
+                onPinClicked = { viewModel.pinSelection(pinSelection) },
                 onChangeCategoryClicked = viewModel::openChangeCategoryDialog,
                 onMarkAsReadClicked = { viewModel.markReadSelection(true) },
                 onMarkAsUnreadClicked = { viewModel.markReadSelection(false) },

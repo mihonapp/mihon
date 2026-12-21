@@ -97,6 +97,7 @@ class RestoreRepositoryImpl(
             // Merge both backup and local data with local winning
             memo = JsonObject(manga.memo + dbManga.memo),
             nextUpdate = dbManga.nextUpdate ?: manga.nextUpdate,
+            pinned = dbManga.pinned || manga.pinned,
         )
     }
 
@@ -114,6 +115,7 @@ class RestoreRepositoryImpl(
             stateInitialized = manga.initialized,
             userReaderFlags = manga.viewerFlags,
             userChapterFlags = manga.chapterFlags,
+            userPinned = manga.pinned,
             stateCoverLastModified = manga.coverLastModified,
             id = manga.id,
             remoteUpdateStrategy = manga.updateStrategy,
@@ -152,6 +154,7 @@ class RestoreRepositoryImpl(
             stateInitialized = manga.initialized,
             userReaderFlags = manga.viewerFlags,
             userChapterFlags = manga.chapterFlags,
+            userPinned = manga.pinned,
             stateCoverLastModified = manga.coverLastModified,
             remoteUpdateStrategy = manga.updateStrategy,
             userNotes = manga.notes,

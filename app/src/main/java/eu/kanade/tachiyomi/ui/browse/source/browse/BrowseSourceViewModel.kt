@@ -50,6 +50,7 @@ import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.category.interactor.SetMangaCategories
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.chapter.interactor.SetMangaDefaultChapterFlags
+import tachiyomi.domain.library.removeFromLibraryUpdate
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetDuplicateLibraryManga
 import tachiyomi.domain.manga.interactor.GetManga
@@ -240,7 +241,7 @@ class BrowseSourceViewModel(
         appScope.launch {
             val update = if (manga.favorite) {
                 manga.removeCovers(coverCache)
-                MangaUpdate(manga.id) { favoriteAt = null }
+                removeFromLibraryUpdate(manga.id)
             } else {
                 setMangaDefaultChapterFlags.await(manga)
                 addTracks.bindEnhancedTrackers(manga, sourceManager.getOrStub(manga.source))

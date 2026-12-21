@@ -28,6 +28,7 @@ import eu.kanade.tachiyomi.util.chapter.getNextUnread
 import eu.kanade.tachiyomi.util.removeCovers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -39,6 +40,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -64,7 +66,10 @@ import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.library.model.LibrarySort
 import tachiyomi.domain.library.model.sort
+import tachiyomi.domain.library.removeFromLibraryUpdate
 import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.domain.library.shuffledPinnedFirst
+import tachiyomi.domain.library.sortedPinnedFirst
 import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaStatus
@@ -75,7 +80,6 @@ import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracksPerManga
 import tachiyomi.domain.track.model.Track
 import tachiyomi.source.local.isLocal
-import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 
 @Inject
@@ -102,6 +106,9 @@ class LibraryViewModel(
 ) : ViewModel() {
 
     private val subscriberGate = SubscriberGate()
+
+    private val _events = Channel<Event>(Channel.UNLIMITED)
+    val events: Flow<Event> = _events.receiveAsFlow()
 
     private val searchQuery = MutableStateFlow<String?>(null)
 
@@ -368,17 +375,23 @@ class LibraryViewModel(
         }
 
         return mapValues { (key, value) ->
-            if (key.sort.type == LibrarySort.Type.Random) {
-                return@mapValues value.shuffled(Random(libraryPreferences.randomSortSeed.get()))
+            val manga = value.mapNotNull { favoritesById[it] }
+            val sorted = if (key.sort.type == LibrarySort.Type.Random) {
+                manga.shuffledPinnedFirst(
+                    isPinned = { it.libraryManga.manga.pinned },
+                    seed = libraryPreferences.randomSortSeed.get(),
+                )
+            } else {
+                val comparator = key.sort.comparator()
+                    .let { if (key.sort.isAscending) it else it.reversed() }
+                    .thenComparator(sortAlphabetically)
+                manga.sortedPinnedFirst(
+                    isPinned = { it.libraryManga.manga.pinned },
+                    comparator = comparator,
+                )
             }
 
-            val manga = value.mapNotNull { favoritesById[it] }
-
-            val comparator = key.sort.comparator()
-                .let { if (key.sort.isAscending) it else it.reversed() }
-                .thenComparator(sortAlphabetically)
-
-            manga.sortedWith(comparator).map { it.id }
+            sorted.map { it.id }
         }
     }
 
@@ -557,6 +570,27 @@ class LibraryViewModel(
         clearSelection()
     }
 
+    fun pinSelection(pinned: Boolean) {
+        val selected = selectedManga
+        val selectionWhenStarted = selection.value
+        appScope.launch {
+            val updated = updateManga.awaitAll(
+                selected.map { manga ->
+                    MangaUpdate(manga.id) {
+                        this.pinned = pinned
+                    }
+                },
+            )
+            if (updated) {
+                if (selection.value == selectionWhenStarted) {
+                    clearSelection()
+                }
+            } else {
+                _events.send(Event.InternalError)
+            }
+        }
+    }
+
     /**
      * Remove the selected manga.
      *
@@ -569,9 +603,7 @@ class LibraryViewModel(
             if (deleteFromLibrary) {
                 val toDelete = mangas.map {
                     it.removeCovers(coverCache)
-                    MangaUpdate(it.id) {
-                        favoriteAt = null
-                    }
+                    removeFromLibraryUpdate(it.id)
                 }
                 updateManga.awaitAll(toDelete)
             }
@@ -749,6 +781,10 @@ class LibraryViewModel(
 
     fun closeDialog() {
         dialog.update { null }
+    }
+
+    sealed interface Event {
+        data object InternalError : Event
     }
 
     sealed interface Dialog {
