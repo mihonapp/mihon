@@ -19,6 +19,47 @@ import org.junit.jupiter.api.Test
 import tachiyomi.domain.chapter.model.Chapter
 
 class MultiSourceChapterMergerTest {
+    private val bookmarked = Chapter.create().copy(
+        id = 5,
+        url = "mihon://number:1.0",
+        name = "Old chapter",
+        number = "1",
+        bookmark = true,
+        lastPageRead = 3,
+        memo = JsonObject(emptyMap()).withChapterOrigins(
+            listOf(ChapterOrigin.from(2, remote(1f, "/old"))),
+        ).withAssignedSource(2),
+    )
+
+    @Test
+    fun `unlink switches protected chapters to the remaining provider without changing local identity`() {
+        val replacement = remote(1f, "/new", "New chapter").apply { scanlators = listOf("New group") }
+        val result = MultiSourceChapterMerger.merge(
+            1,
+            listOf(1L to listOf(replacement)),
+            listOf(bookmarked),
+            setOf(5),
+        ).single()
+        result.url shouldBe bookmarked.url
+        result.name shouldBe replacement.name
+        result.scanlators shouldBe replacement.scanlators
+        result.memo.assignedSourceId() shouldBe 1L
+        result.memo.chapterOrigins().single().url shouldBe "/new"
+    }
+
+    @Test
+    fun `only explicit unlink removes a protected release missing from the response`() {
+        val incoming = listOf(1L to emptyList<SChapter>())
+        MultiSourceChapterMerger.merge(1, incoming, listOf(bookmarked), setOf(5)).size shouldBe 0
+        MultiSourceChapterMerger.merge(
+            1,
+            incoming,
+            listOf(bookmarked),
+            setOf(5),
+            activeSourceIds = setOf(1, 2),
+        ).single().memo.assignedSourceId() shouldBe 2L
+    }
+
     @Test
     fun `special forces chapter titles merge with plain chapter titles across sources`() {
         val a = listOf(remote(331f, "/a331", "Chapter 331 - 107: Special Forces <4>"))

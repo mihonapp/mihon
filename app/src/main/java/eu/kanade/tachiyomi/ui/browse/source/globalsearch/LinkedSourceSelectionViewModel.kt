@@ -223,12 +223,12 @@ class LinkedSourceSelectionViewModel(
                 val current = mangaRepository.getMangaById(mangaId)
                 check(current.favorite) { "Title is no longer in the library" }
                 mangaRepository.setSourceLinks(mangaId, links)
-                session.draft.finishApply(success = true)
                 val result = updateMangaFromRemote(
                     mangaRepository.getMangaById(mangaId),
                     updateDetails = false,
                     updateChapters = true,
                 ).getOrThrow()
+                session.draft.finishApply(success = true)
                 if (result.sourceFailures.isNotEmpty()) messages.send(result.sourceFailures.joinToString("\n"))
             } catch (e: Exception) {
                 if (e is CancellationException) throw e

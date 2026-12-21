@@ -44,31 +44,35 @@ object MultiSourceChapterMerger {
         existing: List<Chapter>,
         protectedIds: Set<Long>,
         previouslyQueuedOrDownloadedIds: Set<Long> = emptySet(),
+        activeSourceIds: Set<Long> = sourceChapters.mapTo(mutableSetOf(primarySourceId)) { it.first },
     ): List<SChapter> {
         val oldByKey = existing.groupBy { chapter ->
             identity(chapter, primarySourceId)
         }
-        val candidates = sourceChapters.flatMap { (source, chapters) ->
+        val candidates = sourceChapters.filter { it.first in activeSourceIds }.flatMap { (source, chapters) ->
             chapters.distinctBy { it.url }.map { ChapterOrigin.from(source, it) }
         }.groupBy { key(it.chapterNumber.toDouble(), it.name, it.sourceId, it.url) }.toMutableMap()
 
-        // Never discard downloaded/read chapters merely because a source no longer lists them.
+        // A missing release may return, but an explicitly unlinked source must never be pinned again.
+        fun retained(chapter: Chapter) = chapter.origins().ifEmpty {
+            listOf(
+                ChapterOrigin(
+                    primarySourceId,
+                    chapter.url,
+                    chapter.name,
+                    chapter.scanlator,
+                    chapter.dateUpload?.toEpochMilliseconds() ?: 0,
+                    chapter.chapterNumber.toFloat(),
+                    chapter.memo,
+                ),
+            )
+        }.filter { it.sourceId in activeSourceIds }
+
         oldByKey.forEach { (key, chapters) ->
-            if (key !in candidates && chapters.any { it.id in protectedIds }) {
-                candidates[key] = chapters.first { it.id in protectedIds }.let { chapter ->
-                    chapter.origins().ifEmpty {
-                        listOf(
-                            ChapterOrigin(
-                                primarySourceId,
-                                chapter.url,
-                                chapter.name,
-                                chapter.scanlator,
-                                chapter.dateUpload?.toEpochMilliseconds() ?: 0,
-                                chapter.chapterNumber.toFloat(),
-                                chapter.memo,
-                            ),
-                        )
-                    }
+            if (key !in candidates) {
+                chapters.firstOrNull { it.id in protectedIds }?.let { chapter ->
+                    val remaining = retained(chapter)
+                    if (remaining.isNotEmpty()) candidates[key] = remaining
                 }
             }
         }
@@ -78,17 +82,8 @@ object MultiSourceChapterMerger {
                     (if (it.lastPageRead > 0) 16 else 0) + (if (it.read) 8 else 0) +
                         (if (it.id in protectedIds) 4 else 0) + (if (it.bookmark) 1 else 0)
                 }
-                val pinned = old?.takeIf { it.id in protectedIds }?.let { chapter ->
-                    chapter.origins().firstOrNull() ?: ChapterOrigin(
-                        primarySourceId,
-                        chapter.url,
-                        chapter.name,
-                        chapter.scanlator,
-                        chapter.dateUpload?.toEpochMilliseconds() ?: 0,
-                        chapter.chapterNumber.toFloat(),
-                        chapter.memo,
-                    )
-                }
+                val removed = old?.origins()?.firstOrNull()?.sourceId?.let { it !in activeSourceIds } == true
+                val pinned = old?.takeIf { !removed && it.id in protectedIds }?.let { retained(it).firstOrNull() }
                 val previous = old?.origins()?.firstOrNull()?.let { origin ->
                     alternatives.firstOrNull { it.sourceId == origin.sourceId && it.url == origin.url }
                 }
@@ -106,8 +101,8 @@ object MultiSourceChapterMerger {
                 selected.toSChapter().also { chapter ->
                     // Keep local identity and storage names stable when choosing another provider.
                     chapter.url = old?.url ?: if (selected.sourceId == primarySourceId) selected.url else "mihon://$key"
-                    chapter.name = old?.name ?: selected.name
-                    chapter.scanlators = old?.scanlators ?: selected.scanlators
+                    chapter.name = if (old == null || removed) selected.name else old.name
+                    chapter.scanlators = if (old == null || removed) selected.scanlators else old.scanlators
                     chapter.memo = selected.memo.withChapterOrigins(origins).withAssignedSource(assignedSource)
                 }
             }.asReversed()

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
+import mihon.domain.source.model.linkedSources
 import mihon.domain.source.model.sourceId
 import mihon.domain.source.model.storageSources
 import mihon.domain.source.model.withoutLinkedSources
@@ -267,6 +268,33 @@ class DownloadManager(
 
     suspend fun cancelQueuedDownloads(downloads: List<Download>) {
         downloader.dequeue(downloads.map { it.chapter })
+    }
+
+    suspend fun removeUnlinkedDownloads(manga: Manga, chapters: List<Chapter>, activeSources: Set<Long>) {
+        val unlinked = manga.storageSources() - activeSources
+        if (unlinked.isEmpty()) return
+        val removed = chapters.filter { it.sourceId(manga.source) in unlinked }
+        val queued = queueState.value.filter { it.manga.id == manga.id && it.source.id in unlinked }
+        if (removed.isEmpty() && queued.isEmpty()) return
+        check(getManga.await(manga.id)?.linkedSources() == manga.linkedSources()) { "Source links changed" }
+        val affected = removed.map { it.sourceId(manga.source) to it } + queued.map { it.source.id to it.chapter }
+        downloader.dequeueAndAwait(affected.map { it.second }.distinctBy { it.id })
+        affected.groupBy({ it.first }, { it.second }).forEach { (sourceId, entries) ->
+            val group = entries.distinctBy { it.id }
+            val source = sourceManager.getOrStub(sourceId)
+            val owner = manga.copy(source = sourceId)
+            val (directory, files) = provider.findChapterDirs(group, owner, source)
+            val partials = directory?.let { dir ->
+                group.flatMap { chapter ->
+                    val name = provider.getChapterDirName(chapter.name, chapter.scanlator, chapter.url)
+                    listOf(name + Downloader.TMP_DIR_SUFFIX, "$name.cbz" + Downloader.TMP_DIR_SUFFIX)
+                }.toSet().let { names -> dir.listFiles().orEmpty().filter { it.name in names } }
+            }.orEmpty()
+            (files + partials).distinct().forEach { file ->
+                check(file.delete() || !file.exists()) { "Could not remove download from ${source.name}" }
+            }
+            cache.removeChapters(group, owner)
+        }
     }
 
     /**

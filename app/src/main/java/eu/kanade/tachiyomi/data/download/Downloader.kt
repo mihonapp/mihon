@@ -1018,7 +1018,23 @@ class Downloader(
         removeFromQueue(chapters)
     }
 
+    suspend fun dequeueAndAwait(chapters: List<Chapter>) {
+        val ids = chapters.mapTo(mutableSetOf()) { it.id }
+        if (queueState.value.none { it.chapter.id in ids }) return
+        val previous: Job?
+        lock.withLock {
+            previous = downloaderJob
+            editQueueLocked { removeFromQueue(chapters) }
+        }
+        // A cancelled worker can finish a blocking file write after leaving the queue.
+        previous?.join()
+    }
+
     private suspend inline fun editQueue(edit: () -> Unit) = lock.withLock {
+        editQueueLocked(edit)
+    }
+
+    private inline fun editQueueLocked(edit: () -> Unit) {
         val wasRunning = isRunning
         if (wasRunning) pauseLocked()
 

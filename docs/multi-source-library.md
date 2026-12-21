@@ -33,7 +33,7 @@ Refreshes query confirmed sources with bounded concurrency and timeouts. A faile
 - Manga memo keys `mihon.linkedSources` and `mihon.storageSources` store active links (including optional per-source scanlator selections) and source directories used previously. Remote metadata updates preserve these keys atomically; they are excluded from extension requests.
 - Chapter memo key `mihon.chapterOrigins` stores available alternatives with each provider's original chapter metadata. `mihon.assignedChapterSource` records a provider only once the chapter starts downloading; its origin is then first for routing. Older queued/downloaded chapters keep their existing route when their assignment is adopted. These records are included in existing manga/chapter backups. Backup source lists also include previously used sources.
 - Migration 20 rebuilds `updatesView` to expose chapter memo data so Updates download indicators resolve the correct provider while covers continue to use the original source.
-- Removing a source link does not delete its completed downloads. Download counts, title renames, and deletion include previously used source directories.
+- After you unlink a source, the next successful chapter refresh removes its queued and downloaded chapters for this title. Matching chapters switch to a remaining source and keep their read status and bookmarks. The saved page resets because pagination can differ. Chapters available only from the removed source leave the list.
 
 ## Validation
 

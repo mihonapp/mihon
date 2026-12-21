@@ -16,6 +16,7 @@ import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import mihon.domain.source.model.ChapterOrigin
 import mihon.domain.source.model.chapterOrigins
+import mihon.domain.source.model.linkedSources
 import mihon.domain.source.model.origins
 import mihon.domain.source.model.sourceId
 import mihon.domain.source.service.MultiSourceChapterMerger
@@ -72,7 +73,9 @@ class SyncChaptersWithSource(
 
         val dbChapters = chapterRepository.getChapterByMangaId(manga.id)
         val aggregate = rawSourceChapters.any { it.memo.chapterOrigins().isNotEmpty() }
+        val activeSources = manga.linkedSources().mapTo(mutableSetOf(manga.source)) { it.sourceId }
         val incoming = if (aggregate) {
+            downloadManager.removeUnlinkedDownloads(manga, dbChapters, activeSources)
             // Resolve against fresh progress and the actual queue after source requests finish.
             val queued = downloadManager.queueState.value.filter { it.manga.id == manga.id }
                 .associateBy { it.chapter.id }
@@ -86,7 +89,14 @@ class SyncChaptersWithSource(
             val bySource = rawSourceChapters.flatMap { chapter ->
                 chapter.memo.chapterOrigins().ifEmpty { listOf(ChapterOrigin.from(manga.source, chapter)) }
             }.groupBy { it.sourceId }.map { (sourceId, origins) -> sourceId to origins.map { it.toSChapter() } }
-            MultiSourceChapterMerger.merge(manga.source, bySource, current, protected, previouslyQueuedOrDownloadedIds)
+            MultiSourceChapterMerger.merge(
+                manga.source,
+                bySource,
+                current,
+                protected,
+                previouslyQueuedOrDownloadedIds,
+                activeSources,
+            )
         } else {
             rawSourceChapters
         }
@@ -282,8 +292,10 @@ class SyncChaptersWithSource(
         // Merging existing scanlations can keep one old row and remove another. Preserve their shared flags.
         val sharedFlagUpdates = recognizedChapters.filter { it.origins().isNotEmpty() }.mapNotNull { chapter ->
             val old = dbChaptersByUrl[chapter.url] ?: return@mapNotNull null
-            if ((!chapter.read || old.read) && (!chapter.bookmark || old.bookmark)) return@mapNotNull null
+            val resetPage = old.lastPageRead > 0 && old.sourceId(manga.source) !in activeSources
+            if (!resetPage && (!chapter.read || old.read) && (!chapter.bookmark || old.bookmark)) return@mapNotNull null
             ChapterUpdate(old.id) {
+                if (resetPage) lastPageRead = 0
                 if (chapter.read) read = true
                 if (chapter.bookmark) bookmark = true
             }
