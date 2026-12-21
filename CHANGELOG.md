@@ -52,6 +52,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ### Improved
 - Tap a bubble in the translated page preview to edit its translation in place
 - Redesign the page translation dialog and bubble translation editor with a clearer layout and choice chips
+- Pick readable bubble text colour by contrast so coloured bubble borders no longer tint the translated text
+- Give the AI translator the rest of the page's dialogue and natural Arabic phrasing guidance
 - Download the page being read first in online chapters ([@wwww-wwww](https://github.com/wwww-wwww), [@AntsyLich](https://github.com/AntsyLich))
 - Load ahead only in the chapter being read so it loads sooner, and download an adjacent chapter's pages only near it ([@AntsyLich](https://github.com/AntsyLich))
 - Scroll smoothly with the mouse wheel in long strip, instead of jumping with each notch ([@AntsyLich](https://github.com/AntsyLich))
