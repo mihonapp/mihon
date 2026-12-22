@@ -1061,6 +1061,7 @@ class ReaderViewModel(
     /** Forgets translations made with other settings than the current ones, so pages are translated again. */
     private fun dropStaleTranslations() {
         val settings = listOf(
+            TRANSLATION_CACHE_VERSION,
             readerPreferences.translationLanguage.get(),
             readerPreferences.translationEngine.get(),
             readerPreferences.translationOcr.get(),
@@ -1485,3 +1486,7 @@ class ReaderViewModel(
 private val PROGRESS_SAVE_DELAY = 2.seconds
 
 private const val TRANSLATIONS_IN_MEMORY = 3
+
+// Bumped whenever the native translation pipeline changes so stale cached
+// pages are dropped.
+private const val TRANSLATION_CACHE_VERSION = 2
