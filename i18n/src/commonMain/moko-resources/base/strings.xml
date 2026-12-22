@@ -243,6 +243,10 @@
     <string name="theme_tidalwave">Tidal Wave</string>
     <string name="pref_dark_theme_pure_black">Pure black dark mode</string>
     <string name="pref_relative_format">Relative timestamps</string>
+    <string name="pref_sidebar_content_position">Sidebar content position</string>
+    <string name="pref_sidebar_content_position_top">Top</string>
+    <string name="pref_sidebar_content_position_center">Center</string>
+    <string name="pref_sidebar_content_position_bottom">Bottom</string>
     <!-- "Today" instead of "2023-12-31" -->
     <string name="pref_relative_format_summary">\"%1$s\" instead of \"%2$s\"</string>
     <string name="pref_date_format">Date format</string>

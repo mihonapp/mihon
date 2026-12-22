@@ -4,7 +4,6 @@ import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -61,6 +60,7 @@ import soup.compose.material.motion.animation.materialFadeThroughOut
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 
 @Serializable
 sealed interface TopLevelRoute : NavKey {
@@ -136,6 +136,7 @@ sealed interface TopLevelRoute : NavKey {
 
 @Composable
 fun HomeScreen() {
+    val context = LocalContext.current
     val tabNavigator = rememberNavigator(TopLevelRoute.Library)
     val navigator = LocalNavigator.current
     val resultEventBus = LocalResultEventBus.current
@@ -146,6 +147,9 @@ fun HomeScreen() {
         NavigationSuiteType.NavigationBar
     }
     val navigationSuiteState = rememberNavigationSuiteScaffoldState()
+    val sidebarContentPosition by remember {
+        context.appGraph.uiPreferences.sidebarContentPosition
+    }.collectAsState()
     LaunchedEffect(navigationSuiteState, tabletUi) {
         if (tabletUi) navigationSuiteState.show()
     }
@@ -165,7 +169,7 @@ fun HomeScreen() {
             navigationRailContainerColor = MaterialTheme.colorScheme
                 .surfaceColorAtElevation(3.dp),
         ),
-        navigationItemVerticalArrangement = Arrangement.Center,
+        navigationItemVerticalArrangement = sidebarContentPosition.arrangement,
         navigationItems = {
             TABS.fastForEach { NavigationSuiteItem(it, tabNavigator, navigationSuiteType) }
         },
