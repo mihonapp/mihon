@@ -15,6 +15,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -23,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -150,6 +152,10 @@ fun HomeScreen() {
     val sidebarContentPosition by remember {
         context.appGraph.uiPreferences.sidebarContentPosition
     }.collectAsState()
+    val sidebarPosition by remember {
+        context.appGraph.uiPreferences.sidebarPosition
+    }.collectAsState()
+    val systemLayoutDirection = LocalLayoutDirection.current
     LaunchedEffect(navigationSuiteState, tabletUi) {
         if (tabletUi) navigationSuiteState.show()
     }
@@ -162,54 +168,66 @@ fun HomeScreen() {
         }
     }
 
-    NavigationSuiteScaffold(
-        navigationSuiteType = navigationSuiteType,
-        state = navigationSuiteState,
-        navigationSuiteColors = NavigationSuiteDefaults.colors(
-            navigationRailContainerColor = MaterialTheme.colorScheme
-                .surfaceColorAtElevation(3.dp),
-        ),
-        navigationItemVerticalArrangement = sidebarContentPosition.arrangement,
-        navigationItems = {
-            TABS.fastForEach { NavigationSuiteItem(it, tabNavigator, navigationSuiteType) }
-        },
-    ) {
-        val tabStateHolder = rememberSaveableStateHolder()
-        NavigatorDisplay(
-            navigator = tabNavigator,
-            entryDecorators = listOf(
-                remember(tabStateHolder) {
-                    NavEntryDecorator { entry ->
-                        tabStateHolder.SaveableStateProvider(entry.contentKey) { entry.Content() }
-                    }
-                },
-                rememberPredictiveBackNavEntryDecorator(tabNavigator),
+    val navigationLayoutDirection = if (tabletUi) {
+        sidebarPosition.direction(systemLayoutDirection)
+    } else {
+        systemLayoutDirection
+    }
+
+    CompositionLocalProvider(LocalLayoutDirection provides navigationLayoutDirection) {
+        NavigationSuiteScaffold(
+            navigationSuiteType = navigationSuiteType,
+            state = navigationSuiteState,
+            navigationSuiteColors = NavigationSuiteDefaults.colors(
+                navigationRailContainerColor = MaterialTheme.colorScheme
+                    .surfaceColorAtElevation(3.dp),
             ),
-            transitionSpec = { spec },
-            popTransitionSpec = { spec },
-            predictivePopTransitionSpec = { predictiveBackPop() },
-            entryProvider = entryProvider {
-                entry<TopLevelRoute.Library> {
-                    LibraryTab()
-                }
-
-                entry<TopLevelRoute.Updates> {
-                    UpdatesTab()
-                }
-
-                entry<TopLevelRoute.History> {
-                    HistoryTab()
-                }
-
-                entry<TopLevelRoute.Browse> {
-                    BrowseTab()
-                }
-
-                entry<TopLevelRoute.More> {
-                    MoreTab()
+            navigationItemVerticalArrangement = sidebarContentPosition.arrangement,
+            navigationItems = {
+                CompositionLocalProvider(LocalLayoutDirection provides systemLayoutDirection) {
+                    TABS.fastForEach { NavigationSuiteItem(it, tabNavigator, navigationSuiteType) }
                 }
             },
-        )
+        ) {
+            CompositionLocalProvider(LocalLayoutDirection provides systemLayoutDirection) {
+                val tabStateHolder = rememberSaveableStateHolder()
+                NavigatorDisplay(
+                    navigator = tabNavigator,
+                    entryDecorators = listOf(
+                        remember(tabStateHolder) {
+                            NavEntryDecorator { entry ->
+                                tabStateHolder.SaveableStateProvider(entry.contentKey) { entry.Content() }
+                            }
+                        },
+                        rememberPredictiveBackNavEntryDecorator(tabNavigator),
+                    ),
+                    transitionSpec = { spec },
+                    popTransitionSpec = { spec },
+                    predictivePopTransitionSpec = { predictiveBackPop() },
+                    entryProvider = entryProvider {
+                        entry<TopLevelRoute.Library> {
+                            LibraryTab()
+                        }
+
+                        entry<TopLevelRoute.Updates> {
+                            UpdatesTab()
+                        }
+
+                        entry<TopLevelRoute.History> {
+                            HistoryTab()
+                        }
+
+                        entry<TopLevelRoute.Browse> {
+                            BrowseTab()
+                        }
+
+                        entry<TopLevelRoute.More> {
+                            MoreTab()
+                        }
+                    },
+                )
+            }
+        }
     }
 
     ResultEffect<TabEvent> {
