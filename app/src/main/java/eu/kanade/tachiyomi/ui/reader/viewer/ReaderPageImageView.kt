@@ -31,11 +31,13 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import coil3.size.Precision
 import coil3.size.ViewSizeResolver
+import com.davemorrissey.labs.subscaleview.ImageRotation
 import com.davemorrissey.labs.subscaleview.ImageSource
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView.EASE_IN_OUT_QUAD
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView.EASE_OUT_QUAD
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView.SCALE_TYPE_CENTER_INSIDE
+import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView.SCALE_TYPE_CUSTOM
 import com.github.chrisbanes.photoview.PhotoView
 import eu.kanade.tachiyomi.data.coil.ImageDecoder
 import eu.kanade.tachiyomi.data.coil.cropBorders
@@ -174,6 +176,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
     private fun SubsamplingScaleImageView.landscapeZoom(forward: Boolean) {
         if (
             config != null &&
+            !PageSize.isOn(config!!.pageSizePercent) &&
             config!!.landscapeZoom &&
             config!!.minimumScaleType == SCALE_TYPE_CENTER_INSIDE &&
             sWidth > sHeight &&
@@ -218,6 +221,26 @@ open class ReaderPageImageView @JvmOverloads constructor(
         } else {
             prepareNonAnimatedImageView()
             setNonAnimatedImage(source, config)
+        }
+    }
+
+    /**
+     * Applies a new page size to the shown page in place, keeping the page and its position in the chapter.
+     * 0 returns the page to the configured scale type.
+     */
+    fun setPageSizePercent(percent: Int) {
+        val current = config ?: return
+        if (current.pageSizePercent == percent) return
+        val updated = current.copy(pageSizePercent = percent)
+        config = updated
+        (pageView as? SubsamplingScaleImageView)?.takeIf { it.isReady }?.let { view ->
+            if (PageSize.isOn(percent)) {
+                view.applyPageSize(updated)
+            } else {
+                view.setMinimumScaleType(updated.minimumScaleType)
+                view.resetScaleAndCenter()
+                view.post { view.setupZoom(updated) }
+            }
         }
     }
 
@@ -292,7 +315,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
         if (pageView is SubsamplingScaleImageView) return
         removeView(pageView)
 
-        pageView = SubsamplingScaleImageView(context).apply {
+        pageView = PageSizedImageView(context).apply {
             setDoubleTapZoomStyle(SubsamplingScaleImageView.ZOOM_FOCUS_CENTER)
             setPanLimit(SubsamplingScaleImageView.PAN_LIMIT_INSIDE)
             setMinimumTileDpi(180)
@@ -314,6 +337,8 @@ open class ReaderPageImageView @JvmOverloads constructor(
     }
 
     private fun SubsamplingScaleImageView.setupZoom(config: Config?) {
+        if (config != null && PageSize.isOn(config.pageSizePercent) && applyPageSize(config)) return
+
         // 5x zoom
         maxScale = scale * MAX_ZOOM_SCALE
         setDoubleTapZoomScale(scale * 2)
@@ -323,6 +348,43 @@ open class ReaderPageImageView @JvmOverloads constructor(
             ZoomStartPosition.RIGHT -> setScaleAndCenter(scale, PointF(sWidth.toFloat(), 0F))
             ZoomStartPosition.CENTER -> setScaleAndCenter(scale, center)
             null -> {}
+        }
+    }
+
+    /**
+     * Shows the page at its custom size, centered, and keeps pinch and double-tap zoom relative to it.
+     * The zoom limit stays where the whole-page fit puts it, so a smaller page can still be zoomed as far.
+     * Returns false while the view or page dimensions are unknown.
+     */
+    @IgnorableReturnValue
+    private fun SubsamplingScaleImageView.applyPageSize(config: Config): Boolean {
+        val pageWidth = if (isQuarterTurned()) sHeight else sWidth
+        val pageHeight = if (isQuarterTurned()) sWidth else sHeight
+        if (width <= 0 || height <= 0 || pageWidth <= 0 || pageHeight <= 0) return false
+        val sized = PageSize.scale(width, height, pageWidth, pageHeight, config.pageSizePercent)
+        val fit = PageSize.fitScale(width, height, pageWidth, pageHeight)
+        // The minimum must be set before the type: changing the type refits the image at once.
+        minScale = sized
+        setMinimumScaleType(SCALE_TYPE_CUSTOM)
+        maxScale = fit * MAX_ZOOM_SCALE
+        setDoubleTapZoomScale(sized * 2)
+        setScaleAndCenter(sized, PointF(pageWidth / 2F, pageHeight / 2F))
+        return true
+    }
+
+    private fun SubsamplingScaleImageView.isQuarterTurned(): Boolean =
+        imageRotation == ImageRotation.ROTATION_90 ||
+            imageRotation == ImageRotation.ROTATION_270
+
+    /**
+     * Recomputes the custom page size on rotation and window resizes unless the user has zoomed in.
+     */
+    private inner class PageSizedImageView(context: Context) : SubsamplingScaleImageView(context) {
+        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+            val wasAtSize = isReady && scale <= minScale * 1.001F
+            super.onSizeChanged(w, h, oldw, oldh)
+            val current = config ?: return
+            if (wasAtSize && PageSize.isOn(current.pageSizePercent)) applyPageSize(current)
         }
     }
 
@@ -495,6 +557,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
         val cropBorders: Boolean = false,
         val zoomStartPosition: ZoomStartPosition = ZoomStartPosition.CENTER,
         val landscapeZoom: Boolean = false,
+        val pageSizePercent: Int = 0,
     )
 
     enum class ZoomStartPosition {

@@ -113,31 +113,52 @@ class ReaderSettingsViewModel(
         )
 
     /**
+     * Per-series page size for paged viewers, 0 when off.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val pageSizePercent: StateFlow<Int> = mangaFlow
+        .map { it?.id }
+        .distinctUntilChanged()
+        .flatMapLatest { mangaId ->
+            if (mangaId == null) flowOf(0) else preferences.pageSizePercent(mangaId).changes()
+        }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            readerViewModel.manga?.id?.let { preferences.pageSizePercent(it).get() } ?: 0,
+        )
+
+    private fun readPagedSettings(percent: Int) = PagedSettings(
+        page = PagedSettings.Page(
+            imageScaleType = ReaderPreferences.ScaleType.fromValue(preferences.imageScaleType.get()),
+            zoomStart = ReaderPreferences.ZoomStartType.fromValue(preferences.zoomStart.get()),
+            cropBorders = preferences.cropBorders.get(),
+            landscapeZoom = preferences.landscapeZoom.get(),
+        ),
+        pageSizePercent = percent,
+        navigateToPan = preferences.navigateToPan.get(),
+        navigation = NavigationSettings(
+            ReaderPreferences.NavigationMode.fromValue(preferences.navigationModePager.get()),
+            preferences.pagerNavInverted.get(),
+        ),
+    )
+
+    /**
      * Settings every paged viewer uses.
      */
-    val paged = settings(
-        preferences.imageScaleType,
-        preferences.zoomStart,
-        preferences.cropBorders,
-        preferences.landscapeZoom,
-        preferences.navigateToPan,
-        preferences.navigationModePager,
-        preferences.pagerNavInverted,
-    ) {
-        PagedSettings(
-            page = PagedSettings.Page(
-                imageScaleType = ReaderPreferences.ScaleType.fromValue(imageScaleType.get()),
-                zoomStart = ReaderPreferences.ZoomStartType.fromValue(zoomStart.get()),
-                cropBorders = cropBorders.get(),
-                landscapeZoom = landscapeZoom.get(),
-            ),
-            navigateToPan = navigateToPan.get(),
-            navigation = NavigationSettings(
-                ReaderPreferences.NavigationMode.fromValue(navigationModePager.get()),
-                pagerNavInverted.get(),
-            ),
-        )
-    }
+    val paged: StateFlow<PagedSettings> = merge(
+        preferences.imageScaleType.changes(),
+        preferences.zoomStart.changes(),
+        preferences.cropBorders.changes(),
+        preferences.landscapeZoom.changes(),
+        preferences.navigateToPan.changes(),
+        preferences.navigationModePager.changes(),
+        preferences.pagerNavInverted.changes(),
+        pageSizePercent,
+    )
+        .map { readPagedSettings(pageSizePercent.value) }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, readPagedSettings(pageSizePercent.value))
 
     /**
      * Settings every long strip viewer uses.

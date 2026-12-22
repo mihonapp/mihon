@@ -1,13 +1,19 @@
 package eu.kanade.presentation.reader.settings
 
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import eu.kanade.domain.manga.model.readerOrientation
 import eu.kanade.domain.manga.model.readingMode
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
@@ -15,10 +21,12 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import eu.kanade.tachiyomi.ui.reader.viewer.webgpu.WebGpuViewerSettings
+import tachiyomi.core.common.preference.Preference
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.CheckboxItem
 import tachiyomi.presentation.core.components.HeadingItem
 import tachiyomi.presentation.core.components.SettingsChipRow
+import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.components.SliderItem
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -57,10 +65,55 @@ internal fun ColumnScope.ReadingModePage(viewModel: ReaderSettingsViewModel) {
     }
 
     val resolvedReadingMode by viewModel.readingMode.collectAsState()
+    val mangaId = manga?.id
+    if (resolvedReadingMode.type is ReadingMode.ViewerType.Pager && mangaId != null) {
+        PageSizeItems(viewModel.preferences.pageSizePercent(mangaId))
+    }
+
     if (resolvedReadingMode.type is ReadingMode.ViewerType.Webtoon) {
         WebtoonViewerSettings(viewModel)
     } else {
         PagerViewerSettings(viewModel)
+    }
+}
+
+/**
+ * Off until switched on for this series. Unchecking and Reset both delete the saved value, so the viewer returns
+ * to its configured scale type.
+ */
+@Composable
+internal fun PageSizeItems(pageSize: Preference<Int>) {
+    val percent by pageSize.collectAsState()
+    val isOn = percent > 0
+    CheckboxItem(
+        label = stringResource(MR.strings.pref_page_size_custom),
+        checked = isOn,
+        onClick = {
+            if (isOn) pageSize.delete() else pageSize.set(ReaderPreferences.PAGE_SIZE_DEFAULT)
+        },
+    )
+    if (!isOn) return
+
+    val numberFormat = remember { NumberFormat.getPercentInstance() }
+    SliderItem(
+        value = percent,
+        valueRange = ReaderPreferences.PAGE_SIZE_MIN..ReaderPreferences.PAGE_SIZE_MAX,
+        label = stringResource(MR.strings.pref_page_size),
+        // Whole percents without 74 crowded tick marks on the track.
+        steps = 0,
+        valueString = numberFormat.format(percent / 100f),
+        onChange = { pageSize.set(it) },
+        pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = SettingsItemsPaddings.Horizontal),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextButton(onClick = { pageSize.delete() }) {
+            Text(stringResource(MR.strings.action_reset))
+        }
     }
 }
 
