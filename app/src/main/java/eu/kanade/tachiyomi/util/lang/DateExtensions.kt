@@ -73,6 +73,7 @@ fun LocalDate.toRelativeString(
             difference,
         )
 
+        difference < 14 -> context.stringResource(MR.strings.relative_time_last_week)
         else -> dateFormat.format(this.toJavaLocalDate())
     }
 }

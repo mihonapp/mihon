@@ -40,6 +40,11 @@ class UpdatesPreferences(
         false,
     )
 
+    val groupChapters: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_display_updates_group_chapters",
+        false,
+    )
+
     val filterIncludedCategories: Preference<List<Long>> = preferenceStore.getLongArray(
         "pref_filter_updates_included_categories",
         emptyList(),
@@ -48,5 +53,25 @@ class UpdatesPreferences(
     val filterExcludedCategories: Preference<List<Long>> = preferenceStore.getLongArray(
         "pref_filter_updates_excluded_categories",
         emptyList(),
+    )
+
+    val showUpdateTime: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_show_updates_time",
+        false,
+    )
+
+    val compactUpdates: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_compact_updates",
+        false,
+    )
+
+    val sortByTime: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_sort_updates_by_time",
+        true,
+    )
+
+    val collapseGroupedChapters: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_collapse_grouped_updates",
+        true,
     )
 }
