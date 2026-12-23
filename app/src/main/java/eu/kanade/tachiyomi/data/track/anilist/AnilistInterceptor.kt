@@ -1,48 +1,47 @@
 package eu.kanade.tachiyomi.data.track.anilist
 
 import eu.kanade.tachiyomi.BuildConfig
-import eu.kanade.tachiyomi.data.track.anilist.dto.ALOAuth
 import okhttp3.Interceptor
 import okhttp3.Response
 import java.io.IOException
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
-class AnilistInterceptor(val anilist: Anilist, private var token: String?) : Interceptor {
+class AnilistInterceptor(
+    @Volatile private var token: AnilistToken?,
+    private val onTokenExpired: () -> Unit,
+    private val onAuthRevoked: () -> Unit,
+) : Interceptor {
 
-    /**
-     * OAuth object used for authenticated requests.
-     */
-    private var oauth: ALOAuth? = null
+    fun updateToken(token: AnilistToken?) {
+        this.token = token
+    }
 
     override fun intercept(chain: Interceptor.Chain): Response {
-        val originalRequest = chain.request()
+        val token = token ?: throw IOException("Not logged into AniList")
+        val expiresAt = Instant.fromEpochSeconds(token.decoded.expiresAt).minus(1.minutes)
 
-        if (token.isNullOrEmpty()) {
-            throw Exception("Not authenticated with Anilist")
-        }
-        if (oauth == null) {
-            oauth = anilist.loadOAuth() ?: throw IOException("No authentication token")
-        }
-        if (oauth!!.isExpired()) {
-            anilist.logout()
+        if (expiresAt < Clock.System.now()) {
+            onTokenExpired()
             throw IOException("Token expired. Reconnect AniList in Settings.")
         }
 
-        // Add the authorization header to the original request.
-        val authRequest = originalRequest.newBuilder()
-            .addHeader("Authorization", "Bearer ${oauth!!.accessToken}")
+        val response = chain.request().newBuilder()
+            .addHeader("Authorization", "Bearer ${token.value}")
             .header("User-Agent", "Mihon v${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})")
             .build()
+            .let(chain::proceed)
 
-        return chain.proceed(authRequest)
-    }
+        // AniList answers a token it doesn't accept with a 400
+        val isTokenRejected = response.code == 401 ||
+            (response.code == 400 && "Invalid token" in response.peekBody(1024).string())
+        if (isTokenRejected) {
+            response.close()
+            onAuthRevoked()
+            throw IOException("AniList access revoked. Reconnect AniList in Settings.")
+        }
 
-    /**
-     * Called when the user authenticates with Anilist for the first time. Sets the refresh token
-     * and the oauth object.
-     */
-    fun setAuth(oauth: ALOAuth?) {
-        token = oauth?.accessToken
-        this.oauth = oauth
-        anilist.saveOAuth(oauth)
+        return response
     }
 }

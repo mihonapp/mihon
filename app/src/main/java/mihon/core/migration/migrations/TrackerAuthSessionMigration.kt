@@ -5,6 +5,7 @@ import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
+import eu.kanade.tachiyomi.data.track.anilist.Anilist
 import mihon.core.migration.Migration
 import mihon.core.migration.MigrationContext
 import mihon.domain.auth.model.Auth
@@ -39,6 +40,7 @@ class TrackerAuthSessionMigration(
     }
 
     private fun getCredentials(tracker: Tracker): String = when (tracker) {
+        is Anilist -> password(tracker).get()
         else -> throw IllegalStateException("No auth session migration for ${tracker.name}")
     }
 

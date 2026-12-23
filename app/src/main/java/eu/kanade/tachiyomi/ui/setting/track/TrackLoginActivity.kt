@@ -20,16 +20,16 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
             else -> null
         }
             ?.split("&")
-            ?.filter { it.isNotBlank() }
+            ?.filter { "=" in it }
             ?.associate {
-                val parts = it.split("=", limit = 2).map<String, String>(Uri::decode)
-                parts[0] to parts.getOrNull(1)
+                val (key, value) = it.split("=", limit = 2).map<String, String>(Uri::decode)
+                key to value
             }
             .orEmpty()
 
         lifecycleScope.launch {
             when (uri.host) {
-                "anilist-auth" -> handleAniList(data["access_token"])
+                "anilist-auth" -> authManager.onOAuthCallback(trackerManager.aniList, data)
                 "comick-auth" -> handleComick(data["code"], data["state"])
                 "bangumi-auth" -> handleBangumi(data["code"])
                 "mangabaka-auth" -> handleMangaBaka(data["code"], data["state"])
@@ -38,14 +38,6 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
                 "hikka-auth" -> handleHikka(data["reference"])
             }
             returnToSettings()
-        }
-    }
-
-    private suspend fun handleAniList(accessToken: String?) {
-        if (accessToken != null) {
-            trackerManager.aniList.login(accessToken)
-        } else {
-            trackerManager.aniList.logout()
         }
     }
 
