@@ -356,13 +356,11 @@
     <string name="pref_dump_crash_logs">Dalīties ar avārijas žurnālu</string>
     <string name="pref_dump_crash_logs_summary">Saglabā kļūdu žurnālus failā priekš koplietošanas ar izstrādātājiem</string>
     <string name="pref_clear_chapter_cache">Notīrīt nodaļas kešatmiņu</string>
-    <string name="pref_refresh_library_covers">Atsvaidzināt bibliotēkas vākus</string>
     <string name="clear_database_completed">Ieraksti izdzēsti</string>
     <string name="empty_backup_error">Nav bibliotēkas ierakstu, ko dublēt</string>
     <string name="restoring_backup_canceled">Atjaunošana atcelta</string>
     <string name="restore_miui_warning">Dublēšana/atjaunošana var nedarboties pareizi, ja ir atspējota MIUI Optimization.</string>
     <string name="pref_auto_clear_chapter_cache">Notīriet nodaļu kešatmiņu, atverot lietotni</string>
-    <string name="clear_database_source_item_count">%1$d ierakstu, kas nav bibliotēkas, ir datu bāzē</string>
     <string name="label_network">Tīkls</string>
     <string name="label_data">Dati</string>
     <string name="used_cache">Izmantots: %1$s</string>
@@ -394,7 +392,6 @@
     <string name="requires_app_restart">Lai stātos spēkā, ir nepieciešama lietotnes restartēšana</string>
     <string name="action_track">Sekot</string>
     <string name="enhanced_services">Uzlabotie pakalpojumi</string>
-    <string name="cache_deleted">Kešatmiņa nodzēsta. %1$d faili ir izdzēsti</string>
     <string name="action_display_cover_only_grid">Tikai vāka režģis</string>
     <string name="username">Lietotājvārds</string>
     <string name="password">Parole</string>
@@ -512,7 +509,6 @@
     <string name="reading_list">Lasīšanas saraksts</string>
     <string name="notification_chapters_multiple">Nodaļas %1$s</string>
     <string name="notification_new_chapters">Atrastas jaunas nodaļas</string>
-    <string name="notification_chapters_single_and_more">Nodaļa %1$s un vēl %2$d</string>
     <string name="file_picker_error">Nav atrasta failu atlases programma</string>
     <string name="notification_first_add_to_library">Lūdzu, pievienojiet ierakstu savai bibliotēkai, pirms to darāt</string>
     <string name="notification_chapters_single">Nodaļa %1$s</string>
