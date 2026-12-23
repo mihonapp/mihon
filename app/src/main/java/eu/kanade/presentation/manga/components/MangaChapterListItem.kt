@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -125,12 +126,9 @@ fun MangaChapterListItem(
                     onClick = onClick,
                     onLongClick = onLongClick,
                 )
-                .padding(
-                    start = 16.dp,
-                    top = if (thumbnail != null) 4.dp else 12.dp,
-                    end = 8.dp,
-                    bottom = if (thumbnail != null) 4.dp else 12.dp,
-                ),
+                .heightIn(min = 66.dp)
+                .padding(start = 16.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             if (thumbnail != null) {
                 AsyncImage(
@@ -139,9 +137,8 @@ fun MangaChapterListItem(
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .align(Alignment.CenterVertically)
                         .padding(end = 12.dp)
-                        .height(60.dp)
+                        .height(58.dp)
                         .aspectRatio(thumbnailRatio)
                         .clip(MaterialTheme.shapes.extraSmall),
                 )
@@ -150,7 +147,7 @@ fun MangaChapterListItem(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .align(Alignment.CenterVertically),
+                    .padding(vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 val emphasis = if (read) DISABLED_ALPHA else 1f
