@@ -199,7 +199,8 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                         false
                     }
 
-                    MANGA_NON_COMPLETED in restrictions && it.manga.status == MangaStatus.Completed -> {
+                    MANGA_NON_COMPLETED in restrictions &&
+                        (it.manga.customStatus ?: it.manga.status) == MangaStatus.Completed -> {
                         skippedUpdates.add(it.manga to context.stringResource(MR.strings.skipped_reason_completed))
                         false
                     }

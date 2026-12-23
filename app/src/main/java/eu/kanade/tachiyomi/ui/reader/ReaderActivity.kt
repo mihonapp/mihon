@@ -692,7 +692,9 @@ class ReaderActivity : BaseActivity() {
         ReaderAppBars(
             visible = state.menuVisible,
 
-            mangaTitle = state.manga?.title,
+            mangaTitle = state.manga?.let { manga ->
+                manga.customTitle?.takeIf { it.isNotBlank() } ?: manga.title
+            },
             chapterTitle = state.currentChapter?.chapter?.name,
             navigateUp = ::navigateUp,
             onClickTopAppBar = ::openMangaScreen,
@@ -814,7 +816,7 @@ class ReaderActivity : BaseActivity() {
         val manga = viewModel.manga ?: return
         val source = viewModel.getSource() ?: return
         assistUrl?.let {
-            val intent = WebViewActivity.newIntent(this@ReaderActivity, it, source.id, manga.title)
+            val intent = WebViewActivity.newIntent(this@ReaderActivity, it, source.id, manga.customTitle ?: manga.title)
             startActivity(intent)
         }
     }

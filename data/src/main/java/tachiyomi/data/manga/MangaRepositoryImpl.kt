@@ -289,6 +289,18 @@ class MangaRepositoryImpl(
                         stateCoverLastModified = coverLastModified,
                         id = id,
                         userNotes = notes,
+                        userCustomTitleSet = isSet(::customTitle),
+                        userCustomTitle = customTitle,
+                        userCustomAuthorSet = isSet(::customAuthor),
+                        userCustomAuthor = customAuthor,
+                        userCustomArtistSet = isSet(::customArtist),
+                        userCustomArtist = customArtist,
+                        userCustomDescriptionSet = isSet(::customDescription),
+                        userCustomDescription = customDescription,
+                        userCustomGenreSet = isSet(::customGenre),
+                        userCustomGenre = customGenre,
+                        userCustomStatusSet = isSet(::customStatus),
+                        userCustomStatus = customStatus,
                     )
                 }
             }
