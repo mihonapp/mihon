@@ -99,6 +99,10 @@ fun HistoryTab() {
             ChapterInfoSheet(
                 chapter = dialog.chapter,
                 source = dialog.source,
+                onReadAnyway = {
+                    val chapter = dialog.chapter
+                    context.startActivity(ReaderActivity.newIntent(context, chapter.mangaId, chapter.id))
+                },
                 onDismissRequest = onDismissRequest,
             )
         }

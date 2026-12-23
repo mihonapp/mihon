@@ -44,6 +44,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
   - Show chapter details in an info sheet ([@AntsyLich](https://github.com/AntsyLich))
   - Show and filter whether a chapter is locked, unlocked or free after a wait ([@AntsyLich](https://github.com/AntsyLich))
   - Skip chapters that can't be read yet when reading, downloading and counting unread, and treat them as new once free ([@AntsyLich](https://github.com/AntsyLich))
+  - Add a "Try reading anyway" button to the info sheet of locked chapters ([@AntsyLich](https://github.com/AntsyLich))
   - Show and filter chapters by language ([@AntsyLich](https://github.com/AntsyLich))
   - Show chapter views and likes, turned on in the chapter display settings ([@AntsyLich](https://github.com/AntsyLich))
   - Match by other titles in migration, library search and duplicates, and by tracker links in duplicates ([@AntsyLich](https://github.com/AntsyLich))

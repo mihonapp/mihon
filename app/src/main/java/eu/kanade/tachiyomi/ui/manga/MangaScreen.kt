@@ -265,6 +265,9 @@ fun MangaScreen(
         is MangaViewModel.Dialog.ChapterInfo -> ChapterInfoSheet(
             chapter = dialog.chapter,
             source = successState.manga.source,
+            onReadAnyway = { openChapter(context, dialog.chapter) }.takeIf {
+                successState.chapters.none { it.id == dialog.chapter.id && it.isDownloaded }
+            },
             onDismissRequest = onDismissRequest,
         )
         MangaViewModel.Dialog.FullCover -> {

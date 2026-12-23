@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,8 +49,10 @@ import java.time.format.FormatStyle
 fun ChapterInfoSheet(
     chapter: Chapter,
     source: Long,
+    onReadAnyway: (() -> Unit)?,
     onDismissRequest: () -> Unit,
 ) {
+    val now by rememberNow()
     AdaptiveSheet(onDismissRequest = onDismissRequest) {
         Column(
             modifier = Modifier
@@ -66,6 +69,22 @@ fun ChapterInfoSheet(
                 ),
             )
             ChapterOverview(chapter = chapter, source = source)
+            if (onReadAnyway != null && chapter.contentAccess.isLockedAt(now)) {
+                FilledTonalButton(
+                    onClick = {
+                        onDismissRequest()
+                        onReadAnyway()
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = SettingsItemsPaddings.Horizontal,
+                            vertical = MaterialTheme.padding.small,
+                        ),
+                ) {
+                    Text(text = stringResource(MR.strings.chapter_read_anyway))
+                }
+            }
             chapter.note?.let { note ->
                 HeadingItem(MR.strings.chapter_info_note)
                 Text(
