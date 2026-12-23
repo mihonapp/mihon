@@ -65,5 +65,5 @@ SELECT
     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
     state_cover_last_modified, state_initialized, totalCount, readCount, latestUpload,
-    chapterFetchedAt, lastRead, bookmarkCount, categories
+    chapterFetchedAt, lastRead, bookmarkCount, categories, user_pinned
 FROM libraryView;

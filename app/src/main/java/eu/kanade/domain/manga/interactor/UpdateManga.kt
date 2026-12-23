@@ -4,6 +4,7 @@ import dev.zacsweers.metro.Inject
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import tachiyomi.domain.library.removeFromLibraryUpdate
 import tachiyomi.domain.manga.interactor.FetchInterval
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
@@ -70,7 +71,7 @@ class UpdateManga(
     suspend fun awaitUpdateFavorite(mangaId: Long, favorite: Boolean): Boolean {
         val update = when (favorite) {
             true -> MangaUpdate(mangaId) { favoriteAt = Clock.System.now() }
-            false -> MangaUpdate(mangaId) { favoriteAt = null }
+            false -> removeFromLibraryUpdate(mangaId)
         }
         return mangaRepository.update(update)
     }

@@ -41,6 +41,7 @@ CREATE TABLE manga(
     user_notes TEXT NOT NULL,
     user_reader_flags INTEGER NOT NULL,
     user_chapter_flags INTEGER NOT NULL,
+    user_pinned INTEGER AS Boolean NOT NULL DEFAULT 0,
     state_chapter_last_update INTEGER AS Instant,
     state_chapter_next_update INTEGER AS Instant,
     state_chapter_fetch_interval INTEGER NOT NULL,
@@ -59,7 +60,7 @@ SELECT
     remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
-    state_cover_last_modified, state_initialized
+    state_cover_last_modified, state_initialized, user_pinned
 FROM manga
 WHERE id = :id;
 
@@ -71,7 +72,7 @@ SELECT
     remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
-    state_cover_last_modified, state_initialized
+    state_cover_last_modified, state_initialized, user_pinned
 FROM manga
 WHERE source_id = :sourceId
 AND remote_url = :remoteUrl;
@@ -84,7 +85,7 @@ SELECT
     remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
-    state_cover_last_modified, state_initialized
+    state_cover_last_modified, state_initialized, user_pinned
 FROM manga
 WHERE user_favorite_at IS NOT NULL;
 
@@ -96,7 +97,7 @@ SELECT
     remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
-    state_cover_last_modified, state_initialized
+    state_cover_last_modified, state_initialized, user_pinned
 FROM manga
 WHERE user_favorite_at IS NULL
 AND EXISTS (
@@ -120,7 +121,7 @@ SELECT
     remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
-    state_cover_last_modified, state_initialized
+    state_cover_last_modified, state_initialized, user_pinned
 FROM manga
 WHERE user_favorite_at IS NOT NULL
 AND source_id = :sourceId;
@@ -145,7 +146,7 @@ SELECT
     M.remote_external_links, M.remote_extra_info, M.remote_trackers, M.remote_stats, M.user_favorite_at, M.user_notes,
     M.user_reader_flags, M.user_chapter_flags, M.state_chapter_last_update,
     M.state_chapter_next_update, M.state_chapter_fetch_interval,
-    M.state_cover_last_modified, M.state_initialized,
+    M.state_cover_last_modified, M.state_initialized, M.user_pinned,
     (
         SELECT count(*)
         FROM chapter C
@@ -175,7 +176,7 @@ SELECT
     remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
-    state_cover_last_modified, state_initialized
+    state_cover_last_modified, state_initialized, user_pinned
 FROM manga
 WHERE state_chapter_next_update >= :startOfDay
 AND user_favorite_at IS NOT NULL
@@ -240,7 +241,7 @@ INSERT INTO manga(
     remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
     remote_alt_titles, remote_banner, remote_language, remote_original_language, remote_content_rating, remote_rating,
     remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
-    user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
+    user_favorite_at, user_notes, user_reader_flags, user_chapter_flags, user_pinned,
     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
     state_cover_last_modified, state_initialized
 )
@@ -249,7 +250,7 @@ VALUES (
     :remoteGenre, :remoteStatus, :remoteCover, :remoteUpdateStrategy, :remoteMemo,
     :remoteAltTitles, :remoteBanner, :remoteLanguage, :remoteOriginalLanguage, :remoteContentRating, :remoteRating,
     :remoteReadingMode, :remoteExternalLinks, :remoteExtraInfo, :remoteTrackers, :remoteStats,
-    :userFavoriteAt, :userNotes, :userReaderFlags, :userChapterFlags,
+    :userFavoriteAt, :userNotes, :userReaderFlags, :userChapterFlags, :userPinned,
     :stateChapterLastUpdate, :stateChapterNextUpdate, :stateChapterFetchInterval,
     :stateCoverLastModified, :stateInitialized
 )
@@ -262,6 +263,7 @@ UPDATE manga SET
     user_notes = coalesce(:userNotes, user_notes),
     user_reader_flags = coalesce(:userReaderFlags, user_reader_flags),
     user_chapter_flags = coalesce(:userChapterFlags, user_chapter_flags),
+    user_pinned = coalesce(:userPinned, user_pinned),
     state_chapter_last_update = coalesce(:stateChapterLastUpdate, state_chapter_last_update),
     state_chapter_next_update = coalesce(:stateChapterNextUpdate, state_chapter_next_update),
     state_chapter_fetch_interval = coalesce(:stateChapterFetchInterval, state_chapter_fetch_interval),
@@ -294,6 +296,7 @@ UPDATE manga SET
     user_notes = coalesce(:userNotes, user_notes),
     user_reader_flags = coalesce(:userReaderFlags, user_reader_flags),
     user_chapter_flags = coalesce(:userChapterFlags, user_chapter_flags),
+    user_pinned = coalesce(:userPinned, user_pinned),
     state_chapter_last_update = coalesce(:stateChapterLastUpdate, state_chapter_last_update),
     state_cover_last_modified = coalesce(:stateCoverLastModified, state_cover_last_modified),
     state_initialized = coalesce(:stateInitialized, state_initialized)
@@ -392,7 +395,7 @@ insertNetworkManga {
         remote_rating, remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
         user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
         state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
-        state_cover_last_modified, state_initialized
+        state_cover_last_modified, state_initialized, user_pinned
     FROM manga
     WHERE source_id = :sourceId
     AND remote_url = :remoteUrl;

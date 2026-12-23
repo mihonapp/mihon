@@ -286,6 +286,7 @@ class MangaRepositoryImpl(
                         stateChapterFetchInterval = fetchInterval?.toLong(),
                         userReaderFlags = viewerFlags,
                         userChapterFlags = chapterFlags,
+                        userPinned = pinned,
                         stateCoverLastModified = coverLastModified,
                         id = id,
                         userNotes = notes,
