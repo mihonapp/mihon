@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
@@ -76,7 +77,10 @@ fun CreateBackupScreen() {
             onClickAction = {
                 scope.launch {
                     if (!BackupCreateWorker.isManualJobRunning(context)) {
-                        chooseBackupDir.launchOrToast(context, BackupCreator.getFilename())
+                        chooseBackupDir.launchOrToast(
+                            context,
+                            BackupCreator.getFilename(state.options.officialCompatibility),
+                        )
                     } else {
                         context.toast(MR.strings.backup_in_progress)
                     }
@@ -92,6 +96,10 @@ fun CreateBackupScreen() {
             item {
                 SectionCard(MR.strings.label_library) {
                     Options(BackupOptions.libraryOptions, state, viewModel)
+                    Options(BackupOptions.compatibilityOptions, state, viewModel)
+                    if (state.options.officialCompatibility) {
+                        Text(stringResource(MR.strings.backup_official_compatibility_summary))
+                    }
                 }
             }
 

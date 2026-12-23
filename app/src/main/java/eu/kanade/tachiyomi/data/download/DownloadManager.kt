@@ -10,16 +10,17 @@ import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.asFlow
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
+import mihon.domain.source.model.linkedSources
+import mihon.domain.source.model.sourceId
+import mihon.domain.source.model.storageSources
+import mihon.domain.source.model.withoutLinkedSources
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.storage.extension
 import tachiyomi.core.common.util.system.ImageUtil
@@ -113,9 +114,8 @@ class DownloadManager(
     private suspend fun downloadFromChapterId(chapterId: Long): Download? {
         val chapter = getChapter.await(chapterId) ?: return null
         val manga = getManga.await(chapter.mangaId) ?: return null
-        val source = sourceManager.get(manga.source) as? HttpSource ?: return null
-
-        return Download(source, manga, chapter)
+        val _ = downloader.queueChapters(manga, listOf(chapter), autoStart = false)
+        return getQueuedDownloadOrNull(chapterId)
     }
 
     /**
@@ -187,7 +187,9 @@ class DownloadManager(
      * @param manga the manga of the chapters.
      */
     fun getDownloadedChapterIds(chapters: List<Chapter>, manga: Manga): Set<Long> {
-        return cache.getDownloadedChapterIds(chapters, manga.title, manga.source)
+        return chapters.groupBy { it.sourceId(manga.source) }.flatMap { (sourceId, group) ->
+            cache.getDownloadedChapterIds(group, manga.title, sourceId)
+        }.toSet()
     }
 
     /**
@@ -239,7 +241,8 @@ class DownloadManager(
      * @param manga the manga to check.
      */
     fun getDownloadCount(manga: Manga): Int {
-        return cache.getDownloadCount(manga)
+        return manga.storageSources()
+            .sumOf { cache.getDownloadCount(manga.copy(source = it)) }
     }
 
     /**
@@ -248,11 +251,50 @@ class DownloadManager(
      * @param manga the manga to check.
      */
     fun getDownloadCounts(manga: List<Manga>): Map<Long, Int> {
-        return cache.getDownloadCounts(manga)
+        return cache.getDownloadCounts(manga).toMutableMap().apply {
+            manga.filter { it.storageSources().size > 1 }.forEach { put(it.id, getDownloadCount(it)) }
+        }
+    }
+
+    suspend fun isChapterDownloadedOnDisk(chapter: Chapter, manga: Manga): Boolean {
+        return isChapterDownloadedOnDisk(
+            chapter.name,
+            chapter.scanlator,
+            chapter.url,
+            manga.title,
+            sourceManager.getOrStub(chapter.sourceId(manga.source)),
+        )
     }
 
     suspend fun cancelQueuedDownloads(downloads: List<Download>) {
         downloader.dequeue(downloads.map { it.chapter })
+    }
+
+    suspend fun removeUnlinkedDownloads(manga: Manga, chapters: List<Chapter>, activeSources: Set<Long>) {
+        val unlinked = manga.storageSources() - activeSources
+        if (unlinked.isEmpty()) return
+        val removed = chapters.filter { it.sourceId(manga.source) in unlinked }
+        val queued = queueState.value.filter { it.manga.id == manga.id && it.source.id in unlinked }
+        if (removed.isEmpty() && queued.isEmpty()) return
+        check(getManga.await(manga.id)?.linkedSources() == manga.linkedSources()) { "Source links changed" }
+        val affected = removed.map { it.sourceId(manga.source) to it } + queued.map { it.source.id to it.chapter }
+        downloader.dequeueAndAwait(affected.map { it.second }.distinctBy { it.id })
+        affected.groupBy({ it.first }, { it.second }).forEach { (sourceId, entries) ->
+            val group = entries.distinctBy { it.id }
+            val source = sourceManager.getOrStub(sourceId)
+            val owner = manga.copy(source = sourceId)
+            val (directory, files) = provider.findChapterDirs(group, owner, source)
+            val partials = directory?.let { dir ->
+                group.flatMap { chapter ->
+                    val name = provider.getChapterDirName(chapter.name, chapter.scanlator, chapter.url)
+                    listOf(name + Downloader.TMP_DIR_SUFFIX, "$name.cbz" + Downloader.TMP_DIR_SUFFIX)
+                }.toSet().let { names -> dir.listFiles().orEmpty().filter { it.name in names } }
+            }.orEmpty()
+            (files + partials).distinct().forEach { file ->
+                check(file.delete() || !file.exists()) { "Could not remove download from ${source.name}" }
+            }
+            cache.removeChapters(group, owner)
+        }
     }
 
     /**
@@ -271,13 +313,16 @@ class DownloadManager(
 
             downloader.dequeue(filteredChapters)
 
-            val (mangaDir, chapterDirs) = provider.findChapterDirs(filteredChapters, manga, source)
-            chapterDirs.forEach { it.delete() }
-            cache.removeChapters(filteredChapters, manga)
-
-            // Delete manga directory if empty
-            if (mangaDir?.listFiles()?.isEmpty() == true) {
-                deleteManga(manga, source, removeQueued = false)
+            filteredChapters.groupBy { it.sourceId(manga.source) }.forEach { (sourceId, group) ->
+                val originSource = sourceManager.getOrStub(sourceId)
+                val originManga = manga.copy(source = sourceId)
+                val (mangaDir, chapterDirs) = provider.findChapterDirs(group, originManga, originSource)
+                chapterDirs.forEach { it.delete() }
+                cache.removeChapters(group, originManga)
+                if (mangaDir?.listFiles()?.isEmpty() == true) {
+                    provider.findMangaDir(manga.title, originSource)?.delete()
+                    cache.removeManga(originManga)
+                }
             }
         }
     }
@@ -294,14 +339,15 @@ class DownloadManager(
             if (removeQueued) {
                 downloader.removeFromQueue(manga)
             }
-            provider.findMangaDir(manga.title, source)?.delete()
-            cache.removeManga(manga)
-
-            // Delete source directory if empty
-            val sourceDir = provider.findSourceDir(source)
-            if (sourceDir?.listFiles()?.isEmpty() == true) {
-                sourceDir.delete()
-                cache.removeSource(source)
+            manga.storageSources().forEach { sourceId ->
+                val originSource = sourceManager.getOrStub(sourceId)
+                provider.findMangaDir(manga.title, originSource)?.delete()
+                cache.removeManga(manga.copy(source = sourceId))
+                val sourceDir = provider.findSourceDir(originSource)
+                if (sourceDir?.listFiles()?.isEmpty() == true) {
+                    sourceDir.delete()
+                    cache.removeSource(originSource)
+                }
             }
         }
     }
@@ -322,7 +368,7 @@ class DownloadManager(
     suspend fun deletePendingChapters() {
         val pendingChapters = pendingDeleter.getPendingChapters()
         for ((manga, chapters) in pendingChapters) {
-            val source = sourceManager.get(manga.source) ?: continue
+            val source = sourceManager.getOrStub(manga.source)
             deleteChapters(chapters, manga, source)
         }
     }
@@ -359,7 +405,10 @@ class DownloadManager(
      * @param manga the manga
      * @param newTitle the new manga title.
      */
-    suspend fun renameManga(manga: Manga, newTitle: String) = withContext(Dispatchers.IO) {
+    suspend fun renameManga(manga: Manga, newTitle: String): Unit = withContext(Dispatchers.IO) {
+        manga.storageSources().filter { it != manga.source }.forEach { sourceId ->
+            renameManga(manga.copy(source = sourceId, memo = manga.memo.withoutLinkedSources()), newTitle)
+        }
         val source = sourceManager.getOrStub(manga.source)
         val oldFolder = provider.findMangaDir(manga.title, source) ?: return@withContext
         val newName = provider.getMangaDirName(newTitle)
@@ -443,32 +492,13 @@ class DownloadManager(
         }
     }
 
-    fun statusFlow(): Flow<Download> = queueState
-        .flatMapLatest { downloads ->
-            downloads
-                .map { download ->
-                    download.statusFlow.drop(1).map { download }
-                }
-                .merge()
-        }
-        .onStart {
-            emitAll(
-                queueState.value.filter { download -> download.status == Download.State.DOWNLOADING }.asFlow(),
-            )
-        }
+    fun statusFlow(): Flow<Download> = queueState.flatMapLatest { downloads ->
+        downloads.map { download -> download.statusFlow.map { download } }.merge()
+    }
 
-    fun progressFlow(): Flow<Download> = queueState
-        .flatMapLatest { downloads ->
-            downloads
-                .map { download ->
-                    download.progressFlow.drop(1).map { download }
-                }
-                .merge()
-        }
-        .onStart {
-            emitAll(
-                queueState.value.filter { download -> download.status == Download.State.DOWNLOADING }
-                    .asFlow(),
-            )
-        }
+    fun progressFlow(): Flow<Download> = queueState.flatMapLatest { downloads ->
+        downloads.map { download ->
+            download.progressFlow.filter { download.status == Download.State.DOWNLOADING }.map { download }
+        }.merge()
+    }
 }

@@ -32,6 +32,7 @@ import eu.kanade.tachiyomi.ui.browse.migration.search.MigrateSourceSearchScreen
 import eu.kanade.tachiyomi.ui.browse.source.SourcesFilterScreen
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.LinkedSourceSearchScreen
 import eu.kanade.tachiyomi.ui.category.CategoryScreen
 import eu.kanade.tachiyomi.ui.deeplink.DeepLinkScreen
 import eu.kanade.tachiyomi.ui.download.DownloadQueueScreen
@@ -88,9 +89,13 @@ fun EntryProviderScope<NavKey>.appEntries() {
         UpcomingScreen()
     }
 
+    entry<LinkedSourceSearchRoute> { route ->
+        LinkedSourceSearchScreen(route.mangaId, route.title)
+    }
+
     entry<BrowseSourceRoute> { route ->
         LocalAssistContentManager.current.Provide(route) {
-            BrowseSourceScreen(route.sourceId, route.listingQuery)
+            BrowseSourceScreen(route.sourceId, route.listingQuery, route.linkedMangaId, route.linkedSessionId)
         }
     }
     entry<ExtensionDetailsRoute> { route ->
