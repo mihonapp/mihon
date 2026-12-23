@@ -63,7 +63,7 @@ data class Manga(
         get() = chapterFlags and CHAPTER_DISPLAY_MASK
 
     val showChapterThumbnail: Boolean
-        get() = chapterFlags and CHAPTER_THUMBNAIL_MASK != 0L
+        get() = chapterFlags and CHAPTER_HIDE_THUMBNAIL_MASK == 0L
 
     val showChapterStats: Boolean
         get() = chapterFlags and CHAPTER_STATS_MASK != 0L
@@ -135,13 +135,14 @@ data class Manga(
         const val CHAPTER_DISPLAY_NUMBER = 0x00100000L
         const val CHAPTER_DISPLAY_MASK = 0x00100000L
 
-        const val CHAPTER_THUMBNAIL_MASK = 0x00200000L
-
         const val CHAPTER_STATS_MASK = 0x00400000L
 
         const val CHAPTER_SHOW_LOCKED = 0x00800000L
         const val CHAPTER_SHOW_NOT_LOCKED = 0x01000000L
         const val CHAPTER_LOCKED_MASK = 0x01800000L
+
+        // Not 0x00200000, which nightlies set to show thumbnails while they were off by default
+        const val CHAPTER_HIDE_THUMBNAIL_MASK = 0x02000000L
 
         /**
          * [favoriteAt] of an entry added to the library before the time it was added was recorded.

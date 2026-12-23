@@ -57,7 +57,7 @@ fun ChapterSettingsDialog(
     onLanguageFilterClicked: (() -> Unit)?,
     onSortModeChanged: (Long) -> Unit,
     onDisplayModeChanged: (Long) -> Unit,
-    onChapterThumbnailChanged: (Boolean) -> Unit,
+    onChapterThumbnailChanged: ((Boolean) -> Unit)?,
     onChapterStatsChanged: (Boolean) -> Unit,
     onSetAsDefault: (applyToExistingManga: Boolean) -> Unit,
     onResetToDefault: () -> Unit,
@@ -248,7 +248,7 @@ private fun ColumnScope.DisplayPage(
     displayMode: Long,
     onItemSelected: (Long) -> Unit,
     showChapterThumbnail: Boolean,
-    onChapterThumbnailChanged: (Boolean) -> Unit,
+    onChapterThumbnailChanged: ((Boolean) -> Unit)?,
     showChapterStats: Boolean,
     onChapterStatsChanged: (Boolean) -> Unit,
 ) {
@@ -263,11 +263,13 @@ private fun ColumnScope.DisplayPage(
         )
     }
 
-    CheckboxItem(
-        label = stringResource(MR.strings.show_chapter_thumbnail),
-        checked = showChapterThumbnail,
-        onClick = { onChapterThumbnailChanged(!showChapterThumbnail) },
-    )
+    if (onChapterThumbnailChanged != null) {
+        CheckboxItem(
+            label = stringResource(MR.strings.show_chapter_thumbnail),
+            checked = showChapterThumbnail,
+            onClick = { onChapterThumbnailChanged(!showChapterThumbnail) },
+        )
+    }
     CheckboxItem(
         label = stringResource(MR.strings.show_chapter_stats),
         checked = showChapterStats,

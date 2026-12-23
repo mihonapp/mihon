@@ -248,7 +248,7 @@ fun MangaScreen(
             onLockedFilterChanged = viewModel::setLockedFilter.takeIf { successState.canFilterLocked },
             onSortModeChanged = viewModel::setSorting,
             onDisplayModeChanged = viewModel::setDisplayMode,
-            onChapterThumbnailChanged = viewModel::setChapterThumbnail,
+            onChapterThumbnailChanged = viewModel::setChapterThumbnail.takeIf { successState.hasChapterThumbnails },
             onChapterStatsChanged = viewModel::setChapterStats,
             onSetAsDefault = viewModel::setCurrentSettingsAsDefault,
             onResetToDefault = viewModel::resetToDefaultSettings,

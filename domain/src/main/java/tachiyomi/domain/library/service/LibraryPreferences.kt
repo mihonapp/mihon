@@ -187,7 +187,7 @@ class LibraryPreferences(
         Manga.CHAPTER_SORT_DESC,
     )
 
-    val displayChapterThumbnail: Preference<Long> = preferenceStore.getLong("default_display_chapter_thumbnail", 0L)
+    val hideChapterThumbnail: Preference<Long> = preferenceStore.getLong("default_hide_chapter_thumbnail", 0L)
 
     val displayChapterStats: Preference<Long> = preferenceStore.getLong("default_display_chapter_stats", 0L)
 
@@ -201,7 +201,7 @@ class LibraryPreferences(
         sortChapterByAscendingOrDescending.set(
             if (manga.sortDescending()) Manga.CHAPTER_SORT_DESC else Manga.CHAPTER_SORT_ASC,
         )
-        displayChapterThumbnail.set(manga.chapterFlags and Manga.CHAPTER_THUMBNAIL_MASK)
+        hideChapterThumbnail.set(manga.chapterFlags and Manga.CHAPTER_HIDE_THUMBNAIL_MASK)
         displayChapterStats.set(manga.chapterFlags and Manga.CHAPTER_STATS_MASK)
     }
 

@@ -466,6 +466,7 @@ private fun MangaScreenSmallImpl(
                         downloadProgressProvider = downloadProgressProvider,
                         onChapterSelected = onChapterSelected,
                         onChapterSwipe = onChapterSwipe,
+                        showThumbnail = state.showChapterThumbnail,
                         thumbnailRatio = state.chapterThumbnailRatio,
                         showLanguage = state.showChapterLanguage,
                         onChapterInfoClicked = onChapterInfoClicked,
@@ -705,6 +706,7 @@ fun MangaScreenLargeImpl(
                                 downloadProgressProvider = downloadProgressProvider,
                                 onChapterSelected = onChapterSelected,
                                 onChapterSwipe = onChapterSwipe,
+                                showThumbnail = state.showChapterThumbnail,
                                 thumbnailRatio = state.chapterThumbnailRatio,
                                 showLanguage = state.showChapterLanguage,
                                 onChapterInfoClicked = onChapterInfoClicked,
@@ -776,6 +778,7 @@ private fun LazyListScope.sharedChapterItems(
     downloadProgressProvider: (chapterId: Long) -> Int,
     onChapterSelected: (ChapterList.Item, Boolean, Boolean) -> Unit,
     onChapterSwipe: (ChapterList.Item, LibraryPreferences.ChapterSwipeAction) -> Unit,
+    showThumbnail: Boolean,
     thumbnailRatio: Float,
     showLanguage: Boolean,
     onChapterInfoClicked: (Chapter) -> Unit,
@@ -821,7 +824,7 @@ private fun LazyListScope.sharedChapterItems(
                     now = now,
                     hasMusic = item.chapter.hasMusic,
                     stats = item.chapter.stats.takeIf { manga.showChapterStats },
-                    thumbnail = if (manga.showChapterThumbnail) {
+                    thumbnail = if (showThumbnail) {
                         item.chapter.thumbnail
                             ?.let { SourceImage(manga.source, it.url) }
                             ?: manga.asMangaCover()

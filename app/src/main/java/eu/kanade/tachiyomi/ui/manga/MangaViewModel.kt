@@ -1015,7 +1015,7 @@ class MangaViewModel(
         appScope.launch {
             setMangaChapterFlags.awaitSetChapterThumbnail(
                 manga = manga,
-                flag = if (enabled) Manga.CHAPTER_THUMBNAIL_MASK else 0L,
+                flag = if (enabled) 0L else Manga.CHAPTER_HIDE_THUMBNAIL_MASK,
             )
         }
     }
@@ -1240,6 +1240,13 @@ class MangaViewModel(
                     .take(2)
                     .count() > 1
             }
+
+            val hasChapterThumbnails by lazy {
+                chapters.fastAny { it.chapter.thumbnail != null }
+            }
+
+            val showChapterThumbnail: Boolean
+                get() = manga.showChapterThumbnail && hasChapterThumbnails
 
             val chapterThumbnailRatio by lazy {
                 val ratios = chapters.mapNotNull { it.chapter.thumbnail?.aspectRatio }.sorted()
