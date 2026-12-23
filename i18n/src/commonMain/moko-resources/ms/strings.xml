@@ -136,7 +136,6 @@
     <string name="creating_backup">Dalam proses membuat sandaran</string>
     <string name="pref_clear_chapter_cache">Hapus cache bab</string>
     <string name="used_cache">%1$s digunakan</string>
-    <string name="cache_deleted">Cache dihapuskan, %1$d fail dipadam</string>
     <string name="cache_delete_error">Ralat berlaku ketika menghapus</string>
     <string name="pref_clear_cookies">Hapus kuki</string>
     <string name="cookies_cleared">Kuki dihapuskan</string>
@@ -292,7 +291,6 @@
     <string name="secure_screen_summary">Skrin keselamatan menyembunyikan kandungan aplikasi apabila menukar aplikasi dan menyekat tangkapan skrin</string>
     <string name="pref_category_display">Paparan</string>
     <string name="notification_chapters_single">Bab %1$s</string>
-    <string name="notification_chapters_single_and_more">Bab %1$s dan %2$d lagi</string>
     <string name="notification_chapters_multiple">Bab %1$s</string>
     <string name="hide_notification_content">Sembunyikan kandungan pemberitahuan</string>
     <string name="pref_disable_battery_optimization">Nyahdaya pengoptimuman bateri</string>
@@ -341,7 +339,6 @@
     <string name="pref_category_for_this_series">Untuk siri ini</string>
     <string name="battery_optimization_setting_activity_not_found">Tetapan peranti tidak dapat dibuka</string>
     <string name="tracking_info">Penyegerakan satu hala untuk mengemas kini kemajuan bab dalam servis penjejak luaran. Sediakan penjejak untuk entri-entri secara bersendirian menggunakan butang penjejak dalam setiap entri.</string>
-    <string name="pref_refresh_library_covers">Segar semula muka hadapan pustaka</string>
     <string name="sort_by_upload_date">Mengikut tarikh muat naik</string>
     <string name="label_data">Data</string>
     <string name="backup_restore_missing_sources">Tiada sumber:</string>
@@ -511,7 +508,6 @@
     <string name="ext_update_all">Kemas kini semua</string>
     <string name="pref_auto_clear_chapter_cache">Hapus cache bab ketika membuka apl</string>
     <string name="database_clean">Tiada apa untuk dibersihkan</string>
-    <string name="clear_database_source_item_count">%1$d entri bukan pustaka dalam pangkalan data</string>
     <string name="extension_api_error">Gagal mendapatkan sambungan yang ada</string>
     <string name="privacy_policy">Dasar privasi</string>
     <string name="pref_update_only_completely_read">Langkau entri dengan bab yang belum dibaca</string>

@@ -195,14 +195,12 @@
     <string name="label_data">მონაცემები</string>
     <string name="pref_clear_chapter_cache">თავის ქეშის გასუფთავება</string>
     <string name="used_cache">გამოყენებულია: %1$s</string>
-    <string name="cache_deleted">ქეში გასუფთავებულია. წაიშალა %1$d ფაილი</string>
     <string name="cache_delete_error">შსევდომა დაფიქსირდა ქეშის გასუფთავებისას</string>
     <string name="pref_clear_cookies">Cookie -ების გასუფთავება</string>
     <string name="cookies_cleared">Cookie -ები გასუფთავებულია</string>
     <string name="pref_clear_database">მონაცემთა ბაზის გასუფთავება</string>
     <string name="pref_clear_database_summary">ისტორიიდან წაიშლება ჩანაწერები, რომლებიც თქვენს ბიბლიოთეკაში არაა შენახული</string>
     <string name="clear_database_completed">ჩანაწერები წაშლილია</string>
-    <string name="pref_refresh_library_covers">ბიბლიოთეკის მანგების ყდის ცვლილება</string>
     <string name="battery_optimization_disabled">ელემენტის ოპტიმიზაცუა უკვე გამორთულია</string>
     <string name="battery_optimization_setting_activity_not_found">ვერ მოხერხდა მოწყობილობის პარამეტრების გახსნა</string>
     <string name="website">ვებსაიტი</string>
@@ -291,7 +289,6 @@
     <string name="copy">კოპირება</string>
     <string name="notification_new_chapters">ახალი თავები მოიძებნა</string>
     <string name="notification_chapters_single">თავი %1$s</string>
-    <string name="notification_chapters_single_and_more">თავი %1$s და %2$d მეტი</string>
     <string name="notification_chapters_multiple">თავები %1$s</string>
     <string name="notification_cover_update_failed">ვერ მოხერხდა ყდის განახლება</string>
     <string name="notification_first_add_to_library">გთხოვთ ჯერ დაამატოთ ჩანაწერი თქვენს ბიბლიოთეკაში</string>
