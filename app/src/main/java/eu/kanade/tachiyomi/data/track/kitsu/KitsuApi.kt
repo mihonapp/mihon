@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.POST
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.network.dataOrElse
+import eu.kanade.tachiyomi.network.interceptor.rateLimit
 import eu.kanade.tachiyomi.network.interceptor.UserAgentInterceptor
 import eu.kanade.tachiyomi.network.parseAs
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +31,7 @@ import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody
 import tachiyomi.core.common.util.system.logcat
-import uy.kohesive.injekt.injectLazy
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import tachiyomi.domain.track.model.Track as DomainTrack
 
@@ -38,9 +39,8 @@ class KitsuApi(
     private val trackerId: Long,
     baseClient: OkHttpClient,
     kitsuInterceptor: KitsuInterceptor,
+    private val json: Json,
 ) {
-
-    private val json: Json by injectLazy()
 
     private val client = baseClient.newBuilder()
         .addInterceptor(
@@ -48,7 +48,10 @@ class KitsuApi(
         )
         .build()
 
-    private val authClient = client.newBuilder().addInterceptor(kitsuInterceptor).build()
+    private val authClient = client.newBuilder()
+        .addInterceptor(kitsuInterceptor)
+        .rateLimit(permits = 8, period = 15.seconds)
+        .build()
 
     private val graphQlClient by lazy {
         ApolloClient.Builder()

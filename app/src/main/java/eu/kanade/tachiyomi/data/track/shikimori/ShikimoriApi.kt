@@ -31,16 +31,14 @@ import mihon.graphql.shikimori.ShikimoriSearchMangaQuery
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
-import uy.kohesive.injekt.injectLazy
 import tachiyomi.domain.track.model.Track as DomainTrack
 
 class ShikimoriApi(
     private val trackerId: Long,
     baseClient: OkHttpClient,
     shikimoriInterceptor: ShikimoriInterceptor,
+    private val json: Json,
 ) {
-
-    private val json: Json by injectLazy()
 
     private val client = baseClient.newBuilder()
         .addInterceptor(

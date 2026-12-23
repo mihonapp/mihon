@@ -30,7 +30,7 @@ internal fun AppThemeModePreferenceWidget(
                     .fillMaxWidth()
                     .padding(horizontal = PrefsHorizontalPadding),
             ) {
-                options.onEachIndexed { index, (mode, labelRes) ->
+                options.entries.forEachIndexed { index, (mode, labelRes) ->
                     SegmentedButton(
                         checked = mode == value,
                         onCheckedChange = { onItemClick(mode) },

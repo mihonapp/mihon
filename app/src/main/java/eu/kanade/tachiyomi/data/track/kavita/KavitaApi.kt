@@ -17,7 +17,6 @@ import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
 import tachiyomi.core.common.util.system.logcat
-import uy.kohesive.injekt.injectLazy
 import java.io.IOException
 import java.net.SocketTimeoutException
 
@@ -25,9 +24,8 @@ class KavitaApi(
     private val trackerId: Long,
     baseClient: OkHttpClient,
     kavitaInterceptor: KavitaInterceptor,
+    private val json: Json,
 ) {
-
-    private val json: Json by injectLazy()
 
     private val client = baseClient.newBuilder()
         .addInterceptor(

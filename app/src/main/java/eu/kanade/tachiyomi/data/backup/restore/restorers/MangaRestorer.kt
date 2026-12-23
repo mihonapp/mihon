@@ -10,6 +10,7 @@ import tachiyomi.domain.backup.model.RestoredManga
 import tachiyomi.domain.backup.repository.RestoreRepository
 import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.manga.interactor.FetchInterval
+import tachiyomi.domain.source.service.SourceManager
 import kotlin.time.Clock
 
 @Inject
@@ -17,20 +18,12 @@ class MangaRestorer(
     private val restoreRepository: RestoreRepository,
     private val getCategories: GetCategories,
     private val fetchInterval: FetchInterval,
+    private val sourceManager: SourceManager,
 ) {
 
     private val timeZone = TimeZone.currentSystemDefault()
     private val now = Clock.System.now().toLocalDateTime(timeZone)
     private val currentFetchWindow = fetchInterval.getWindow(now.date, timeZone)
-
-    /**
-     * Returns whether an entry was already in the database at the time of this call.
-     */
-    suspend fun getExistingMatcher(): (BackupManga) -> Boolean {
-        val urlsBySource = restoreRepository.getMangaUrlsBySourceId()
-
-        return { it.url in urlsBySource[it.source].orEmpty() }
-    }
 
     /**
      * Restores [backupMangas] all together, so either every one of them is restored or none is.
@@ -43,9 +36,15 @@ class MangaRestorer(
         val backupCategoriesByOrder = backupCategories.associateBy { it.order }
 
         val entries = backupMangas.map { backupManga ->
+            val manga = backupManga.getMangaImpl()
+            val language = (manga.language ?: sourceManager.getOrStub(manga.source).language)
+                .lowercase()
             RestoredManga(
-                manga = backupManga.getMangaImpl(),
-                chapters = backupManga.chapters.map { it.toChapterImpl() },
+                manga = manga.copy(language = language),
+                chapters = backupManga.chapters.map { backupChapter ->
+                    val chapter = backupChapter.toChapterImpl()
+                    chapter.copy(language = chapter.language?.lowercase() ?: language)
+                },
                 categoryIds = backupManga.categories.mapNotNull { backupCategoryOrder ->
                     backupCategoriesByOrder[backupCategoryOrder]?.let { backupCategory ->
                         dbCategoriesByName[backupCategory.name]?.id

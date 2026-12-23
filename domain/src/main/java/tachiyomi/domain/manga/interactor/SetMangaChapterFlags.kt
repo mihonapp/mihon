@@ -10,6 +10,7 @@ class SetMangaChapterFlags(
     private val mangaRepository: MangaRepository,
 ) {
 
+    @IgnorableReturnValue
     suspend fun awaitSetDownloadedFilter(manga: Manga, flag: Long): Boolean {
         return mangaRepository.update(
             MangaUpdate(manga.id) {
@@ -18,6 +19,7 @@ class SetMangaChapterFlags(
         )
     }
 
+    @IgnorableReturnValue
     suspend fun awaitSetUnreadFilter(manga: Manga, flag: Long): Boolean {
         return mangaRepository.update(
             MangaUpdate(manga.id) {
@@ -26,6 +28,7 @@ class SetMangaChapterFlags(
         )
     }
 
+    @IgnorableReturnValue
     suspend fun awaitSetBookmarkFilter(manga: Manga, flag: Long): Boolean {
         return mangaRepository.update(
             MangaUpdate(manga.id) {
@@ -34,6 +37,7 @@ class SetMangaChapterFlags(
         )
     }
 
+    @IgnorableReturnValue
     suspend fun awaitSetDisplayMode(manga: Manga, flag: Long): Boolean {
         return mangaRepository.update(
             MangaUpdate(manga.id) {
@@ -42,6 +46,16 @@ class SetMangaChapterFlags(
         )
     }
 
+    @IgnorableReturnValue
+    suspend fun awaitSetChapterThumbnail(manga: Manga, flag: Long): Boolean {
+        return mangaRepository.update(
+            MangaUpdate(manga.id) {
+                chapterFlags = manga.chapterFlags.setFlag(flag, Manga.CHAPTER_THUMBNAIL_MASK)
+            },
+        )
+    }
+
+    @IgnorableReturnValue
     suspend fun awaitSetSortingModeOrFlipOrder(manga: Manga, flag: Long): Boolean {
         val newFlags = manga.chapterFlags.let {
             if (manga.sorting == flag) {
@@ -66,6 +80,7 @@ class SetMangaChapterFlags(
         )
     }
 
+    @IgnorableReturnValue
     suspend fun awaitSetAllFlags(
         mangaIds: List<Long>,
         unreadFilter: Long,
@@ -74,6 +89,7 @@ class SetMangaChapterFlags(
         sortingMode: Long,
         sortingDirection: Long,
         displayMode: Long,
+        showChapterThumbnail: Long,
     ): Boolean {
         val flags = 0L.setFlag(unreadFilter, Manga.CHAPTER_UNREAD_MASK)
             .setFlag(downloadedFilter, Manga.CHAPTER_DOWNLOADED_MASK)
@@ -81,6 +97,7 @@ class SetMangaChapterFlags(
             .setFlag(sortingMode, Manga.CHAPTER_SORTING_MASK)
             .setFlag(sortingDirection, Manga.CHAPTER_SORT_DIR_MASK)
             .setFlag(displayMode, Manga.CHAPTER_DISPLAY_MASK)
+            .setFlag(showChapterThumbnail, Manga.CHAPTER_THUMBNAIL_MASK)
         return mangaRepository.updateAll(mangaIds.map { MangaUpdate(it) { chapterFlags = flags } })
     }
 
