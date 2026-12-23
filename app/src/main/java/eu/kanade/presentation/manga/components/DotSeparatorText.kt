@@ -11,5 +11,6 @@ fun DotSeparatorText(
     Text(
         text = " • ",
         modifier = modifier,
+        maxLines = 1,
     )
 }

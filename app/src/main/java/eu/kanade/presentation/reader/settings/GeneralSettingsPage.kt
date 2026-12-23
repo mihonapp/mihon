@@ -65,7 +65,7 @@ internal fun ColumnScope.GeneralPage(viewModel: ReaderSettingsViewModel) {
     val verticalNavigatorModes by viewModel.preferences.verticalNavigator.collectAsState()
 
     SettingsChipRow(MR.strings.pref_vertical_navigator) {
-        ReadingMode.entries.filter { it != ReadingMode.DEFAULT }.forEach { mode ->
+        ReadingMode.entries.filter { it.type != null }.forEach { mode ->
             FilterChip(
                 selected = verticalNavigatorModes.contains(mode),
                 onClick = {
@@ -115,6 +115,11 @@ internal fun ColumnScope.GeneralPage(viewModel: ReaderSettingsViewModel) {
     CheckboxItem(
         label = stringResource(MR.strings.pref_keep_screen_on),
         pref = viewModel.preferences.keepScreenOn,
+    )
+
+    CheckboxItem(
+        label = stringResource(MR.strings.pref_play_music),
+        pref = viewModel.preferences.playMusic,
     )
 
     CheckboxItem(

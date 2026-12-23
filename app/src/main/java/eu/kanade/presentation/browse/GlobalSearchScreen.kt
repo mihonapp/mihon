@@ -52,6 +52,7 @@ fun GlobalSearchScreen(
     ) { paddingValues ->
         GlobalSearchContent(
             items = state.filteredItems,
+            showContentRatingBadge = state.showContentRatingBadge,
             contentPadding = paddingValues,
             getManga = getManga,
             onClickSource = onClickSource,
@@ -64,6 +65,7 @@ fun GlobalSearchScreen(
 @Composable
 internal fun GlobalSearchContent(
     items: Map<Source, SearchItemResult>,
+    showContentRatingBadge: Boolean,
     contentPadding: PaddingValues,
     getManga: @Composable (Manga) -> State<Manga>,
     onClickSource: (Source) -> Unit,
@@ -92,6 +94,8 @@ internal fun GlobalSearchContent(
                             GlobalSearchCardRow(
                                 titles = result.result,
                                 getManga = getManga,
+                                showContentRatingBadge = showContentRatingBadge,
+                                sourceLanguage = source.language,
                                 onClick = onClickItem,
                                 onLongClick = onLongClickItem,
                             )

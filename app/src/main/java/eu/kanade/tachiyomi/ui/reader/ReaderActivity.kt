@@ -162,6 +162,8 @@ class ReaderActivity : BaseActivity() {
     private var menuToggleToast: Toast? = null
     private var readingModeToast: Toast? = null
     private val displayRefreshHost by lazy { DisplayRefreshHost(readerPreferences) }
+
+    private val musicPlayer by lazy { ReaderMusicPlayer(this, lifecycleScope) }
     private val navigationOverlayState = ReaderNavigationOverlayState()
 
     private val windowInsetsController by lazy { WindowInsetsControllerCompat(window, window.decorView) }
@@ -397,6 +399,10 @@ class ReaderActivity : BaseActivity() {
             .onEach { if (!it) finish() }
             .launchIn(lifecycleScope)
 
+        readerPreferences.playMusic.changes()
+            .onEach { musicPlayer.enabled = it }
+            .launchIn(lifecycleScope)
+
         viewModel.state
             .map { it.initError }
             .distinctUntilChanged()
@@ -452,6 +458,7 @@ class ReaderActivity : BaseActivity() {
      */
     override fun onDestroy() {
         super.onDestroy()
+        musicPlayer.release()
         viewer?.destroy()
         menuToggleToast?.cancel()
         readingModeToast?.cancel()
@@ -460,6 +467,7 @@ class ReaderActivity : BaseActivity() {
     override fun onPause() {
         viewModel.saveHistory()
         isAutoScrolling = false
+        musicPlayer.pause()
         super.onPause()
     }
 
@@ -470,6 +478,7 @@ class ReaderActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         viewModel.restartReadTimer()
+        musicPlayer.resume()
         setMenuVisibility(viewModel.state.value.menuVisible)
     }
 
@@ -688,6 +697,7 @@ class ReaderActivity : BaseActivity() {
         val verticalNavigatorOnLeft by readerPreferences.verticalNavigatorOnLeft.collectAsState()
         val verticalNavigatorHeight by readerPreferences.verticalNavigatorHeight.collectAsState()
         val autoScroll by readerPreferences.autoScroll.collectAsState()
+        val playMusic by readerPreferences.playMusic.collectAsState()
 
         ReaderAppBars(
             visible = state.menuVisible,
@@ -698,6 +708,8 @@ class ReaderActivity : BaseActivity() {
             onClickTopAppBar = ::openMangaScreen,
             bookmarked = state.bookmarked,
             onToggleBookmarked = viewModel::toggleChapterBookmark,
+            playMusic = playMusic.takeIf { state.currentChapter?.chapter?.hasMusic == true },
+            onTogglePlayMusic = { readerPreferences.playMusic.set(!playMusic) },
             onOpenInWebView = ::openChapterInWebView.takeIf { isHttpSource },
             onOpenInBrowser = ::openChapterInBrowser.takeIf { isHttpSource },
             onShare = ::shareChapter.takeIf { isHttpSource },
@@ -905,6 +917,12 @@ class ReaderActivity : BaseActivity() {
      */
     fun onPageSelected(page: ReaderPage) {
         viewModel.onPageSelected(page)
+        musicPlayer.onPageSelected(viewModel.state.value.source as? HttpSource, page)
+    }
+
+    /** Called from the viewer when a chapter transition is selected instead of a page. */
+    fun onTransitionSelected() {
+        musicPlayer.onTransitionSelected()
     }
 
     /**

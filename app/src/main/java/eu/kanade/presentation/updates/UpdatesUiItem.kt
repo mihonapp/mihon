@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
@@ -30,11 +31,13 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.relativeDateText
+import eu.kanade.presentation.manga.components.ChapterAccessMark
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
 import eu.kanade.presentation.manga.components.ChapterDownloadIndicator
 import eu.kanade.presentation.manga.components.DotSeparatorText
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.util.relativeTimeSpanString
+import eu.kanade.presentation.util.rememberNow
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.ui.updates.UpdatesItem
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -44,9 +47,11 @@ import tachiyomi.domain.updates.model.UpdatesWithRelations
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ListGroupHeader
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
+import tachiyomi.presentation.core.components.material.IconButtonTokens
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.selectedBackground
+import kotlin.time.Instant
 
 internal fun LazyListScope.updatesLastUpdatedItem(
     lastUpdated: Long,
@@ -81,6 +86,7 @@ internal fun LazyListScope.updatesUiItems(
     onUpdateSelected: (UpdatesItem, Boolean, Boolean) -> Unit,
     onClickCover: (UpdatesItem) -> Unit,
     onClickUpdate: (UpdatesItem) -> Unit,
+    onClickUnreadableUpdate: (UpdatesItem) -> Unit,
     onDownloadChapter: (List<UpdatesItem>, ChapterDownloadAction) -> Unit,
 ) {
     items(
@@ -107,9 +113,14 @@ internal fun LazyListScope.updatesUiItems(
             }
             is UpdatesUiModel.Item -> {
                 val updatesItem = item.item
+                val now by rememberNow()
+                val readable = updatesItem.downloadStateProvider() == Download.State.DOWNLOADED ||
+                    !updatesItem.update.contentAccess.isLockedAt(now)
                 UpdatesUiItem(
                     modifier = Modifier.animateItem(),
                     update = updatesItem.update,
+                    now = now,
+                    readable = readable,
                     selected = updatesItem.selected,
                     readProgress = updatesItem.update.lastPageRead
                         .takeIf { !updatesItem.update.read && it > 0L }
@@ -125,6 +136,7 @@ internal fun LazyListScope.updatesUiItems(
                     onClick = {
                         when {
                             selectionMode -> onUpdateSelected(updatesItem, !updatesItem.selected, false)
+                            !readable -> onClickUnreadableUpdate(updatesItem)
                             else -> onClickUpdate(updatesItem)
                         }
                     },
@@ -143,6 +155,8 @@ internal fun LazyListScope.updatesUiItems(
 @Composable
 private fun UpdatesUiItem(
     update: UpdatesWithRelations,
+    now: Instant,
+    readable: Boolean,
     selected: Boolean,
     readProgress: String?,
     onClick: () -> Unit,
@@ -214,6 +228,14 @@ private fun UpdatesUiItem(
                     )
                     Spacer(modifier = Modifier.width(2.dp))
                 }
+                ChapterAccessMark(
+                    contentAccess = update.contentAccess,
+                    now = now,
+                    modifier = Modifier
+                        .padding(end = 2.dp)
+                        .sizeIn(maxHeight = with(LocalDensity.current) { textHeight.toDp() - 2.dp }),
+                    tint = LocalContentColor.current.copy(alpha = textAlpha),
+                )
                 Text(
                     text = update.chapterName,
                     maxLines = 1,
@@ -236,12 +258,20 @@ private fun UpdatesUiItem(
             }
         }
 
-        ChapterDownloadIndicator(
-            enabled = onDownloadChapter != null,
-            modifier = Modifier.padding(start = 4.dp),
-            downloadStateProvider = downloadStateProvider,
-            downloadProgressProvider = downloadProgressProvider,
-            onClick = { onDownloadChapter?.invoke(it) },
-        )
+        if (readable) {
+            ChapterDownloadIndicator(
+                enabled = onDownloadChapter != null,
+                modifier = Modifier.padding(start = 4.dp),
+                downloadStateProvider = downloadStateProvider,
+                downloadProgressProvider = downloadProgressProvider,
+                onClick = { onDownloadChapter?.invoke(it) },
+            )
+        } else {
+            Spacer(
+                modifier = Modifier
+                    .padding(start = 4.dp)
+                    .size(IconButtonTokens.StateLayerSize),
+            )
+        }
     }
 }

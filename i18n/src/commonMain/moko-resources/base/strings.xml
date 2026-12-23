@@ -278,6 +278,10 @@
     <string name="content_rating_teen">Teen</string>
     <string name="content_rating_mature">Mature</string>
     <string name="content_rating_adults">Adults only</string>
+    <string name="content_rating_everyone_short">E</string>
+    <string name="content_rating_teen_short">T</string>
+    <string name="content_rating_mature_short">M</string>
+    <string name="content_rating_adults_short">A</string>
     <string name="pref_apply_content_warnings_to_installed">Also apply to installed extensions</string>
     <string name="pref_apply_content_warnings_to_installed_summary">When off, extensions you already installed keep loading and updating regardless of their warning</string>
     <string name="content_warnings_info">Installed extensions that aren\'t loaded stay listed without their sources; ones you haven\'t installed are hidden. This does not prevent unofficial or potentially incorrectly flagged extensions from surfacing 18+ content within the app.</string>
@@ -453,6 +457,9 @@
     <string name="filter_mode_lighten">Dodge / Lighten</string>
     <string name="filter_mode_darken">Burn / Darken</string>
     <string name="pref_keep_screen_on">Keep screen on</string>
+    <string name="pref_play_music">Play chapter music</string>
+    <string name="action_play_music">Play music</string>
+    <string name="action_stop_music">Stop music</string>
     <string name="pref_skip_read_chapters">Skip chapters marked read</string>
     <string name="pref_skip_filtered_chapters">Skip filtered chapters</string>
     <string name="pref_skip_dupe_chapters">Skip duplicate chapters</string>
@@ -614,6 +621,7 @@
 
       <!-- Browse section -->
     <string name="pref_hide_in_library_items">Hide entries already in library</string>
+    <string name="pref_show_content_rating_badge">Show content rating on covers</string>
 
       <!-- Data and storage section -->
     <string name="pref_storage_location">Storage location</string>
@@ -778,6 +786,19 @@
     <string name="cancelled">Cancelled</string>
     <string name="on_hiatus">On hiatus</string>
     <string name="upcoming">Upcoming</string>
+    <string name="manga_about">About</string>
+    <string name="manga_about_alt_titles">Also known as</string>
+    <string name="manga_about_show_all">Show all %1$d</string>
+    <string name="manga_about_show_less">Show less</string>
+    <string name="manga_about_extra_info">Extra info</string>
+    <string name="manga_about_trackers">Trackers</string>
+    <string name="manga_about_links">Links</string>
+    <string name="manga_about_translated">%1$s, translated from %2$s</string>
+    <string name="manga_about_original_language">%1$s, original language</string>
+    <string name="manga_about_originally">Originally %1$s</string>
+    <string name="manga_about_views">Views</string>
+    <string name="manga_about_likes">Likes</string>
+    <string name="manga_about_followers">Followers</string>
     <string name="add_to_library">Add to library</string>
     <string name="in_library">In library</string>
     <!-- missing confirm menu after Compose rewrite #7901 -->
@@ -795,6 +816,9 @@
 
     <!-- Manga chapters -->
     <string name="display_mode_chapter">Chapter %1$s</string>
+    <string name="display_mode_volume">Volume %1$s</string>
+    <string name="display_mode_oneshot">Oneshot</string>
+    <string name="display_mode_volume_chapter">Vol. %1$s Ch. %2$s</string>
     <!-- "... around 2 days" -->
     <string name="manga_interval_expected_update">New chapters predicted to be released in around %1$s, checking around every %2$s.</string>
     <string name="manga_interval_expected_update_null">This manga is either completed, or there is no predicted release date.</string>
@@ -806,6 +830,21 @@
     <string name="show_title">Source title</string>
     <string name="show_chapter_number">Chapter number</string>
     <string name="show_chapter_thumbnail">Chapter thumbnail</string>
+    <string name="show_chapter_stats">Views and likes</string>
+    <string name="chapter_locked">Locked</string>
+    <string name="chapter_unlocked">Unlocked</string>
+    <string name="chapter_has_music">Has music</string>
+    <string name="chapter_music">Music</string>
+    <string name="chapter_unlock_wait_days">%1$dd</string>
+    <string name="chapter_unlock_wait_hours">%1$dh</string>
+    <string name="chapter_unlock_wait_minutes">%1$dm</string>
+    <string name="chapter_free_in">Free in %1$s</string>
+    <string name="chapter_read_anyway">Try reading anyway</string>
+    <string name="chapter_info">Info</string>
+    <string name="chapter_info_note">Note</string>
+    <string name="chapter_info_details">Details</string>
+    <string name="chapter_info_free_from">Free from</string>
+    <string name="chapter_info_uploaded">Uploaded</string>
     <string name="sort_by_source">By source</string>
     <string name="sort_by_number">By chapter number</string>
     <string name="sort_by_upload_date">By upload date</string>
@@ -826,6 +865,9 @@
     <string name="are_you_sure">Are you sure?</string>
     <string name="exclude_scanlators">Exclude scanlators</string>
     <string name="no_scanlators_found">No scanlators found</string>
+    <string name="chapter_language_filter">Language</string>
+    <string name="show_languages">Show languages</string>
+    <string name="show_languages_summary">Every language shows when none is selected</string>
     <string name="scanlator_unknown_summary">Chapters with no scanlator listed</string>
     <string name="confirm_tracker_update">Update trackers to chapter %d?</string>
     <string name="trackers_updated_summary">Trackers updated to chapter %d</string>
@@ -895,6 +937,8 @@
     <string name="transition_next">Next:</string>
     <string name="transition_previous">Previous:</string>
     <string name="transition_no_next">There\'s no next chapter</string>
+    <string name="transition_locked">This chapter is locked</string>
+    <string name="transition_free_in">This chapter is free in %1$s</string>
     <string name="transition_no_previous">There\'s no previous chapter</string>
     <string name="transition_pages_loading">Loading pages…</string>
     <string name="transition_pages_error">Failed to load pages: %1$s</string>

@@ -18,4 +18,6 @@ data class ChapterRemoteUpdate(
     val dateUpload: Instant?,
     val sourceOrder: Long,
     val memo: JsonObject,
+    /** A new fetch date, or null to keep the stored one. */
+    val dateFetch: Instant? = null,
 )

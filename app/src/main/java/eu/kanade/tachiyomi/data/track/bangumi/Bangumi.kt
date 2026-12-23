@@ -2,8 +2,10 @@ package eu.kanade.tachiyomi.data.track.bangumi
 
 import dev.icerock.moko.resources.StringResource
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.binding
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.BaseTracker
@@ -11,15 +13,23 @@ import eu.kanade.tachiyomi.data.track.TrackerDependencies
 import eu.kanade.tachiyomi.data.track.bangumi.dto.BGMOAuth
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import kotlinx.serialization.json.Json
+import tachiyomi.domain.manga.model.MangaTracker
+import tachiyomi.domain.manga.service.TrackerUrlResolver
 import tachiyomi.i18n.MR
 import tachiyomi.domain.track.model.Track as DomainTrack
 
 @Inject
 @SingleIn(AppScope::class)
+@ContributesIntoSet(AppScope::class, binding = binding<TrackerUrlResolver>())
 class Bangumi(
     dependencies: TrackerDependencies,
     private val json: Json,
-) : BaseTracker(5L, "Bangumi", dependencies) {
+) : BaseTracker(5L, "Bangumi", dependencies),
+    TrackerUrlResolver {
+
+    override val mangaTracker = MangaTracker.Bangumi
+
+    override fun url(remoteId: String) = "https://bangumi.tv/subject/$remoteId"
 
     private val interceptor by lazy { BangumiInterceptor(this, json) }
 

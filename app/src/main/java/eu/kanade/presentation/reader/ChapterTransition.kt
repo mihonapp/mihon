@@ -19,6 +19,7 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,14 +30,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.manga.components.unlockWaitText
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
+import eu.kanade.presentation.util.rememberNow
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Info
+import mihon.icons.materialsymbols.rounded.Lock
+import mihon.icons.materialsymbols.rounded.Schedule
 import mihon.icons.materialsymbols.roundedfilled.CheckCircle
 import mihon.icons.materialsymbols.roundedfilled.Warning
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.chapter.service.calculateChapterGap
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
@@ -55,10 +61,12 @@ fun ChapterTransition(
     ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
         when (transition) {
             is ChapterTransition.Prev -> {
+                val lockedChapter = transition.from.lockedPrevChapter.takeIf { goingToChapter == null }
                 TransitionText(
                     topLabel = stringResource(MR.strings.transition_previous),
-                    topChapter = goingToChapter,
+                    topChapter = goingToChapter ?: lockedChapter,
                     topChapterDownloaded = goingToChapterDownloaded,
+                    lockedChapter = lockedChapter,
                     bottomLabel = stringResource(MR.strings.transition_current),
                     bottomChapter = currChapter,
                     bottomChapterDownloaded = currChapterDownloaded,
@@ -67,12 +75,14 @@ fun ChapterTransition(
                 )
             }
             is ChapterTransition.Next -> {
+                val lockedChapter = transition.from.lockedNextChapter.takeIf { goingToChapter == null }
                 TransitionText(
                     topLabel = stringResource(MR.strings.transition_finished),
                     topChapter = currChapter,
                     topChapterDownloaded = currChapterDownloaded,
+                    lockedChapter = lockedChapter,
                     bottomLabel = stringResource(MR.strings.transition_next),
-                    bottomChapter = goingToChapter,
+                    bottomChapter = goingToChapter ?: lockedChapter,
                     bottomChapterDownloaded = goingToChapterDownloaded,
                     fallbackLabel = stringResource(MR.strings.transition_no_next),
                     chapterGap = calculateChapterGap(goingToChapter, currChapter),
@@ -87,6 +97,7 @@ private fun TransitionText(
     topLabel: String,
     topChapter: Chapter?,
     topChapterDownloaded: Boolean,
+    lockedChapter: Chapter?,
     bottomLabel: String,
     bottomChapter: Chapter?,
     bottomChapterDownloaded: Boolean,
@@ -115,7 +126,12 @@ private fun TransitionText(
         }
 
         if (bottomChapter != null) {
-            if (chapterGap > 0) {
+            if (lockedChapter != null) {
+                LockedChapterNotice(
+                    contentAccess = lockedChapter.contentAccess,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
+            } else if (chapterGap > 0) {
                 ChapterGapWarning(
                     gapCount = chapterGap,
                     modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -156,6 +172,44 @@ private fun NoChapterNotification(
         ) {
             Icon(
                 imageVector = MaterialSymbols.Rounded.Info,
+                tint = MaterialTheme.colorScheme.primary,
+                contentDescription = null,
+            )
+
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LockedChapterNotice(
+    contentAccess: ContentAccess,
+    modifier: Modifier = Modifier,
+) {
+    val now by rememberNow()
+    val text = if (contentAccess is ContentAccess.Scheduled && contentAccess.isLockedAt(now)) {
+        stringResource(MR.strings.transition_free_in, unlockWaitText(contentAccess.unlockAt, now))
+    } else {
+        stringResource(MR.strings.transition_locked)
+    }
+    OutlinedCard(
+        modifier = modifier,
+        colors = CardColor,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = if (contentAccess is ContentAccess.Scheduled) {
+                    MaterialSymbols.Rounded.Schedule
+                } else {
+                    MaterialSymbols.Rounded.Lock
+                },
                 tint = MaterialTheme.colorScheme.primary,
                 contentDescription = null,
             )

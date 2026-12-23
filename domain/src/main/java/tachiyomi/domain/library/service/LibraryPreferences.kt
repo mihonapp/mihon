@@ -166,6 +166,11 @@ class LibraryPreferences(
         Manga.SHOW_ALL,
     )
 
+    val filterChapterByLocked: Preference<Long> = preferenceStore.getLong(
+        "default_chapter_filter_by_locked",
+        Manga.SHOW_ALL,
+    )
+
     // and upload date
     val sortChapterBySourceOrNumber: Preference<Long> = preferenceStore.getLong(
         "default_chapter_sort_by_source_or_number",
@@ -182,18 +187,22 @@ class LibraryPreferences(
         Manga.CHAPTER_SORT_DESC,
     )
 
-    val displayChapterThumbnail: Preference<Long> = preferenceStore.getLong("default_display_chapter_thumbnail", 0L)
+    val hideChapterThumbnail: Preference<Long> = preferenceStore.getLong("default_hide_chapter_thumbnail", 0L)
+
+    val displayChapterStats: Preference<Long> = preferenceStore.getLong("default_display_chapter_stats", 0L)
 
     fun setChapterSettingsDefault(manga: Manga) {
         filterChapterByRead.set(manga.unreadFilterRaw)
         filterChapterByDownloaded.set(manga.downloadedFilterRaw)
         filterChapterByBookmarked.set(manga.bookmarkedFilterRaw)
+        filterChapterByLocked.set(manga.lockedFilterRaw)
         sortChapterBySourceOrNumber.set(manga.sorting)
         displayChapterByNameOrNumber.set(manga.displayMode)
         sortChapterByAscendingOrDescending.set(
             if (manga.sortDescending()) Manga.CHAPTER_SORT_DESC else Manga.CHAPTER_SORT_ASC,
         )
-        displayChapterThumbnail.set(manga.chapterFlags and Manga.CHAPTER_THUMBNAIL_MASK)
+        hideChapterThumbnail.set(manga.chapterFlags and Manga.CHAPTER_HIDE_THUMBNAIL_MASK)
+        displayChapterStats.set(manga.chapterFlags and Manga.CHAPTER_STATS_MASK)
     }
 
     val autoClearChapterCache: Preference<Boolean> = preferenceStore.getBoolean("auto_clear_chapter_cache", false)

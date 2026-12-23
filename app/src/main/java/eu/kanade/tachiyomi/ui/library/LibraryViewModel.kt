@@ -15,6 +15,7 @@ import eu.kanade.core.preference.PreferenceMutableState
 import eu.kanade.core.preference.asState
 import eu.kanade.core.util.fastFilterNot
 import eu.kanade.domain.base.BasePreferences
+import eu.kanade.domain.chapter.interactor.GetLibraryUnreadCounts
 import eu.kanade.domain.chapter.interactor.SetReadStatus
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.presentation.library.components.LibraryToolbarTitle
@@ -89,6 +90,7 @@ class LibraryViewModel(
     private val getNextChapters: GetNextChapters,
     private val getChaptersByMangaId: GetChaptersByMangaId,
     private val getBookmarkedChaptersByMangaId: GetBookmarkedChaptersByMangaId,
+    private val getLibraryUnreadCounts: GetLibraryUnreadCounts,
     private val setReadStatus: SetReadStatus,
     private val updateManga: UpdateManga,
     private val setMangaCategories: SetMangaCategories,
@@ -243,7 +245,7 @@ class LibraryViewModel(
         }
 
         val filterFnUnread: (LibraryItem) -> Boolean = {
-            applyFilter(filterUnread) { it.libraryManga.unreadCount > 0 }
+            applyFilter(filterUnread) { it.unreadCount > 0 }
         }
 
         val filterFnStarted: (LibraryItem) -> Boolean = {
@@ -339,10 +341,10 @@ class LibraryViewModel(
                 }
                 LibrarySort.Type.UnreadCount -> when {
                     // Ensure unread content comes first
-                    manga1.libraryManga.unreadCount == manga2.libraryManga.unreadCount -> 0
-                    manga1.libraryManga.unreadCount == 0L -> if (this.isAscending) 1 else -1
-                    manga2.libraryManga.unreadCount == 0L -> if (this.isAscending) -1 else 1
-                    else -> manga1.libraryManga.unreadCount.compareTo(manga2.libraryManga.unreadCount)
+                    manga1.unreadCount == manga2.unreadCount -> 0
+                    manga1.unreadCount == 0L -> if (this.isAscending) 1 else -1
+                    manga2.unreadCount == 0L -> if (this.isAscending) -1 else 1
+                    else -> manga1.unreadCount.compareTo(manga2.unreadCount)
                 }
                 LibrarySort.Type.TotalChapters -> {
                     manga1.libraryManga.totalChapters.compareTo(manga2.libraryManga.totalChapters)
@@ -419,22 +421,28 @@ class LibraryViewModel(
         return combine(
             getLibraryManga.subscribe(),
             getLibraryItemPreferencesFlow(),
+            getLibraryUnreadCounts.subscribeLockedUnreadChapters(),
             downloadCache.changes.pausedWhileUnsubscribed(),
-        ) { libraryManga, preferences, _ ->
+        ) { libraryManga, preferences, lockedUnreadChapters, _ ->
             val sources = libraryManga
                 .mapTo(mutableSetOf()) { it.manga.source }
                 .associateWith { sourceManager.getOrStub(it) }
             val downloadCounts = downloadManager.getDownloadCounts(libraryManga.map { it.manga })
+            val unreadCounts = getLibraryUnreadCounts.count(libraryManga, lockedUnreadChapters)
             libraryManga.map { manga ->
                 val source = sources.getValue(manga.manga.source)
                 val downloadCount = downloadCounts.getValue(manga.id)
+                val unreadCount = unreadCounts.getValue(manga.id)
+                val language =
+                    manga.manga.language?.takeUnless { it.equals(source.language, ignoreCase = true) }
+                        ?: source.legacyLang
                 LibraryItem(
                     libraryManga = manga,
                     downloadCount = downloadCount,
-                    unreadCount = manga.unreadCount,
+                    unreadCount = unreadCount,
                     isLocal = manga.manga.isLocal(),
                     sourceName = source.name.lowercase(),
-                    sourceLanguage = source.legacyLang,
+                    language = language,
                     badges = LibraryItem.Badges(
                         downloadCount = if (preferences.downloadBadge) {
                             downloadCount
@@ -442,7 +450,7 @@ class LibraryViewModel(
                             0
                         },
                         unreadCount = if (preferences.unreadBadge) {
-                            manga.unreadCount
+                            unreadCount
                         } else {
                             0
                         },
@@ -451,8 +459,8 @@ class LibraryViewModel(
                         } else {
                             false
                         },
-                        sourceLanguage = if (preferences.languageBadge) {
-                            source.legacyLang
+                        language = if (preferences.languageBadge) {
+                            language
                         } else {
                             ""
                         },
@@ -490,7 +498,7 @@ class LibraryViewModel(
     }
 
     suspend fun getNextUnreadChapter(manga: Manga): Chapter? {
-        val chapters = getChaptersByMangaId.await(manga.id, applyScanlatorFilter = true)
+        val chapters = getChaptersByMangaId.await(manga.id, applyChapterFilters = true)
         return withContext(Dispatchers.Default) {
             chapters.getNextUnread(manga, preferences.downloadedOnly.get(), downloadManager)
         }

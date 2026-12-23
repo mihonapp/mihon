@@ -136,6 +136,30 @@ track_dupes AS (
     AND T1.remote_id != 0
     AND T1.manga_id != T2.manga_id
     WHERE T1.manga_id = :id
+),
+source_names AS (
+    SELECT lower(trim(N.value)) AS name
+    FROM manga, json_each(iif(json_valid(manga.remote_alt_titles), manga.remote_alt_titles, '[]')) N
+    WHERE manga.id = :id
+    UNION
+    SELECT lower(trim(remote_title))
+    FROM manga
+    WHERE id = :id
+),
+alt_title_dupes AS (
+    SELECT DISTINCT M2.id AS manga_id
+    FROM manga M2, json_each(iif(json_valid(M2.remote_alt_titles), M2.remote_alt_titles, '[]')) N
+    WHERE M2.user_favorite_at IS NOT NULL
+    AND lower(trim(N.value)) IN (SELECT name FROM source_names WHERE name != '')
+),
+-- The ids a source gives for trackers, apart from the tracks the user added
+source_tracker_dupes AS (
+    SELECT DISTINCT M2.id AS manga_id
+    FROM manga M1, json_each(iif(json_valid(M1.remote_trackers), M1.remote_trackers, '{}')) T1
+    JOIN manga M2 ON M2.user_favorite_at IS NOT NULL
+    JOIN json_each(iif(json_valid(M2.remote_trackers), M2.remote_trackers, '{}')) T2
+    ON T2.key = T1.key AND T2.value = T1.value
+    WHERE M1.id = :id
 )
 SELECT
     M.id, M.source_id, M.remote_url, M.remote_title, M.remote_author, M.remote_artist,
@@ -157,6 +181,11 @@ SELECT
             WHERE EC.id = C.id
             AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
         )
+        AND (
+            C.remote_language IS NULL
+            OR NOT EXISTS (SELECT 1 FROM included_language IL WHERE IL.manga_id = C.manga_id)
+            OR C.remote_language IN (SELECT language FROM included_language IL WHERE IL.manga_id = C.manga_id)
+        )
     ) AS chapter_count
 FROM manga M
 WHERE M.user_favorite_at IS NOT NULL
@@ -164,7 +193,10 @@ AND M.id != :id
 -- A blank title would match every title
 AND (
     (trim(:remoteTitle) != '' AND lower(M.remote_title) LIKE '%' || lower(:remoteTitle) || '%')
+    OR lower(trim(M.remote_title)) IN (SELECT name FROM source_names WHERE name != '')
+    OR M.id IN (SELECT manga_id FROM alt_title_dupes)
     OR M.id IN (SELECT manga_id FROM track_dupes)
+    OR M.id IN (SELECT manga_id FROM source_tracker_dupes)
 );
 
 getUpcomingManga:

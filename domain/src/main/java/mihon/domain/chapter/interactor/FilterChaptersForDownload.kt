@@ -39,13 +39,9 @@ class FilterChaptersForDownload(
 
         if (!downloadPreferences.downloadNewUnreadChaptersOnly.get()) return newChapters
 
-        val readChapterNumbers = getChaptersByMangaId.await(manga.id)
-            .asSequence()
-            .filter { it.read && it.isRecognizedNumber }
-            .map { it.chapterNumber }
-            .toSet()
+        val readChapters = getChaptersByMangaId.await(manga.id).filter { it.read }
 
-        return newChapters.filterNot { it.chapterNumber in readChapterNumbers }
+        return newChapters.filterNot { chapter -> readChapters.any { it.isDuplicateOf(chapter) } }
     }
 
     /**

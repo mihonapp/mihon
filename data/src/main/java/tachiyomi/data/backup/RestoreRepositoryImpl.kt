@@ -60,6 +60,7 @@ class RestoreRepositoryImpl(
         restoreTracking(manga, entry.tracks)
         restoreHistory(manga, entry.history)
         restoreExcludedScanlators(manga, entry.excludedScanlators)
+        restoreIncludedLanguages(manga, entry.includedLanguages)
         return manga
     }
 
@@ -331,5 +332,9 @@ class RestoreRepositoryImpl(
 
     private suspend fun restoreExcludedScanlators(manga: Manga, excludedScanlators: List<String>) {
         excludedScanlators.forEach { database.excluded_scanlatorQueries.insert(manga.id, it) }
+    }
+
+    private suspend fun restoreIncludedLanguages(manga: Manga, includedLanguages: List<String>) {
+        includedLanguages.forEach { database.included_languageQueries.insert(manga.id, it) }
     }
 }

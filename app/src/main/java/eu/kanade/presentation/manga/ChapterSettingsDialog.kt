@@ -23,12 +23,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.manga.model.downloadedFilter
 import eu.kanade.presentation.components.TabbedDialog
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Group
+import mihon.icons.materialsymbols.rounded.Translate
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
@@ -48,11 +50,15 @@ fun ChapterSettingsDialog(
     onDownloadFilterChanged: (TriState) -> Unit,
     onUnreadFilterChanged: (TriState) -> Unit,
     onBookmarkedFilterChanged: (TriState) -> Unit,
+    onLockedFilterChanged: ((TriState) -> Unit)?,
     scanlatorFilterActive: Boolean,
     onScanlatorFilterClicked: (() -> Unit),
+    languageFilterActive: Boolean,
+    onLanguageFilterClicked: (() -> Unit)?,
     onSortModeChanged: (Long) -> Unit,
     onDisplayModeChanged: (Long) -> Unit,
-    onChapterThumbnailChanged: (Boolean) -> Unit,
+    onChapterThumbnailChanged: ((Boolean) -> Unit)?,
+    onChapterStatsChanged: (Boolean) -> Unit,
     onSetAsDefault: (applyToExistingManga: Boolean) -> Unit,
     onResetToDefault: () -> Unit,
 ) {
@@ -103,8 +109,12 @@ fun ChapterSettingsDialog(
                         onUnreadFilterChanged = onUnreadFilterChanged,
                         bookmarkedFilter = manga?.bookmarkedFilter ?: TriState.DISABLED,
                         onBookmarkedFilterChanged = onBookmarkedFilterChanged,
+                        lockedFilter = manga?.lockedFilter ?: TriState.DISABLED,
+                        onLockedFilterChanged = onLockedFilterChanged,
                         scanlatorFilterActive = scanlatorFilterActive,
                         onScanlatorFilterClicked = onScanlatorFilterClicked,
+                        languageFilterActive = languageFilterActive,
+                        onLanguageFilterClicked = onLanguageFilterClicked,
                     )
                 }
                 1 -> {
@@ -120,6 +130,8 @@ fun ChapterSettingsDialog(
                         onItemSelected = onDisplayModeChanged,
                         showChapterThumbnail = manga?.showChapterThumbnail == true,
                         onChapterThumbnailChanged = onChapterThumbnailChanged,
+                        showChapterStats = manga?.showChapterStats == true,
+                        onChapterStatsChanged = onChapterStatsChanged,
                     )
                 }
             }
@@ -135,8 +147,12 @@ private fun ColumnScope.FilterPage(
     onUnreadFilterChanged: (TriState) -> Unit,
     bookmarkedFilter: TriState,
     onBookmarkedFilterChanged: (TriState) -> Unit,
+    lockedFilter: TriState,
+    onLockedFilterChanged: ((TriState) -> Unit)?,
     scanlatorFilterActive: Boolean,
     onScanlatorFilterClicked: (() -> Unit),
+    languageFilterActive: Boolean,
+    onLanguageFilterClicked: (() -> Unit)?,
 ) {
     TriStateItem(
         label = stringResource(MR.strings.label_downloaded),
@@ -153,14 +169,33 @@ private fun ColumnScope.FilterPage(
         state = bookmarkedFilter,
         onClick = onBookmarkedFilterChanged,
     )
-    ScanlatorFilterItem(
+    if (onLockedFilterChanged != null) {
+        TriStateItem(
+            label = stringResource(MR.strings.chapter_locked),
+            state = lockedFilter,
+            onClick = onLockedFilterChanged,
+        )
+    }
+    DialogFilterItem(
+        icon = MaterialSymbols.Rounded.Group,
+        label = stringResource(MR.strings.scanlator),
         active = scanlatorFilterActive,
         onClick = onScanlatorFilterClicked,
     )
+    if (onLanguageFilterClicked != null) {
+        DialogFilterItem(
+            icon = MaterialSymbols.Rounded.Translate,
+            label = stringResource(MR.strings.chapter_language_filter),
+            active = languageFilterActive,
+            onClick = onLanguageFilterClicked,
+        )
+    }
 }
 
 @Composable
-fun ScanlatorFilterItem(
+private fun DialogFilterItem(
+    icon: ImageVector,
+    label: String,
     active: Boolean,
     onClick: () -> Unit,
 ) {
@@ -173,7 +208,7 @@ fun ScanlatorFilterItem(
         horizontalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         Icon(
-            imageVector = MaterialSymbols.Rounded.Group,
+            imageVector = icon,
             contentDescription = null,
             tint = if (active) {
                 MaterialTheme.colorScheme.active
@@ -182,7 +217,7 @@ fun ScanlatorFilterItem(
             },
         )
         Text(
-            text = stringResource(MR.strings.scanlator),
+            text = label,
             style = MaterialTheme.typography.bodyMedium,
         )
     }
@@ -213,7 +248,9 @@ private fun ColumnScope.DisplayPage(
     displayMode: Long,
     onItemSelected: (Long) -> Unit,
     showChapterThumbnail: Boolean,
-    onChapterThumbnailChanged: (Boolean) -> Unit,
+    onChapterThumbnailChanged: ((Boolean) -> Unit)?,
+    showChapterStats: Boolean,
+    onChapterStatsChanged: (Boolean) -> Unit,
 ) {
     listOf(
         MR.strings.show_title to Manga.CHAPTER_DISPLAY_NAME,
@@ -226,10 +263,17 @@ private fun ColumnScope.DisplayPage(
         )
     }
 
+    if (onChapterThumbnailChanged != null) {
+        CheckboxItem(
+            label = stringResource(MR.strings.show_chapter_thumbnail),
+            checked = showChapterThumbnail,
+            onClick = { onChapterThumbnailChanged(!showChapterThumbnail) },
+        )
+    }
     CheckboxItem(
-        label = stringResource(MR.strings.show_chapter_thumbnail),
-        checked = showChapterThumbnail,
-        onClick = { onChapterThumbnailChanged(!showChapterThumbnail) },
+        label = stringResource(MR.strings.show_chapter_stats),
+        checked = showChapterStats,
+        onClick = { onChapterStatsChanged(!showChapterStats) },
     )
 }
 

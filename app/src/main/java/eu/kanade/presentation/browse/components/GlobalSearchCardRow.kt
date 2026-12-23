@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.library.components.CommonMangaItemDefaults
 import eu.kanade.presentation.library.components.MangaComfortableGridItem
+import tachiyomi.domain.manga.model.ContentRating
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaCover
 import tachiyomi.domain.manga.model.asMangaCover
@@ -27,6 +28,8 @@ import tachiyomi.presentation.core.i18n.stringResource
 fun GlobalSearchCardRow(
     titles: List<Manga>,
     getManga: @Composable (Manga) -> State<Manga>,
+    showContentRatingBadge: Boolean,
+    sourceLanguage: String,
     onClick: (Manga) -> Unit,
     onLongClick: (Manga) -> Unit,
 ) {
@@ -45,6 +48,9 @@ fun GlobalSearchCardRow(
                 title = title.title,
                 cover = title.asMangaCover(),
                 isFavorite = title.favorite,
+                contentRating = title.contentRating.takeIf { showContentRatingBadge },
+                language = title.language,
+                sourceLanguage = sourceLanguage,
                 onClick = { onClick(title) },
                 onLongClick = { onLongClick(title) },
             )
@@ -57,6 +63,9 @@ private fun MangaItem(
     title: String,
     cover: MangaCover,
     isFavorite: Boolean,
+    contentRating: ContentRating?,
+    language: String?,
+    sourceLanguage: String,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
@@ -67,6 +76,10 @@ private fun MangaItem(
             coverData = cover,
             coverBadgeStart = {
                 InLibraryBadge(enabled = isFavorite)
+            },
+            coverBadgeEnd = {
+                ContentRatingBadge(contentRating)
+                LanguageBadge(language, sourceLanguage)
             },
             coverAlpha = if (isFavorite) CommonMangaItemDefaults.BrowseFavoriteCoverAlpha else 1f,
             onClick = onClick,

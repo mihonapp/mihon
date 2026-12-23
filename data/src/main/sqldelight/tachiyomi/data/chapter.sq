@@ -53,15 +53,46 @@ SELECT
 FROM chapter C
 WHERE C.manga_id = :mangaId
 AND (
-    :applyScanlatorFilter = 0
-    -- A chapter without scanlators is excluded through the empty name
-    OR EXISTS (
-        SELECT 1
-        FROM chapter EC
-        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
-        WHERE EC.id = C.id
-        AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
+    :applyChapterFilters = 0
+    OR (
+        -- A chapter without scanlators is excluded through the empty name
+        EXISTS (
+            SELECT 1
+            FROM chapter EC
+            JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
+            WHERE EC.id = C.id
+            AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
+        )
+        -- No included languages means every language
+        AND (
+            C.remote_language IS NULL
+            OR NOT EXISTS (SELECT 1 FROM included_language IL WHERE IL.manga_id = C.manga_id)
+            OR C.remote_language IN (SELECT language FROM included_language IL WHERE IL.manga_id = C.manga_id)
+        )
     )
+);
+
+getLockedUnreadLibraryChapters:
+-- What libraryView counts as lockedUnreadCount, before the scheduled time is checked
+SELECT
+    C.id, C.manga_id, C.remote_url, C.remote_name, C.remote_scanlators, C.remote_volume, C.remote_number,
+    C.remote_date_upload, C.remote_order, C.remote_memo, C.remote_language, C.remote_content_access, C.remote_unlock_at,
+    C.remote_note, C.remote_thumbnail, C.remote_stats, C.remote_has_music, C.user_read, C.user_bookmark, C.user_last_page_read, C.state_date_fetch
+FROM chapter C
+WHERE C.user_read = 0
+AND C.remote_content_access NOT IN (0, 1)
+AND C.manga_id IN (SELECT id FROM manga WHERE user_favorite_at IS NOT NULL)
+AND EXISTS (
+    SELECT 1
+    FROM chapter EC
+    JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
+    WHERE EC.id = C.id
+    AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
+)
+AND (
+    C.remote_language IS NULL
+    OR NOT EXISTS (SELECT 1 FROM included_language IL WHERE IL.manga_id = C.manga_id)
+    OR C.remote_language IN (SELECT language FROM included_language IL WHERE IL.manga_id = C.manga_id)
 );
 
 getChaptersByMangaIds:
@@ -78,6 +109,12 @@ getChapterSummaryByMangaId:
 SELECT count(*) AS total, max(CAST(remote_number AS REAL)) AS latestChapterNumber
 FROM chapter
 WHERE manga_id = :mangaId;
+
+getLanguagesByMangaId:
+SELECT DISTINCT remote_language
+FROM chapter
+WHERE manga_id = :mangaId
+AND remote_language IS NOT NULL;
 
 getScanlatorsByMangaId:
 SELECT DISTINCT remote_scanlators
@@ -153,5 +190,6 @@ SET remote_name = :remoteName,
     remote_note = :remoteNote,
     remote_thumbnail = :remoteThumbnail,
     remote_stats = :remoteStats,
-    remote_has_music = :remoteHasMusic
+    remote_has_music = :remoteHasMusic,
+    state_date_fetch = coalesce(:stateDateFetch, state_date_fetch)
 WHERE id = :id;

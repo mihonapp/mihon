@@ -18,9 +18,13 @@ interface ChapterRepository {
         updated: List<ChapterRemoteUpdate>,
     ): List<Chapter>
 
-    suspend fun getChapterByMangaId(mangaId: Long, applyScanlatorFilter: Boolean = false): List<Chapter>
+    suspend fun getChapterByMangaId(mangaId: Long, applyChapterFilters: Boolean = false): List<Chapter>
 
     suspend fun getChaptersByMangaIds(mangaIds: List<Long>): Map<Long, List<Chapter>>
+
+    suspend fun getLockedUnreadLibraryChapters(): List<Chapter>
+
+    fun getLockedUnreadLibraryChaptersAsFlow(): Flow<List<Chapter>>
 
     suspend fun getChapterSummaryByMangaId(mangaId: Long): ChapterSummary
 
@@ -28,11 +32,13 @@ interface ChapterRepository {
 
     fun getScanlatorsByMangaIdAsFlow(mangaId: Long): Flow<List<String>>
 
+    fun getLanguagesByMangaIdAsFlow(mangaId: Long): Flow<List<String>>
+
     suspend fun getBookmarkedChaptersByMangaId(mangaId: Long): List<Chapter>
 
     suspend fun getChapterById(id: Long): Chapter?
 
-    suspend fun getChapterByMangaIdAsFlow(mangaId: Long, applyScanlatorFilter: Boolean = false): Flow<List<Chapter>>
+    suspend fun getChapterByMangaIdAsFlow(mangaId: Long, applyChapterFilters: Boolean = false): Flow<List<Chapter>>
 
     suspend fun getChapterByUrlAndMangaId(url: String, mangaId: Long): Chapter?
 }

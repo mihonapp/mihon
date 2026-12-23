@@ -55,7 +55,7 @@ class DeepLinkViewModel(
                 return@launch
             }
 
-            val manga = networkToLocalManga(resource.manga.toDomainManga(source.id))
+            val manga = networkToLocalManga(resource.manga.toDomainManga(source))
             val chapter = resource.chapter?.let { getChapterFromSChapter(it, manga, source) }
             state.update { State.Result(manga, chapter?.id) }
         }

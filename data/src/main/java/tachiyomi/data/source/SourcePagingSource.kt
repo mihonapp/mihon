@@ -62,7 +62,7 @@ abstract class BaseSourcePagingSource(
             }
 
             val manga = mangasPage.mangas
-                .map { it.toDomainManga(source.id) }
+                .map { it.toDomainManga(source) }
                 .filter { seenManga.add(it.url) }
                 .let { networkToLocalManga(it) }
 

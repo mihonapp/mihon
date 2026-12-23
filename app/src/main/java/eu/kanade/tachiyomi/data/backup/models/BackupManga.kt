@@ -71,6 +71,7 @@ class BackupManga(
     @ProtoNumber(125) var likes: Long? = null,
     @ProtoNumber(126) var followers: Long? = null,
     @ProtoNumber(127) var extraInfo: List<BackupExtraInfo> = emptyList(),
+    @ProtoNumber(128) var includedLanguages: List<String> = emptyList(),
 ) {
     fun getMangaImpl(): Manga {
         return Manga.create().copy(

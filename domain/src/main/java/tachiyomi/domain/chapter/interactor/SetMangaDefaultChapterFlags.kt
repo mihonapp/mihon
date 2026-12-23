@@ -28,10 +28,12 @@ class SetMangaDefaultChapterFlags(
                 unreadFilter = filterChapterByRead.get(),
                 downloadedFilter = filterChapterByDownloaded.get(),
                 bookmarkedFilter = filterChapterByBookmarked.get(),
+                lockedFilter = filterChapterByLocked.get(),
                 sortingMode = sortChapterBySourceOrNumber.get(),
                 sortingDirection = sortChapterByAscendingOrDescending.get(),
                 displayMode = displayChapterByNameOrNumber.get(),
-                showChapterThumbnail = displayChapterThumbnail.get(),
+                hideChapterThumbnail = hideChapterThumbnail.get(),
+                showChapterStats = displayChapterStats.get(),
             )
         }
     }

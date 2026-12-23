@@ -38,7 +38,7 @@ class FetchInterval(
             val lastUpdate = if (foundRelease) today else manga.lastUpdate?.toLocalDateTime(timeZone)?.date
             ReleaseSchedule.fixed(-manga.fetchInterval, lastUpdate ?: today)
         } else {
-            val chapters = getChaptersByMangaId.await(manga.id, applyScanlatorFilter = true)
+            val chapters = getChaptersByMangaId.await(manga.id, applyChapterFilters = true)
             ReleaseSchedule.estimate(chapters, timeZone, today)
         }
 

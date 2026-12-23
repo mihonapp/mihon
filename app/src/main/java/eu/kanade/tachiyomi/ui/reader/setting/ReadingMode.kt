@@ -18,7 +18,9 @@ import mihon.icons.custommaterialsymbols.rounded.ReaderLongStripGaps
 import mihon.icons.custommaterialsymbols.rounded.ReaderRightToLeft
 import mihon.icons.custommaterialsymbols.rounded.ReaderVertical
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.AutoMode
 import mihon.icons.materialsymbols.rounded.MobileGear
+import tachiyomi.domain.manga.model.PreferredReadingMode
 import tachiyomi.i18n.MR
 
 enum class ReadingMode(
@@ -29,6 +31,9 @@ enum class ReadingMode(
     val type: ViewerType? = null,
 ) {
     DEFAULT(MR.strings.label_default, MaterialSymbols.Rounded.MobileGear, 0x00000000),
+
+    /** The mode the source suggests for the entry, else the default. */
+    AUTO(MR.strings.label_auto, MaterialSymbols.Rounded.AutoMode, 0x00000006),
     LEFT_TO_RIGHT(
         MR.strings.left_to_right_viewer,
         CustomMaterialSymbols.Rounded.ReaderLeftToRight,
@@ -71,6 +76,25 @@ enum class ReadingMode(
 
         fun fromPreference(preference: Int?): ReadingMode = entries.find { it.flagValue == preference } ?: DEFAULT
 
+        /** The mode the viewer uses, with [DEFAULT] and [AUTO] resolved. */
+        fun resolve(mangaMode: Int?, defaultMode: Int, sourceMode: PreferredReadingMode?): ReadingMode {
+            val sourceReadingMode = when (sourceMode) {
+                PreferredReadingMode.RightToLeft -> RIGHT_TO_LEFT
+                PreferredReadingMode.LeftToRight -> LEFT_TO_RIGHT
+                PreferredReadingMode.LongStrip -> WEBTOON
+                null -> null
+            }
+            val defaultReadingMode = when (val mode = fromPreference(defaultMode)) {
+                DEFAULT, AUTO -> sourceReadingMode ?: RIGHT_TO_LEFT
+                else -> mode
+            }
+            return when (val mode = fromPreference(mangaMode)) {
+                DEFAULT -> defaultReadingMode
+                AUTO -> sourceReadingMode ?: defaultReadingMode
+                else -> mode
+            }
+        }
+
         fun isPagerType(preference: Int): Boolean {
             val mode = fromPreference(preference)
             return mode.type is ViewerType.Pager
@@ -84,7 +108,7 @@ enum class ReadingMode(
                     VERTICAL -> WebGpuViewer(activity, isReversed = false, isVertical = true)
                     WEBTOON -> WebGpuViewerContinuous(activity, useGap = false)
                     CONTINUOUS_VERTICAL -> WebGpuViewerContinuous(activity, useGap = true)
-                    DEFAULT -> throw IllegalStateException("Preference value must be resolved: $preference")
+                    DEFAULT, AUTO -> throw IllegalStateException("Preference value must be resolved: $preference")
                 }
             }
             return when (fromPreference(preference)) {
@@ -93,7 +117,7 @@ enum class ReadingMode(
                 VERTICAL -> VerticalPagerViewer(activity)
                 WEBTOON -> WebtoonViewer(activity)
                 CONTINUOUS_VERTICAL -> WebtoonViewer(activity, isContinuous = false)
-                DEFAULT -> throw IllegalStateException("Preference value must be resolved: $preference")
+                DEFAULT, AUTO -> throw IllegalStateException("Preference value must be resolved: $preference")
             }
         }
     }

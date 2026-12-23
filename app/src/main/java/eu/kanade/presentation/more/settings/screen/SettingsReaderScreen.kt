@@ -113,6 +113,10 @@ data object SettingsReaderScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_keep_screen_on),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.playMusic,
+                    title = stringResource(MR.strings.pref_play_music),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.showPageNumber,
                     title = stringResource(MR.strings.pref_show_page_number),
                 ),
@@ -413,7 +417,7 @@ data object SettingsReaderScreen : SearchableSettings {
                 ),
                 Preference.PreferenceItem.MultiSelectListPreference(
                     preference = readerPreferences.verticalNavigator,
-                    entries = ReadingMode.entries.filter { it != ReadingMode.DEFAULT }
+                    entries = ReadingMode.entries.filter { it.type != null }
                         .associate { it to stringResource(it.stringRes) },
                     title = stringResource(MR.strings.pref_vertical_navigator),
                 ),

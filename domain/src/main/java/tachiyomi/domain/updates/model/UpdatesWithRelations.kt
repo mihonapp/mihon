@@ -1,5 +1,6 @@
 package tachiyomi.domain.updates.model
 
+import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.manga.model.MangaCover
 import kotlin.time.Instant
 
@@ -13,6 +14,7 @@ data class UpdatesWithRelations(
     val read: Boolean,
     val bookmark: Boolean,
     val lastPageRead: Int,
+    val contentAccess: ContentAccess,
     val sourceId: Long,
     val dateFetch: Instant,
     val coverData: MangaCover,

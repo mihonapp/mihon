@@ -1,5 +1,6 @@
 package mihon.domain.manga.model
 
+import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.SManga
 import tachiyomi.domain.manga.model.ContentRating
 import tachiyomi.domain.manga.model.ExternalLink
@@ -11,7 +12,7 @@ import tachiyomi.domain.manga.model.MangaStatus
 import tachiyomi.domain.manga.model.MangaTracker
 import tachiyomi.domain.manga.model.PreferredReadingMode
 
-fun SManga.toDomainManga(sourceId: Long): Manga {
+fun SManga.toDomainManga(source: Source): Manga {
     return Manga.create().copy(
         url = url,
         title = title,
@@ -23,7 +24,7 @@ fun SManga.toDomainManga(sourceId: Long): Manga {
         status = MangaStatus.fromCode(status),
         thumbnailUrl = thumbnail_url,
         banner = banner,
-        language = language?.ifEmpty { null }?.lowercase(),
+        language = (language?.ifEmpty { null } ?: source.language).ifEmpty { null }?.lowercase(),
         originalLanguage = originalLanguage?.ifEmpty { null }?.lowercase(),
         contentRating = contentRating?.toDomain(),
         rating = rating?.toDomain(),
@@ -35,7 +36,7 @@ fun SManga.toDomainManga(sourceId: Long): Manga {
         updateStrategy = update_strategy,
         initialized = initialized,
         memo = memo,
-        source = sourceId,
+        source = source.id,
     )
 }
 

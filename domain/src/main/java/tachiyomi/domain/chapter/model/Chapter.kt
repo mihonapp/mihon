@@ -30,11 +30,20 @@ data class Chapter(
     /** [number] as a double, -1 when unknown, for code that doesn't handle [number] yet. */
     val chapterNumber: Double = number.toChapterNumber()
 
+    val volumeNumber: Double?
+        get() = volume?.toChapterNumber()
+
     val scanlator: String?
         get() = scanlators.toScanlator()
 
     val isRecognizedNumber: Boolean
         get() = chapterNumber >= 0f
+
+    /** Whether [other] is the same volume and chapter. A missing volume matches any, since sources often omit it. */
+    fun isDuplicateOf(other: Chapter): Boolean {
+        if (!isRecognizedNumber || chapterNumber != other.chapterNumber) return false
+        return volume == null || other.volume == null || volumeNumber == other.volumeNumber
+    }
 
     fun copyFrom(other: Chapter): Chapter {
         return copy(

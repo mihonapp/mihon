@@ -54,6 +54,7 @@ import tachiyomi.core.common.util.lang.pausedWhileUnsubscribed
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChapter
 import tachiyomi.domain.chapter.interactor.UpdateChapter
+import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterUpdate
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetManga
@@ -453,6 +454,13 @@ class UpdatesViewModel(
         this.dialog.update { dialog }
     }
 
+    fun showChapterInfo(item: UpdatesItem) {
+        viewModelScope.launch {
+            val chapter = getChapter.await(item.update.chapterId) ?: return@launch
+            setDialog(Dialog.ChapterInfo(chapter, item.update.sourceId))
+        }
+    }
+
     fun resetNewUpdatesCount() {
         libraryPreferences.newUpdatesCount.set(0)
     }
@@ -523,6 +531,7 @@ class UpdatesViewModel(
     sealed interface Dialog {
         data class DeleteConfirmation(val toDelete: List<UpdatesItem>) : Dialog
         data object FilterSheet : Dialog
+        data class ChapterInfo(val chapter: Chapter, val source: Long) : Dialog
     }
 
     sealed interface Event {

@@ -58,15 +58,20 @@ class MigrateMangaUseCase(
                 val prevMangaChapters = getChaptersByMangaId.await(current.id)
                 val mangaChapters = getChaptersByMangaId.await(target.id)
 
-                val maxChapterRead = prevMangaChapters
+                val maxChapterReadByVolume = prevMangaChapters
                     .filter { it.read }
-                    .maxOfOrNull { it.chapterNumber }
+                    .groupBy { it.volumeNumber }
+                    .mapValues { (_, chapters) -> chapters.maxOf { it.chapterNumber } }
 
                 val chapterUpdates = mangaChapters
                     .filter { it.isRecognizedNumber }
                     .map { mangaChapter ->
-                        val prevChapter = prevMangaChapters
-                            .find { it.isRecognizedNumber && it.chapterNumber == mangaChapter.chapterNumber }
+                        val prevChapter = prevMangaChapters.find { it.isDuplicateOf(mangaChapter) }
+                        val volume = mangaChapter.volumeNumber
+                        val isUpToLastRead = maxChapterReadByVolume.any { (readVolume, maxChapterRead) ->
+                            val isLaterVolume = volume != null && readVolume != null && volume > readVolume
+                            !isLaterVolume && mangaChapter.chapterNumber <= maxChapterRead
+                        }
 
                         ChapterUpdate(mangaChapter.id) {
                             if (prevChapter != null) {
@@ -74,7 +79,7 @@ class MigrateMangaUseCase(
                                 bookmark = prevChapter.bookmark
                             }
 
-                            if (maxChapterRead != null && mangaChapter.chapterNumber <= maxChapterRead) {
+                            if (isUpToLastRead) {
                                 read = true
                             }
                         }

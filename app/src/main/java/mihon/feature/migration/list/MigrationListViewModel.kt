@@ -194,9 +194,9 @@ class MigrationListViewModel(
     ): Pair<Manga, ChapterInfo>? {
         return try {
             val searchResult = if (deepSearchMode) {
-                smartSearchEngine.deepSearch(source, manga.title)
+                smartSearchEngine.deepSearch(source, manga.title, manga.altTitles)
             } else {
-                smartSearchEngine.regularSearch(source, manga.title)
+                smartSearchEngine.regularSearch(source, manga.title, manga.altTitles)
             }
 
             if (searchResult == null || (searchResult.url == manga.url && source.id == manga.source)) return null

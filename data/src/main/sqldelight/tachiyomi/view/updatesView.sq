@@ -17,6 +17,8 @@ SELECT
     manga.state_cover_last_modified AS coverLastModified,
     chapter.remote_date_upload AS dateUpload,
     chapter.state_date_fetch AS dateFetch,
+    chapter.remote_content_access AS contentAccess,
+    chapter.remote_unlock_at AS unlockAt,
     -- Set when every scanlator the chapter names is excluded
     (
         SELECT min(ES.scanlator)
@@ -30,13 +32,18 @@ FROM manga JOIN chapter
 ON manga.id = chapter.manga_id
 WHERE user_favorite_at IS NOT NULL
 AND state_date_fetch > user_favorite_at
+AND (
+    chapter.remote_language IS NULL
+    OR NOT EXISTS (SELECT 1 FROM included_language IL WHERE IL.manga_id = chapter.manga_id)
+    OR chapter.remote_language IN (SELECT language FROM included_language IL WHERE IL.manga_id = chapter.manga_id)
+)
 ORDER BY state_date_fetch DESC;
 
 getRecentUpdatesWithFilters:
 SELECT
     mangaId, mangaTitle, chapterId, chapterName, scanlators, chapterUrl, read, bookmark,
     lastPageRead, sourceId, favorite, thumbnailUrl, coverLastModified, dateUpload, dateFetch,
-    excludedScanlator
+    contentAccess, unlockAt, excludedScanlator
 FROM updatesView
 WHERE dateUpload > :after
 AND (:read IS NULL OR read = :read)
@@ -82,7 +89,7 @@ getReadUpdates:
 SELECT
     mangaId, mangaTitle, chapterId, chapterName, scanlators, chapterUrl, read, bookmark,
     lastPageRead, sourceId, favorite, thumbnailUrl, coverLastModified, dateUpload, dateFetch,
-    excludedScanlator
+    contentAccess, unlockAt, excludedScanlator
 FROM updatesView
 WHERE read = 1
 AND dateUpload > :after
@@ -93,7 +100,7 @@ getUnreadUpdates:
 SELECT
     mangaId, mangaTitle, chapterId, chapterName, scanlators, chapterUrl, read, bookmark,
     lastPageRead, sourceId, favorite, thumbnailUrl, coverLastModified, dateUpload, dateFetch,
-    excludedScanlator
+    contentAccess, unlockAt, excludedScanlator
 FROM updatesView
 WHERE read = 0
 AND dateUpload > :after

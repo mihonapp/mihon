@@ -32,6 +32,8 @@ import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * This class is used to manage chapter downloads in the application. It must be instantiated once
@@ -140,7 +142,9 @@ class DownloadManager(
      * @param autoStart whether to start the downloader after enqueing the chapters.
      */
     suspend fun downloadChapters(manga: Manga, chapters: List<Chapter>, autoStart: Boolean = true) {
-        if (downloader.queueChapters(manga, chapters, autoStart)) {
+        val now = Clock.System.now()
+        val unlockedChapters = chapters.filterNot { it.contentAccess.isLockedAt(now) }
+        if (downloader.queueChapters(manga, unlockedChapters, autoStart)) {
             startDownloads()
         }
     }
@@ -160,17 +164,22 @@ class DownloadManager(
     }
 
     /**
-     * Returns the page images of a downloaded chapter, in reading order.
+     * Returns the page images of a downloaded chapter, in reading order, with the music each one plays.
      *
      * @param source the source of the chapter.
      * @param manga the manga of the chapter.
      * @param chapter the downloaded chapter.
      */
-    suspend fun getPageFiles(source: Source, manga: Manga, chapter: Chapter): List<UniFile> {
+    suspend fun getPageFiles(source: Source, manga: Manga, chapter: Chapter): List<PageFile> {
         val chapterDir = provider.findChapterDir(chapter.name, chapter.scanlator, chapter.url, manga.title, source)
+        val allFiles = withContext(Dispatchers.IO) { chapterDir?.listFiles().orEmpty().toList() }
         val files = withContext(Dispatchers.IO) {
-            chapterDir?.listFiles().orEmpty()
-                .filter { it.isFile && ImageUtil.isImage(it.name) { it.openInputStream() } }
+            allFiles.filter { it.isFile && ImageUtil.isImage(it.name) { it.openInputStream() } }
+        }
+        val music = withContext(Dispatchers.IO) {
+            allFiles.firstOrNull { it.name == DownloadedMusic.FILE }
+                ?.openInputStream()
+                ?.use { DownloadedMusic.decode(it.readBytes().decodeToString()) }
         }
 
         if (files.isEmpty()) {
@@ -178,6 +187,10 @@ class DownloadManager(
         }
 
         return files.sortedBy { it.name }
+            .mapIndexed { i, file ->
+                val musicFile = music?.fileFor(i)?.let { name -> allFiles.firstOrNull { it.name == name } }
+                PageFile(image = file, music = musicFile)
+            }
     }
 
     /**
@@ -206,6 +219,14 @@ class DownloadManager(
         sourceId: Long,
     ): Boolean {
         return cache.isChapterDownloaded(chapterName, chapterScanlator, chapterUrl, mangaTitle, sourceId)
+    }
+
+    /**
+     * Whether the chapter can be read now: its source doesn't lock it, or it's downloaded.
+     */
+    fun isChapterReadable(chapter: Chapter, manga: Manga, now: Instant): Boolean {
+        if (!chapter.contentAccess.isLockedAt(now)) return true
+        return isChapterDownloaded(chapter.name, chapter.scanlator, chapter.url, manga.title, manga.source)
     }
 
     /**
@@ -471,4 +492,6 @@ class DownloadManager(
                     .asFlow(),
             )
         }
+
+    class PageFile(val image: UniFile, val music: UniFile?)
 }

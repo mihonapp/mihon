@@ -23,10 +23,13 @@ import eu.kanade.core.preference.asState
 import eu.kanade.core.util.addOrRemove
 import eu.kanade.core.util.insertSeparators
 import eu.kanade.domain.base.BasePreferences
+import eu.kanade.domain.chapter.interactor.GetAvailableLanguages
 import eu.kanade.domain.chapter.interactor.GetAvailableScanlators
 import eu.kanade.domain.chapter.interactor.SetReadStatus
 import eu.kanade.domain.manga.interactor.GetExcludedScanlators
+import eu.kanade.domain.manga.interactor.GetIncludedLanguages
 import eu.kanade.domain.manga.interactor.SetExcludedScanlators
+import eu.kanade.domain.manga.interactor.SetIncludedLanguages
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.manga.model.chaptersFiltered
 import eu.kanade.domain.manga.model.downloadedFilter
@@ -38,6 +41,7 @@ import eu.kanade.domain.track.model.AutoTrackState
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.presentation.manga.DownloadAction
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
+import eu.kanade.presentation.manga.components.TrackerLink
 import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.download.DownloadCache
@@ -92,6 +96,7 @@ import tachiyomi.domain.chapter.interactor.SetMangaDefaultChapterFlags
 import tachiyomi.domain.chapter.interactor.UpdateChapter
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterUpdate
+import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.chapter.model.NoChaptersException
 import tachiyomi.domain.chapter.service.calculateChapterGap
 import tachiyomi.domain.chapter.service.getChapterSort
@@ -103,12 +108,15 @@ import tachiyomi.domain.manga.interactor.SetMangaChapterFlags
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaWithChapterCount
 import tachiyomi.domain.manga.model.applyFilter
+import tachiyomi.domain.manga.service.TrackerUrlResolver
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.i18n.MR
 import tachiyomi.source.local.isLocal
 import kotlin.math.floor
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 @AssistedInject
 class MangaViewModel(
@@ -130,6 +138,9 @@ class MangaViewModel(
     private val getAvailableScanlators: GetAvailableScanlators,
     private val getExcludedScanlators: GetExcludedScanlators,
     private val setExcludedScanlators: SetExcludedScanlators,
+    private val getAvailableLanguages: GetAvailableLanguages,
+    private val getIncludedLanguages: GetIncludedLanguages,
+    private val setIncludedLanguages: SetIncludedLanguages,
     private val setMangaChapterFlags: SetMangaChapterFlags,
     private val setMangaDefaultChapterFlags: SetMangaDefaultChapterFlags,
     private val setReadStatus: SetReadStatus,
@@ -142,6 +153,7 @@ class MangaViewModel(
     private val filterChaptersForDownload: FilterChaptersForDownload,
     private val updateMangaFromRemote: UpdateMangaFromRemote,
     private val sourceManager: SourceManager,
+    trackerUrlResolvers: Set<TrackerUrlResolver>,
     private val refreshTracks: RefreshTracks,
     private val coverCache: CoverCache,
 ) : ViewModel() {
@@ -206,6 +218,8 @@ class MangaViewModel(
 
     private val hideMissingChapters = libraryPreferences.hideMissingChapters.get()
 
+    private val urlResolversByTracker = trackerUrlResolvers.associateBy { it.mangaTracker }
+
     private var hasPromptedToAddBefore = false
 
     private val defaultChapterFlagsJob = viewModelScope.launch {
@@ -219,7 +233,7 @@ class MangaViewModel(
         flow {
             // So an entry outside the library isn't shown with its old chapter settings first
             defaultChapterFlagsJob.join()
-            emitAll(getMangaAndChapters.subscribe(mangaId, applyScanlatorFilter = true))
+            emitAll(getMangaAndChapters.subscribe(mangaId, applyChapterFilters = true))
         }
             .distinctUntilChanged(),
         downloadCache.changes.pausedWhileUnsubscribed(),
@@ -231,13 +245,25 @@ class MangaViewModel(
             source = source,
             sourceName = source.getNameForMangaInfo(sourcePreferences),
             chapters = chapters.toChapterListItems(manga),
+            trackerLinks = manga.trackers.mapNotNull { (tracker, remoteId) ->
+                urlResolversByTracker[tracker]?.let { resolver ->
+                    TrackerLink(
+                        name = resolver.name,
+                        logo = resolver.getLogo(),
+                        remoteId = remoteId,
+                        url = resolver.url(remoteId),
+                    )
+                }
+            },
         )
     }
 
-    private val scanlators = combine(
+    private val chapterFilterOptions = combine(
         getAvailableScanlators.subscribe(mangaId).distinctUntilChanged(),
         getExcludedScanlators.subscribe(mangaId).distinctUntilChanged(),
-        ::Pair,
+        getAvailableLanguages.subscribe(mangaId).distinctUntilChanged(),
+        getIncludedLanguages.subscribe(mangaId).distinctUntilChanged(),
+        ::ChapterFilterOptions,
     )
 
     private val trackers = flow { emit(sourceManager.getOrStub(getMangaAndChapters.awaitManga(mangaId).source)) }
@@ -258,13 +284,13 @@ class MangaViewModel(
 
     val state: StateFlow<State> = combine(
         mangaAndChapters,
-        scanlators,
+        chapterFilterOptions,
         trackers,
         combine(selectedChapterIds, queuedDownloadStates.pausedWhileUnsubscribed(), ::Pair),
         combine(dialog, isRefreshingData, basePreferences.downloadedOnly.changes(), ::Triple),
     ) {
             mangaAndChapters,
-            (availableScanlators, excludedScanlators),
+            chapterFilterOptions,
             (trackingCount, hasLoggedInTrackers),
             (selectedIds, downloads),
             (dialog, isRefreshingData, downloadedOnly),
@@ -273,6 +299,7 @@ class MangaViewModel(
             manga = mangaAndChapters.manga,
             source = mangaAndChapters.source,
             sourceName = mangaAndChapters.sourceName,
+            trackerLinks = mangaAndChapters.trackerLinks,
             isFromSource = isFromSource,
             chapters = mangaAndChapters.chapters.map { item ->
                 val downloadState = downloads[item.id]
@@ -283,8 +310,10 @@ class MangaViewModel(
                     selected = selected,
                 )
             },
-            availableScanlators = availableScanlators,
-            excludedScanlators = excludedScanlators,
+            availableScanlators = chapterFilterOptions.availableScanlators,
+            excludedScanlators = chapterFilterOptions.excludedScanlators,
+            availableLanguages = chapterFilterOptions.availableLanguages,
+            includedLanguages = chapterFilterOptions.includedLanguages,
             trackingCount = trackingCount,
             hasLoggedInTrackers = hasLoggedInTrackers,
             isRefreshingData = isRefreshingData,
@@ -666,8 +695,10 @@ class MangaViewModel(
 
     private fun getUnreadChapters(): List<Chapter> {
         val chapterItems = if (skipFiltered) filteredChapters.orEmpty() else allChapters.orEmpty()
+        val now = Clock.System.now()
         return chapterItems
             .filter { (chapter, dlStatus) -> !chapter.read && dlStatus == Download.State.NOT_DOWNLOADED }
+            .filter { it.isReadableAt(now) }
             .map { it.chapter }
     }
 
@@ -679,8 +710,10 @@ class MangaViewModel(
 
     private fun getBookmarkedChapters(): List<Chapter> {
         val chapterItems = if (skipFiltered) filteredChapters.orEmpty() else allChapters.orEmpty()
+        val now = Clock.System.now()
         return chapterItems
             .filter { (chapter, dlStatus) -> chapter.bookmark && dlStatus == Download.State.NOT_DOWNLOADED }
+            .filter { it.isReadableAt(now) }
             .map { it.chapter }
     }
 
@@ -941,6 +974,20 @@ class MangaViewModel(
         }
     }
 
+    fun setLockedFilter(state: TriState) {
+        val manga = successState?.manga ?: return
+
+        val flag = when (state) {
+            TriState.DISABLED -> Manga.SHOW_ALL
+            TriState.ENABLED_IS -> Manga.CHAPTER_SHOW_LOCKED
+            TriState.ENABLED_NOT -> Manga.CHAPTER_SHOW_NOT_LOCKED
+        }
+
+        appScope.launch {
+            setMangaChapterFlags.awaitSetLockedFilter(manga, flag)
+        }
+    }
+
     /**
      * Sets the active display mode.
      * @param mode the mode to set.
@@ -953,12 +1000,22 @@ class MangaViewModel(
         }
     }
 
+    fun setChapterStats(enabled: Boolean) {
+        val manga = successState?.manga ?: return
+        appScope.launch {
+            setMangaChapterFlags.awaitSetChapterStats(
+                manga = manga,
+                flag = if (enabled) Manga.CHAPTER_STATS_MASK else 0L,
+            )
+        }
+    }
+
     fun setChapterThumbnail(enabled: Boolean) {
         val manga = successState?.manga ?: return
         appScope.launch {
             setMangaChapterFlags.awaitSetChapterThumbnail(
                 manga = manga,
-                flag = if (enabled) Manga.CHAPTER_THUMBNAIL_MASK else 0L,
+                flag = if (enabled) 0L else Manga.CHAPTER_HIDE_THUMBNAIL_MASK,
             )
         }
     }
@@ -1076,6 +1133,8 @@ class MangaViewModel(
         data object RemoveFromLibrary : Dialog
         data object SettingsSheet : Dialog
         data object FullCover : Dialog
+        data object AboutSheet : Dialog
+        data class ChapterInfo(val chapter: Chapter) : Dialog
     }
 
     fun dismissDialog() {
@@ -1094,6 +1153,14 @@ class MangaViewModel(
         dialog.value = Dialog.FullCover
     }
 
+    fun showAboutSheet() {
+        dialog.value = Dialog.AboutSheet
+    }
+
+    fun showChapterInfo(chapter: Chapter) {
+        dialog.value = Dialog.ChapterInfo(chapter)
+    }
+
     fun showMigrateDialog(duplicate: Manga) {
         val manga = successState?.manga ?: return
         dialog.value = Dialog.Migrate(target = manga, current = duplicate)
@@ -1105,11 +1172,25 @@ class MangaViewModel(
         }
     }
 
+    fun setIncludedLanguages(includedLanguages: Set<String>) {
+        viewModelScope.launch {
+            setIncludedLanguages.await(mangaId, includedLanguages)
+        }
+    }
+
+    private data class ChapterFilterOptions(
+        val availableScanlators: Set<String>,
+        val excludedScanlators: Set<String>,
+        val availableLanguages: Set<String>,
+        val includedLanguages: Set<String>,
+    )
+
     private data class MangaAndChapters(
         val manga: Manga,
         val source: Source,
         val sourceName: String,
         val chapters: List<ChapterList.Item>,
+        val trackerLinks: List<TrackerLink>,
     )
 
     sealed interface State {
@@ -1121,10 +1202,13 @@ class MangaViewModel(
             val manga: Manga,
             val source: Source,
             val sourceName: String,
+            val trackerLinks: List<TrackerLink>,
             val isFromSource: Boolean,
             val chapters: List<ChapterList.Item>,
             val availableScanlators: Set<String>,
             val excludedScanlators: Set<String>,
+            val availableLanguages: Set<String>,
+            val includedLanguages: Set<String>,
             val trackingCount: Int = 0,
             val hasLoggedInTrackers: Boolean = false,
             val isRefreshingData: Boolean = false,
@@ -1132,9 +1216,37 @@ class MangaViewModel(
             val hideMissingChapters: Boolean = false,
             val downloadedOnly: Boolean = false,
         ) : State {
+            val hasAboutDetails by lazy {
+                manga.altTitles.isNotEmpty() ||
+                    manga.extraInfo.isNotEmpty() ||
+                    manga.externalLinks.isNotEmpty() ||
+                    manga.trackers.isNotEmpty() ||
+                    manga.rating != null ||
+                    manga.contentRating != null ||
+                    manga.originalLanguage != null ||
+                    manga.stats.views != null ||
+                    manga.stats.likes != null ||
+                    manga.stats.followers != null
+            }
+
             val processedChapters by lazy {
                 chapters.applyFilters(manga).toList()
             }
+
+            val showChapterLanguage by lazy {
+                chapters.asSequence()
+                    .mapNotNull { it.chapter.language }
+                    .distinct()
+                    .take(2)
+                    .count() > 1
+            }
+
+            val hasChapterThumbnails by lazy {
+                chapters.fastAny { it.chapter.thumbnail != null }
+            }
+
+            val showChapterThumbnail: Boolean
+                get() = manga.showChapterThumbnail && hasChapterThumbnails
 
             val chapterThumbnailRatio by lazy {
                 val ratios = chapters.mapNotNull { it.chapter.thumbnail?.aspectRatio }.sorted()
@@ -1196,8 +1308,18 @@ class MangaViewModel(
             val scanlatorFilterActive: Boolean
                 get() = excludedScanlators.intersect(availableScanlators).isNotEmpty()
 
+            val languageFilterActive: Boolean
+                get() = includedLanguages.isNotEmpty()
+
+            val canFilterLanguages: Boolean
+                get() = availableLanguages.size > 1 || languageFilterActive
+
+            val canFilterLocked: Boolean
+                get() = manga.lockedFilter != TriState.DISABLED ||
+                    chapters.any { it.chapter.contentAccess != ContentAccess.Open }
+
             val filterActive: Boolean
-                get() = scanlatorFilterActive || manga.chaptersFiltered(downloadedOnly)
+                get() = scanlatorFilterActive || languageFilterActive || manga.chaptersFiltered(downloadedOnly)
 
             /**
              * Applies the view filters to the list of chapters obtained from the database.
@@ -1208,11 +1330,14 @@ class MangaViewModel(
                 val unreadFilter = manga.unreadFilter
                 val downloadedFilter = manga.downloadedFilter(downloadedOnly)
                 val bookmarkedFilter = manga.bookmarkedFilter
+                val lockedFilter = manga.lockedFilter
+                val now = Clock.System.now()
                 val chapterSort = getChapterSort(manga)
                 return asSequence()
                     .filter { (chapter) -> applyFilter(unreadFilter) { !chapter.read } }
                     .filter { (chapter) -> applyFilter(bookmarkedFilter) { chapter.bookmark } }
                     .filter { applyFilter(downloadedFilter) { it.isDownloaded || isLocalManga } }
+                    .filter { applyFilter(lockedFilter) { !it.isReadableAt(now) } }
                     .sortedWith { (chapter1), (chapter2) -> chapterSort(chapter1, chapter2) }
             }
         }
@@ -1235,5 +1360,7 @@ sealed class ChapterList {
     ) : ChapterList() {
         val id = chapter.id
         val isDownloaded = downloadState == Download.State.DOWNLOADED
+
+        fun isReadableAt(now: Instant) = isDownloaded || !chapter.contentAccess.isLockedAt(now)
     }
 }

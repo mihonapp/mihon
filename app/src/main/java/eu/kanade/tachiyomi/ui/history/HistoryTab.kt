@@ -15,6 +15,7 @@ import eu.kanade.presentation.history.HistoryScreen
 import eu.kanade.presentation.history.components.HistoryDeleteAllDialog
 import eu.kanade.presentation.history.components.HistoryDeleteDialog
 import eu.kanade.presentation.manga.DuplicateMangaDialog
+import eu.kanade.presentation.manga.components.ChapterInfoSheet
 import eu.kanade.tachiyomi.ui.home.TopLevelRoute
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
@@ -91,6 +92,17 @@ fun HistoryTab() {
                 target = dialog.target,
                 // Initiated from the context of [dialog.target] so we show [dialog.current].
                 onClickTitle = { navigator.push(MangaRoute(dialog.current.id)) },
+                onDismissRequest = onDismissRequest,
+            )
+        }
+        is HistoryViewModel.Dialog.ChapterInfo -> {
+            ChapterInfoSheet(
+                chapter = dialog.chapter,
+                source = dialog.source,
+                onReadAnyway = {
+                    val chapter = dialog.chapter
+                    context.startActivity(ReaderActivity.newIntent(context, chapter.mangaId, chapter.id))
+                },
                 onDismissRequest = onDismissRequest,
             )
         }

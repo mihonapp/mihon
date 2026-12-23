@@ -212,7 +212,7 @@ class ReaderViewModel(
 
     private suspend fun getUnfilteredChapterList(): List<Chapter> {
         return unfilteredChapterList
-            ?: getChaptersByMangaId.await(manga!!.id, applyScanlatorFilter = false)
+            ?: getChaptersByMangaId.await(manga!!.id, applyChapterFilters = false)
                 .also { unfilteredChapterList = it }
     }
 
@@ -223,7 +223,7 @@ class ReaderViewModel(
 
     private suspend fun loadChapterList(): List<ReaderChapter> {
         val manga = manga!!
-        val chapters = getChaptersByMangaId.await(manga.id, applyScanlatorFilter = true)
+        val chapters = getChaptersByMangaId.await(manga.id, applyChapterFilters = true)
             .let { filtered ->
                 if (filtered.any { it.id == chapterId }) {
                     filtered
@@ -295,7 +295,19 @@ class ReaderViewModel(
                     this
                 }
             }
-            .map(::ReaderChapter)
+            .toReaderChapters(manga)
+    }
+
+    private fun List<Chapter>.toReaderChapters(manga: Manga): List<ReaderChapter> {
+        val now = Clock.System.now()
+        val readable = map { downloadManager.isChapterReadable(it, manga, now) }
+        return mapIndexed { index, chapter ->
+            ReaderChapter(
+                loadedChapter = chapter,
+                lockedPrevChapter = getOrNull(index - 1)?.takeIf { !readable[index - 1] },
+                lockedNextChapter = getOrNull(index + 1)?.takeIf { !readable[index + 1] },
+            )
+        }
     }
 
     private var incognitoMode: Boolean = false
@@ -392,8 +404,8 @@ class ReaderViewModel(
         val chapterPos = chapterList.indexOf(chapter)
         val newChapters = ViewerChapters(
             chapter,
-            chapterList.getOrNull(chapterPos - 1),
-            chapterList.getOrNull(chapterPos + 1),
+            chapterList.getOrNull(chapterPos - 1)?.takeIf { chapter.lockedPrevChapter == null },
+            chapterList.getOrNull(chapterPos + 1)?.takeIf { chapter.lockedNextChapter == null },
         )
         preloadNextChapterAfter(newChapters)
 
@@ -581,13 +593,16 @@ class ReaderViewModel(
             )
             if (!isNextChapterDownloaded) return@launch
 
+            val now = Clock.System.now()
             val chaptersToDownload = getNextChapters.await(manga.id, nextChapter.id).run {
                 if (readerPreferences.skipDupe.get()) {
                     removeDuplicates(nextChapter)
                 } else {
                     this
                 }
-            }.take(downloadAheadAmount)
+            }
+                .filterNot { it.contentAccess.isLockedAt(now) }
+                .take(downloadAheadAmount)
 
             downloadManager.downloadChapters(
                 manga,
@@ -629,9 +644,7 @@ class ReaderViewModel(
         val duplicateChapters = if (markDuplicateAsRead) {
             getUnfilteredChapterList()
                 .filter {
-                    it.id != chapterToDelete.chapter.id &&
-                        it.isRecognizedNumber &&
-                        it.chapterNumber == chapterToDelete.chapter.chapterNumber
+                    it.id != chapterToDelete.chapter.id && it.isDuplicateOf(chapterToDelete.chapter)
                 }
                 // The list is loaded once, before these were marked read along with chapterToDelete
                 .map { it.copy(read = true) }
@@ -716,11 +729,7 @@ class ReaderViewModel(
 
         val duplicateUnreadChapters = getUnfilteredChapterList()
             .mapNotNull { chapter ->
-                if (
-                    !chapter.read &&
-                    chapter.isRecognizedNumber &&
-                    chapter.chapterNumber == readerChapter.chapter.chapterNumber
-                ) {
+                if (!chapter.read && chapter.isDuplicateOf(readerChapter.chapter)) {
                     ChapterUpdate(chapter.id) { read = true }
                 } else {
                     null
@@ -824,11 +833,8 @@ class ReaderViewModel(
      */
     fun getMangaReadingMode(resolveDefault: Boolean = true): Int {
         val default = readerPreferences.defaultReadingMode.get()
-        val readingMode = ReadingMode.fromPreference(manga?.readingMode?.toInt())
-        return when {
-            resolveDefault && readingMode == ReadingMode.DEFAULT -> default
-            else -> manga?.readingMode?.toInt() ?: default
-        }
+        if (!resolveDefault) return manga?.readingMode?.toInt() ?: default
+        return ReadingMode.resolve(manga?.readingMode?.toInt(), default, manga?.preferredReadingMode).flagValue
     }
 
     private var readingModeJob: Job? = null

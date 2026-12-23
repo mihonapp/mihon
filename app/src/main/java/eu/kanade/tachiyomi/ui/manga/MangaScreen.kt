@@ -26,7 +26,10 @@ import eu.kanade.presentation.manga.ChapterSettingsDialog
 import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.presentation.manga.EditCoverAction
 import eu.kanade.presentation.manga.MangaScreen
+import eu.kanade.presentation.manga.components.ChapterInfoSheet
 import eu.kanade.presentation.manga.components.DeleteChaptersDialog
+import eu.kanade.presentation.manga.components.LanguageFilterDialog
+import eu.kanade.presentation.manga.components.MangaAboutSheet
 import eu.kanade.presentation.manga.components.MangaCoverDialog
 import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
 import eu.kanade.presentation.manga.components.SetIntervalDialog
@@ -162,6 +165,7 @@ fun MangaScreen(
         onShareClicked = { shareManga(context, viewModel.manga, viewModel.source) }.takeIf { isHttpSource },
         onDownloadActionClicked = viewModel::runDownloadAction.takeIf { !successState.source.isLocalOrStub() },
         onEditCategoryClicked = viewModel::showChangeCategoryDialog.takeIf { successState.manga.favorite },
+        onAboutClicked = viewModel::showAboutSheet.takeIf { successState.hasAboutDetails },
         onEditFetchIntervalClicked = viewModel::showSetFetchIntervalDialog.takeIf {
             successState.manga.favorite
         },
@@ -172,6 +176,7 @@ fun MangaScreen(
         onMultiBookmarkClicked = viewModel::bookmarkChapters,
         onMultiMarkAsReadClicked = viewModel::markChaptersRead,
         onMarkPreviousAsReadClicked = viewModel::markPreviousChapterRead,
+        onChapterInfoClicked = viewModel::showChapterInfo,
         onMultiDeleteClicked = viewModel::showDeleteChapterDialog,
         onChapterSwipe = viewModel::chapterSwipe,
         onChapterSelected = viewModel::toggleSelection,
@@ -180,6 +185,7 @@ fun MangaScreen(
     )
 
     var showScanlatorsDialog by remember { mutableStateOf(false) }
+    var showLanguagesDialog by remember { mutableStateOf(false) }
 
     val onDismissRequest = { viewModel.dismissDialog() }
     when (val dialog = successState.dialog) {
@@ -239,13 +245,30 @@ fun MangaScreen(
             onDownloadFilterChanged = viewModel::setDownloadedFilter,
             onUnreadFilterChanged = viewModel::setUnreadFilter,
             onBookmarkedFilterChanged = viewModel::setBookmarkedFilter,
+            onLockedFilterChanged = viewModel::setLockedFilter.takeIf { successState.canFilterLocked },
             onSortModeChanged = viewModel::setSorting,
             onDisplayModeChanged = viewModel::setDisplayMode,
-            onChapterThumbnailChanged = viewModel::setChapterThumbnail,
+            onChapterThumbnailChanged = viewModel::setChapterThumbnail.takeIf { successState.hasChapterThumbnails },
+            onChapterStatsChanged = viewModel::setChapterStats,
             onSetAsDefault = viewModel::setCurrentSettingsAsDefault,
             onResetToDefault = viewModel::resetToDefaultSettings,
             scanlatorFilterActive = successState.scanlatorFilterActive,
             onScanlatorFilterClicked = { showScanlatorsDialog = true },
+            languageFilterActive = successState.languageFilterActive,
+            onLanguageFilterClicked = { showLanguagesDialog = true }.takeIf { successState.canFilterLanguages },
+        )
+        MangaViewModel.Dialog.AboutSheet -> MangaAboutSheet(
+            manga = successState.manga,
+            trackerLinks = successState.trackerLinks,
+            onDismissRequest = onDismissRequest,
+        )
+        is MangaViewModel.Dialog.ChapterInfo -> ChapterInfoSheet(
+            chapter = dialog.chapter,
+            source = successState.manga.source,
+            onReadAnyway = { openChapter(context, dialog.chapter) }.takeIf {
+                successState.chapters.none { it.id == dialog.chapter.id && it.isDownloaded }
+            },
+            onDismissRequest = onDismissRequest,
         )
         MangaViewModel.Dialog.FullCover -> {
             val vm =
@@ -308,6 +331,15 @@ fun MangaScreen(
             excludedScanlators = successState.excludedScanlators,
             onDismissRequest = { showScanlatorsDialog = false },
             onConfirm = viewModel::setExcludedScanlators,
+        )
+    }
+
+    if (showLanguagesDialog) {
+        LanguageFilterDialog(
+            availableLanguages = successState.availableLanguages,
+            includedLanguages = successState.includedLanguages,
+            onDismissRequest = { showLanguagesDialog = false },
+            onConfirm = viewModel::setIncludedLanguages,
         )
     }
 }
