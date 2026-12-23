@@ -41,6 +41,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.protobuf.ProtoBuf
 import mihon.core.metro.IsDebugBuild
 import mihon.data.cache.ChapterCache
+import mihon.domain.auth.service.AuthManager
 import mihon.domain.extension.interactor.GetExtensionStoreCountAsFlow
 import mihon.domain.extension.repository.ExtensionStoreRepository
 import nl.adaptivity.xmlutil.serialization.XML
@@ -101,6 +102,7 @@ interface AppGraph : ViewModelGraph {
 
     val sourceManager: SourceManager
     val trackerManager: TrackerManager
+    val authManager: AuthManager
     val extensionManager: ExtensionManager
     val chapterCache: ChapterCache
     val coverCache: CoverCache

@@ -10,12 +10,15 @@ import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import mihon.app.di.appGraph
+import mihon.domain.auth.service.AuthManager
 import tachiyomi.presentation.core.screens.LoadingScreen
 
 @HasMemberInjections
 abstract class BaseOAuthLoginActivity : BaseActivity() {
 
     @Inject protected lateinit var trackerManager: TrackerManager
+
+    @Inject protected lateinit var authManager: AuthManager
 
     abstract fun handleResult(uri: Uri)
 
