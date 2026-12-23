@@ -252,7 +252,6 @@
     <string name="update_check_confirm">Тиесе ил</string>
     <string name="notification_first_add_to_library">Ҫакна тӑвас умӗн манкка санӑн вулавӑша хуш-ха</string>
     <string name="notification_cover_update_failed">Хуплашкана ҫӗнетеймерӗ</string>
-    <string name="notification_chapters_single_and_more">%1$s сыпӑкӗ тата ытти %2$d</string>
     <string name="notification_chapters_multiple">%1$s сыпӑкӗсем</string>
     <string name="copy">Ӑтавла</string>
     <string name="migrate">Куҫар</string>
@@ -348,12 +347,10 @@
     <string name="pref_disable_battery_optimization_summary">Хыҫ планлӑ ҫӗнетӳпе тата янтавланипе пулӑшать</string>
     <string name="pref_disable_battery_optimization">Петтерей лайӑхлатнине сӳнтер</string>
     <string name="pref_backup_interval">Йантӑлав тунин тӑтӑшлӑхӗ</string>
-    <string name="pref_refresh_library_covers">Вулавӑшри манкӑсен хуплашкисене ҫӗнет</string>
     <string name="clear_database_completed">Ҫыравсене катертнӗ</string>
     <string name="pref_clear_database_summary">Санӑн вулавӑшра упранман манкӑн вуланӑ кун-ҫулне катерт</string>
     <string name="pref_clear_database">Пӗлӗмсен кӗлете тасат</string>
     <string name="cache_delete_error">Кеше тасатнӑ чух йӑнӑш тухрӗ</string>
-    <string name="cache_deleted">Кеша тастнӑ. %1$d файла катертнӗ</string>
     <string name="pref_clear_chapter_cache">Сыпӑксен кешне тасат</string>
     <string name="label_data">Пӗлӗмсем</string>
     <string name="requires_app_restart">Ҫакӑ вӑя кӗрес тесен хушӑма хупса уҫмалла</string>

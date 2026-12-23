@@ -485,7 +485,6 @@
     <string name="available_disk_space_info">Даступна: %1$s / Усяго: %2$s</string>
     <string name="pref_clear_chapter_cache">Ачысціць кэш раздзелаў</string>
     <string name="used_cache">Выкарыстана %1$s</string>
-    <string name="cache_deleted">Кэш ачышчаны, выдалена файлаў: %1$d</string>
     <string name="cache_delete_error">Адбылася памылка падчас ачысткі</string>
     <string name="pref_auto_clear_chapter_cache">Ачышчаць кэш раздзелаў пры запуску праграмы</string>
     <string name="export">Экспартаваць</string>
@@ -506,7 +505,6 @@
     <string name="download_cache_invalidated">Перастварэнне індэкса спамповак</string>
     <string name="pref_clear_database">Ачысціць базу даных</string>
     <string name="pref_clear_database_summary">Выдаліць гісторыю для твораў, якія не захаваны ў вашай бібліятэцы</string>
-    <string name="clear_database_source_item_count">У базе даных %1$d пазабібліятэчных твораў</string>
     <string name="clear_database_text">Вы збіраецеся прыбраць творы з базы даных</string>
     <string name="clear_database_history_warning">Прачытаныя раздзелы і прагрэс пазабібліятэчных твораў будуць страчаны</string>
     <string name="clear_db_exclude_read">Пакідаць творы з прачытанымі раздзеламі</string>
@@ -514,7 +512,6 @@
     <string name="database_clean">Няма чаго ачышчаць</string>
     <string name="pref_clear_webview_data">Ачысціць даныя WebView</string>
     <string name="webview_data_deleted">Даныя WebView ачышчаны</string>
-    <string name="pref_refresh_library_covers">Абнавіць вокладкі бібліятэкі</string>
     <string name="pref_reset_viewer_flags">Скінуць налады чытанкі для кожнай серыі</string>
     <string name="pref_reset_viewer_flags_summary">Скідае рэжым чытання і арыентацыю ўсіх серый</string>
     <string name="pref_reset_viewer_flags_success">Усе налады чытанкі скінуты</string>
@@ -741,7 +738,6 @@
     <string name="notification_size_warning">Вялікія абнаўленні шкодзяць крыніцам і могуць прывесці да іх запавольвання і павялічанага расходу батарэі. Націсніце, каб даведацца больш.</string>
     <string name="notification_new_chapters">Знойдзены новыя раздзелы</string>
     <string name="notification_chapters_single">Раздзел %1$s</string>
-    <string name="notification_chapters_single_and_more">Раздзел %1$s ды яшчэ %2$d</string>
     <string name="notification_chapters_multiple">Раздзелы %1$s</string>
     <string name="notification_cover_update_failed">Не ўдалося абнавіць вокладку</string>
     <string name="notification_first_add_to_library">Калі ласка, дадайце твор у бібліятэку перад гэтым дзеяннем</string>

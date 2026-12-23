@@ -483,7 +483,6 @@
     <string name="tracking_guide">Jarraipen gida</string>
     <string name="pref_auto_update_manga_sync">Eguneratu aurrerapena irakurri ondoren</string>
     <string name="action_track">Jarraitu</string>
-    <string name="cache_deleted">Cachea garbitu da. %1$d fitxategi ezabatu dira</string>
     <string name="label_background_activity">Atzeko planoko ekintzak</string>
     <string name="pref_disable_battery_optimization_summary">Liburutegiaren eguneraketak eta babeskopiak atzeko planoan egiten laguntzen du</string>
     <string name="battery_optimization_setting_activity_not_found">Ezin izan dira gailuaren ezarpenak ireki</string>
@@ -491,7 +490,6 @@
     <string name="ext_updates_pending">Eguneraketak egiteke</string>
     <string name="pref_cutout_short">Erakutsi edukia eremu ebakian</string>
     <string name="save_chapter_as_cbz">Gorde CBZ artxibo gisa</string>
-    <string name="pref_refresh_library_covers">Eguneratu liburutegiko manga azalak</string>
     <string name="pref_tablet_ui_mode">Tablet interfazea</string>
     <string name="share_page_info">%1$s: %2$s, %3$d orrialdea</string>
     <string name="information_empty_category_dialog">Oraindik ez duzu kategoriarik sortu.</string>
@@ -499,7 +497,6 @@
     <string name="pref_library_update_refresh_metadata_summary">Bilatu azal eta xehetasun berriak liburutegia eguneratzean</string>
     <string name="pref_library_update_categories_details">Baztertutako kategorietako mangak ez dira eguneratuko, sarturiko kategorietan egon arren.</string>
     <string name="pref_hide_threshold">Pantaila mugitzean menua ezkutatzeko sentikortasuna</string>
-    <string name="clear_database_source_item_count">Liburutegian ez dauden %1$d manga datubasean</string>
     <string name="pref_verbose_logging">Erregistroaren bertsio luzea</string>
     <string name="pref_verbose_logging_summary">Gorde bertsio luzedun erregistroak sistemaren erregistroan (aplikazioaren errendimentua murrizten du)</string>
     <string name="recent_manga_time">Kap. %1$s-%2$s</string>
@@ -509,7 +506,6 @@
     <string name="on_hiatus">Etenaldian</string>
     <string name="library_errors_help">Liburutegi eguneraketen akatsak nola konpondu jakiteko, ikusi %1$s</string>
     <string name="action_display_local_badge">Manga lokala</string>
-    <string name="notification_chapters_single_and_more">%1$s kapitulua eta %2$d gehiago</string>
     <string name="tracking_info">Norabide bakarreko sinkronizazioa jarraipen-zerbitzuetan kapituluaren aurrerapena eguneratzeko. Konfiguratu manga bakoitzaren jarraipena haien jarraipen botoia erabilita.</string>
     <string name="pref_show_navigation_mode">Nabigazio-diseinuaren geruza erakutsi</string>
     <string name="pref_show_navigation_mode_summary">Erakutsi ukipen-zonak irakurgailua irekitzen denean</string>
