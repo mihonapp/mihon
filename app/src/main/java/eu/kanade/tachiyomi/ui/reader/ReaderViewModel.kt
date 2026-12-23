@@ -303,6 +303,10 @@ class ReaderViewModel(
     private var incognitoMode: Boolean = false
     private val downloadAheadAmount = downloadPreferences.autoDownloadWhileReading.get()
 
+    /** The chapters [downloadNextChapters] last ran for: it's called on every page, once per opened chapter is enough. */
+    @Volatile
+    private var downloadedAheadFor: ViewerChapters? = null
+
     init {
         // To save state
         state.map { it.viewerChapters?.currChapter }
@@ -571,7 +575,9 @@ class ReaderViewModel(
 
         // Only download ahead if current + next chapter is already downloaded too to avoid jank
         if (getCurrentChapter()?.pageLoader !is DownloadPageLoader) return
-        val nextChapter = state.value.viewerChapters?.nextChapter?.chapter ?: return
+        val chapters = state.value.viewerChapters ?: return
+        val nextChapter = chapters.nextChapter?.chapter ?: return
+        if (chapters === downloadedAheadFor) return
 
         viewModelScope.launch(Dispatchers.IO) {
             val isNextChapterDownloaded = downloadManager.isChapterDownloaded(
@@ -582,6 +588,7 @@ class ReaderViewModel(
                 manga.source,
             )
             if (!isNextChapterDownloaded) return@launch
+            downloadedAheadFor = chapters
 
             val chaptersToDownload = getNextChapters.await(manga.id, nextChapter.id).run {
                 if (readerPreferences.skipDupe.get()) {
