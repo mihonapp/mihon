@@ -18,7 +18,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
+import mihon.domain.auth.model.AuthSession
 import okhttp3.OkHttpClient
+import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.track.interactor.UpsertTrack
 import tachiyomi.domain.track.model.Track as DomainTrack
@@ -31,6 +33,10 @@ abstract class BaseTracker(
 
     val trackPreferences: TrackPreferences = dependencies.trackPreferences
     val networkService: NetworkHelper by dependencies.networkHelper
+
+    protected val authSessionPreference = dependencies.authPreferences.session(id)
+
+    val authSession: Flow<AuthSession?> = authSessionPreference.changes()
 
     private val context: Context = dependencies.context
     private val addTracks: AddTracks by dependencies.addTracks
@@ -53,21 +59,31 @@ abstract class BaseTracker(
         return index.toDouble()
     }
 
+    protected fun markAuthExpired() {
+        authSessionPreference.getAndSet { it?.copy(authExpired = true) }
+    }
+
+    protected fun markAuthRevoked() {
+        authSessionPreference.getAndSet { it?.copy(authRevoked = true) }
+    }
+
     @CallSuper
     override fun logout() {
         trackPreferences.setCredentials(this, "", "")
+        authSessionPreference.delete()
     }
 
     override val isLoggedIn: Boolean
-        get() = getUsername().isNotEmpty() &&
-            getPassword().isNotEmpty()
+        get() = authSessionPreference.get() != null ||
+            (getUsername().isNotEmpty() && getPassword().isNotEmpty())
 
     override val isLoggedInFlow: Flow<Boolean> by lazy {
         combine(
+            authSession,
             trackPreferences.trackUsername(this).changes(),
             trackPreferences.trackPassword(this).changes(),
-        ) { username, password ->
-            username.isNotEmpty() && password.isNotEmpty()
+        ) { session, username, password ->
+            session != null || (username.isNotEmpty() && password.isNotEmpty())
         }
     }
 

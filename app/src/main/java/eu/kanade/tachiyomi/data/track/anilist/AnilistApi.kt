@@ -1,7 +1,5 @@
 package eu.kanade.tachiyomi.data.track.anilist
 
-import android.net.Uri
-import androidx.core.net.toUri
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.apollographql.apollo.network.okHttpClient
@@ -197,14 +195,5 @@ class AnilistApi(
             month = Optional.present(dateTime.month.number),
             day = Optional.present(dateTime.day),
         )
-    }
-
-    companion object {
-        private const val CLIENT_ID = "16329"
-
-        fun authUrl(): Uri = "https://anilist.co/api/v2/oauth/authorize".toUri().buildUpon()
-            .appendQueryParameter("client_id", CLIENT_ID)
-            .appendQueryParameter("response_type", "token")
-            .build()
     }
 }

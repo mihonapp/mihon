@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.track.anilist
 
+import androidx.core.net.toUri
 import dev.icerock.moko.resources.StringResource
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
@@ -10,9 +11,11 @@ import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.BaseTracker
 import eu.kanade.tachiyomi.data.track.DeletableTracker
 import eu.kanade.tachiyomi.data.track.TrackerDependencies
-import eu.kanade.tachiyomi.data.track.anilist.dto.ALOAuth
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
-import kotlinx.serialization.json.Json
+import logcat.LogPriority
+import mihon.domain.auth.model.Auth
+import mihon.domain.auth.model.AuthSession
+import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import tachiyomi.domain.track.model.Track as DomainTrack
 
@@ -20,9 +23,9 @@ import tachiyomi.domain.track.model.Track as DomainTrack
 @SingleIn(AppScope::class)
 class Anilist(
     dependencies: TrackerDependencies,
-    private val json: Json,
 ) : BaseTracker(2L, "AniList", dependencies),
-    DeletableTracker {
+    DeletableTracker,
+    Auth.OAuth {
 
     companion object {
         const val READING = 1L
@@ -39,9 +42,17 @@ class Anilist(
         const val POINT_3 = "POINT_3"
 
         private const val SEARCH_ID_PREFIX = "id:"
+
+        private const val CLIENT_ID = "16329"
     }
 
-    private val interceptor by lazy { AnilistInterceptor(this, getPassword()) }
+    private val interceptor by lazy {
+        AnilistInterceptor(
+            token = authSessionPreference.get()?.credentials?.let(AnilistToken::from),
+            onTokenExpired = ::markAuthExpired,
+            onAuthRevoked = ::markAuthRevoked,
+        )
+    }
 
     private val api by lazy { AnilistApi(id, client, interceptor) }
 
@@ -153,7 +164,7 @@ class Anilist(
     override suspend fun update(track: Track, didReadChapter: Boolean): Track {
         // If user was using API v1 fetch library_id
         if (track.library_id == null || track.library_id!! == 0L) {
-            val libManga = api.findLibManga(track, getUsername().toInt())
+            val libManga = api.findLibManga(track, userId())
                 ?: throw Exception("$track not found on user library")
             track.library_id = libManga.library_id
         }
@@ -177,7 +188,7 @@ class Anilist(
 
     override suspend fun delete(track: DomainTrack) {
         if (track.libraryId == null || track.libraryId == 0L) {
-            val libManga = api.findLibManga(track.toDbTrack(), getUsername().toInt()) ?: return
+            val libManga = api.findLibManga(track.toDbTrack(), userId()) ?: return
             return api.deleteLibManga(track.copy(id = libManga.library_id!!))
         }
 
@@ -185,7 +196,7 @@ class Anilist(
     }
 
     override suspend fun bind(track: Track, hasReadChapters: Boolean): Track {
-        val remoteTrack = api.findLibManga(track, getUsername().toInt())
+        val remoteTrack = api.findLibManga(track, userId())
         return if (remoteTrack != null) {
             track.copyPersonalFrom(remoteTrack, copyRemotePrivate = false)
             track.library_id = remoteTrack.library_id
@@ -215,7 +226,7 @@ class Anilist(
     }
 
     override suspend fun refresh(track: Track): Track {
-        val remoteTrack = api.findLibManga(track, getUsername().toInt()) ?: throw Exception("Could not find manga")
+        val remoteTrack = api.findLibManga(track, userId()) ?: throw Exception("Could not find manga")
         track.copyPersonalFrom(remoteTrack)
         track.title = remoteTrack.title
         track.total_chapters = remoteTrack.total_chapters
@@ -228,36 +239,36 @@ class Anilist(
         saveDisplayUsername(currentUser.name)
     }
 
-    override suspend fun login(username: String, password: String) = login(password)
+    override suspend fun login(username: String, password: String) = throw UnsupportedOperationException()
 
-    suspend fun login(token: String) {
+    override fun getOAuthUrl(state: String): String {
+        return "https://anilist.co/api/v2/oauth/authorize".toUri().buildUpon()
+            .appendQueryParameter("client_id", CLIENT_ID)
+            .appendQueryParameter("response_type", "token")
+            .appendQueryParameter("state", state)
+            .build()
+            .toString()
+    }
+
+    override suspend fun onOAuthCallback(data: Map<String, String>) {
+        val accessToken = data["access_token"] ?: return
         try {
-            val oauth = ALOAuth(token)
-            interceptor.setAuth(oauth)
-            val currentUser = api.getCurrentUser()
-            scorePreference.set(currentUser.scoreFormat)
-            saveDisplayUsername(currentUser.name)
-            saveCredentials(currentUser.id.toString(), oauth.accessToken)
-        } catch (_: Throwable) {
+            interceptor.updateToken(AnilistToken.from(accessToken))
+            updateUserConfig()
+            authSessionPreference.set(AuthSession(credentials = accessToken))
+        } catch (e: Throwable) {
+            logcat(LogPriority.ERROR, e) { "Failed to log in to AniList" }
             logout()
         }
     }
 
     override fun logout() {
         super.logout()
-        trackPreferences.trackToken(this).delete()
-        interceptor.setAuth(null)
+        interceptor.updateToken(null)
     }
 
-    fun saveOAuth(alOAuth: ALOAuth?) {
-        trackPreferences.trackToken(this).set(json.encodeToString(alOAuth))
-    }
-
-    fun loadOAuth(): ALOAuth? {
-        return try {
-            json.decodeFromString<ALOAuth>(trackPreferences.trackToken(this).get())
-        } catch (_: Exception) {
-            null
-        }
+    private fun userId(): Int {
+        val session = checkNotNull(authSessionPreference.get()) { "Not logged in to AniList" }
+        return AnilistToken.from(session.credentials).decoded.id.toInt()
     }
 }
