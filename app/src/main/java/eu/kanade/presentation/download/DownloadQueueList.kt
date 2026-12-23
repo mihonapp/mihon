@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.DropdownMenuItem
@@ -58,6 +57,7 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import sh.calvin.reorderable.rememberScroller
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.ListGroupHeader
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -138,7 +138,7 @@ fun DownloadQueueList(
     val firstDownload = sectionsState.firstOrNull()?.downloads?.firstOrNull()
     val lastDownload = sectionsState.lastOrNull()?.downloads?.lastOrNull()
 
-    LazyColumn(
+    FastScrollLazyColumn(
         modifier = modifier
             .fillMaxSize()
             .onGloballyPositioned { listCoordinates.value = it },
