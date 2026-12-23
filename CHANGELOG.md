@@ -125,6 +125,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fixed covers reloading when removing an entry from the library ([@AntsyLich](https://github.com/AntsyLich)) ([`a424282`](https://github.com/mihonapp/mihon/commit/a424282))
 - Fixed the More tab icon pausing and then bouncing back when leaving the tab ([@AntsyLich](https://github.com/AntsyLich)) ([`2ca6961`](https://github.com/mihonapp/mihon/commit/2ca6961))
 - Fixed Shizuku extension installer being unavailable with Sui ([@AntsyLich](https://github.com/AntsyLich)) ([`bd2ada2`](https://github.com/mihonapp/mihon/commit/bd2ada2))
+- Fixed trackers using inconsistent User-Agent values ([@MajorTanya](https://github.com/MajorTanya)) ([#4154](https://github.com/mihonapp/mihon/pull/4154))
 
 ## [v0.21.2] - 2026-10-13
 ### Fixed
