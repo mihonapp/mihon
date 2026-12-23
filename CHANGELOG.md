@@ -46,6 +46,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
   - Skip chapters that can't be read yet when reading, downloading and counting unread, and treat them as new once free ([@AntsyLich](https://github.com/AntsyLich))
   - Add a "Try reading anyway" button to the info sheet of locked chapters ([@AntsyLich](https://github.com/AntsyLich))
   - Show the volume when chapters are shown by number, and "Oneshot" for chapters without either ([@AntsyLich](https://github.com/AntsyLich))
+  - Tell chapters with the same number in different volumes apart when looking for duplicates and migrating ([@AntsyLich](https://github.com/AntsyLich))
   - Show and filter chapters by language ([@AntsyLich](https://github.com/AntsyLich))
   - Show chapter views and likes, turned on in the chapter display settings ([@AntsyLich](https://github.com/AntsyLich))
   - Match by other titles in migration, library search and duplicates, and by tracker links in duplicates ([@AntsyLich](https://github.com/AntsyLich))
