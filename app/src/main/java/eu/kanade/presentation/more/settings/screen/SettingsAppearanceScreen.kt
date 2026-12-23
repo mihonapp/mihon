@@ -8,6 +8,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.domain.ui.model.SidebarContentPosition
+import eu.kanade.domain.ui.model.SidebarPosition
 import eu.kanade.domain.ui.model.TabletUiMode
 import eu.kanade.domain.ui.model.ThemeMode
 import eu.kanade.domain.ui.model.TimeFormat
@@ -23,6 +25,7 @@ import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
 import mihon.core.navigation.AppLanguageRoute
 import mihon.core.navigation.LocalNavigator
+import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -95,6 +98,7 @@ data object SettingsAppearanceScreen : SearchableSettings {
         val navigator = LocalNavigator.current
         val locale = LocalLocale.current
         val is24HourSystem = rememberIs24HourSystem()
+        val tabletUi = isTabletUi()
 
         val now = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).toJavaLocalDateTime() }
 
@@ -119,6 +123,20 @@ data object SettingsAppearanceScreen : SearchableSettings {
                         context.toast(MR.strings.requires_app_restart)
                         true
                     },
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.sidebarContentPosition,
+                    entries = SidebarContentPosition.entries
+                        .associateWith { stringResource(it.titleRes) },
+                    title = stringResource(MR.strings.pref_sidebar_content_position),
+                    visible = tabletUi,
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.sidebarPosition,
+                    entries = SidebarPosition.entries
+                        .associateWith { stringResource(it.titleRes) },
+                    title = stringResource(MR.strings.pref_sidebar_position),
+                    visible = tabletUi,
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = uiPreferences.dateFormat,

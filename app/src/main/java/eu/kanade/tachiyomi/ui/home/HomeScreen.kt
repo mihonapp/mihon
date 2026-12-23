@@ -4,7 +4,6 @@ import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +15,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -24,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,6 +62,7 @@ import soup.compose.material.motion.animation.materialFadeThroughOut
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 
 @Serializable
 sealed interface TopLevelRoute : NavKey {
@@ -136,6 +138,7 @@ sealed interface TopLevelRoute : NavKey {
 
 @Composable
 fun HomeScreen() {
+    val context = LocalContext.current
     val tabNavigator = rememberNavigator(TopLevelRoute.Library)
     val navigator = LocalNavigator.current
     val resultEventBus = LocalResultEventBus.current
@@ -146,6 +149,13 @@ fun HomeScreen() {
         NavigationSuiteType.NavigationBar
     }
     val navigationSuiteState = rememberNavigationSuiteScaffoldState()
+    val sidebarContentPosition by remember {
+        context.appGraph.uiPreferences.sidebarContentPosition
+    }.collectAsState()
+    val sidebarPosition by remember {
+        context.appGraph.uiPreferences.sidebarPosition
+    }.collectAsState()
+    val systemLayoutDirection = LocalLayoutDirection.current
     LaunchedEffect(navigationSuiteState, tabletUi) {
         if (tabletUi) navigationSuiteState.show()
     }
@@ -158,54 +168,66 @@ fun HomeScreen() {
         }
     }
 
-    NavigationSuiteScaffold(
-        navigationSuiteType = navigationSuiteType,
-        state = navigationSuiteState,
-        navigationSuiteColors = NavigationSuiteDefaults.colors(
-            navigationRailContainerColor = MaterialTheme.colorScheme
-                .surfaceColorAtElevation(3.dp),
-        ),
-        navigationItemVerticalArrangement = Arrangement.Center,
-        navigationItems = {
-            TABS.fastForEach { NavigationSuiteItem(it, tabNavigator, navigationSuiteType) }
-        },
-    ) {
-        val tabStateHolder = rememberSaveableStateHolder()
-        NavigatorDisplay(
-            navigator = tabNavigator,
-            entryDecorators = listOf(
-                remember(tabStateHolder) {
-                    NavEntryDecorator { entry ->
-                        tabStateHolder.SaveableStateProvider(entry.contentKey) { entry.Content() }
-                    }
-                },
-                rememberPredictiveBackNavEntryDecorator(tabNavigator),
+    val navigationLayoutDirection = if (tabletUi) {
+        sidebarPosition.direction(systemLayoutDirection)
+    } else {
+        systemLayoutDirection
+    }
+
+    CompositionLocalProvider(LocalLayoutDirection provides navigationLayoutDirection) {
+        NavigationSuiteScaffold(
+            navigationSuiteType = navigationSuiteType,
+            state = navigationSuiteState,
+            navigationSuiteColors = NavigationSuiteDefaults.colors(
+                navigationRailContainerColor = MaterialTheme.colorScheme
+                    .surfaceColorAtElevation(3.dp),
             ),
-            transitionSpec = { spec },
-            popTransitionSpec = { spec },
-            predictivePopTransitionSpec = { predictiveBackPop() },
-            entryProvider = entryProvider {
-                entry<TopLevelRoute.Library> {
-                    LibraryTab()
-                }
-
-                entry<TopLevelRoute.Updates> {
-                    UpdatesTab()
-                }
-
-                entry<TopLevelRoute.History> {
-                    HistoryTab()
-                }
-
-                entry<TopLevelRoute.Browse> {
-                    BrowseTab()
-                }
-
-                entry<TopLevelRoute.More> {
-                    MoreTab()
+            navigationItemVerticalArrangement = sidebarContentPosition.arrangement,
+            navigationItems = {
+                CompositionLocalProvider(LocalLayoutDirection provides systemLayoutDirection) {
+                    TABS.fastForEach { NavigationSuiteItem(it, tabNavigator, navigationSuiteType) }
                 }
             },
-        )
+        ) {
+            CompositionLocalProvider(LocalLayoutDirection provides systemLayoutDirection) {
+                val tabStateHolder = rememberSaveableStateHolder()
+                NavigatorDisplay(
+                    navigator = tabNavigator,
+                    entryDecorators = listOf(
+                        remember(tabStateHolder) {
+                            NavEntryDecorator { entry ->
+                                tabStateHolder.SaveableStateProvider(entry.contentKey) { entry.Content() }
+                            }
+                        },
+                        rememberPredictiveBackNavEntryDecorator(tabNavigator),
+                    ),
+                    transitionSpec = { spec },
+                    popTransitionSpec = { spec },
+                    predictivePopTransitionSpec = { predictiveBackPop() },
+                    entryProvider = entryProvider {
+                        entry<TopLevelRoute.Library> {
+                            LibraryTab()
+                        }
+
+                        entry<TopLevelRoute.Updates> {
+                            UpdatesTab()
+                        }
+
+                        entry<TopLevelRoute.History> {
+                            HistoryTab()
+                        }
+
+                        entry<TopLevelRoute.Browse> {
+                            BrowseTab()
+                        }
+
+                        entry<TopLevelRoute.More> {
+                            MoreTab()
+                        }
+                    },
+                )
+            }
+        }
     }
 
     ResultEffect<TabEvent> {
