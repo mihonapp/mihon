@@ -816,6 +816,9 @@
 
     <!-- Manga chapters -->
     <string name="display_mode_chapter">Chapter %1$s</string>
+    <string name="display_mode_volume">Volume %1$s</string>
+    <string name="display_mode_oneshot">Oneshot</string>
+    <string name="display_mode_volume_chapter">Vol. %1$s Ch. %2$s</string>
     <!-- "... around 2 days" -->
     <string name="manga_interval_expected_update">New chapters predicted to be released in around %1$s, checking around every %2$s.</string>
     <string name="manga_interval_expected_update_null">This manga is either completed, or there is no predicted release date.</string>

@@ -800,10 +800,7 @@ private fun LazyListScope.sharedChapterItems(
                 val now by rememberNow()
                 MangaChapterListItem(
                     title = if (manga.displayMode == Manga.CHAPTER_DISPLAY_NUMBER) {
-                        stringResource(
-                            MR.strings.display_mode_chapter,
-                            formatChapterNumber(item.chapter.chapterNumber),
-                        )
+                        chapterNumberTitle(item.chapter)
                     } else {
                         item.chapter.name
                     },
@@ -866,6 +863,18 @@ private fun LazyListScope.sharedChapterItems(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun chapterNumberTitle(chapter: Chapter): String {
+    val volume = chapter.volume
+    val number = if (chapter.isRecognizedNumber) formatChapterNumber(chapter.chapterNumber) else null
+    return when {
+        volume != null && number != null -> stringResource(MR.strings.display_mode_volume_chapter, volume, number)
+        number != null -> stringResource(MR.strings.display_mode_chapter, number)
+        volume != null -> stringResource(MR.strings.display_mode_volume, volume)
+        else -> stringResource(MR.strings.display_mode_oneshot)
     }
 }
 
