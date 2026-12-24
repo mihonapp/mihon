@@ -169,7 +169,6 @@
     <string name="creating_backup">Tworzenie kopii zapasowej</string>
     <string name="pref_clear_chapter_cache">Wyczyść cache rozdziałów</string>
     <string name="used_cache">W użyciu: %1$s</string>
-    <string name="cache_deleted">Wyczyszczono cache, %1$d plików zostało usunięte</string>
     <string name="cache_delete_error">Podczas czyszczenia wystąpił błąd</string>
     <string name="pref_clear_cookies">Usuń ciasteczka</string>
     <string name="cookies_cleared">Ciasteczka usunięte</string>
@@ -331,14 +330,12 @@
     <string name="channel_ext_updates">Aktualizacje rozszerzeń</string>
     <string name="information_webview_required">WebView jest wymagany do poprawnego działania aplikacji</string>
     <string name="notification_chapters_multiple">Rozdziały %1$s</string>
-    <string name="notification_chapters_single_and_more">Rozdział %1$s i %2$d więcej</string>
     <string name="viewer">Tryb czytania</string>
     <string name="local_source_help_guide">Źródła lokalne - poradnik</string>
     <string name="pref_cutout_short">Pokazuj zawartość w strefie odcięcia</string>
     <string name="action_view_chapters">Przeglądaj rozdziały</string>
     <string name="add_tracking">Dodaj śledzenie</string>
     <string name="battery_optimization_setting_activity_not_found">Niepowodzenie otwarcia ustawień urządzenia</string>
-    <string name="pref_refresh_library_covers">Odśwież okładki w bibliotece</string>
     <string name="restoring_backup_error">Przywracanie kopii zapasowej zakończone niepowodzeniem</string>
     <string name="creating_backup_error">Tworzenie kopii zapasowej zakończone niepowodzeniem</string>
     <string name="pref_category_reading">Czytane</string>
@@ -518,7 +515,6 @@
     <string name="library_errors_help">Aby uzyskać pomoc z błędami aktualizacji biblioteki, zobacz %1$s</string>
     <string name="save_chapter_as_cbz">Zapisz jako archiwum CBZ</string>
     <string name="privacy_policy">Polityka prywatności</string>
-    <string name="clear_database_source_item_count">%1$d wpisów spoza biblioteki w bazie danych</string>
     <string name="pref_update_only_completely_read">Pomiń serię z nieprzeczytanymi rozdziałami</string>
     <string name="pref_update_only_started">Pomiń nie zaczętą serię</string>
     <string name="pref_landscape_zoom">Automatycznie przybliżaj poziome obrazy</string>

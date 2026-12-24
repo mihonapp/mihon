@@ -33,6 +33,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Scroll or turn pages on their own in the reader, at a set speed, from controls in the reader menu (Settings → Reader → Auto scroll) ([@Guzmazow](https://github.com/Guzmazow), [@AntsyLich](https://github.com/AntsyLich)) ([#2291](https://github.com/mihonapp/mihon/pull/2291))
 - Allow excluding chapters with no scanlator listed, shown as "Unknown" in the scanlator filter ([@AntsyLich](https://github.com/AntsyLich))
 - Add predictive back animations based on AOSP ([@AntsyLich](https://github.com/AntsyLich))
+  - Fix predictive back animation not working on devices with ColorOS 17 ([@AntsyLich](https://github.com/AntsyLich))
 - Show the total chapter count of completed or cancelled series on MangaBaka ([@AntsyLich](https://github.com/AntsyLich)) ([#4229](https://github.com/mihonapp/mihon/pull/4229))
 - Support MangaBaka default status preference ("Plan To Read" or "Considering") ([@MajorTanya](https://github.com/MajorTanya)) ([#4434](https://github.com/mihonapp/mihon/pull/4434))
 - Read the volume, language, reading direction and several translators from ComicInfo.xml in local source, and write them when downloading chapters ([@AntsyLich](https://github.com/AntsyLich))
@@ -47,12 +48,14 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Use the installed WebView's Chrome version in the default user agent ([@AwkwardPeak7](https://github.com/AwkwardPeak7)) ([#4224](https://github.com/mihonapp/mihon/pull/4224))
 - Match Komga, Kavita and Suwayomi enhanced trackers to their sources by source ID instead of class name ([@AwkwardPeak7](https://github.com/AwkwardPeak7)) ([#4419](https://github.com/mihonapp/mihon/pull/4419))
 - Use Material3 ModalBottomSheet instead of a vendored one for phones in AdaptiveSheet ([@AntsyLich](https://github.com/AntsyLich))
+  - Fix delay when opening the tracker sheet ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Improved
 - Download the page being read first in online chapters ([@wwww-wwww](https://github.com/wwww-wwww), [@AntsyLich](https://github.com/AntsyLich))
 - Load ahead only in the chapter being read so it loads sooner, and download an adjacent chapter's pages only near it ([@AntsyLich](https://github.com/AntsyLich))
 - Scroll smoothly with the mouse wheel in long strip, instead of jumping with each notch ([@AntsyLich](https://github.com/AntsyLich))
 - Scroll smoothly with the volume and arrow keys in long strip, and keep scrolling while one is held ([@AntsyLich](https://github.com/AntsyLich))
+- Use less CPU while a page loads in the reader ([@jaebaek](https://github.com/jaebaek)) ([#4450](https://github.com/mihonapp/mihon/pull/4450))
 
 ### Removed
 - Remove "Custom hardware bitmap threshold" and "Custom display profile" advanced settings ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3786](https://github.com/mihonapp/mihon/pull/3786))
@@ -99,6 +102,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix sheets, such as the migration options, being cut off at both sides when the tablet layout is used on a narrow screen, such as a phone in portrait ([@AntsyLich](https://github.com/AntsyLich))
 - Fix sheets on tablets vanishing at once instead of fading out when closed by tapping outside or going back ([@AntsyLich](https://github.com/AntsyLich))
 - Fix Shikimori login not completing properly ([@MajorTanya](https://github.com/MajorTanya)) ([#4429](https://github.com/mihonapp/mihon/pull/4429))
+- Fix sites opened in WebView seeing a phone when a source, or the default user agent setting, asks for a computer or a tablet ([@Starmania](https://github.com/Starmania))
 - Fix going back not working after opening an entry by long pressing it in the possible duplicates sheet ([@shaurya-8055](https://github.com/shaurya-8055))
 
 ## [v0.21.3] - 2026-10-26

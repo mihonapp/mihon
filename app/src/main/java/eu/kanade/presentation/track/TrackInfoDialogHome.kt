@@ -61,6 +61,7 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.MoreVert
 import mihon.icons.materialsymbols.roundedfilled.VisibilityOff
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.LocalSheetOpened
 import tachiyomi.presentation.core.i18n.stringResource
 import java.time.format.DateTimeFormatter
 
@@ -81,7 +82,7 @@ fun TrackInfoDialogHome(
 ) {
     Column(
         modifier = Modifier
-            .animateContentSize()
+            .then(if (LocalSheetOpened.current) Modifier.animateContentSize() else Modifier)
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(16.dp)

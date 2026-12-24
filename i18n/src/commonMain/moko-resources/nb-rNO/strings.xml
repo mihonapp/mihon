@@ -154,7 +154,6 @@
     <string name="creating_backup">Oppretter sikkerhetskopi</string>
     <string name="pref_clear_chapter_cache">Tøm kapittelhurtigbuffer</string>
     <string name="used_cache">Brukt: %1$s</string>
-    <string name="cache_deleted">Hurtigbuffer tømt. %1$d filer slettet</string>
     <string name="cache_delete_error">Feil oppstod under opprensing</string>
     <string name="pref_clear_cookies">Tøm informasjonskapsler</string>
     <string name="cookies_cleared">Informasjonskapsler slettet</string>
@@ -364,7 +363,6 @@
     <string name="pref_show_reading_mode_summary">Sniktitt av nåværende modus når leseren åpnes</string>
     <string name="channel_errors">Feil</string>
     <string name="channel_complete">Fullført</string>
-    <string name="notification_chapters_single_and_more">Kapittel %1$s og %2$d til</string>
     <string name="channel_progress">Framdrift</string>
     <string name="pref_remove_bookmarked_chapters">Tillat sletting av bokmerkede kapitler</string>
     <string name="pref_category_delete_chapters">Slett kapitler</string>
@@ -384,7 +382,6 @@
     <string name="licenses">Friprog-lisenser</string>
     <string name="whats_new">Hva er nytt</string>
     <string name="pref_disable_battery_optimization_summary">Hjelper med oppdatering og sikkerhetskopiering av biblioteket</string>
-    <string name="pref_refresh_library_covers">Gjenoppfrisk mangaomslag i biblioteket</string>
     <string name="backup_restore_missing_trackers">Sporingstjenester ikke logget inn i:</string>
     <string name="tracking_info">Enveissynkronisering for å oppdatere kapittelfremdrift i eksterne sporetjenester. Sett opp sporing for individuelle oppføringer med sporingsknappen.</string>
     <string name="pref_webtoon_side_padding">Sidepolstring</string>
@@ -524,7 +521,6 @@
     <string name="pref_update_only_started">Hopp over oppføringer som ikke er påbegynt</string>
     <string name="pref_landscape_zoom">Zoom automatisk inn for brede bilder</string>
     <string name="pref_navigate_pan">Panorer brede bilder</string>
-    <string name="clear_database_source_item_count">%1$d ikke-bibliotek oppføringer i databasen</string>
     <string name="action_move_to_top_all_for_series">Flytt serien til toppen</string>
     <string name="extension_api_error">Klarte ikke å hente tilgjengelige utvidelser</string>
     <string name="rotation_reverse_portrait">Omvendt portrett</string>
