@@ -377,6 +377,20 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        // Setting the attributes again after the window is added clears
+        // PRIVATE_FLAG_APP_PROGRESS_GENERATION_ALLOWED. Android sets it on every activity window to
+        // tell SystemUI that the app works out back gesture progress from its own touches, so
+        // SystemUI sends none.
+        //
+        // On ColorOS 17 the app can't do that. ColorOS keeps touches at the screen edges for its
+        // own gesture detection, so neither side produces any progress and the predictive back
+        // animation doesn't follow the finger. With the flag gone, SystemUI tracks the finger and
+        // sends the progress itself.
+        window.attributes = window.attributes
+    }
+
     override fun onProvideAssistContent(outContent: AssistContent) {
         super.onProvideAssistContent(outContent)
         val navigator = navigator ?: return

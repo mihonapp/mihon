@@ -494,7 +494,6 @@
     <string name="restoring_backup_canceled">ரத்து செய்யப்பட்ட மீட்டமை</string>
     <string name="available_disk_space_info">கிடைக்கிறது: %1$s / மொத்தம்: %2$s</string>
     <string name="used_cache">பயன்படுத்தப்பட்டது: %1$s</string>
-    <string name="cache_deleted">கேச் அழிக்கப்பட்டது, %1$d கோப்புகள் நீக்கப்பட்டன</string>
     <string name="cache_delete_error">அழிக்கும்போது பிழை ஏற்பட்டது</string>
     <string name="pref_auto_clear_chapter_cache">பயன்பாட்டு வெளியீட்டில் அத்தியாயம் கேச் அழிக்கவும்</string>
     <string name="syncing_library">நூலகம் ஒத்திசைத்தல்</string>
@@ -505,12 +504,10 @@
     <string name="download_cache_invalidated">பதிவிறக்க அட்டவணையை மீண்டும் உருவாக்குகிறது</string>
     <string name="pref_clear_database">தரவுத்தளத்தை அழிக்கவும்</string>
     <string name="pref_clear_database_summary">உங்கள் நூலகத்தில் சேமிக்கப்படாத உள்ளீடுகளுக்கான வரலாற்றை நீக்கவும்</string>
-    <string name="clear_database_source_item_count">தரவுத்தளத்தில் %1$d நூலகமற்ற உள்ளீடுகள்</string>
     <string name="clear_database_completed">உள்ளீடுகள் நீக்கப்பட்டன</string>
     <string name="database_clean">அழிக்க எதுவும் இல்லை</string>
     <string name="pref_clear_webview_data">வெப்வியூ தரவை அழிக்கவும்</string>
     <string name="webview_data_deleted">வெப்வியூ தரவு அழிக்கப்பட்டது</string>
-    <string name="pref_refresh_library_covers">நூலக அட்டைகளைப் புதுப்பிக்கவும்</string>
     <string name="pref_reset_viewer_flags">ஒவ்வொரு தொடர் வாசகர் அமைப்புகளையும் மீட்டமைக்கவும்</string>
     <string name="pref_reset_viewer_flags_summary">அனைத்து தொடர்களின் வாசிப்பு முறை மற்றும் நோக்குநிலையை மீட்டமைக்கிறது</string>
     <string name="pref_reset_viewer_flags_success">அனைத்து வாசகர் அமைப்புகளும் மீட்டமைக்கப்படுகின்றன</string>
@@ -699,7 +696,6 @@
     <string name="notification_size_warning">பெரிய புதுப்பிப்புகள் ஆதாரங்களுக்கு தீங்கு விளைவிக்கும் மற்றும் மெதுவான புதுப்பிப்புகளுக்கு வழிவகுக்கும் மற்றும் பேட்டரி பயன்பாட்டையும் அதிகரிக்கும். மேலும் அறிய தட்டவும்.</string>
     <string name="notification_new_chapters">புதிய அத்தியாயங்கள் காணப்பட்டன</string>
     <string name="notification_chapters_single">அத்தியாயம் %1$s</string>
-    <string name="notification_chapters_single_and_more">அத்தியாயம் %1$s மற்றும் %2$d மேலும்</string>
     <string name="notification_chapters_multiple">அத்தியாயங்கள் %1$s</string>
     <string name="notification_cover_update_failed">அட்டையைப் புதுப்பிக்கத் தவறிவிட்டது</string>
     <string name="notification_first_add_to_library">இதைச் செய்வதற்கு முன் உங்கள் நூலகத்தில் உள்ளீட்டைச் சேர்க்கவும்</string>
