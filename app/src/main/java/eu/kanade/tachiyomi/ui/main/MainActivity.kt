@@ -91,6 +91,7 @@ import eu.kanade.tachiyomi.ui.home.TopLevelRoute
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.isBenchmarkBuildType
 import eu.kanade.tachiyomi.util.system.isNavigationBarNeedsScrim
+import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.updaterEnabled
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import kotlinx.coroutines.CancellationException
@@ -118,6 +119,7 @@ import mihon.core.navigation.HomeRoute
 import mihon.core.navigation.LocalAssistContentManager
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
+import mihon.core.navigation.MangaShareLinkRoute
 import mihon.core.navigation.Navigator
 import mihon.core.navigation.NavigatorDisplay
 import mihon.core.navigation.NewUpdateRoute
@@ -133,6 +135,7 @@ import mihon.core.navigation.rememberPredictiveBackNavEntryDecorator
 import mihon.core.navigation.rememberTwoPaneSettingsSceneStrategy
 import mihon.data.cache.ChapterCache
 import mihon.domain.database.repository.DatabaseRepository
+import mihon.feature.sharelink.MangaShareLink
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
 import mihon.icons.materialsymbols.roundedfilled.VolunteerActivism
@@ -719,6 +722,22 @@ class MainActivity : BaseActivity() {
                         resultEventBus.sendResult(ExtensionStoreDeepLinkEvent(repoUrl))
                     }
                 }
+                // Series shared by QR code
+                else if (intent.isMangaShareLinkIntent()) {
+                    val link = MangaShareLink.parse(intent.data.toString())
+                    if (link != null) {
+                        navigator.replaceAll(
+                            MangaShareLinkRoute(
+                                sourceId = link.sourceId,
+                                url = link.url,
+                                title = link.title,
+                                sourceName = link.sourceName,
+                            ),
+                        )
+                    } else {
+                        toast(MR.strings.share_link_invalid)
+                    }
+                }
                 null
             }
             else -> return false
@@ -735,6 +754,10 @@ class MainActivity : BaseActivity() {
     private fun Intent.isAddExtensionStoreIntent(): Boolean {
         return (scheme == "tachiyomi" && data?.host == "add-repo") ||
             (scheme == "mihon" && data?.host == "extension-store")
+    }
+
+    private fun Intent.isMangaShareLinkIntent(): Boolean {
+        return scheme == MangaShareLink.SCHEME && data?.host == MangaShareLink.HOST
     }
 
     companion object {
