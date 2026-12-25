@@ -18,7 +18,7 @@ import tachiyomi.domain.track.model.Track as DomainTrack
 @Inject
 @SingleIn(AppScope::class)
 class MyAnimeList(
-    dependencies: TrackerDependencies,
+    private val dependencies: TrackerDependencies,
     private val json: Json,
 ) : BaseTracker(1L, "MyAnimeList", dependencies),
     DeletableTracker {
@@ -39,7 +39,9 @@ class MyAnimeList(
     }
 
     private val interceptor by lazy { MyAnimeListInterceptor(this, json) }
-    private val api by lazy { MyAnimeListApi(id, client, interceptor, json) }
+    private val api by lazy {
+        MyAnimeListApi(id, client, interceptor, json, dependencies.timeZoneContext)
+    }
 
     override val supportsReadingDates: Boolean = true
 

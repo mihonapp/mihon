@@ -33,6 +33,10 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 import java.io.File
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 @AssistedInject
 class NewUpdateScreenModel(
@@ -82,14 +86,14 @@ class NewUpdateScreenModel(
             var savedProgress = 0
 
             // Keep track of the last update sent to avoid updating the state too often.
-            var lastTick = 0L
+            var lastTick: TimeMark? = null
 
             override fun update(bytesRead: Long, contentLength: Long, done: Boolean) {
                 val progress = (100 * (bytesRead.toFloat() / contentLength)).toInt()
-                val currentTime = System.currentTimeMillis()
-                if (progress > savedProgress && currentTime - 200 > lastTick) {
+                val sinceLastTick = lastTick?.elapsedNow() ?: Duration.INFINITE
+                if (progress > savedProgress && sinceLastTick > 200.milliseconds) {
                     savedProgress = progress
-                    lastTick = currentTime
+                    lastTick = TimeSource.Monotonic.markNow()
                     state.update { it.copy(downloadProgress = progress) }
                 }
             }
