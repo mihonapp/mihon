@@ -80,6 +80,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix Komga tracker not finding entries when the Komga source uses an API key ([@hazptr](https://github.com/hazptr)) ([#4314](https://github.com/mihonapp/mihon/pull/4314))
 - Fix Komga tracking breaking after the Komga server address changes ([@hazptr](https://github.com/hazptr)) ([#4314](https://github.com/mihonapp/mihon/pull/4314))
 - Fix a backup made within a minute of another not following the usual file name format ([@ama6erry](https://github.com/ama6erry)) ([#4403](https://github.com/mihonapp/mihon/pull/4403))
+- Fix the notification getting stuck on the first entry while restoring a backup ([@leodyversemilla07](https://github.com/leodyversemilla07)) ([#3178](https://github.com/mihonapp/mihon/pull/3178))
 - Fix the theme, dark mode and pure black settings from a restored backup only applying after restarting the app ([@AntsyLich](https://github.com/AntsyLich))
 - Fix long text not scrolling while moving the cursor in category names, text settings, source filters and the extra migration search ([@AntsyLich](https://github.com/AntsyLich))
 - Fix a crash when opening a link to an entry from a source that leaves out the entry's title ([@jobobby04](https://github.com/jobobby04))

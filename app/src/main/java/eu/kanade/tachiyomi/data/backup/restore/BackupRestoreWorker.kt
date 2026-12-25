@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.data.backup.BackupNotifier
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.isRunning
+import eu.kanade.tachiyomi.util.system.notify
 import eu.kanade.tachiyomi.util.system.setForegroundSafely
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +33,7 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
     CoroutineWorker(context, workerParams) {
 
     private val graph: AppGraph = context.metroGraph()
+    private val isSync = inputData.getBoolean(SYNC_KEY, false)
 
     @Inject private lateinit var backupRestorerFactory: BackupRestorer.Factory
 
@@ -47,13 +49,12 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
             return Result.failure()
         }
 
-        val isSync = inputData.getBoolean(SYNC_KEY, false)
-
         setForegroundSafely()
 
         return try {
             withContext(Dispatchers.IO) {
-                backupRestorerFactory.create(notifier = notifier, isSync = isSync).restore(uri, options)
+                backupRestorerFactory.create(notifier = notifier, isSync = isSync)
+                    .restore(uri, options, ::updateRestoreProgress)
             }
             Result.success()
         } catch (e: Exception) {
@@ -71,9 +72,34 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
     }
 
     override suspend fun getForegroundInfo(): ForegroundInfo {
+        val info = restoreForegroundInfo()
+        // Keep the initial notification visible even if Android blocks the foreground service.
+        context.notify(info.notificationId, info.notification)
+        return info
+    }
+
+    private suspend fun updateRestoreProgress(content: String, progress: Int, maxAmount: Int) {
+        val info = restoreForegroundInfo(content, progress, maxAmount)
+        try {
+            setForeground(info)
+        } catch (e: IllegalStateException) {
+            if (e is CancellationException) {
+                throw e
+            }
+            if (!isStopped) {
+                context.notify(info.notificationId, info.notification)
+            }
+        }
+    }
+
+    private fun restoreForegroundInfo(
+        content: String = "",
+        progress: Int = 0,
+        maxAmount: Int = 100,
+    ): ForegroundInfo {
         return ForegroundInfo(
             Notifications.ID_RESTORE_PROGRESS,
-            notifier.showRestoreProgress().build(),
+            notifier.restoreProgressNotification(content, progress, maxAmount, isSync),
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
             } else {
