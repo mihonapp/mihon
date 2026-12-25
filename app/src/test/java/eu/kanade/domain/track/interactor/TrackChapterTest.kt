@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.data.track.TestTracker.Companion.PLAN_TO_READ
 import eu.kanade.tachiyomi.data.track.TestTracker.Companion.READING
 import eu.kanade.tachiyomi.data.track.TestTracker.Companion.REREADING
 import eu.kanade.tachiyomi.data.track.trackedEntry
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.every
@@ -25,6 +26,7 @@ import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 import tachiyomi.domain.track.model.TrackDate
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import eu.kanade.tachiyomi.data.database.models.Track as DbTrack
 
@@ -99,6 +101,39 @@ class TrackChapterTest {
         read(entry(REREADING), chapter = 1.0)
 
         tracker.sentTracks.single().startDate shouldBe null
+    }
+
+    @Test
+    fun `chapters read offline are sent with the days they were read on`() = runTest {
+        val entry = entry(PLAN_TO_READ)
+        tracker.isOffline = true
+        read(entry, chapter = 1.0)
+        every { Clock.System.now() } returns now + 2.days
+        read(entry, chapter = 9.0)
+
+        tracker.isOffline = false
+        every { Clock.System.now() } returns now + 5.days
+        read(entry, chapter = 9.0)
+
+        val track = tracker.sentTracks.single()
+        track.startDate shouldBe today
+        track.finishDate shouldBe TrackDate.Day(LocalDate(2026, 12, 23))
+        delayedTrackingStore.getItems().shouldBeEmpty()
+    }
+
+    @Test
+    fun `a chapter read online after others waited has its own day`() = runTest {
+        val entry = entry(PLAN_TO_READ)
+        tracker.isOffline = true
+        read(entry, chapter = 1.0)
+
+        tracker.isOffline = false
+        every { Clock.System.now() } returns now + 5.days
+        read(entry, chapter = 9.0)
+
+        val track = tracker.sentTracks.single()
+        track.startDate shouldBe today
+        track.finishDate shouldBe TrackDate.Day(LocalDate(2026, 12, 26))
     }
 
     private fun entry(status: Long, progress: Double = 0.0, startDate: TrackDate? = null): DbTrack {

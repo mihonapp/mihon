@@ -115,6 +115,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix trackers not getting a start date when you start with a chapter other than chapter 1, and chapter 1 replacing a start date you picked ([@unseensnick](https://github.com/unseensnick), [@AntsyLich](https://github.com/AntsyLich))
 - Fix trackers not getting a start date when you set the first read chapter by hand ([@ashishsinghbora](https://github.com/ashishsinghbora), [@AntsyLich](https://github.com/AntsyLich)) ([#3930](https://github.com/mihonapp/mihon/pull/3930))
 - Fix an entry you read to the end being set to Reading instead of Completed when you add a tracker to it, and use the day you last read it as the finish date ([@cuong-tran](https://github.com/cuong-tran), [@AntsyLich](https://github.com/AntsyLich))
+- Fix trackers getting the day your phone went online again as the start or finish date of chapters you read offline ([@AntsyLich](https://github.com/AntsyLich))
 
 ## [v0.21.3] - 2026-10-26
 ### Added

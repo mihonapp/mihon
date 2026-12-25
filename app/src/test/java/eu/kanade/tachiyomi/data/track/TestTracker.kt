@@ -8,6 +8,7 @@ import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import io.mockk.mockk
 import tachiyomi.core.common.preference.InMemoryPreferenceStore
+import java.io.IOException
 import tachiyomi.domain.track.model.Track as DomainTrack
 
 /** Remembers what it's sent, since it has no server. */
@@ -26,6 +27,8 @@ class TestTracker(timeZone: String = KIRITIMATI) : BaseTracker(
 
     val sentTracks = mutableListOf<DomainTrack>()
 
+    var isOffline = false
+
     override val supportsReadingDates = true
 
     override val isLoggedIn = true
@@ -39,6 +42,7 @@ class TestTracker(timeZone: String = KIRITIMATI) : BaseTracker(
     override fun getRereadingStatus() = REREADING
 
     override suspend fun update(track: Track, didReadChapter: Boolean): Track {
+        if (isOffline) throw IOException()
         sentTracks += track.toDomainTrack(idRequired = false)!!
         return track
     }

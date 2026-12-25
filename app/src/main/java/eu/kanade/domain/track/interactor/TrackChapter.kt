@@ -39,6 +39,14 @@ class TrackChapter(
                 }
 
                 async {
+                    val waitingItem = delayedTrackingStore
+                        .getItems()
+                        .find { it.trackId == track.id }
+                    // A chapter that had to wait was read earlier
+                    val readDate = waitingItem
+                        ?.takeIf { it.lastChapterRead == chapterNumber.toFloat() }
+                        ?.lastReadDate
+                        ?: service.toTrackDate(Clock.System.now())
                     runCatching {
                         try {
                             val refreshedTrack = service.refresh(track.toDbTrack())
@@ -46,7 +54,8 @@ class TrackChapter(
                                 track = refreshedTrack,
                                 tracker = service,
                                 chapterNumber = chapterNumber,
-                                readDate = service.toTrackDate(Clock.System.now()),
+                                startDate = waitingItem?.firstReadDate ?: readDate,
+                                readDate = readDate,
                             )
                             val updatedTrack = refreshedTrack
                                 .toDomainTrack(idRequired = true)!!
@@ -57,7 +66,7 @@ class TrackChapter(
                             upsertTrack.await(updatedTrack.toDomainTrack(idRequired = true)!!)
                             delayedTrackingStore.remove(track.id)
                         } catch (e: Exception) {
-                            delayedTrackingStore.add(track.id, chapterNumber)
+                            delayedTrackingStore.add(track.id, chapterNumber, readDate)
                             if (setupJobOnFailure) {
                                 DelayedTrackingUpdateWorker.setupTask(context)
                             }
@@ -72,14 +81,20 @@ class TrackChapter(
         }
     }
 
-    private fun setReadingDates(track: DbTrack, tracker: Tracker, chapterNumber: Double, readDate: TrackDate) {
+    private fun setReadingDates(
+        track: DbTrack,
+        tracker: Tracker,
+        chapterNumber: Double,
+        startDate: TrackDate,
+        readDate: TrackDate,
+    ) {
         if (!tracker.supportsReadingDates || track.status == tracker.getCompletionStatus()) return
 
         val isFinishing = track.total_chapters > 0 && track.total_chapters == chapterNumber.toLong()
         // An entry that already has progress gets no start date, since it isn't known or was removed
         val isStarting = track.last_chapter_read == 0.0 && track.status != tracker.getRereadingStatus()
         if (isStarting && track.started_reading_date == null) {
-            track.started_reading_date = readDate
+            track.started_reading_date = startDate
         }
         if (isFinishing) {
             track.finished_reading_date = readDate
