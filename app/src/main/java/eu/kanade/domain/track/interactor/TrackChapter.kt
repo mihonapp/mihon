@@ -6,6 +6,7 @@ import eu.kanade.domain.track.model.toDbTrack
 import eu.kanade.domain.track.model.toDomainTrack
 import eu.kanade.domain.track.service.DelayedTrackingUpdateWorker
 import eu.kanade.domain.track.store.DelayedTrackingStore
+import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -14,6 +15,8 @@ import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.interactor.UpsertTrack
+import kotlin.time.Clock
+import eu.kanade.tachiyomi.data.database.models.Track as DbTrack
 
 @Inject
 class TrackChapter(
@@ -37,7 +40,14 @@ class TrackChapter(
                 async {
                     runCatching {
                         try {
-                            val updatedTrack = service.refresh(track.toDbTrack())
+                            val refreshedTrack = service.refresh(track.toDbTrack())
+                            setReadingDates(
+                                track = refreshedTrack,
+                                tracker = service,
+                                chapterNumber = chapterNumber,
+                                readDate = Clock.System.now().toEpochMilliseconds(),
+                            )
+                            val updatedTrack = refreshedTrack
                                 .toDomainTrack(idRequired = true)!!
                                 .copy(lastChapterRead = chapterNumber)
                                 .toDbTrack()
@@ -58,6 +68,19 @@ class TrackChapter(
                 .awaitAll()
                 .mapNotNull { it.exceptionOrNull() }
                 .forEach { logcat(LogPriority.WARN, it) }
+        }
+    }
+
+    private fun setReadingDates(track: DbTrack, tracker: Tracker, chapterNumber: Double, readDate: Long) {
+        if (!tracker.supportsReadingDates || track.status == tracker.getCompletionStatus()) return
+
+        val isFinishing = track.total_chapters > 0 && track.total_chapters == chapterNumber.toLong()
+        val isStarting = chapterNumber == 1.0 && !isFinishing && track.status != tracker.getRereadingStatus()
+        if (isStarting) {
+            track.started_reading_date = readDate
+        }
+        if (isFinishing) {
+            track.finished_reading_date = readDate
         }
     }
 }

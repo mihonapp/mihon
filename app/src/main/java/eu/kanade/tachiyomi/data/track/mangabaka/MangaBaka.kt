@@ -75,12 +75,8 @@ class MangaBaka(
         if (track.status != COMPLETED && didReadChapter) {
             if (track.total_chapters > 0 && track.last_chapter_read.toLong() == track.total_chapters) {
                 track.status = COMPLETED
-                track.finished_reading_date = System.currentTimeMillis()
             } else if (track.status != REREADING) {
                 track.status = READING
-                if (track.last_chapter_read == 1.0) {
-                    track.started_reading_date = System.currentTimeMillis()
-                }
             }
         }
 
