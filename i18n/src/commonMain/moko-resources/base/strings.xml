@@ -152,6 +152,7 @@
     <string name="action_edit_notes">Edit notes</string>
     <string name="action_install">Install</string>
     <string name="action_share">Share</string>
+    <string name="action_show_qr_code">Show QR code</string>
     <string name="action_save">Save</string>
     <string name="action_reset">Reset</string>
     <string name="action_revert_to_default">Revert to default</string>
@@ -790,6 +791,7 @@
     <string name="copied_to_clipboard">Copied to clipboard:\n%1$s</string>
     <string name="clipboard_copy_error">Failed to copy to clipboard</string>
     <string name="source_not_installed">Source not installed: %1$s</string>
+    <string name="share_link_qr_hint">Scan with a phone camera to open this series in Mihon</string>
     <string name="share_link_source_missing_title">Source not installed</string>
     <string name="share_link_source_missing">%1$s is from %2$s, which isn\'t installed.</string>
     <string name="share_link_invalid">Invalid series link</string>
