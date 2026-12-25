@@ -108,10 +108,13 @@ private fun FieldQueryNode.matches(item: LibraryItem): Boolean {
 private fun ComparisonQueryNode.matches(item: LibraryItem, timeZone: TimeZone): Boolean {
     val manga = item.libraryManga.manga
 
-    fun compareDates(date: Instant, value: String): Boolean? {
+    fun compareDates(date: LocalDate, value: String): Boolean? {
         val inputDate = runCatching { LocalDate.parse(value) }.getOrNull() ?: return null
-        val mangaDate = date.toLocalDateTime(timeZone).date
-        return queryComparator.apply(mangaDate, inputDate)
+        return queryComparator.apply(date, inputDate)
+    }
+
+    fun compareDates(date: Instant, value: String): Boolean? {
+        return compareDates(date.toLocalDateTime(timeZone).date, value)
     }
 
     val match = when (field) {

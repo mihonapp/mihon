@@ -83,7 +83,7 @@ object DatabaseBindings {
                 remote_statsAdapter = MangaStatsColumnAdapter,
                 user_favorite_atAdapter = InstantColumnAdapter,
                 state_chapter_last_updateAdapter = InstantColumnAdapter,
-                state_chapter_next_updateAdapter = InstantColumnAdapter,
+                state_chapter_next_updateAdapter = LocalDateColumnAdapter,
                 state_cover_last_modifiedAdapter = InstantColumnAdapter,
             ),
             chapterAdapter = Chapter.Adapter(

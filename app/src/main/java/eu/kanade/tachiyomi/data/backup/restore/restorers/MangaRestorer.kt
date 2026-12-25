@@ -24,7 +24,7 @@ class MangaRestorer(
 
     private val timeZone = timeZoneContext.currentTimeZone()
     private val now = Clock.System.now().toLocalDateTime(timeZone)
-    private val currentFetchWindow = fetchInterval.getWindow(now.date, timeZone)
+    private val currentFetchWindow = fetchInterval.getWindow(now.date)
 
     /**
      * Restores [backupMangas] all together, so either every one of them is restored or none is.

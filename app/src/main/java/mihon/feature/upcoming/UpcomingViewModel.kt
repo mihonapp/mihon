@@ -113,14 +113,8 @@ class UpcomingViewModel(
             .insertSeparatorsReversed { before, after ->
                 if (after != null) mangaCount++
 
-                val beforeDate = before?.manga
-                    ?.expectedNextUpdate
-                    ?.toLocalDateTime(timeZoneContext.currentTimeZone())
-                    ?.date
-                val afterDate = after?.manga
-                    ?.expectedNextUpdate
-                    ?.toLocalDateTime(timeZoneContext.currentTimeZone())
-                    ?.date
+                val beforeDate = before?.manga?.expectedNextUpdate
+                val afterDate = after?.manga?.expectedNextUpdate
 
                 if (beforeDate != afterDate && afterDate != null) {
                     UpcomingUIModel.Header(afterDate, mangaCount).also { mangaCount = 0 }

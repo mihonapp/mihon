@@ -2,6 +2,7 @@ package tachiyomi.data
 
 import app.cash.sqldelight.ColumnAdapter
 import eu.kanade.tachiyomi.source.model.UpdateStrategy
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import mihon.core.common.extensions.toByteArray
@@ -23,6 +24,11 @@ private val json = Json { ignoreUnknownKeys = true }
 object InstantColumnAdapter : ColumnAdapter<Instant, Long> {
     override fun decode(databaseValue: Long): Instant = Instant.fromEpochMilliseconds(databaseValue)
     override fun encode(value: Instant): Long = value.toEpochMilliseconds()
+}
+
+object LocalDateColumnAdapter : ColumnAdapter<LocalDate, Long> {
+    override fun decode(databaseValue: Long): LocalDate = LocalDate.fromEpochDays(databaseValue)
+    override fun encode(value: LocalDate): Long = value.toEpochDays()
 }
 
 object TrackDateColumnAdapter : ColumnAdapter<TrackDate, String> {
