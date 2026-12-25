@@ -3,7 +3,9 @@ package eu.kanade.tachiyomi.data.track
 import eu.kanade.tachiyomi.KIRITIMATI
 import eu.kanade.tachiyomi.PAGO_PAGO
 import eu.kanade.tachiyomi.data.track.TestTracker.Companion.COMPLETED
+import eu.kanade.tachiyomi.data.track.TestTracker.Companion.PLAN_TO_READ
 import eu.kanade.tachiyomi.data.track.TestTracker.Companion.READING
+import eu.kanade.tachiyomi.data.track.TestTracker.Companion.REREADING
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockkObject
@@ -15,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 import tachiyomi.domain.track.model.TrackDate
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -53,5 +56,53 @@ class BaseTrackerTest {
         tracker.setRemoteStatus(trackedEntry(READING, finishDate = earlierDay), COMPLETED)
 
         tracker.sentTracks.single().finishDate shouldBe earlierDay
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = [1, 5])
+    fun `setting the first read chapter by hand starts the entry`(chapter: Int) = runTest {
+        tracker.setRemoteLastChapterRead(trackedEntry(PLAN_TO_READ), chapter)
+
+        val track = tracker.sentTracks.single()
+        track.status shouldBe READING
+        track.startDate shouldBe today
+        track.finishDate shouldBe null
+    }
+
+    @Test
+    fun `setting the first read chapter by hand keeps the start date`() = runTest {
+        tracker.setRemoteLastChapterRead(trackedEntry(PLAN_TO_READ, startDate = earlierDay), 1)
+
+        tracker.sentTracks.single().startDate shouldBe earlierDay
+    }
+
+    @Test
+    fun `setting a later read chapter by hand sets no start date`() = runTest {
+        val track = trackedEntry(READING).apply { last_chapter_read = 1.0 }
+
+        tracker.setRemoteLastChapterRead(track, 2)
+
+        tracker.sentTracks.single().startDate shouldBe null
+    }
+
+    @Test
+    fun `setting the first read chapter of a reread by hand sets no start date`() = runTest {
+        tracker.setRemoteLastChapterRead(trackedEntry(REREADING), 1)
+
+        val track = tracker.sentTracks.single()
+        track.status shouldBe REREADING
+        track.startDate shouldBe null
+    }
+
+    @Test
+    fun `setting the last chapter by hand starts and completes the entry`() = runTest {
+        val track = trackedEntry(PLAN_TO_READ).apply { total_chapters = 9 }
+
+        tracker.setRemoteLastChapterRead(track, 9)
+
+        val sentTrack = tracker.sentTracks.single()
+        sentTrack.status shouldBe COMPLETED
+        sentTrack.startDate shouldBe today
+        sentTrack.finishDate shouldBe today
     }
 }

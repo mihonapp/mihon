@@ -154,6 +154,9 @@ abstract class BaseTracker(
             track.status != getRereadingStatus()
         ) {
             track.status = getReadingStatus()
+            if (supportsReadingDates && track.started_reading_date == null) {
+                track.started_reading_date = toTrackDate(Clock.System.now())
+            }
         }
         track.last_chapter_read = chapterNumber.toDouble()
         if (track.total_chapters != 0L && track.last_chapter_read.toLong() == track.total_chapters) {
