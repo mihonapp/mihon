@@ -2,7 +2,6 @@ package tachiyomi.domain.manga.model
 
 import android.annotation.SuppressLint
 import androidx.compose.runtime.Immutable
-import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.model.UpdateStrategy
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -19,41 +18,52 @@ import java.io.Serializable as JavaSerializable
 data class Manga(
     val id: Long,
     val source: Long,
-    val favorite: Boolean,
-    val lastUpdate: Long,
-    val nextUpdate: Long,
+    val lastUpdate: Instant?,
+    val nextUpdate: Instant?,
     val fetchInterval: Int,
-    val dateAdded: Long,
+    val favoriteAt: Instant?,
     val viewerFlags: Long,
     val chapterFlags: Long,
-    val coverLastModified: Long,
+    val coverLastModified: Instant?,
     val url: String,
     val title: String,
+    val altTitles: List<String>,
     val artist: String?,
     val author: String?,
     val description: String?,
     val genre: List<String>?,
-    val status: Long,
+    val status: MangaStatus,
     val thumbnailUrl: String?,
+    val banner: String?,
+    val language: String?,
+    val originalLanguage: String?,
+    val contentRating: ContentRating?,
+    val rating: MangaRating?,
+    val preferredReadingMode: PreferredReadingMode?,
+    val externalLinks: List<ExternalLink>,
+    val extraInfo: List<ExtraInfo>,
+    val trackers: Map<MangaTracker, String>,
+    val stats: MangaStats,
     val updateStrategy: UpdateStrategy,
     val initialized: Boolean,
-    val lastModifiedAt: Long,
-    val favoriteModifiedAt: Long?,
-    val version: Long,
     val notes: String,
     val memo: JsonObject,
 ) : JavaSerializable {
 
+    val favorite: Boolean
+        get() = favoriteAt != null
+
     val expectedNextUpdate: Instant?
-        get() = nextUpdate
-            .takeIf { status != SManga.COMPLETED.toLong() }
-            ?.let { Instant.fromEpochMilliseconds(it) }
+        get() = nextUpdate?.takeIf { status != MangaStatus.Completed }
 
     val sorting: Long
         get() = chapterFlags and CHAPTER_SORTING_MASK
 
     val displayMode: Long
         get() = chapterFlags and CHAPTER_DISPLAY_MASK
+
+    val showChapterThumbnail: Boolean
+        get() = chapterFlags and CHAPTER_THUMBNAIL_MASK != 0L
 
     val unreadFilterRaw: Long
         get() = chapterFlags and CHAPTER_UNREAD_MASK
@@ -112,30 +122,44 @@ data class Manga(
         const val CHAPTER_DISPLAY_NUMBER = 0x00100000L
         const val CHAPTER_DISPLAY_MASK = 0x00100000L
 
+        const val CHAPTER_THUMBNAIL_MASK = 0x00200000L
+
+        /**
+         * [favoriteAt] of an entry added to the library before the time it was added was recorded.
+         */
+        val UNKNOWN_FAVORITE_AT = Instant.fromEpochMilliseconds(0)
+
         fun create() = Manga(
             id = -1L,
             url = "",
             title = "",
+            altTitles = emptyList(),
             source = -1L,
-            favorite = false,
-            lastUpdate = 0L,
-            nextUpdate = 0L,
+            lastUpdate = null,
+            nextUpdate = null,
             fetchInterval = 0,
-            dateAdded = 0L,
+            favoriteAt = null,
             viewerFlags = 0L,
             chapterFlags = 0L,
-            coverLastModified = 0L,
+            coverLastModified = null,
             artist = null,
             author = null,
             description = null,
             genre = null,
-            status = 0L,
+            status = MangaStatus.Unknown,
             thumbnailUrl = null,
+            banner = null,
+            language = null,
+            originalLanguage = null,
+            contentRating = null,
+            rating = null,
+            preferredReadingMode = null,
+            externalLinks = emptyList(),
+            extraInfo = emptyList(),
+            trackers = emptyMap(),
+            stats = MangaStats(),
             updateStrategy = UpdateStrategy.ALWAYS_UPDATE,
             initialized = false,
-            lastModifiedAt = 0L,
-            favoriteModifiedAt = null,
-            version = 0L,
             notes = "",
             memo = JsonObject.EMPTY,
         )

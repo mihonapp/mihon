@@ -1,29 +1,37 @@
 package eu.kanade.tachiyomi.data.track.mangabaka
 
 import dev.icerock.moko.resources.StringResource
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.BaseTracker
 import eu.kanade.tachiyomi.data.track.DeletableTracker
+import eu.kanade.tachiyomi.data.track.TrackerDependencies
 import eu.kanade.tachiyomi.data.track.mangabaka.dto.MangaBakaOAuth
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.json.Json
 import tachiyomi.i18n.MR
-import uy.kohesive.injekt.injectLazy
 import tachiyomi.domain.track.model.Track as DomainTrack
 
-class MangaBaka(id: Long) : BaseTracker(id, "MangaBaka"), DeletableTracker {
+@Inject
+@SingleIn(AppScope::class)
+class MangaBaka(
+    dependencies: TrackerDependencies,
+    private val json: Json,
+) : BaseTracker(11L, "MangaBaka", dependencies),
+    DeletableTracker {
 
-    private val json: Json by injectLazy()
-
-    private val interceptor by lazy { MangaBakaInterceptor(this) }
-    private val api by lazy { MangaBakaApi(id, client, interceptor) }
+    private val interceptor by lazy { MangaBakaInterceptor(this, json) }
+    private val api by lazy { MangaBakaApi(id, client, interceptor, json) }
 
     override val supportsReadingDates: Boolean = true
     override val supportsPrivateTracking: Boolean = true
 
+    private val defaultStatusPreference = trackPreferences.mangabakaDefaultStatus
     private val scorePreference = trackPreferences.mangabakaScoreType
 
     override fun getLogo(): Int = R.drawable.brand_mangabaka
@@ -49,21 +57,12 @@ class MangaBaka(id: Long) : BaseTracker(id, "MangaBaka"), DeletableTracker {
 
     override fun getCompletionStatus(): Long = COMPLETED
 
-    override fun getScoreList(): ImmutableList<String> {
-        return when (scorePreference.get()) {
-            // 1, 2, ..., 99, 100
-            STEP_1 -> IntRange(0, 100).map(Int::toString).toImmutableList()
-            // 5, 10, ..., 95, 100
-            STEP_5 -> IntRange(0, 100).step(5).map(Int::toString).toImmutableList()
-            // 10, 20, ..., 90, 100
-            STEP_10 -> IntRange(0, 100).step(10).map(Int::toString).toImmutableList()
-            // 20, 40, ..., 80, 100
-            STEP_20 -> IntRange(0, 100).step(20).map(Int::toString).toImmutableList()
-            // 25, 50, 75, 100
-            STEP_25 -> IntRange(0, 100).step(25).map(Int::toString).toImmutableList()
-            else -> throw Exception("Unknown score type")
-        }
-    }
+    override fun getScoreList(): ImmutableList<String> = getScoreRange().map(Int::toString).toImmutableList()
+
+    // score preference only dictates step size, scores are always 0-100
+    override fun get10PointScore(track: DomainTrack): Double = track.score / 10.0
+
+    override fun indexToScore(index: Int): Double = getScoreRange().toList()[index].toDouble()
 
     override fun displayScore(track: DomainTrack): String = track.score.toInt().toString()
 
@@ -104,7 +103,7 @@ class MangaBaka(id: Long) : BaseTracker(id, "MangaBaka"), DeletableTracker {
             update(track)
         } else {
             // Set default fields if it's not found in the list
-            track.status = if (hasReadChapters) READING else PLAN_TO_READ
+            track.status = if (hasReadChapters) READING else getDefaultStatus()
             track.score = 0.0
 
             api.addLibManga(track)
@@ -113,7 +112,7 @@ class MangaBaka(id: Long) : BaseTracker(id, "MangaBaka"), DeletableTracker {
 
     override suspend fun search(query: String): List<TrackSearch> {
         if (query.startsWith(SEARCH_ID_PREFIX)) {
-            query.substringAfter(SEARCH_ID_PREFIX).toIntOrNull()?.let { id ->
+            query.substringAfter(SEARCH_ID_PREFIX).trim().toIntOrNull()?.let { id ->
                 return api.getMangaDetails(id)?.let { listOf(it) } ?: emptyList()
             }
         }
@@ -126,6 +125,7 @@ class MangaBaka(id: Long) : BaseTracker(id, "MangaBaka"), DeletableTracker {
         track.copyPersonalFrom(remoteTrack)
         track.remote_id = remoteTrack.remote_id
         track.title = remoteTrack.title
+        track.total_chapters = remoteTrack.total_chapters
         return track
     }
 
@@ -146,10 +146,26 @@ class MangaBaka(id: Long) : BaseTracker(id, "MangaBaka"), DeletableTracker {
             }
             scorePreference.set(scoreType)
             saveDisplayUsername(currentUser.nickname ?: currentUser.preferredUsername ?: currentUser.id)
+            storeDefaultStatus(currentUser.libraryDefaultStatus)
             saveCredentials("user", oauth.accessToken)
         } catch (_: Exception) {
             logout()
         }
+    }
+
+    override suspend fun updateUserConfig() {
+        val currentUser = api.getCurrentUser()
+        val scoreType = when (currentUser.ratingSteps) {
+            1 -> STEP_1
+            5 -> STEP_5
+            10 -> STEP_10
+            20 -> STEP_20
+            25 -> STEP_25
+            else -> throw Exception("Unknown score step size ${currentUser.ratingSteps}")
+        }
+        scorePreference.set(scoreType)
+        saveDisplayUsername(currentUser.nickname ?: currentUser.preferredUsername ?: currentUser.id)
+        storeDefaultStatus(currentUser.libraryDefaultStatus)
     }
 
     fun saveToken(oauth: MangaBakaOAuth?) {
@@ -176,6 +192,27 @@ class MangaBaka(id: Long) : BaseTracker(id, "MangaBaka"), DeletableTracker {
         api.deleteLibManga(track)
     }
 
+    private fun getDefaultStatus(): Long = when (defaultStatusPreference.get()) {
+        PREF_CONSIDERING -> CONSIDERING
+        PREF_PTR -> PLAN_TO_READ
+        else -> PLAN_TO_READ
+    }
+
+    private fun storeDefaultStatus(defaultStatus: String?) = when (defaultStatus?.lowercase()) {
+        PREF_PTR -> defaultStatusPreference.set(PREF_PTR)
+        PREF_CONSIDERING -> defaultStatusPreference.set(PREF_CONSIDERING)
+        else -> defaultStatusPreference.set(PREF_PTR)
+    }
+
+    private fun getScoreRange(): IntProgression = when (scorePreference.get()) {
+        STEP_1 -> STEP_1_SCORES
+        STEP_5 -> STEP_5_SCORES
+        STEP_10 -> STEP_10_SCORES
+        STEP_20 -> STEP_20_SCORES
+        STEP_25 -> STEP_25_SCORES
+        else -> throw Exception("Unknown score type")
+    }
+
     companion object {
         const val READING = 1L
         const val COMPLETED = 2L
@@ -185,11 +222,29 @@ class MangaBaka(id: Long) : BaseTracker(id, "MangaBaka"), DeletableTracker {
         const val REREADING = 6L
         const val CONSIDERING = 7L
 
+        const val PREF_CONSIDERING = "considering"
+        const val PREF_PTR = "plan_to_read"
+
         const val STEP_1 = "STEP_1"
         const val STEP_5 = "STEP_5"
         const val STEP_10 = "STEP_10"
         const val STEP_20 = "STEP_20"
         const val STEP_25 = "STEP_25"
+
+        // 1, 2, ..., 99, 100
+        private val STEP_1_SCORES = IntRange(0, 100)
+
+        // 5, 10, ..., 95, 100
+        private val STEP_5_SCORES = IntRange(0, 100).step(5)
+
+        // 10, 20, ..., 90, 100
+        private val STEP_10_SCORES = IntRange(0, 100).step(10)
+
+        // 20, 40, ..., 80, 100
+        private val STEP_20_SCORES = IntRange(0, 100).step(20)
+
+        // 25, 50, 75, 100
+        private val STEP_25_SCORES = IntRange(0, 100).step(25)
 
         private const val SEARCH_ID_PREFIX = "id:"
     }

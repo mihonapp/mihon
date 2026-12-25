@@ -2,10 +2,10 @@ package eu.kanade.tachiyomi.util.system
 
 import android.content.Context
 import androidx.work.CoroutineWorker
-import androidx.work.ForegroundInfo
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 import kotlin.time.Duration.Companion.seconds
@@ -13,8 +13,8 @@ import kotlin.time.Duration.Companion.seconds
 val Context.workManager: WorkManager
     get() = WorkManager.getInstance(this)
 
-fun WorkManager.isRunning(tag: String): Boolean {
-    val list = this.getWorkInfosByTag(tag).get()
+suspend fun WorkManager.isRunning(tag: String): Boolean {
+    val list = getWorkInfosByTagFlow(tag).first()
     return list.any { it.state == WorkInfo.State.RUNNING }
 }
 
@@ -28,12 +28,8 @@ fun WorkManager.isRunning(tag: String): Boolean {
  * allowing Service.startForeground() to be called and avoiding system crash.
  */
 suspend fun CoroutineWorker.setForegroundSafely() {
-    setForegroundSafely(getForegroundInfo())
-}
-
-suspend fun CoroutineWorker.setForegroundSafely(info: ForegroundInfo) {
     try {
-        setForeground(info)
+        setForeground(getForegroundInfo())
         delay(0.5.seconds)
     } catch (e: IllegalStateException) {
         logcat(LogPriority.ERROR, e) { "Not allowed to set foreground job" }

@@ -2,6 +2,7 @@ plugins {
     alias(mihonx.plugins.android.library)
     alias(mihonx.plugins.spotless)
 
+    alias(libs.plugins.metro)
     alias(libs.plugins.kotlin.serialization)
 }
 
@@ -19,6 +20,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(projects.core.metro)
     implementation(projects.i18n)
 
     api(libs.logcat)
@@ -30,6 +32,8 @@ dependencies {
     api(libs.okhttp.brotli)
     api(libs.okhttp.dnsOverHttps)
     api(libs.okio)
+
+    api(libs.apollo)
 
     implementation(libs.image.decoder)
 
@@ -52,5 +56,8 @@ dependencies {
     implementation(libs.quickJs)
 
     testImplementation(libs.bundles.test)
+    testImplementation(libs.kotlinx.coroutines.test)
     testRuntimeOnly(libs.junit.platform.launcher)
+
+    implementation(libs.metro.runtime)
 }

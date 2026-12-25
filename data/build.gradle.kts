@@ -4,6 +4,7 @@ plugins {
 
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.sqldelight)
+    alias(libs.plugins.metro)
 }
 
 android {
@@ -14,11 +15,17 @@ android {
             create("Database") {
                 packageName.set("tachiyomi.data")
                 dialect(libs.sqldelight.sqliteDialect338)
+                module(libs.sqldelight.sqliteJsonModule)
                 schemaOutputDirectory.set(project.file("./src/main/sqldelight"))
                 generateAsync.set(true)
             }
         }
     }
+}
+
+// SQLDelight's generated queries return values that are fine to ignore
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.BaseKotlinCompile>().configureEach {
+    returnValueCheckerMode = org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode.Check
 }
 
 kotlin {
@@ -31,14 +38,15 @@ dependencies {
     implementation(projects.sourceApi)
     implementation(projects.domain)
     implementation(projects.core.common)
+    implementation(projects.core.metro)
 
+    implementation(libs.metro.runtime)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.serialization.jsonOkio)
     implementation(libs.kotlinx.serialization.protobuf)
 
-    implementation(libs.injekt)
-
     implementation(libs.kotlinx.datetime)
 
-    api(libs.bundles.sqldelight)
+    implementation(libs.androidx.sqlite.bundled)
+    implementation(libs.bundles.sqldelight)
 }

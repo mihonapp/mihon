@@ -15,7 +15,6 @@
     <string name="action_edit_cover">Изменить обложку</string>
     <string name="action_filter">Фильтрация</string>
     <string name="action_filter_bookmarked">В закладках</string>
-    <string name="action_filter_empty">Удалить фильтр</string>
     <string name="action_filter_unread">Не прочитано</string>
     <string name="action_install">Установить</string>
     <string name="action_mark_as_read">Пометить как «Прочитано»</string>
@@ -71,13 +70,10 @@
     <string name="download_notifier_text_only_wifi">Нет соединения Wi-Fi</string>
     <string name="download_notifier_title_error">Ошибка</string>
     <string name="download_notifier_unknown_error">Невозможно скачать главу из-за непредвиденной ошибки</string>
-    <string name="download_queue_error">Невозможно скачать главы. Можете попробовать ещё раз в очереди загрузок</string>
     <string name="download_unread">Непрочитанные главы</string>
     <string name="dropped">Брошено</string>
     <string name="error_category_exists">Категория с таким названием уже существует!</string>
     <string name="fifth_to_last">Пятая от прочитанной главы</string>
-    <string name="file_select_backup">Выбрать файл резервной копии</string>
-    <string name="file_select_cover">Выбрать обложку</string>
     <string name="fourth_to_last">Четвёртая от прочитанной главы</string>
     <string name="information_empty_library">Ваша библиотека пуста</string>
     <string name="information_no_downloads">Нет загрузок</string>
@@ -109,8 +105,6 @@
     <string name="password">Пароль</string>
     <string name="picture_saved">Картинка сохранена</string>
     <string name="plan_to_read">Планирую прочесть</string>
-    <string name="portrait">Портретная</string>
-    <string name="pref_acra_summary">Помогает исправлять все возможные ошибки. Данные пользователя не передаются</string>
     <string name="pref_auto_update_manga_sync">Обновлять прогресс после прочтения</string>
     <string name="pref_category_about">Информация</string>
     <string name="pref_category_advanced">Дополнительно</string>
@@ -125,7 +119,6 @@
     <string name="pref_custom_brightness">Пользовательская яркость</string>
     <string name="pref_custom_color_filter">Пользовательский светофильтр</string>
     <string name="pref_download_new">Загружать новые главы</string>
-    <string name="pref_enable_acra">Отправлять отчёты об сбоях</string>
     <string name="pref_page_transitions">Анимированные переходы страниц</string>
     <string name="pref_fullscreen">Полноэкранный режим</string>
     <string name="pref_image_scale_type">Масштабирование</string>
@@ -136,7 +129,7 @@
     <string name="pref_read_with_volume_keys">Клавиши громкости</string>
     <string name="pref_reader_navigation">Навигация</string>
     <string name="pref_reader_theme">Цвет фона</string>
-    <string name="pref_remove_after_marked_as_read">Удалять помеченое вручную как «Прочитано»</string>
+    <string name="pref_remove_after_marked_as_read">Удалять помеченное вручную как «Прочитано»</string>
     <string name="pref_remove_after_read">Удалять после прочтения</string>
     <string name="pref_rotation_type">Ориентация по умолчанию</string>
     <string name="pref_show_page_number">Номер страницы</string>
@@ -144,7 +137,6 @@
     <string name="pref_viewer_type">Режим чтения</string>
     <string name="pref_zoom_start">Стартовая позиция увеличения</string>
     <string name="reading">Читаю</string>
-    <string name="remove_from_library">Удалить из библиотеки</string>
     <string name="right_to_left_viewer">Постранично (Справа налево)</string>
     <string name="rotation_force_landscape">Заблокированная альбомная</string>
     <string name="rotation_force_portrait">Заблокированная портретная</string>
@@ -175,7 +167,6 @@
     <string name="update_6hour">Каждые 6 часов</string>
     <string name="update_check_confirm">Загрузить</string>
     <string name="update_check_no_new_updates">Нет обновлений</string>
-    <string name="update_check_notification_download_in_progress">Загрузка…</string>
     <string name="update_check_notification_update_available">Доступно обновление!</string>
     <string name="update_never">Выключено</string>
     <string name="updating_category">Обновление категории</string>
@@ -190,8 +181,6 @@
     <string name="zoom_start_left">Слева</string>
     <string name="zoom_start_right">Справа</string>
     <string name="action_restore">Восстановить</string>
-    <string name="action_undo">Отменить</string>
-    <string name="backup_choice">Что добавить в резервную копию?</string>
     <string name="backup_created">Резервная копия создана</string>
     <string name="categories">Категории</string>
     <string name="chapter_paused">Пауза</string>
@@ -203,20 +192,15 @@
     <string name="history">История</string>
     <string name="local_source">Источник на устройстве</string>
     <string name="manga">Серии библиотеки</string>
-    <string name="no_more_results">Больше нет результатов</string>
     <string name="pref_backup_interval">Частота автоматических резервных копий</string>
     <string name="pref_create_backup">Создать резервную копию</string>
-    <string name="pref_create_backup_summ">Можно использовать для восстановления текущей библиотеки</string>
     <string name="pref_crop_borders">Обрезать поля</string>
     <string name="pref_restore_backup">Восстановить из резервной копии</string>
-    <string name="pref_restore_backup_summ">Восстановить библиотеку из резервной копии</string>
     <string name="restore_completed">Восстановление завершено</string>
     <string name="restoring_backup">Восстановление из резервной копии</string>
-    <string name="snack_categories_deleted">Категории удалены</string>
     <string name="track">Отслеживание</string>
     <string name="update_weekly">Еженедельно</string>
     <string name="action_sort_total">Количество глав</string>
-    <string name="action_open_log">Открыть журнал</string>
     <string name="app_not_available">Приложение недоступно</string>
     <string name="pref_read_with_volume_keys_inverted">Клавиши громкости наоборот</string>
     <string name="action_global_search">Искать глобально</string>
@@ -226,7 +210,7 @@
     <string name="latest">Последние</string>
     <string name="browse">Поисковик</string>
     <string name="channel_common">Общий</string>
-    <string name="information_empty_category">Нет категорий в библиотеке. Нажмите кнопку «Добавить» чтобы создать категорию для организации вашей библиотеки.</string>
+    <string name="information_empty_category">Нет категорий в библиотеке. Нажмите кнопку «Добавить», чтобы создать категорию для организации вашей библиотеки.</string>
     <string name="label_migration">Перенос</string>
     <string name="label_extensions">Расширения</string>
     <string name="label_extension_info">Информация о расширении</string>
@@ -239,17 +223,12 @@
     <string name="ext_untrusted">Ненадёжное</string>
     <string name="ext_uninstall">Удалить</string>
     <string name="untrusted_extension">Ненадёжное расширение</string>
-    <string name="untrusted_extension_message">Вредоносные расширения могут считывать любые хранящиеся учётные данные для входа или выполнять произвольный код.
-\n
-\nДоверяя этому расширению, вы принимаете эти риски.</string>
+    <string name="untrusted_extension_message">Вредоносные расширения могут считывать любые хранящиеся учётные данные для входа или выполнять произвольный код. \n \nДоверяя этому расширению, вы принимаете эти риски.</string>
     <string name="pref_double_tap_anim_speed">Скорость анимации при двойном нажатии</string>
     <string name="double_tap_anim_speed_0">Без анимации</string>
     <string name="double_tap_anim_speed_normal">Нормальная</string>
     <string name="double_tap_anim_speed_fast">Быстрая</string>
-    <string name="manga_added_library">Добавлено в библиотеку</string>
-    <string name="manga_removed_library">Удалено из библиотеки</string>
-    <string name="copied_to_clipboard">Скопировано в буфер обмена:
-\n%1$s</string>
+    <string name="copied_to_clipboard">Скопировано в буфер обмена: \n%1$s</string>
     <string name="migration_dialog_what_to_include">Какие данные перенести</string>
     <string name="migrate">Перенести</string>
     <string name="copy">Копировать</string>
@@ -366,7 +345,6 @@
     <string name="sort_by_upload_date">Дата добавления</string>
     <string name="label_data">Данные</string>
     <string name="backup_restore_missing_sources">Отсутствующие источники:</string>
-    <string name="invalid_backup_file_missing_manga">Резервная копия не содержит серий.</string>
     <string name="invalid_backup_file">Неверный файл резервной копии:</string>
     <string name="pref_library_update_refresh_metadata_summary">При обновлении библиотеки проверять наличие новой обложки и сведений</string>
     <string name="pref_library_update_refresh_metadata">Обновлять метаданные</string>
@@ -389,7 +367,6 @@
     <string name="tapping_inverted_horizontal">Горизонтально</string>
     <string name="tapping_inverted_none">Нет</string>
     <string name="pref_read_with_tapping_inverted">Зоны касания наоборот</string>
-    <string name="unknown_status">Неизвестный статус</string>
     <string name="unknown_author">Неизвестный автор</string>
     <string name="whats_new">Что нового</string>
     <string name="download_insufficient_space">Не удалось загрузить главы из-за малого объема хранилища</string>
@@ -397,16 +374,12 @@
     <string name="pref_category_reading_mode">Режим чтения</string>
     <string name="pref_category_theme">Тема</string>
     <string name="action_sort_date_added">Последнее добавление серии</string>
-    <string name="no_pinned_sources">У вас нет закреплённых источников</string>
     <string name="channel_complete">Завершено</string>
     <string name="channel_progress">Прогресс</string>
     <string name="channel_errors">Ошибки</string>
-    <string name="backup_restore_missing_trackers">Сервисы отслеживания в которые не выполнен вход:</string>
+    <string name="backup_restore_missing_trackers">Сервисы отслеживания, в которые не выполнен вход:</string>
     <string name="pref_remove_bookmarked_chapters">Удалять главы с закладками</string>
     <string name="pref_category_delete_chapters">Удаление глав</string>
-    <string name="ext_nsfw_warning">Источики из этого расширения могут содержать контент NSFW (18+)</string>
-    <string name="ext_nsfw_short">18+</string>
-    <string name="parental_controls_info">Это не предотвращает появление внутри приложения контента NSFW (18+) из неофициальных или потенциально неправильно помеченных расширений.</string>
     <string name="no_chapters_error">Нет глав</string>
     <string name="chapter_settings_updated">Настройки главы по умолчанию были обновлены</string>
     <string name="set_chapter_settings_as_default">Установить по умолчанию</string>
@@ -425,10 +398,7 @@
     <string name="spen_next_page">Следующая страница</string>
     <string name="spen_previous_page">Предыдущая страница</string>
     <string name="migration_help_guide">Руководство по переносу источников</string>
-    <string name="pref_category_nsfw_content">Источники NSFW (18+)</string>
-    <string name="pref_show_nsfw_source">Показывать в списке источников и расширений</string>
     <string name="file_picker_error">Приложение для выбора файлов не найдено</string>
-    <string name="myanimelist_relogin">Пожалуйста, авторизуйтесь в MyAnimeList снова</string>
     <string name="pref_viewer_nav">Зоны касания</string>
     <string name="edge_nav">По краям</string>
     <string name="kindlish_nav">Kindle-подобная</string>
@@ -476,7 +446,6 @@
     <string name="automatic_background">Автоматически</string>
     <string name="cancel_all_for_series">Отменить всё для этой серии</string>
     <string name="error_no_match">Совпадений не найдено</string>
-    <string name="source_unsupported">Источник не поддерживается</string>
     <string name="unread">Не прочитано</string>
     <string name="date">Дата</string>
     <string name="local_filter_order_by">Сортировать по</string>
@@ -523,7 +492,6 @@
     <string name="action_track">Отслеживать</string>
     <string name="pref_tablet_ui_mode">Планшетный интерфейс</string>
     <string name="pref_remove_exclude_categories">Исключённые категории</string>
-    <string name="help_translate">Помочь с переводом</string>
     <string name="ext_app_info">О приложении</string>
     <string name="ext_installer_shizuku_unavailable_dialog">Установите и запустите Shizuku, чтобы использовать его как установщик расширений.</string>
     <string name="ext_installer_shizuku_stopped">Shizuku не работает</string>
@@ -541,7 +509,6 @@
     <string name="update_72hour">Каждые 3 дня</string>
     <string name="download_queue_size_warning">Предупреждение: Большое количество загрузок может привести к замедлению работы источников и/или блокировке %s. Нажмите для подробностей.</string>
     <string name="ext_update_all">Обновить все</string>
-    <string name="channel_app_updates">Обновления приложения</string>
     <string name="pref_auto_clear_chapter_cache">Очищать кэш глав при запуске приложения</string>
     <string name="clear_database_source_item_count">%1$d не библиотечных серий в базе данных</string>
     <string name="database_clean">Нечего очищать</string>
@@ -561,7 +528,6 @@
     <string name="skipped_reason_completed">Пропущено, т.к серия завершена</string>
     <string name="skipped_reason_not_caught_up">Пропущено, т.к есть непрочитанные главы</string>
     <string name="skipped_reason_not_started">Пропущено, т.к серия не начата</string>
-    <string name="learn_more">Нажать для подробностей</string>
     <string name="rotation_reverse_portrait">Портретная наоборот</string>
     <string name="action_move_to_top_all_for_series">Переместить серию в начало</string>
     <string name="disabled_nav">Отключено</string>
@@ -575,15 +541,11 @@
     <string name="source_empty_screen">Не найдено источников</string>
     <string name="action_sort_last_manga_update">Последняя проверка обновления</string>
     <string name="action_sort_unread_count">Оставшиеся главы</string>
-    <string name="download_notifier_split_page_not_found">Страница %d не найдена, при разделении</string>
-    <string name="split_tall_images_summary">Улучшает производительность читалки</string>
-    <string name="download_notifier_split_page_path_not_found">Путь к файлам страницы %d не найден</string>
     <string name="pref_reset_viewer_flags">Сбросить настройки читалки для каждой серии</string>
     <string name="pref_reset_viewer_flags_summary">Сбрасывает режим чтения и ориентацию для всех серий</string>
     <string name="pref_reset_viewer_flags_success">Все настройки читалки сброшены</string>
     <string name="pref_reset_viewer_flags_error">Не удалось сбросить настройки читалки</string>
     <string name="empty_screen">Упс, ошибочка вышла</string>
-    <string name="ext_info_age_rating">Возрастное ограничение</string>
     <string name="ext_info_version">Версия</string>
     <string name="ext_info_language">Язык</string>
     <string name="complete_list">Прочитано</string>
@@ -592,7 +554,6 @@
     <string name="wish_list">Хочу прочесть</string>
     <string name="unfinished_list">Не закончено</string>
     <string name="network_not_metered">Только в безлимитной сети</string>
-    <string name="cant_open_last_read_chapter">Не удаётся открыть последнюю прочитанную главу</string>
     <string name="custom_cover">Пользовательская обложка</string>
     <string name="not_installed">Не установлено</string>
     <string name="pref_app_language">Язык приложения</string>
@@ -607,7 +568,6 @@
     <string name="appwidget_unavailable_locked">Виджет недоступен при включённой блокировке биометрией</string>
     <string name="appwidget_updates_description">Посмотреть недавно обновлённые серии в библиотеке</string>
     <string name="update_already_running">Обновление уже запущено</string>
-    <string name="error_user_agent_string_blank">User agent не может быть пустым</string>
     <string name="theme_tidalwave">Приливная Волна</string>
     <string name="download_ahead">Загрузить наперёд</string>
     <string name="auto_download_while_reading">При чтении</string>
@@ -617,7 +577,6 @@
     <string name="remove_manga">Вы собираетесь удалить \"%s\" из вашей библиотеки</string>
     <string name="updates_last_update_info">Последнее обновление библиотеки: %s</string>
     <string name="popular">Популярное</string>
-    <string name="missing_storage_permission">Не предоставлены разрешения на хранение</string>
     <string name="skipped_reason_not_always_update">Пропущено, т.к серия не нуждается в обновлении</string>
     <string name="action_search_hint">Искать…</string>
     <string name="crash_screen_restart_application">Перезапустить приложение</string>
@@ -627,7 +586,7 @@
     <string name="pref_downloads_summary">Автоматическая загрузка, загрузка наперёд</string>
     <string name="pref_tracking_summary">Односторонняя синхронизация прогресса, расширенная синхронизация</string>
     <string name="pref_browse_summary">Источники, расширения, глобальный поиск</string>
-    <string name="pref_backup_summary">Ручные и автоматические резервные копий, хранилище</string>
+    <string name="pref_backup_summary">Ручные и автоматические резервные копии, хранилище</string>
     <string name="pref_security_summary">Блокировка приложения, защита экрана</string>
     <string name="pref_advanced_summary">Выгрузка журнала сбоев, оптимизация батареи</string>
     <string name="crash_screen_title">Ой, ошибочка вышла!</string>
@@ -639,8 +598,6 @@
     <string name="download_notifier_cache_renewal">Проверка загрузок</string>
     <string name="information_no_entries_found">В этой категории нет серий</string>
     <string name="action_open_random_manga">Открыть случайную серию</string>
-    <string name="fdroid_warning">Сборки F-Droid официально не поддерживаются.
-\nНажмите, чтобы узнать больше.</string>
     <string name="action_display_show_continue_reading_button">Кнопка «Продолжить чтение»</string>
     <string name="track_remove_finish_date_conf_text">Это удалит ранее выбранную дату окончания из %s</string>
     <string name="track_remove_date_conf_title">Удалить дату?</string>
@@ -670,7 +627,6 @@
     <string name="action_not_now">Не сейчас</string>
     <string name="information_no_manga_category">Категория пуста</string>
     <string name="pref_library_update_show_tab_badge">Количество непрочитанных глав на иконке «Обновления»</string>
-    <string name="copied_to_clipboard_plain">Скопировано в буфер обмена</string>
     <string name="enhanced_services_not_installed">Доступно, но источник не установлен: %s</string>
     <string name="pref_skip_dupe_chapters">Пропускать повторяющиеся главы</string>
     <string name="track_error">%1$s ошибка: %2$s</string>
@@ -678,7 +634,6 @@
     <string name="pref_hide_in_library_items">Скрывать серии, уже находящиеся в библиотеке</string>
     <string name="action_copy_to_clipboard">Копировать в буфер обмена</string>
     <string name="action_update_category">Обновить категорию</string>
-    <string name="split_tall_images">Разделять длинные изображения</string>
     <string name="overlay_header">Наложение</string>
     <string name="pref_page_rotate">Развернуть широкие страницы под размер экрана</string>
     <string name="pref_page_rotate_invert">Отразить ориентацию развёрнутых широких страниц</string>
@@ -687,12 +642,7 @@
     <string name="pref_chapter_swipe_start">Глава при смахивании влево</string>
     <string name="pref_double_tap_zoom">Двойное нажатие для увеличения</string>
     <string name="action_filter_interval_custom">Настраиваемая частота обновления</string>
-    <string name="intervals_header">Интервалы</string>
-    <string name="manga_display_interval_title">Оценивать каждые</string>
-    <string name="action_set_interval">Задать интервал</string>
-    <string name="action_sort_next_updated">Следующее ожидамое обновление</string>
     <string name="pref_update_only_in_release_period">Предсказать время выхода новых глав</string>
-    <string name="manga_display_modified_interval_title">Задать обновления каждые</string>
     <string name="skipped_reason_not_in_release_period">Пропущено, т.к сегодня не ожидается выпуска</string>
     <string name="track_delete_title">Удалить отслеживание %s?</string>
     <string name="track_delete_text">Это удалит отслеживание в приложении.</string>
@@ -740,18 +690,12 @@
     <string name="pref_onboarding_guide">Руководство для начинающих</string>
     <string name="onboarding_guides_new_user">Новичок в %s? Мы настоятельно рекомендуем ознакомиться с нашим руководством.</string>
     <string name="onboarding_action_finish">Начать</string>
-    <string name="onboarding_storage_selection_required">Необходимо выбрать папку</string>
     <string name="onboarding_heading">Добро пожаловать!</string>
     <string name="onboarding_guides_returning_user">Переустанавливаете %s?</string>
-    <string name="onboarding_action_skip">Пропустить</string>
     <string name="onboarding_action_next">Следующее</string>
     <string name="onboarding_description">Давайте настроем парочку вещей. Вы всегда можете их поменять позже в настройках.</string>
     <string name="no_location_set">Не указан путь хранилища</string>
-    <string name="onboarding_storage_info">Выберите папку где %1$s будет хранить загруженные главы, резервные копии и другое.
-\n
-\nРекомендуется использовать выделенную папку.
-\n
-\nВыбранная папка: %2$s</string>
+    <string name="onboarding_storage_info">Выберите папку где %1$s будет хранить загруженные главы, резервные копии и другое. \n \nРекомендуется использовать выделенную папку. \n \nВыбранная папка: %2$s</string>
     <string name="onboarding_permission_notifications">Разрешения для уведомлений</string>
     <string name="onboarding_permission_install_apps">Разрешения для установки приложений</string>
     <string name="onboarding_permission_ignore_battery_opts_description">Позволит избежать прерывания длительных обновлений библиотеки, загрузок и восстановлений резервных копий.</string>
@@ -771,10 +715,8 @@
     <string name="manga_interval_expected_update_soon">Скоро</string>
     <string name="theme_nord">Север</string>
     <string name="ext_revoke_trust">Убрать доверие к ненадёжным расширениям</string>
-    <string name="action_open_repo">Открыть репозиторий источника</string>
     <string name="pref_webtoon_disable_zoom_out">Отключить уменьшение масштаба</string>
     <string name="action_add_anyway">Добавить в любом случае</string>
-    <string name="pref_display_profile">Пользовательский профиль отображения</string>
     <string name="upcoming_calendar_prev">Предыдущий месяц</string>
     <string name="action_view_upcoming">Просмотр предстоящих обновлений</string>
     <string name="label_upcoming">Предстоящее</string>
@@ -802,23 +744,15 @@
     <string name="onboarding_permission_analytics_description">Отправить анонимно данные об использовании для улучшения функций приложения.</string>
     <string name="pref_security">Безопасность</string>
     <string name="action_sort_random">Случайно</string>
-    <string name="ext_remove">Удалить</string>
-    <string name="ext_confirm_remove">Удалить расширение?</string>
-    <string name="remove_private_extension_message">Вы действительно хотите удалить расширение \"%s\"?</string>
     <string name="non_library_settings">Все прочитанные серии</string>
     <string name="trackers_updated_summary">Сервисы отслеживания обновлены для главы %d</string>
     <string name="pref_auto_update_manga_on_mark_read">Обновлять прогресс, когда отмечено как «Прочитано»</string>
-    <string name="pref_hardware_bitmap_threshold_summary">Если читалка загружает пустое изображение, постепенно уменьшайте пороговую обработку.\nВыбрано: %s</string>
-    <string name="pref_hardware_bitmap_threshold">Пользовательская аппаратная пороговая обработка растрового изображения</string>
-    <string name="pref_hardware_bitmap_threshold_default">По умолчанию (%d)</string>
-    <string name="pref_always_decode_long_strip_with_ssiv_summary">Влияет на производительность. Включите этот параметр, если пороговая обработка растрового изображения не помогает с ошибками, связанными с пустыми изображениями</string>
     <string name="pref_incognito_mode_extension_summary">Приостановить историю чтения для расширений</string>
     <string name="label_auto">Авто</string>
     <string name="theme_monochrome">Монохром</string>
     <string name="tracked_privately">Отслеживается приватно</string>
     <string name="action_toggle_private_on">Отслеживать приватно</string>
     <string name="action_toggle_private_off">Отслеживать публично</string>
-    <string name="pref_always_decode_long_strip_with_ssiv_2">Использовать старый декодер для читалки с длинными страницами</string>
     <string name="export">Экспортировать</string>
     <string name="artist">Художник</string>
     <string name="library_exported">Библиотека экспортирована</string>
@@ -850,7 +784,7 @@
     <string name="migrationConfigScreen.continueButtonText">Продолжить</string>
     <string name="migrationConfigScreen.selectNoneLabel">Ничего не выбирать</string>
     <string name="theme_catppuccin">Котопуссин</string>
-    <string name="migrationConfigScreen.enhancedOptionsWarning">Эти настройки медленные и опасные а также могут привести к ограничениям источников</string>
+    <string name="migrationConfigScreen.enhancedOptionsWarning">Эти настройки медленные и опасные, а также могут привести к ограничениям источников</string>
     <string name="migrationConfigScreen.dataToMigrateHeader">Какие данные перенести</string>
     <string name="migrationConfigScreen.removeDownloadsTitle">Удалить загрузки текущей серии после переноса</string>
     <string name="migrationConfigScreen.additionalSearchQuerySupportingText">Помогает сузить результаты поиска добавляя ключевые слова</string>
@@ -896,7 +830,7 @@
     <string name="supportUsScreen.donationPlatform.opencollective">OpenCollective</string>
     <string name="supportUsScreen.currentlySupportedBy">Mihon сейчас поддерживается %d+ спонсорами. Мы хотим поблагодарить каждого из вас. Давайте сделаем Mihon лучше.</string>
     <string name="donationCampaign.contactPlatform">Discord</string>
-    <string name="supportUsScreen.perks">Спонсоры получать доступ к эксклюзивным каналам с будущими привилегиями и возможностями.</string>
+    <string name="supportUsScreen.perks">Спонсоры получают доступ к эксклюзивным каналам с будущими привилегиями и возможностями.</string>
     <string name="supportUsScreen.contactPlatform">Discord</string>
     <string name="donationCampaign.title">Нравится приложение?</string>
     <string name="donationCampaign.paragraph1">Приветствую! Я главный разработчик Mihon и хотел бы попросить вас об финансовой поддержке проекта. При достаточной поддержке я смогу работать над Mihon в полную силу и сосредоточиться как на давно существующих проблемах, так и на функциях, которые пользователи уже давно просят добавить.</string>
@@ -920,4 +854,74 @@
     <string name="pref_vertical_navigator_height">Высота вертикальной навигации</string>
     <string name="downloading_with_progress">Загружается... (%d%%)</string>
     <string name="theme_tokyonight">Токийская Ночь</string>
+    <string name="pref_filter_update_categories_details">Обновления в исключённых категориях не будут показываться, даже если они находятся во включённых категориях.</string>
+    <string name="pref_filter_upcoming_categories_details">Серии в исключённых категориях не будут показываться, даже если находятся в любых включённых категориях.</string>
+    <string name="pref_high_quality_renderer">Использовать рендер высокого качества</string>
+    <string name="webgpu_viewer">WebGPU</string>
+    <string name="pref_transition_animation">Анимация перехода</string>
+    <string name="transition_animation_flip_left">Перелистывать страницу (влево)</string>
+    <string name="transition_animation_flip_right">Перелистывать страницу (вправо)</string>
+    <string name="transition_animation_stack_left">Стопка (влево)</string>
+    <string name="transition_animation_stack_right">Стопка (вправо)</string>
+    <string name="transition_animation_stack_up">Стопка (вверх)</string>
+    <string name="transition_animation_stack_down">Стопка (вниз)</string>
+    <string name="transition_animation_sphere">Сфера</string>
+    <string name="transition_animation_cube_inside">Куб (внутри)</string>
+    <string name="transition_animation_cube_outside">Куб (снаружи)</string>
+    <string name="transition_animation_fade">Затухание</string>
+    <string name="transition_animation_fade_white">Затухание в белый</string>
+    <string name="pref_cutout_mode">Режим выреза экрана</string>
+    <string name="cutout_mode_ignore">Игнорирование</string>
+    <string name="cutout_mode_avoid">Избегание</string>
+    <string name="cutout_mode_shift">Смещение</string>
+    <string name="pref_dual_page_view">Режим двойных страниц</string>
+    <string name="dual_page_view_never">Никогда</string>
+    <string name="dual_page_view_always">Всегда</string>
+    <string name="dual_page_view_wide">Когда экран широкий</string>
+    <string name="pref_category_extensions">Расширения</string>
+    <string name="pref_apply_content_warnings_to_installed">Также применять на установленные расширения</string>
+    <string name="pref_apply_content_warnings_to_installed_summary">Когда выключенно, расширения которые вы уже установили будут загружаться и обновляться независимо от предупреждения</string>
+    <string name="content_warnings_info">Установленные расширения, которые не загружены, остаются в списке без указания источников. Расширения, которые вы не устанавливали, скрываются. Это не предотвращает появления в приложении контента категории «18+» со стороны неофициальных или потенциально неправильно помеченных расширений.</string>
+    <string name="ext_filtered">Отфильтровано</string>
+    <string name="ext_not_loaded">Не загружено</string>
+    <string name="ext_not_loaded_dialog">Не удалось загрузить</string>
+    <string name="ext_copy_stacktrace">Скопировать трассировку стека</string>
+    <string name="ext_filtered_message">Предупреждение об контенте этого расширения не было загружено из-за вашего выбора, поэтому его источники недоступны.</string>
+    <string name="ext_unsigned_message">Это расширение не подписано, из-за этого проверить подлинность невозможно.</string>
+    <string name="ext_unsupported_message">Это расширение было собрано для версии библиотеки расширений, которую эта версия приложения не может загрузить. Обновление приложения или расширения может это исправить.</string>
+    <string name="ext_malformed_message">Это расширение не имеет необходимой информации, чтобы приложение его загрузило.</string>
+    <string name="ext_load_failed_message">При загрузке этого расширения возникла ошибка, поэтому его содержимое недоступно.</string>
+    <string name="ext_info_warning">Предупреждение</string>
+    <string name="ext_content_warning_safe">Безопасное</string>
+    <string name="ext_content_warning_mixed">Смешанное</string>
+    <string name="ext_content_warning_nsfw">Для взрослых (18+)</string>
+    <string name="ext_content_warning_mixed_description">Содержимое этого расширения может содержать безопасный и 18+ контент.</string>
+    <string name="ext_content_warning_nsfw_description">Содержимое этого источника нацелено на аудиторию 18+.</string>
+    <string name="pref_transition_animation_dual">Анимация перехода (двойная)</string>
+    <string name="transition_animation_basic">Обычная</string>
+    <string name="transition_animation_none">Отсутствует</string>
+    <string name="transition_animation_flip">Перелистывание</string>
+    <string name="pref_cutout_mode_dual">Режим выреза экрана (двойной)</string>
+    <string name="pref_continuous_minwidth">Минимальная ширина</string>
+    <string name="pref_continuous_gap">Зазор</string>
+    <string name="pref_allowed_content_warnings">Разрешенное предупреждение об контенте</string>
+    <string name="app_migrating_summary">Подготовка после обновления. Это может занять несколько минут, поэтому не закрывайте приложение.</string>
+    <string name="pref_enable_chapter_name_hash">Включить суффикс хэша в название главы</string>
+    <string name="pref_enable_chapter_name_hash_details">Обеспечивает добавление уникального хэш-суффикса к названиям глав во избежание конфликтов имён. Если эта функция отключена, загрузка глав с одинаковыми названиями будет невозможна.</string>
+    <string name="ext_not_loaded_details">Почему это не загрузилось</string>
+    <string name="app_migrating_title">Завершение обновления</string>
+    <string name="pref_load_ahead_only_over_wifi">Загрузить наперёд только с Wi-Fi</string>
+    <string name="pref_load_ahead_only_over_wifi_summary">Экономит мобильный трафик, загружая только те страницы, которые находятся рядом с той, которую вы читаете</string>
+    <string name="refresh_tracker_success">%s профилей обновлено</string>
+    <string name="refresh_tracker_error">%1$s ошибка при обновлении: %2$s</string>
+    <string name="update_check_skip">Пропустить эту версию</string>
+    <string name="update_check_skip_title">Пропустить %s?</string>
+    <string name="update_check_skip_message">Обновления часто могут иметь исправления ошибок и улучшения стабильности. Вам больше не будут напоминать об этой версии, но вы по прежнему будете получать уведомления об новой версии, когда она будет выпущена.</string>
+    <string name="information_webview_crashed">WebView перестало работать, и страница была закрыта</string>
+    <string name="refresh_tracker_profile">Обновить профиль сервиса отслеживания</string>
+    <string name="pref_time_format">Формат времени</string>
+    <string name="follow_system">Как в системе</string>
+    <string name="follow_language">Как на устройстве</string>
+    <string name="time_24_hours">24 часа</string>
+    <string name="time_12_hours">12 часов</string>
 </resources>

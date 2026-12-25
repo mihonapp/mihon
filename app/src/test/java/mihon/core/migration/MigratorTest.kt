@@ -46,7 +46,7 @@ class MigratorTest {
 
         execute.await()
 
-        verify { migrationJobFactory.create(capture(migrations)) }
+        verify { val _ = migrationJobFactory.create(capture(migrations)) }
         assertEquals(1, migrations.captured.size)
         eventually(2.seconds) { verify { migrationCompletedListener() } }
     }
@@ -61,7 +61,7 @@ class MigratorTest {
         val result = execute.await()
         assertFalse(result)
 
-        verify(exactly = 0) { migrationJobFactory.create(any()) }
+        verify(exactly = 0) { val _ = migrationJobFactory.create(any()) }
     }
 
     @Test
@@ -74,7 +74,7 @@ class MigratorTest {
         val result = execute.await()
         assertFalse(result)
 
-        verify(exactly = 0) { migrationJobFactory.create(any()) }
+        verify(exactly = 0) { val _ = migrationJobFactory.create(any()) }
     }
 
     @Test
@@ -87,7 +87,7 @@ class MigratorTest {
 
         execute.await()
 
-        verify { migrationJobFactory.create(capture(migrations)) }
+        verify { val _ = migrationJobFactory.create(capture(migrations)) }
         assertEquals(2, migrations.captured.size)
         eventually(2.seconds) { verify { migrationCompletedListener() } }
     }
@@ -115,7 +115,7 @@ class MigratorTest {
 
         execute.await()
 
-        verify { migrationJobFactory.create(capture(migrations)) }
+        verify { val _ = migrationJobFactory.create(capture(migrations)) }
         assertEquals(10, migrations.captured.size)
         eventually(2.seconds) { verify { migrationCompletedListener() } }
     }
@@ -136,7 +136,7 @@ class MigratorTest {
 
         execute.await()
 
-        verify { migrationJobFactory.create(capture(migrations)) }
+        verify { val _ = migrationJobFactory.create(capture(migrations)) }
         assertEquals(2, migrations.captured.size)
         eventually(2.seconds) { verify { migrationCompletedListener() } }
     }

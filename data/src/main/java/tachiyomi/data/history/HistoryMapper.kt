@@ -1,15 +1,16 @@
 package tachiyomi.data.history
 
+import tachiyomi.domain.chapter.model.toChapterNumber
 import tachiyomi.domain.history.model.History
 import tachiyomi.domain.history.model.HistoryWithRelations
 import tachiyomi.domain.manga.model.MangaCover
-import java.util.Date
+import kotlin.time.Instant
 
 object HistoryMapper {
     fun mapHistory(
         id: Long,
         chapterId: Long,
-        readAt: Date?,
+        readAt: Instant?,
         readDuration: Long,
     ): History = History(
         id = id,
@@ -26,16 +27,16 @@ object HistoryMapper {
         thumbnailUrl: String?,
         sourceId: Long,
         isFavorite: Boolean,
-        coverLastModified: Long,
-        chapterNumber: Double,
-        readAt: Date?,
+        coverLastModified: Instant?,
+        chapterNumber: String?,
+        readAt: Instant?,
         readDuration: Long,
     ): HistoryWithRelations = HistoryWithRelations(
         id = historyId,
         chapterId = chapterId,
         mangaId = mangaId,
         title = title,
-        chapterNumber = chapterNumber,
+        chapterNumber = chapterNumber.toChapterNumber(),
         readAt = readAt,
         readDuration = readDuration,
         coverData = MangaCover(
