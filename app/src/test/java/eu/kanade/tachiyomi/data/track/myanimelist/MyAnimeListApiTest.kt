@@ -51,6 +51,16 @@ class MyAnimeListApiTest {
         server.sentField("finish_date") shouldBe ""
     }
 
+    @Test
+    fun `keeps the reading dates after an update, whose answer leaves them out`() = runTest {
+        val server = FakeTrackerServer { STATUS_WITHOUT_DATES }
+
+        val track = api(server).updateItem(entry(startDate, finishDate))
+
+        track.started_reading_date shouldBe startDate
+        track.finished_reading_date shouldBe finishDate
+    }
+
     @ParameterizedTest
     @CsvSource(
         "2026-12-20, 2026-12-20",
@@ -67,6 +77,18 @@ class MyAnimeListApiTest {
         val expectedDate = TrackDate.Day(LocalDate.parse(expected))
         track.started_reading_date shouldBe expectedDate
         track.finished_reading_date shouldBe expectedDate
+    }
+
+    @Test
+    fun `drops reading dates that were removed on the site`() = runTest {
+        val server = FakeTrackerServer {
+            """{"num_chapters": 9, "my_list_status": $STATUS_WITHOUT_DATES}"""
+        }
+
+        val track = api(server).findListItem(entry(startDate, finishDate))!!
+
+        track.started_reading_date shouldBe null
+        track.finished_reading_date shouldBe null
     }
 
     private fun api(server: FakeTrackerServer): MyAnimeListApi {
