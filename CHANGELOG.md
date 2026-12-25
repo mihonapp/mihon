@@ -103,6 +103,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix sheets on tablets vanishing at once instead of fading out when closed by tapping outside or going back ([@AntsyLich](https://github.com/AntsyLich))
 - Fix Shikimori login not completing properly ([@MajorTanya](https://github.com/MajorTanya)) ([#4429](https://github.com/mihonapp/mihon/pull/4429))
 - Fix sites opened in WebView seeing a phone when a source, or the default user agent setting, asks for a computer or a tablet ([@Starmania](https://github.com/Starmania))
+- Fix the start and finish date pickers of trackers offering tomorrow, or leaving out today or the other date's day, depending on the time zone ([@AntsyLich](https://github.com/AntsyLich))
 
 ## [v0.21.3] - 2026-10-26
 ### Added

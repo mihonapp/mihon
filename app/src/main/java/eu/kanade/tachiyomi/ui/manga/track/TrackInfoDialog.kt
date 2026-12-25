@@ -64,6 +64,7 @@ import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.util.lang.convertEpochMillisZone
+import eu.kanade.tachiyomi.util.lang.toLocalDate
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toast
@@ -82,7 +83,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
-import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import logcat.LogPriority
 import mihon.app.di.appGraph
@@ -106,7 +106,6 @@ import tachiyomi.presentation.core.components.material.AlertDialogContent
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.time.Clock
-import kotlin.time.Instant
 
 @Serializable
 data class TrackInfoDialogHomeRoute(
@@ -547,53 +546,7 @@ fun TrackDateSelectorScreen(
         create(track = track, trackerId = serviceId, start = start)
     }
 
-    val selectableDates = remember(track, serviceId, start) {
-        object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long): Boolean {
-                val targetDate = Instant.fromEpochMilliseconds(utcTimeMillis).toLocalDateTime(TimeZone.UTC)
-
-                // Disallow future dates
-                if (targetDate > Clock.System.now().toLocalDateTime(TimeZone.UTC)) return false
-
-                val finishDate = track.finishDate?.toLocalDateTime(TimeZone.UTC)
-                val startDate = track.startDate?.toLocalDateTime(TimeZone.UTC)
-                return when {
-                    // Disallow setting start date after finish date
-                    start && finishDate != null -> {
-                        targetDate <= finishDate
-                    }
-                    // Disallow setting finish date before start date
-                    !start && startDate != null -> {
-                        startDate <= targetDate
-                    }
-                    else -> {
-                        true
-                    }
-                }
-            }
-
-            override fun isSelectableYear(year: Int): Boolean {
-                // Disallow future years
-                if (year > Clock.System.now().toLocalDateTime(TimeZone.UTC).year) return false
-
-                val finishDate = track.finishDate?.toLocalDateTime(TimeZone.UTC)
-                val startDate = track.startDate?.toLocalDateTime(TimeZone.UTC)
-                return when {
-                    // Disallow setting start year after finish year
-                    start && finishDate != null -> {
-                        year <= finishDate.year
-                    }
-                    // Disallow setting finish year before start year
-                    !start && startDate != null -> {
-                        startDate.year <= year
-                    }
-                    else -> {
-                        true
-                    }
-                }
-            }
-        }
-    }
+    val selectableDates = remember(track, serviceId, start) { viewModel.getSelectableDates() }
 
     val canRemove = if (start) {
         track.startDate != null
@@ -642,6 +595,16 @@ class TrackDateSelectorViewModel(
             val date = (if (start) track.startDate else track.finishDate) ?: Clock.System.now()
             return date.toEpochMilliseconds().convertEpochMillisZone(timeZoneContext.currentTimeZone(), TimeZone.UTC)
         }
+
+    fun getSelectableDates(): SelectableDates {
+        val timeZone = timeZoneContext.currentTimeZone()
+        return TrackSelectableDates(
+            start = start,
+            startDate = track.startDate?.toLocalDate(timeZone),
+            finishDate = track.finishDate?.toLocalDate(timeZone),
+            today = Clock.System.now().toLocalDate(timeZone),
+        )
+    }
 
     // In UTC
     fun setDate(millis: Long) {
