@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.track.hikka.dto
 
 import eu.kanade.tachiyomi.data.track.hikka.HikkaApi
 import eu.kanade.tachiyomi.data.track.hikka.stringToNumber
+import eu.kanade.tachiyomi.data.track.hikka.toTrackDate
 import eu.kanade.tachiyomi.data.track.hikka.toTrackStatus
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.util.lang.toLocalDate
@@ -58,8 +59,8 @@ data class HKManga(
                 status = toTrackStatus(userProgress.status)
                 last_chapter_read = userProgress.chapters.toDouble()
                 score = userProgress.score.toDouble()
-                started_reading_date = (userProgress.startDate ?: 0L) * 1000
-                finished_reading_date = (userProgress.endDate ?: 0L) * 1000
+                started_reading_date = userProgress.startDate.toTrackDate()
+                finished_reading_date = userProgress.endDate.toTrackDate()
             }
         }
     }

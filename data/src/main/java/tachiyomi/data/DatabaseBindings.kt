@@ -97,8 +97,8 @@ object DatabaseBindings {
                 state_date_fetchAdapter = InstantColumnAdapter,
             ),
             manga_trackAdapter = Manga_track.Adapter(
-                start_dateAdapter = InstantColumnAdapter,
-                finish_dateAdapter = InstantColumnAdapter,
+                start_dateAdapter = TrackDateColumnAdapter,
+                finish_dateAdapter = TrackDateColumnAdapter,
             ),
         )
     }

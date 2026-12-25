@@ -18,19 +18,18 @@ import eu.kanade.tachiyomi.network.await
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.network.parseAs
 import eu.kanade.tachiyomi.util.PkceUtil
-import eu.kanade.tachiyomi.util.lang.toLocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.YearMonth
-import kotlinx.datetime.atStartOfDayIn
 import kotlinx.serialization.json.Json
 import okhttp3.FormBody
 import okhttp3.Headers
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
+import tachiyomi.domain.track.model.TrackDate
 import tachiyomi.domain.track.model.Track as DomainTrack
 
 class MyAnimeListApi(
@@ -243,19 +242,18 @@ class MyAnimeListApi(
         }
     }
 
-    private fun parseDate(isoDate: String): Long {
+    private fun parseDate(isoDate: String): TrackDate {
         val date = when (isoDate.length) {
             10 -> LocalDate.parse(isoDate)
             7 -> YearMonth.parse(isoDate).firstDay
             4 -> LocalDate(isoDate.toInt(), month = 1, day = 1)
             else -> throw IllegalArgumentException("Unsupported date format: \"$isoDate\"")
         }
-        return date.atStartOfDayIn(timeZoneContext.currentTimeZone()).toEpochMilliseconds()
+        return TrackDate.Day(date)
     }
 
-    private fun convertToIsoDate(epochTime: Long): String {
-        if (epochTime == 0L) return ""
-        return epochTime.toLocalDate(timeZoneContext.currentTimeZone()).toString()
+    private fun convertToIsoDate(date: TrackDate?): String {
+        return date?.toLocalDate(timeZoneContext.currentTimeZone())?.toString().orEmpty()
     }
 
     companion object {

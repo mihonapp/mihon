@@ -21,7 +21,7 @@ import tachiyomi.domain.track.model.Track as DomainTrack
 @Inject
 @SingleIn(AppScope::class)
 class Kitsu(
-    dependencies: TrackerDependencies,
+    private val dependencies: TrackerDependencies,
     private val json: Json,
 ) : BaseTracker(3L, "Kitsu", dependencies),
     DeletableTracker {
@@ -77,7 +77,9 @@ class Kitsu(
 
     private val interceptor by lazy { KitsuInterceptor(this, json) }
 
-    private val api by lazy { KitsuApi(id, client, interceptor, json) }
+    private val api by lazy {
+        KitsuApi(id, client, interceptor, json, dependencies.timeZoneContext)
+    }
 
     private val scorePreference by lazy { trackPreferences.kitsuScoreType }
 

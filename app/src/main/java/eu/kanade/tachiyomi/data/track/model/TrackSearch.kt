@@ -3,6 +3,7 @@
 package eu.kanade.tachiyomi.data.track.model
 
 import eu.kanade.tachiyomi.data.database.models.Track
+import tachiyomi.domain.track.model.TrackDate
 
 class TrackSearch : Track {
 
@@ -26,9 +27,9 @@ class TrackSearch : Track {
 
     override var status: Long = 0
 
-    override var started_reading_date: Long = 0
+    override var started_reading_date: TrackDate? = null
 
-    override var finished_reading_date: Long = 0
+    override var finished_reading_date: TrackDate? = null
 
     override var private: Boolean = false
 

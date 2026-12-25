@@ -53,7 +53,6 @@ import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.track.components.TrackLogoIcon
 import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.ui.manga.track.TrackItem
-import eu.kanade.tachiyomi.util.lang.toJavaLocalDate
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.datetime.toJavaLocalDate
 import mihon.app.di.appGraph
@@ -116,14 +115,16 @@ fun TrackInfoDialogHome(
                         .takeIf { supportsScoring },
                     startDate = remember(item.track.startDate) {
                         item.track.startDate
-                            ?.toJavaLocalDate(timeZone)
+                            ?.toLocalDate(timeZone)
+                            ?.toJavaLocalDate()
                             ?.let(dateFormat::format)
                     }
                         ?.takeIf { supportsReadingDates },
                     onStartDateClick = { onStartDateEdit(item) } // TODO
                         .takeIf { supportsReadingDates },
                     endDate = item.track.finishDate
-                        ?.toJavaLocalDate(timeZone)
+                        ?.toLocalDate(timeZone)
+                        ?.toJavaLocalDate()
                         ?.let(dateFormat::format)
                         ?.takeIf { supportsReadingDates },
                     onEndDateClick = { onEndDateEdit(item) }

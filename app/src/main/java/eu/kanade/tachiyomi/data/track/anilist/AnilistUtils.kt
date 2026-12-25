@@ -6,8 +6,6 @@ import eu.kanade.tachiyomi.data.track.anilist.dto.ALUser
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.util.lang.htmlDecode
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
 import mihon.graphql.anilist.AniListGetCurrentUserQuery
 import mihon.graphql.anilist.AniListGetLibMangaQuery
 import mihon.graphql.anilist.AniListGetMangaDetailsQuery
@@ -15,6 +13,7 @@ import mihon.graphql.anilist.AniListSearchMangaQuery
 import mihon.graphql.anilist.fragment.MangaFragment
 import mihon.graphql.anilist.type.MediaListStatus
 import mihon.graphql.anilist.type.ScoreFormat
+import tachiyomi.domain.track.model.TrackDate
 import tachiyomi.domain.track.model.Track as DomainTrack
 
 internal fun AniListGetCurrentUserQuery.Viewer.toALUser(): ALUser {
@@ -25,7 +24,7 @@ internal fun AniListGetCurrentUserQuery.Viewer.toALUser(): ALUser {
     )
 }
 
-internal fun AniListGetLibMangaQuery.MediaList.toTrack(trackId: Long, timeZone: TimeZone): Track {
+internal fun AniListGetLibMangaQuery.MediaList.toTrack(trackId: Long): Track {
     val mediaList = this
     requireNotNull(mediaList.media) { "Missing Media data from AniList" }
 
@@ -47,21 +46,17 @@ internal fun AniListGetLibMangaQuery.MediaList.toTrack(trackId: Long, timeZone: 
 
             started_reading_date = mediaList.startedAt.let {
                 if (it == null || it.year == null || it.month == null || it.day == null) {
-                    0
+                    null
                 } else {
-                    LocalDate(it.year, it.month, it.day)
-                        .atStartOfDayIn(timeZone)
-                        .toEpochMilliseconds()
+                    TrackDate.Day(LocalDate(it.year, it.month, it.day))
                 }
             }
 
             finished_reading_date = mediaList.completedAt.let {
                 if (it == null || it.year == null || it.month == null || it.day == null) {
-                    0
+                    null
                 } else {
-                    LocalDate(it.year, it.month, it.day)
-                        .atStartOfDayIn(timeZone)
-                        .toEpochMilliseconds()
+                    TrackDate.Day(LocalDate(it.year, it.month, it.day))
                 }
             }
 

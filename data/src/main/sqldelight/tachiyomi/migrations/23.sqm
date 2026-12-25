@@ -1,0 +1,47 @@
+-- Reading dates are a day, so they don't change with the time zone, except on Kitsu (3) and Hikka (10), which keep the
+-- exact time.
+ALTER TABLE manga_track RENAME TO manga_track_temp;
+
+CREATE TABLE manga_track(
+    id INTEGER NOT NULL PRIMARY KEY,
+    manga_id INTEGER NOT NULL,
+    tracker_id INTEGER NOT NULL,
+    remote_id INTEGER NOT NULL,
+    remote_url TEXT NOT NULL,
+    library_id INTEGER,
+    title TEXT NOT NULL,
+    last_chapter_read REAL NOT NULL,
+    total_chapters INTEGER NOT NULL,
+    status INTEGER NOT NULL,
+    score REAL NOT NULL,
+    start_date TEXT,
+    finish_date TEXT,
+    private INTEGER AS Boolean NOT NULL DEFAULT 0,
+    UNIQUE (manga_id, tracker_id),
+    FOREIGN KEY(manga_id) REFERENCES manga (id)
+    ON DELETE CASCADE
+);
+
+INSERT INTO manga_track(
+    id, manga_id, tracker_id, remote_id, remote_url, library_id, title, last_chapter_read, total_chapters,
+    status, score, start_date, finish_date, private
+)
+SELECT
+    id, manga_id, tracker_id, remote_id, remote_url, library_id, title, last_chapter_read, total_chapters,
+    status, score,
+    CASE
+        WHEN tracker_id IN (3, 10)
+        THEN strftime('%Y-%m-%dT%H:%M:%fZ', start_date / 1000.0, 'unixepoch')
+        ELSE date(start_date / 1000, 'unixepoch', 'localtime')
+    END,
+    CASE
+        WHEN tracker_id IN (3, 10)
+        THEN strftime('%Y-%m-%dT%H:%M:%fZ', finish_date / 1000.0, 'unixepoch')
+        ELSE date(finish_date / 1000, 'unixepoch', 'localtime')
+    END,
+    private
+FROM manga_track_temp;
+
+DROP TABLE manga_track_temp;
+
+CREATE INDEX manga_track_tracker_id_remote_id_index ON manga_track(tracker_id, remote_id);

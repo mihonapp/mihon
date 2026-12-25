@@ -33,10 +33,6 @@ fun Instant.toLocalDate(timeZone: TimeZone): LocalDate {
     return toLocalDateTime(timeZone).date
 }
 
-fun Instant.toJavaLocalDate(timeZone: TimeZone): java.time.LocalDate {
-    return this.toLocalDate(timeZone).toJavaLocalDate()
-}
-
 fun LocalDate.toRelativeString(
     context: Context,
     relative: Boolean = true,

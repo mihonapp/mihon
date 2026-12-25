@@ -20,7 +20,7 @@ import tachiyomi.domain.track.model.Track as DomainTrack
 @Inject
 @SingleIn(AppScope::class)
 class Hikka(
-    dependencies: TrackerDependencies,
+    private val dependencies: TrackerDependencies,
     private val json: Json,
 ) : BaseTracker(10L, "Hikka", dependencies),
     DeletableTracker {
@@ -42,7 +42,9 @@ class Hikka(
 
     private val interceptor by lazy { HikkaInterceptor(this, json) }
 
-    private val api by lazy { HikkaApi(id, client, interceptor, json) }
+    private val api by lazy {
+        HikkaApi(id, client, interceptor, json, dependencies.timeZoneContext)
+    }
 
     override val supportsReadingDates: Boolean = true
 
@@ -115,8 +117,8 @@ class Hikka(
         return if (readContent != null) {
             track.score = readContent.score.toDouble()
             track.last_chapter_read = readContent.chapters.toDouble()
-            track.started_reading_date = (readContent.startDate ?: 0L) * 1000
-            track.finished_reading_date = (readContent.endDate ?: 0L) * 1000
+            track.started_reading_date = readContent.startDate.toTrackDate()
+            track.finished_reading_date = readContent.endDate.toTrackDate()
             update(track)
         } else {
             track.status = if (hasReadChapters) READING else PLAN_TO_READ
@@ -145,8 +147,8 @@ class Hikka(
         track.score = readContent.score.toDouble()
         track.last_chapter_read = readContent.chapters.toDouble()
         track.status = toTrackStatus(readContent.status)
-        track.started_reading_date = (readContent.startDate ?: 0L) * 1000
-        track.finished_reading_date = (readContent.endDate ?: 0L) * 1000
+        track.started_reading_date = readContent.startDate.toTrackDate()
+        track.finished_reading_date = readContent.endDate.toTrackDate()
 
         return track
     }

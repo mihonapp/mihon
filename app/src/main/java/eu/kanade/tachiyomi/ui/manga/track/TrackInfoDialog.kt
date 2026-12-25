@@ -109,13 +109,13 @@ import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.DeleteTrack
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.model.Track
+import tachiyomi.domain.track.model.TrackDate
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.LabeledCheckbox
 import tachiyomi.presentation.core.components.material.AlertDialogContent
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.time.Clock
-import kotlin.time.Instant
 
 @Serializable
 data class TrackInfoDialogHomeRoute(
@@ -586,7 +586,7 @@ fun TrackDateSelectorScreen(
     // The picker has no selection when it can't show the year
     val date = datePickerState.selectedDateMillis?.toLocalDate(TimeZone.UTC) ?: viewModel.initialDate
     val time = timePickerState?.let { LocalTime(it.hour, it.minute) }
-    val instant = viewModel.select(date, time)
+    val trackDate = viewModel.select(date, time)
     if (timePickerState != null) {
         // Another day can leave out the time that was allowed before
         LaunchedEffect(date) {
@@ -612,9 +612,9 @@ fun TrackDateSelectorScreen(
         timePickerState = timePickerState,
         formattedDate = dateFormatter.format(date.toJavaLocalDate()),
         formattedTime = time?.let { timeFormatter.format(it.toJavaLocalTime()) }.orEmpty(),
-        canConfirm = instant != null,
+        canConfirm = trackDate != null,
         onConfirm = {
-            viewModel.setDate(instant!!)
+            viewModel.setDate(trackDate!!)
             navigator.pop()
         },
         onRemove = { viewModel.confirmRemoveDate(navigator) }.takeIf { canRemove },
@@ -645,7 +645,7 @@ class TrackDateSelectorViewModel(
 
     private val initial: LocalDateTime = run {
         val timeZone = timeZoneContext.currentTimeZone()
-        val current = (if (start) track.startDate else track.finishDate) ?: Clock.System.now()
+        val current = (if (start) track.startDate else track.finishDate)?.toInstant(timeZone) ?: Clock.System.now()
         current.toLocalDateTime(timeZone)
     }
     val initialDate: LocalDate = getSelectableDates().closestTo(initial.date)
@@ -666,8 +666,8 @@ class TrackDateSelectorViewModel(
         return TrackSelectableTimes(
             date = date,
             start = start,
-            startDate = track.startDate,
-            finishDate = track.finishDate,
+            startDate = track.startDate?.toInstant(timeZone),
+            finishDate = track.finishDate?.toInstant(timeZone),
             now = Clock.System.now(),
             timeZone = timeZone,
         )
@@ -675,17 +675,17 @@ class TrackDateSelectorViewModel(
 
     fun closestTime(date: LocalDate, time: LocalTime): LocalTime = getSelectableTimes(date).closestTo(time)
 
-    fun select(date: LocalDate, time: LocalTime?): Instant? {
-        if (time == null) return date.atStartOfDayIn(timeZoneContext.currentTimeZone())
-        return getSelectableTimes(date).select(time)
+    fun select(date: LocalDate, time: LocalTime?): TrackDate? {
+        if (time == null) return TrackDate.Day(date)
+        return getSelectableTimes(date).select(time)?.let(TrackDate::Moment)
     }
 
-    fun setDate(date: Instant) {
+    fun setDate(date: TrackDate) {
         appScope.launch {
             if (start) {
-                tracker.setRemoteStartDate(track.toDbTrack(), date.toEpochMilliseconds())
+                tracker.setRemoteStartDate(track.toDbTrack(), date)
             } else {
-                tracker.setRemoteFinishDate(track.toDbTrack(), date.toEpochMilliseconds())
+                tracker.setRemoteFinishDate(track.toDbTrack(), date)
             }
         }
     }
@@ -784,9 +784,9 @@ class TrackDateRemoverViewModel(
     fun removeDate() {
         appScope.launch {
             if (start) {
-                tracker.setRemoteStartDate(track.toDbTrack(), 0)
+                tracker.setRemoteStartDate(track.toDbTrack(), null)
             } else {
-                tracker.setRemoteFinishDate(track.toDbTrack(), 0)
+                tracker.setRemoteFinishDate(track.toDbTrack(), null)
             }
         }
     }
