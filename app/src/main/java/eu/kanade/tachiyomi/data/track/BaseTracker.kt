@@ -136,8 +136,13 @@ abstract class BaseTracker(
 
     override suspend fun setRemoteStatus(track: Track, status: Long) {
         track.status = status
-        if (track.status == getCompletionStatus() && track.total_chapters != 0L) {
-            track.last_chapter_read = track.total_chapters.toDouble()
+        if (track.status == getCompletionStatus()) {
+            if (track.total_chapters != 0L) {
+                track.last_chapter_read = track.total_chapters.toDouble()
+            }
+            if (track.finished_reading_date == null) {
+                track.finished_reading_date = toTrackDate(Clock.System.now())
+            }
         }
         updateRemote(track)
     }
