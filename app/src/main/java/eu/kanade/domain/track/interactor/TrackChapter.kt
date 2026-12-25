@@ -76,8 +76,9 @@ class TrackChapter(
         if (!tracker.supportsReadingDates || track.status == tracker.getCompletionStatus()) return
 
         val isFinishing = track.total_chapters > 0 && track.total_chapters == chapterNumber.toLong()
-        val isStarting = chapterNumber == 1.0 && !isFinishing && track.status != tracker.getRereadingStatus()
-        if (isStarting) {
+        // An entry that already has progress gets no start date, since it isn't known or was removed
+        val isStarting = track.last_chapter_read == 0.0 && track.status != tracker.getRereadingStatus()
+        if (isStarting && track.started_reading_date == null) {
             track.started_reading_date = readDate
         }
         if (isFinishing) {

@@ -5,7 +5,9 @@ import eu.kanade.domain.track.store.DelayedTrackingStore
 import eu.kanade.tachiyomi.InMemorySharedPreferences
 import eu.kanade.tachiyomi.data.track.TestTracker
 import eu.kanade.tachiyomi.data.track.TestTracker.Companion.COMPLETED
+import eu.kanade.tachiyomi.data.track.TestTracker.Companion.PLAN_TO_READ
 import eu.kanade.tachiyomi.data.track.TestTracker.Companion.READING
+import eu.kanade.tachiyomi.data.track.TestTracker.Companion.REREADING
 import eu.kanade.tachiyomi.data.track.trackedEntry
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
@@ -18,6 +20,9 @@ import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 import tachiyomi.domain.track.model.TrackDate
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -27,6 +32,7 @@ class TrackChapterTest {
 
     private val now = Instant.parse("2026-12-20T20:43:07Z")
     private val today = TrackDate.Day(LocalDate(2026, 12, 21))
+    private val earlierDay = TrackDate.Day(LocalDate(2026, 12, 1))
 
     private val tracker = TestTracker()
     private val delayedTrackingStore = DelayedTrackingStore(
@@ -63,6 +69,36 @@ class TrackChapterTest {
         val track = tracker.sentTracks.single()
         track.startDate shouldBe null
         track.finishDate shouldBe null
+    }
+
+    @ParameterizedTest
+    @ValueSource(doubles = [0.5, 1.0, 1.1, 12.0])
+    fun `the first chapter read sets a missing start date`(chapter: Double) = runTest {
+        read(entry(PLAN_TO_READ), chapter)
+
+        tracker.sentTracks.single().startDate shouldBe today
+    }
+
+    @Test
+    fun `the first chapter read keeps the start date`() = runTest {
+        read(entry(PLAN_TO_READ, startDate = earlierDay), chapter = 1.0)
+
+        tracker.sentTracks.single().startDate shouldBe earlierDay
+    }
+
+    @ParameterizedTest
+    @CsvSource("1.0, 1.5", "56.0, 57.0")
+    fun `an entry with progress gets no start date`(progress: Double, chapter: Double) = runTest {
+        read(entry(READING, progress), chapter)
+
+        tracker.sentTracks.single().startDate shouldBe null
+    }
+
+    @Test
+    fun `a reread gets no start date`() = runTest {
+        read(entry(REREADING), chapter = 1.0)
+
+        tracker.sentTracks.single().startDate shouldBe null
     }
 
     private fun entry(status: Long, progress: Double = 0.0, startDate: TrackDate? = null): DbTrack {
