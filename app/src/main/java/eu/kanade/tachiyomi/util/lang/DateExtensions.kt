@@ -4,9 +4,7 @@ import android.content.Context
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.daysUntil
-import kotlinx.datetime.toInstant
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toJavaLocalDateTime
 import kotlinx.datetime.toLocalDateTime
@@ -25,17 +23,6 @@ fun LocalDateTime.toDateTimestampString(dateTimeFormatter: DateTimeFormatter): S
 
 fun Instant.toTimestampString(timeFormatter: DateTimeFormatter, timeZone: TimeZone): String {
     return timeFormatter.format(toLocalDateTime(timeZone).toJavaLocalDateTime())
-}
-
-fun Long.convertEpochMillisZone(
-    from: TimeZone,
-    to: TimeZone,
-): Long {
-    return Instant.fromEpochMilliseconds(this)
-        .toLocalDateTime(from)
-        // Keeps the date when clocks go forward at midnight
-        .toInstant(to, TransitionHandler.USE_OFFSET_BEFORE)
-        .toEpochMilliseconds()
 }
 
 fun Long.toLocalDate(timeZone: TimeZone): LocalDate {

@@ -1,9 +1,13 @@
 package eu.kanade.presentation.track
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -13,22 +17,36 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDefaults
+import androidx.compose.material3.TimePickerLayoutType
+import androidx.compose.material3.TimePickerState
+import androidx.compose.material3.TimeScroll
 import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
@@ -138,51 +156,111 @@ fun TrackScoreSelector(
 @Composable
 fun TrackDateSelector(
     title: String,
-    initialSelectedDateMillis: Long,
-    selectableDates: SelectableDates,
-    onConfirm: (Long) -> Unit,
+    datePickerState: DatePickerState,
+    timePickerState: TimePickerState?,
+    formattedDate: String,
+    formattedTime: String,
+    canConfirm: Boolean,
+    onConfirm: () -> Unit,
     onRemove: (() -> Unit)?,
     onDismissRequest: () -> Unit,
 ) {
-    val pickerState = rememberDatePickerState(
-        initialSelectedDateMillis = initialSelectedDateMillis,
-        selectableDates = selectableDates,
-    )
+    var showsTime by rememberSaveable { mutableStateOf(false) }
     AlertDialogContent(
         modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars),
         title = { Text(text = title) },
         content = {
-            Column {
-                DatePicker(
-                    state = pickerState,
-                    title = null,
-                    headline = null,
-                    showModeToggle = false,
-                )
-
-                Row(
+            if (timePickerState != null) {
+                SingleChoiceSegmentedButtonRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small, Alignment.End),
+                        .padding(horizontal = 24.dp),
                 ) {
-                    if (onRemove != null) {
-                        TextButton(onClick = onRemove) {
-                            Text(text = stringResource(MR.strings.action_remove))
+                    SegmentedButton(
+                        selected = !showsTime,
+                        onClick = { showsTime = false },
+                        shape = SegmentedButtonDefaults.itemShape(0, 2),
+                        icon = {},
+                        label = { Text(text = formattedDate) },
+                    )
+                    SegmentedButton(
+                        selected = showsTime,
+                        onClick = { showsTime = true },
+                        shape = SegmentedButtonDefaults.itemShape(1, 2),
+                        icon = {},
+                        label = {
+                            Text(
+                                text = formattedTime,
+                                color = if (canConfirm) {
+                                    Color.Unspecified
+                                } else {
+                                    MaterialTheme.colorScheme.error
+                                },
+                            )
+                        },
+                    )
+                }
+            }
+            AnimatedContent(
+                targetState = timePickerState?.takeIf { showsTime },
+                modifier = Modifier.weight(1f, fill = false),
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                contentAlignment = Alignment.TopCenter,
+            ) { shownTimePickerState ->
+                if (shownTimePickerState != null) {
+                    BoxWithConstraints(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 24.dp),
+                        contentAlignment = Alignment.TopCenter,
+                    ) {
+                        if (maxHeight >= ClockHeight) {
+                            TimePicker(
+                                state = shownTimePickerState,
+                                layoutType = TimePickerLayoutType.Vertical,
+                            )
+                        } else {
+                            TimeScroll(
+                                state = shownTimePickerState,
+                                shapes = TimePickerDefaults.shapes(),
+                            )
                         }
-                        Spacer(modifier = Modifier.weight(1f))
                     }
-                    TextButton(onClick = onDismissRequest) {
-                        Text(text = stringResource(MR.strings.action_cancel))
+                } else {
+                    DatePicker(
+                        state = datePickerState,
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                        title = null,
+                        headline = null,
+                        showModeToggle = false,
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small, Alignment.End),
+            ) {
+                if (onRemove != null) {
+                    TextButton(onClick = onRemove) {
+                        Text(text = stringResource(MR.strings.action_remove))
                     }
-                    TextButton(onClick = { onConfirm(pickerState.selectedDateMillis!!) }) {
-                        Text(text = stringResource(MR.strings.action_ok))
-                    }
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+                TextButton(onClick = onDismissRequest) {
+                    Text(text = stringResource(MR.strings.action_cancel))
+                }
+                TextButton(onClick = onConfirm, enabled = canConfirm) {
+                    Text(text = stringResource(MR.strings.action_ok))
                 }
             }
         },
     )
 }
+
+private val ClockHeight = 396.dp
 
 @Composable
 private fun BaseSelector(

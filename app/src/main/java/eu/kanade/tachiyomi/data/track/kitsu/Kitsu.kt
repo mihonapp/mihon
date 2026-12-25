@@ -71,6 +71,8 @@ class Kitsu(
 
     override val supportsReadingDates: Boolean = true
 
+    override val keepsTimeOfReadingDates: Boolean = true
+
     override val supportsPrivateTracking: Boolean = true
 
     private val interceptor by lazy { KitsuInterceptor(this, json) }

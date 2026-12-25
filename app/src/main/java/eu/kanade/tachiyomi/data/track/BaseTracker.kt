@@ -42,6 +42,8 @@ abstract class BaseTracker(
     // Application and remote support for reading dates
     override val supportsReadingDates: Boolean = false
 
+    override val keepsTimeOfReadingDates: Boolean = false
+
     override val supportsPrivateTracking: Boolean = false
 
     // TODO: Store all scores as 10 point in the future maybe?

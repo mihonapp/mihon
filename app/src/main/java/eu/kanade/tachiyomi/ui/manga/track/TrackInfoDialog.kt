@@ -18,12 +18,14 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,11 +61,11 @@ import eu.kanade.presentation.track.TrackInfoDialogHome
 import eu.kanade.presentation.track.TrackScoreSelector
 import eu.kanade.presentation.track.TrackStatusSelector
 import eu.kanade.presentation.track.TrackerSearch
+import eu.kanade.presentation.util.rememberIs24HourSystem
 import eu.kanade.tachiyomi.data.track.DeletableTracker
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
-import eu.kanade.tachiyomi.util.lang.convertEpochMillisZone
 import eu.kanade.tachiyomi.util.lang.toLocalDate
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.openInBrowser
@@ -81,8 +83,15 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toJavaLocalTime
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import logcat.LogPriority
 import mihon.app.di.appGraph
@@ -106,6 +115,7 @@ import tachiyomi.presentation.core.components.material.AlertDialogContent
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 @Serializable
 data class TrackInfoDialogHomeRoute(
@@ -546,7 +556,46 @@ fun TrackDateSelectorScreen(
         create(track = track, trackerId = serviceId, start = start)
     }
 
+    val context = LocalContext.current
+    val locale = LocalLocale.current.platformLocale
+    val is24HourSystem = rememberIs24HourSystem()
+    val uiPreferences = context.appGraph.uiPreferences
+    val timeFormat = remember { uiPreferences.timeFormat.get() }
+    val dateFormatter = remember(locale) {
+        UiPreferences.dateFormat(uiPreferences.dateFormat.get(), locale)
+    }
+    val timeFormatter = remember(locale, is24HourSystem) {
+        UiPreferences.timeFormat(timeFormat, locale, is24HourSystem)
+    }
+
     val selectableDates = remember(track, serviceId, start) { viewModel.getSelectableDates() }
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = viewModel.initialDate.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
+        selectableDates = selectableDates,
+    )
+    val timePickerState = if (viewModel.needsTime) {
+        rememberTimePickerState(
+            initialHour = viewModel.initialTime.hour,
+            initialMinute = viewModel.initialTime.minute,
+            is24Hour = UiPreferences.uses24Hours(timeFormat, locale, is24HourSystem),
+        )
+    } else {
+        null
+    }
+
+    // The picker has no selection when it can't show the year
+    val date = datePickerState.selectedDateMillis?.toLocalDate(TimeZone.UTC) ?: viewModel.initialDate
+    val time = timePickerState?.let { LocalTime(it.hour, it.minute) }
+    val instant = viewModel.select(date, time)
+    if (timePickerState != null) {
+        // Another day can leave out the time that was allowed before
+        LaunchedEffect(date) {
+            val pickedTime = LocalTime(timePickerState.hour, timePickerState.minute)
+            val closest = viewModel.closestTime(date, pickedTime)
+            timePickerState.hour = closest.hour
+            timePickerState.minute = closest.minute
+        }
+    }
 
     val canRemove = if (start) {
         track.startDate != null
@@ -559,10 +608,13 @@ fun TrackDateSelectorScreen(
         } else {
             stringResource(MR.strings.track_finished_reading_date)
         },
-        initialSelectedDateMillis = viewModel.initialSelection,
-        selectableDates = selectableDates,
+        datePickerState = datePickerState,
+        timePickerState = timePickerState,
+        formattedDate = dateFormatter.format(date.toJavaLocalDate()),
+        formattedTime = time?.let { timeFormatter.format(it.toJavaLocalTime()) }.orEmpty(),
+        canConfirm = instant != null,
         onConfirm = {
-            viewModel.setDate(it)
+            viewModel.setDate(instant!!)
             navigator.pop()
         },
         onRemove = { viewModel.confirmRemoveDate(navigator) }.takeIf { canRemove },
@@ -589,14 +641,17 @@ class TrackDateSelectorViewModel(
 
     private val tracker = trackerManager.get(trackerId)!!
 
-    // In UTC
-    val initialSelection: Long
-        get() {
-            val date = (if (start) track.startDate else track.finishDate) ?: Clock.System.now()
-            return date.toEpochMilliseconds().convertEpochMillisZone(timeZoneContext.currentTimeZone(), TimeZone.UTC)
-        }
+    val needsTime: Boolean = tracker.keepsTimeOfReadingDates
 
-    fun getSelectableDates(): SelectableDates {
+    private val initial: LocalDateTime = run {
+        val timeZone = timeZoneContext.currentTimeZone()
+        val current = (if (start) track.startDate else track.finishDate) ?: Clock.System.now()
+        current.toLocalDateTime(timeZone)
+    }
+    val initialDate: LocalDate = getSelectableDates().closestTo(initial.date)
+    val initialTime: LocalTime = initial.time
+
+    fun getSelectableDates(): TrackSelectableDates {
         val timeZone = timeZoneContext.currentTimeZone()
         return TrackSelectableDates(
             start = start,
@@ -606,15 +661,31 @@ class TrackDateSelectorViewModel(
         )
     }
 
-    // In UTC
-    fun setDate(millis: Long) {
-        // Convert to local time
-        val localMillis = millis.convertEpochMillisZone(TimeZone.UTC, timeZoneContext.currentTimeZone())
+    private fun getSelectableTimes(date: LocalDate): TrackSelectableTimes {
+        val timeZone = timeZoneContext.currentTimeZone()
+        return TrackSelectableTimes(
+            date = date,
+            start = start,
+            startDate = track.startDate,
+            finishDate = track.finishDate,
+            now = Clock.System.now(),
+            timeZone = timeZone,
+        )
+    }
+
+    fun closestTime(date: LocalDate, time: LocalTime): LocalTime = getSelectableTimes(date).closestTo(time)
+
+    fun select(date: LocalDate, time: LocalTime?): Instant? {
+        if (time == null) return date.atStartOfDayIn(timeZoneContext.currentTimeZone())
+        return getSelectableTimes(date).select(time)
+    }
+
+    fun setDate(date: Instant) {
         appScope.launch {
             if (start) {
-                tracker.setRemoteStartDate(track.toDbTrack(), localMillis)
+                tracker.setRemoteStartDate(track.toDbTrack(), date.toEpochMilliseconds())
             } else {
-                tracker.setRemoteFinishDate(track.toDbTrack(), localMillis)
+                tracker.setRemoteFinishDate(track.toDbTrack(), date.toEpochMilliseconds())
             }
         }
     }

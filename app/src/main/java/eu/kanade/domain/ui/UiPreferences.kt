@@ -15,6 +15,7 @@ import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
 import tachiyomi.core.common.util.system.logcat
+import java.time.chrono.IsoChronology
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeFormatterBuilder
 import java.time.format.FormatStyle
@@ -56,16 +57,11 @@ class UiPreferences(
         }
 
         fun timeFormat(timeFormat: TimeFormat, locale: Locale, is24HourSystem: Boolean): DateTimeFormatter {
-            val use24Hours = when (timeFormat) {
-                TimeFormat.FOLLOW_LANGUAGE -> {
-                    return DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
-                }
-
-                TimeFormat.FOLLOW_SYSTEM -> is24HourSystem
-                TimeFormat.HOURS_24 -> true
-                TimeFormat.HOURS_12 -> false
+            if (timeFormat == TimeFormat.FOLLOW_LANGUAGE) {
+                return DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
             }
 
+            val use24Hours = uses24Hours(timeFormat, locale, is24HourSystem)
             val skeleton = if (use24Hours) "Hm" else "hm"
             val pattern = DateFormat.getBestDateTimePattern(locale, skeleton)
             return try {
@@ -77,6 +73,22 @@ class UiPreferences(
                 }
                 DateTimeFormatter.ofPattern(fallbackPattern, locale)
             }
+        }
+
+        fun uses24Hours(timeFormat: TimeFormat, locale: Locale, is24HourSystem: Boolean): Boolean = when (timeFormat) {
+            TimeFormat.FOLLOW_LANGUAGE -> {
+                val pattern = DateTimeFormatterBuilder.getLocalizedDateTimePattern(
+                    null,
+                    FormatStyle.SHORT,
+                    IsoChronology.INSTANCE,
+                    locale,
+                )
+                'H' in pattern || 'k' in pattern
+            }
+
+            TimeFormat.FOLLOW_SYSTEM -> is24HourSystem
+            TimeFormat.HOURS_24 -> true
+            TimeFormat.HOURS_12 -> false
         }
 
         fun dateTimeFormat(

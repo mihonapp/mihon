@@ -16,6 +16,11 @@ class TrackSelectableDates(
     private val earliest = startDate.takeUnless { start }
     private val latest = finishDate?.takeIf { start }?.coerceAtMost(today) ?: today
 
+    fun closestTo(date: LocalDate): LocalDate {
+        val closest = date.coerceAtMost(latest)
+        return earliest?.let(closest::coerceAtLeast) ?: closest
+    }
+
     override fun isSelectableDate(utcTimeMillis: Long): Boolean {
         val date = utcTimeMillis.toLocalDate(TimeZone.UTC)
         return (earliest == null || date >= earliest) && date <= latest
