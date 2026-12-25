@@ -45,23 +45,27 @@ class AddTracks(
                 .lastOrNull()
                 ?.chapterNumber ?: -1.0
 
+            val readDates = getHistory.await(mangaId).mapNotNull { it.readAt }
+            val startDate = track.startDate ?: readDates.minOrNull()?.let(tracker::toTrackDate)
+            var finishDate = track.finishDate
+
             if (latestLocalReadChapterNumber > track.lastChapterRead) {
-                track = track.copy(
-                    lastChapterRead = latestLocalReadChapterNumber,
-                )
-                tracker.setRemoteLastChapterRead(track.toDbTrack(), latestLocalReadChapterNumber.toInt())
+                val updatedTrack = track.copy(lastChapterRead = latestLocalReadChapterNumber).toDbTrack()
+                // Completes the track with today as its finish date when this was the last chapter
+                tracker.setRemoteLastChapterRead(updatedTrack, latestLocalReadChapterNumber.toInt())
+                // The call above only takes whole chapters
+                track = updatedTrack
+                    .toDomainTrack(idRequired = false)!!
+                    .copy(lastChapterRead = latestLocalReadChapterNumber)
+                if (track.finishDate != finishDate) {
+                    finishDate = finishDate ?: readDates.maxOrNull()?.let(tracker::toTrackDate) ?: track.finishDate
+                }
             }
 
-            if (track.startDate == null) {
-                val firstReadChapterDate = getHistory.await(mangaId)
-                    .mapNotNull { it.readAt }
-                    .minOrNull()
-
-                firstReadChapterDate?.let {
-                    val startDate = tracker.toTrackDate(firstReadChapterDate)
-                    track = track.copy(startDate = startDate)
-                    tracker.setRemoteStartDate(track.toDbTrack(), startDate)
-                }
+            if (startDate != track.startDate || finishDate != track.finishDate) {
+                track = track.copy(startDate = startDate, finishDate = finishDate)
+                // Sends the finish date too
+                tracker.setRemoteStartDate(track.toDbTrack(), startDate)
             }
         }
 

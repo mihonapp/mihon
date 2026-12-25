@@ -114,6 +114,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix trackers other than Kitsu not getting a finish date when their status is changed to Completed ([@shrikantbadwaik](https://github.com/shrikantbadwaik), [@AntsyLich](https://github.com/AntsyLich)) ([#2727](https://github.com/mihonapp/mihon/pull/2727))
 - Fix trackers not getting a start date when you start with a chapter other than chapter 1, and chapter 1 replacing a start date you picked ([@unseensnick](https://github.com/unseensnick), [@AntsyLich](https://github.com/AntsyLich))
 - Fix trackers not getting a start date when you set the first read chapter by hand ([@ashishsinghbora](https://github.com/ashishsinghbora), [@AntsyLich](https://github.com/AntsyLich)) ([#3930](https://github.com/mihonapp/mihon/pull/3930))
+- Fix an entry you read to the end being set to Reading instead of Completed when you add a tracker to it, and use the day you last read it as the finish date ([@cuong-tran](https://github.com/cuong-tran), [@AntsyLich](https://github.com/AntsyLich))
 
 ## [v0.21.3] - 2026-10-26
 ### Added
