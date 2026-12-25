@@ -11,7 +11,7 @@ import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.network.dataOrElse
 import eu.kanade.tachiyomi.network.interceptor.rateLimit
 import kotlinx.coroutines.Dispatchers
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import mihon.graphql.anilist.AniListAddMangaMutation
@@ -32,6 +32,7 @@ class AnilistApi(
     val trackerId: Long,
     val client: OkHttpClient,
     interceptor: AnilistInterceptor,
+    private val timeZoneContext: TimeZoneContext,
 ) {
 
     private val authClient = client.newBuilder()
@@ -154,7 +155,7 @@ class AnilistApi(
             ) {
                 it.Page?.mediaList
                     ?.firstOrNull()
-                    ?.toTrack(trackerId)
+                    ?.toTrack(trackerId, timeZoneContext.currentTimeZone())
             }
     }
 
@@ -191,7 +192,7 @@ class AnilistApi(
         // all absent/null
         if (dateValue == 0L) return FuzzyDateInput()
 
-        val dateTime = Instant.fromEpochMilliseconds(dateValue).toLocalDateTime(TimeZone.currentSystemDefault())
+        val dateTime = Instant.fromEpochMilliseconds(dateValue).toLocalDateTime(timeZoneContext.currentTimeZone())
         return FuzzyDateInput(
             year = Optional.present(dateTime.year),
             month = Optional.present(dateTime.month.number),

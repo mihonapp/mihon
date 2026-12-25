@@ -22,7 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.tooling.preview.Preview
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.toJavaYearMonth
 import kotlinx.datetime.toLocalDateTime
@@ -100,7 +100,7 @@ private fun getTitleText(monthYear: YearMonth): String {
 @Composable
 private fun CalenderHeaderPreview() {
     CalenderHeader(
-        yearMonth = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date.yearMonth,
+        yearMonth = Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date.yearMonth,
         onNextClick = {},
         onPreviousClick = {},
     )

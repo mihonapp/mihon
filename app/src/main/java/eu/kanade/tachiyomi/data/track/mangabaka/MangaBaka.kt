@@ -20,13 +20,15 @@ import tachiyomi.domain.track.model.Track as DomainTrack
 @Inject
 @SingleIn(AppScope::class)
 class MangaBaka(
-    dependencies: TrackerDependencies,
+    private val dependencies: TrackerDependencies,
     private val json: Json,
 ) : BaseTracker(11L, "MangaBaka", dependencies),
     DeletableTracker {
 
     private val interceptor by lazy { MangaBakaInterceptor(this, json) }
-    private val api by lazy { MangaBakaApi(id, client, interceptor, json) }
+    private val api by lazy {
+        MangaBakaApi(id, client, interceptor, json, dependencies.timeZoneContext)
+    }
 
     override val supportsReadingDates: Boolean = true
     override val supportsPrivateTracking: Boolean = true

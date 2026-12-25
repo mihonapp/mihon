@@ -81,6 +81,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import logcat.LogPriority
@@ -622,6 +623,7 @@ class TrackDateSelectorViewModel(
     @Assisted private val trackerId: Long,
     @Assisted private val start: Boolean,
     @AppCoroutineScope private val appScope: CoroutineScope,
+    private val timeZoneContext: TimeZoneContext,
     trackerManager: TrackerManager,
 ) : ViewModel() {
 
@@ -638,13 +640,13 @@ class TrackDateSelectorViewModel(
     val initialSelection: Long
         get() {
             val date = (if (start) track.startDate else track.finishDate) ?: Clock.System.now()
-            return date.toEpochMilliseconds().convertEpochMillisZone(TimeZone.currentSystemDefault(), TimeZone.UTC)
+            return date.toEpochMilliseconds().convertEpochMillisZone(timeZoneContext.currentTimeZone(), TimeZone.UTC)
         }
 
     // In UTC
     fun setDate(millis: Long) {
         // Convert to local time
-        val localMillis = millis.convertEpochMillisZone(TimeZone.UTC, TimeZone.currentSystemDefault())
+        val localMillis = millis.convertEpochMillisZone(TimeZone.UTC, timeZoneContext.currentTimeZone())
         appScope.launch {
             if (start) {
                 tracker.setRemoteStartDate(track.toDbTrack(), localMillis)

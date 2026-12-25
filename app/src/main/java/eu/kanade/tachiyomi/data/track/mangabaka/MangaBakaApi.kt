@@ -24,7 +24,7 @@ import eu.kanade.tachiyomi.util.lang.toLocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
@@ -44,6 +44,7 @@ class MangaBakaApi(
     baseClient: OkHttpClient,
     interceptor: MangaBakaInterceptor,
     private val json: Json,
+    private val timeZoneContext: TimeZoneContext,
 ) {
 
     private val client = baseClient.newBuilder().addInterceptor {
@@ -75,10 +76,16 @@ class MangaBakaApi(
                     put("rating", track.score.toInt().coerceIn(0, 100))
                 }
                 if (track.started_reading_date > 0) {
-                    put("start_date", track.started_reading_date.toLocalDate().toString())
+                    put(
+                        "start_date",
+                        track.started_reading_date.toLocalDate(timeZoneContext.currentTimeZone()).toString(),
+                    )
                 }
                 if (track.finished_reading_date > 0) {
-                    put("finish_date", track.finished_reading_date.toLocalDate().toString())
+                    put(
+                        "finish_date",
+                        track.finished_reading_date.toLocalDate(timeZoneContext.currentTimeZone()).toString(),
+                    )
                 }
             }
                 .toString()
@@ -157,12 +164,18 @@ class MangaBakaApi(
                     put("rating", null)
                 }
                 if (track.started_reading_date > 0) {
-                    put("start_date", track.started_reading_date.toLocalDate().toString())
+                    put(
+                        "start_date",
+                        track.started_reading_date.toLocalDate(timeZoneContext.currentTimeZone()).toString(),
+                    )
                 } else {
                     put("start_date", null)
                 }
                 if (track.finished_reading_date > 0) {
-                    put("finish_date", track.finished_reading_date.toLocalDate().toString())
+                    put(
+                        "finish_date",
+                        track.finished_reading_date.toLocalDate(timeZoneContext.currentTimeZone()).toString(),
+                    )
                 } else {
                     put("finish_date", null)
                 }
@@ -273,7 +286,7 @@ class MangaBakaApi(
         return isoDate
             ?.substringBefore("T")
             ?.let { LocalDate.parse(it) }
-            ?.atStartOfDayIn(TimeZone.currentSystemDefault())
+            ?.atStartOfDayIn(timeZoneContext.currentTimeZone())
             ?.toEpochMilliseconds()
     }
 

@@ -25,7 +25,7 @@ internal fun AniListGetCurrentUserQuery.Viewer.toALUser(): ALUser {
     )
 }
 
-internal fun AniListGetLibMangaQuery.MediaList.toTrack(trackId: Long): Track {
+internal fun AniListGetLibMangaQuery.MediaList.toTrack(trackId: Long, timeZone: TimeZone): Track {
     val mediaList = this
     requireNotNull(mediaList.media) { "Missing Media data from AniList" }
 
@@ -50,7 +50,7 @@ internal fun AniListGetLibMangaQuery.MediaList.toTrack(trackId: Long): Track {
                     0
                 } else {
                     LocalDate(it.year, it.month, it.day)
-                        .atStartOfDayIn(TimeZone.currentSystemDefault())
+                        .atStartOfDayIn(timeZone)
                         .toEpochMilliseconds()
                 }
             }
@@ -60,7 +60,7 @@ internal fun AniListGetLibMangaQuery.MediaList.toTrack(trackId: Long): Track {
                     0
                 } else {
                     LocalDate(it.year, it.month, it.day)
-                        .atStartOfDayIn(TimeZone.currentSystemDefault())
+                        .atStartOfDayIn(timeZone)
                         .toEpochMilliseconds()
                 }
             }

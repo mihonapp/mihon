@@ -19,7 +19,7 @@ import tachiyomi.domain.track.model.Track as DomainTrack
 @Inject
 @SingleIn(AppScope::class)
 class Anilist(
-    dependencies: TrackerDependencies,
+    private val dependencies: TrackerDependencies,
     private val json: Json,
 ) : BaseTracker(2L, "AniList", dependencies),
     DeletableTracker {
@@ -43,7 +43,7 @@ class Anilist(
 
     private val interceptor by lazy { AnilistInterceptor(this, getPassword()) }
 
-    private val api by lazy { AnilistApi(id, client, interceptor) }
+    private val api by lazy { AnilistApi(id, client, interceptor, dependencies.timeZoneContext) }
 
     override val supportsReadingDates: Boolean = true
 
