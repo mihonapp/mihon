@@ -2,7 +2,7 @@
 aboutLibraries = "15.3.0"
 android-desugar = "2.1.5"
 android-gradle = "9.5.3"
-androidx-activity-compose = "1.13.0"
+androidx-activity-compose = "1.13.1"
 androidx-annotation = "1.11.0"
 androidx-appCompat = "1.8.0"
 androidx-baselineProfile = "1.5.0"
