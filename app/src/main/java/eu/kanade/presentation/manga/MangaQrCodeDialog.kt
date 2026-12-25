@@ -1,7 +1,6 @@
 package eu.kanade.presentation.manga
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -52,28 +51,42 @@ private fun MangaQrCodeContent(
     title: String,
     sourceName: String,
 ) {
+    val qrCode = rememberQrCodePainter(link) {
+        shapes {
+            darkPixel = QrPixelShape.roundCorners()
+            frame = QrFrameShape.roundCorners(0.25f)
+            ball = QrBallShape.roundCorners(0.25f)
+        }
+        colors {
+            dark = QrBrush.solid(QrDark)
+        }
+        errorCorrectionLevel = QrErrorCorrectionLevel.Medium
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(MaterialTheme.padding.large),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
     ) {
-        val qrCode = rememberQrCodePainter(link) {
-            shapes {
-                darkPixel = QrPixelShape.roundCorners()
-                frame = QrFrameShape.roundCorners(0.25f)
-                ball = QrBallShape.roundCorners(0.25f)
-            }
-            colors {
-                dark = QrBrush.solid(QrDark)
-            }
-            errorCorrectionLevel = QrErrorCorrectionLevel.Medium
-        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = sourceName,
+            modifier = Modifier
+                .padding(top = MaterialTheme.padding.extraSmall)
+                .secondaryItemAlpha(),
+            style = MaterialTheme.typography.bodyMedium,
+        )
         // Dark on light in both themes, since many scanners can't read an inverted code
         Surface(
             modifier = Modifier
-                .widthIn(max = 280.dp)
+                .padding(top = MaterialTheme.padding.large)
+                .widthIn(max = 300.dp)
                 .fillMaxWidth()
                 .aspectRatio(1f),
             shape = RoundedCornerShape(16.dp),
@@ -82,25 +95,14 @@ private fun MangaQrCodeContent(
             Image(
                 painter = qrCode,
                 contentDescription = stringResource(MR.strings.action_show_qr_code),
-                modifier = Modifier.padding(MaterialTheme.padding.medium),
+                modifier = Modifier.padding(MaterialTheme.padding.large),
             )
         }
         Text(
-            text = title,
-            modifier = Modifier.padding(top = MaterialTheme.padding.small),
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = sourceName,
-            modifier = Modifier.secondaryItemAlpha(),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Text(
             text = stringResource(MR.strings.share_link_qr_hint),
-            modifier = Modifier.secondaryItemAlpha(),
+            modifier = Modifier
+                .padding(top = MaterialTheme.padding.medium)
+                .secondaryItemAlpha(),
             style = MaterialTheme.typography.bodySmall,
             textAlign = TextAlign.Center,
         )
