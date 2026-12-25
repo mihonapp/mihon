@@ -308,7 +308,7 @@ class LocalSource(
                         val format = Format.valueOf(chapterFile)
                         if (format is Format.Epub) {
                             format.file.epubReader(context).use { epub ->
-                                epub.fillMetadata(manga, this)
+                                epub.fillMetadata(manga, this, timeZoneContext.currentTimeZone())
                             }
                         } else {
                             val _ = getComicInfoForChapter(chapterFile) { stream ->

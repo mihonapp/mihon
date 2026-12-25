@@ -107,6 +107,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix start dates in Hikka search results being a day early in time zones behind UTC ([@AntsyLich](https://github.com/AntsyLich))
 - Fix a chapter's read time being wrong when the device's clock changes while reading ([@AntsyLich](https://github.com/AntsyLich))
 - Fix the app lock waiting longer than set when the device's clock is set back ([@AntsyLich](https://github.com/AntsyLich))
+- Fix some EPUB files in the local source showing the date of the file instead of the date inside it ([@AntsyLich](https://github.com/AntsyLich))
 
 ## [v0.21.3] - 2026-10-26
 ### Added
