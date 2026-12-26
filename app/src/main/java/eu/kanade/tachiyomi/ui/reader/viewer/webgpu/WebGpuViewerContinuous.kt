@@ -69,13 +69,19 @@ class WebGpuViewerContinuous(activity: ReaderActivity, val useGap: Boolean = fal
         state.backgroundColor = readerBackgroundColor()
 
         state.onViewport = { readThrough ->
-            val pageChanged = readThrough !== lastReadThrough
+            val page0 = state.getPage(0)
+            // Until a page on screen ends, the one above it is reported, even if it was never shown
+            val isAboveScreen = readThrough === state.getPage(-1)
+            val isTopTransition = page0 is TransitionPage && readThrough === page0
+            val isPreviousChapter = readThrough?.let(::readerPageFor)?.chapter == viewerChapters?.prevChapter
+            val isUnseen = isPreviousChapter && (isAboveScreen || isTopTransition)
+
+            val pageChanged = readThrough !== lastReadThrough && !isUnseen
             if (pageChanged) {
                 lastReadThrough = readThrough
                 readThrough?.let { select(it) }
             }
 
-            val page0 = state.getPage(0)
             val edge = (page0 is TransitionPage && page0.prevChapter == null) ||
                 (readThrough is TransitionPage && readThrough.nextChapter == null)
 
