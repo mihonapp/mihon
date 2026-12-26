@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.coil
 
 import android.graphics.Bitmap
 import android.graphics.Matrix
+import android.graphics.Rect
 import androidx.core.graphics.createBitmap
 import ca.mpreg.imagedecoder.ImageDecoder
 import coil3.Canvas
@@ -108,21 +109,24 @@ class ImageDecoder(private val resources: ImageSource, private val options: Opti
             ImageDecoder.open(it.inputStream()).use { dec ->
                 val bytesPerPixel = if (dec.isHdr) 8 else 4
                 val viewWidth = options.size.widthPx(options.scale) { dec.width }
+                val region = if (options.cropBorders && !dec.isHdr) findContentRegion(dec) else null
+                val sourceWidth = region?.width() ?: dec.width
+                val sourceHeight = region?.height() ?: dec.height
                 val sampleSize = DecodeUtils.calculateInSampleSize(
-                    srcWidth = dec.width,
-                    srcHeight = dec.height,
+                    srcWidth = sourceWidth,
+                    srcHeight = sourceHeight,
                     dstWidth = viewWidth,
-                    dstHeight = options.size.heightPx(options.scale) { dec.height },
+                    dstHeight = options.size.heightPx(options.scale) { sourceHeight },
                     scale = options.scale,
                 )
-                val budgetWidth = sqrt(MAX_PAGE_BYTES.toDouble() / bytesPerPixel * dec.width / dec.height).toInt()
-                val stripWidth = maxOf(viewWidth, min(dec.width / sampleSize, budgetWidth))
+                val budgetWidth = sqrt(MAX_PAGE_BYTES.toDouble() / bytesPerPixel * sourceWidth / sourceHeight).toInt()
+                val stripWidth = maxOf(viewWidth, min(sourceWidth / sampleSize, budgetWidth))
                     // Older GPUs can't draw a texture wider than this
                     .coerceAtMost(MAX_STRIP_WIDTH)
-                    .coerceIn(1, dec.width)
+                    .coerceIn(1, sourceWidth)
                 // ceil(width / decodeSample) >= stripWidth: strips only scale down
-                val decodeSample = (dec.width / stripWidth).coerceAtLeast(1)
-                Triple(dec.decode(null, decodeSample), dec.isHdr, stripWidth to dec.width)
+                val decodeSample = (sourceWidth / stripWidth).coerceAtLeast(1)
+                Triple(dec.decode(region, decodeSample), dec.isHdr, stripWidth to sourceWidth)
             }
         }
         val (stripWidth, pageWidth) = widths
@@ -159,6 +163,47 @@ class ImageDecoder(private val resources: ImageSource, private val options: Opti
         }
     }
 
+    /**
+     * The page inside its white or black borders, in the decoder's coordinates, when the crop borders
+     * setting asks for them. A small preview is enough to find them, and the page is decoded again
+     * once cropped so the strips keep its resolution.
+     */
+    private fun findContentRegion(decoder: ca.mpreg.imagedecoder.ImageDecoder): Rect? {
+        val sampleSize = (decoder.width / BORDER_PREVIEW_WIDTH).coerceAtLeast(1)
+        val (previewWidth, previewHeight, bounds) = decoder.decode(null, sampleSize).use { frame ->
+            val width = frame.width
+            val height = frame.height
+            if (width < 3 || height < 3) return null
+
+            // Border detection works on a single channel, as the old decoder did
+            val pixels = frame.image.duplicate()
+            val luma = IntArray(width * height)
+            var index = 0
+            repeat(height) {
+                repeat(width) {
+                    val offset = index * 4
+                    luma[index] = (
+                        (pixels.get(offset).toInt() and 0xFF) * 299 +
+                            (pixels.get(offset + 1).toInt() and 0xFF) * 587 +
+                            (pixels.get(offset + 2).toInt() and 0xFF) * 114
+                        ) / 1000
+                    index++
+                }
+            }
+
+            Triple(width, height, BorderCrop.find(luma, width, height) ?: return null)
+        }
+
+        val scaleX = decoder.width.toFloat() / previewWidth
+        val scaleY = decoder.height.toFloat() / previewHeight
+        val left = (bounds.left * scaleX).toInt().coerceIn(0, decoder.width - 2)
+        val top = (bounds.top * scaleY).toInt().coerceIn(0, decoder.height - 2)
+        val right = (bounds.right * scaleX).toInt().coerceIn(left + 1, decoder.width)
+        val bottom = (bounds.bottom * scaleY).toInt().coerceIn(top + 1, decoder.height)
+        if (left == 0 && top == 0 && right == decoder.width && bottom == decoder.height) return null
+        return Rect(left, top, right, bottom)
+    }
+
     class Factory : Decoder.Factory {
         override fun create(result: SourceFetchResult, options: Options, imageLoader: ImageLoader): Decoder? {
             return if (options.newDecoder || options.webtoonStrips || isApplicable(result.source.source())) {
@@ -190,6 +235,9 @@ class ImageDecoder(private val resources: ImageSource, private val options: Opti
 }
 
 private const val STRIP_BYTES = 4 * 1024 * 1024
+
+// Wide enough to spot the borders, small enough to decode quickly
+private const val BORDER_PREVIEW_WIDTH = 256
 
 private const val MAX_PAGE_BYTES = 128 * 1024 * 1024
 

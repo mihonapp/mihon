@@ -83,6 +83,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix a backup made within a minute of another not following the usual file name format ([@ama6erry](https://github.com/ama6erry)) ([#4403](https://github.com/mihonapp/mihon/pull/4403))
 - Fix the theme, dark mode and pure black settings from a restored backup only applying after restarting the app ([@AntsyLich](https://github.com/AntsyLich))
 - Fix long text not scrolling while moving the cursor in category names, text settings, source filters and the extra migration search ([@AntsyLich](https://github.com/AntsyLich))
+- Fix crop borders not working in long strip modes ([@lisk0vian](https://github.com/lisk0vian)) ([#4425](https://github.com/mihonapp/mihon/pull/4425))
 - Fix a crash when opening a link to an entry from a source that leaves out the entry's title ([@jobobby04](https://github.com/jobobby04))
 - Fix a crash when turning past a wide page or leaving the reader just as "Automatically zoom into wide images" was about to zoom in ([@jobobby04](https://github.com/jobobby04))
 - Fix a rare case where restoring a backup could fail just after it started ([@kaiserbh](https://github.com/kaiserbh))
