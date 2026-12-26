@@ -31,7 +31,6 @@ class AnilistApi(
     val trackerId: Long,
     val client: OkHttpClient,
     interceptor: AnilistInterceptor,
-    private val timeZoneContext: TimeZoneContext,
 ) {
 
     private val authClient = client.newBuilder()
@@ -189,7 +188,7 @@ class AnilistApi(
 
     private fun createFuzzyDate(trackDate: TrackDate?): FuzzyDateInput {
         // all absent/null
-        val date = trackDate?.toLocalDate(timeZoneContext.currentTimeZone()) ?: return FuzzyDateInput()
+        val date = trackDate?.toLocalDate(TimeZoneContext.System.currentTimeZone()) ?: return FuzzyDateInput()
 
         return FuzzyDateInput(
             year = Optional.present(date.year),

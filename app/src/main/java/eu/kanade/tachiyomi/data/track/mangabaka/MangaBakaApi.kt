@@ -43,7 +43,6 @@ class MangaBakaApi(
     baseClient: OkHttpClient,
     interceptor: MangaBakaInterceptor,
     private val json: Json,
-    private val timeZoneContext: TimeZoneContext,
 ) {
 
     private val client = baseClient.newBuilder().addInterceptor {
@@ -65,7 +64,7 @@ class MangaBakaApi(
     suspend fun addLibManga(track: Track): Track {
         return withContext(Dispatchers.IO) {
             val url = "$LIBRARY_API_URL/${track.remote_id}"
-            val timeZone = timeZoneContext.currentTimeZone()
+            val timeZone = TimeZoneContext.System.currentTimeZone()
             val body = buildJsonObject {
                 put("is_private", track.private)
                 put("state", track.toApiStatus())
@@ -144,7 +143,7 @@ class MangaBakaApi(
     suspend fun updateLibManga(track: Track): Track {
         return withContext(Dispatchers.IO) {
             val url = "$LIBRARY_API_URL/${track.remote_id}"
-            val timeZone = timeZoneContext.currentTimeZone()
+            val timeZone = TimeZoneContext.System.currentTimeZone()
             val body = buildJsonObject {
                 put("state", track.toApiStatus())
                 put("is_private", track.private)

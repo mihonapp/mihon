@@ -3,6 +3,7 @@ package eu.kanade.domain.track.interactor
 import eu.kanade.domain.track.model.toDomainTrack
 import eu.kanade.domain.track.store.DelayedTrackingStore
 import eu.kanade.tachiyomi.InMemorySharedPreferences
+import eu.kanade.tachiyomi.KIRITIMATI
 import eu.kanade.tachiyomi.data.track.TestTracker
 import eu.kanade.tachiyomi.data.track.TestTracker.Companion.COMPLETED
 import eu.kanade.tachiyomi.data.track.TestTracker.Companion.PLAN_TO_READ
@@ -21,6 +22,7 @@ import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.util.DefaultTimeZone
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
@@ -30,6 +32,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import eu.kanade.tachiyomi.data.database.models.Track as DbTrack
 
+@DefaultTimeZone(KIRITIMATI)
 class TrackChapterTest {
 
     private val now = Instant.parse("2026-12-20T20:43:07Z")

@@ -37,7 +37,6 @@ class MyAnimeListApi(
     private val client: OkHttpClient,
     interceptor: MyAnimeListInterceptor,
     private val json: Json,
-    private val timeZoneContext: TimeZoneContext,
 ) {
 
     private val authClient = client.newBuilder().addInterceptor(interceptor).build()
@@ -258,7 +257,7 @@ class MyAnimeListApi(
     }
 
     private fun convertToIsoDate(date: TrackDate?): String {
-        return date?.toLocalDate(timeZoneContext.currentTimeZone())?.toString().orEmpty()
+        return date?.toLocalDate(TimeZoneContext.System.currentTimeZone())?.toString().orEmpty()
     }
 
     companion object {

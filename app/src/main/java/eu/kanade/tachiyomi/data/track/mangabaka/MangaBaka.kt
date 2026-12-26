@@ -26,9 +26,7 @@ class MangaBaka(
     DeletableTracker {
 
     private val interceptor by lazy { MangaBakaInterceptor(this, json) }
-    private val api by lazy {
-        MangaBakaApi(id, client, interceptor, json, dependencies.timeZoneContext)
-    }
+    private val api by lazy { MangaBakaApi(id, client, interceptor, json) }
 
     override val supportsReadingDates: Boolean = true
     override val supportsPrivateTracking: Boolean = true

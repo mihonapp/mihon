@@ -1,5 +1,6 @@
 package eu.kanade.domain.track.interactor
 
+import eu.kanade.tachiyomi.KIRITIMATI
 import eu.kanade.tachiyomi.data.track.TestTracker
 import eu.kanade.tachiyomi.data.track.TestTracker.Companion.COMPLETED
 import eu.kanade.tachiyomi.data.track.TestTracker.Companion.PLAN_TO_READ
@@ -16,6 +17,7 @@ import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.util.DefaultTimeZone
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.history.model.History
 import tachiyomi.domain.track.model.Track
@@ -23,6 +25,7 @@ import tachiyomi.domain.track.model.TrackDate
 import kotlin.time.Clock
 import kotlin.time.Instant
 
+@DefaultTimeZone(KIRITIMATI)
 class AddTracksTest {
 
     private val firstRead = Instant.parse("2026-11-20T20:43:07Z")

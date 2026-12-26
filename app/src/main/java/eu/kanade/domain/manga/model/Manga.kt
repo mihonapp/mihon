@@ -4,7 +4,7 @@ import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import mihon.domain.manga.model.toSManga
@@ -74,9 +74,8 @@ fun getComicInfo(
     urls: List<String>,
     categories: List<String>?,
     sourceName: String,
-    timeZone: TimeZone,
 ): ComicInfo {
-    val date = chapter.dateUpload?.toLocalDateTime(timeZone)
+    val date = chapter.dateUpload?.toLocalDateTime(TimeZoneContext.System.currentTimeZone())
 
     return ComicInfo(
         title = ComicInfo.Title(chapter.name),

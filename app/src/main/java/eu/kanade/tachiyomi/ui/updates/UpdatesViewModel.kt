@@ -44,7 +44,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.minus
 import logcat.LogPriority
@@ -82,7 +81,6 @@ class UpdatesViewModel(
     private val getChapter: GetChapter,
     private val libraryPreferences: LibraryPreferences,
     private val updatesPreferences: UpdatesPreferences,
-    private val timeZoneContext: TimeZoneContext,
 ) : ViewModel() {
 
     private val subscriberGate = SubscriberGate()
@@ -168,7 +166,7 @@ class UpdatesViewModel(
             .distinctUntilChanged()
             .flatMapLatest {
                 getUpdates.subscribe(
-                    Clock.System.now().minus(3, DateTimeUnit.MONTH, timeZoneContext.currentTimeZone()),
+                    Clock.System.now().minus(3, DateTimeUnit.MONTH, TimeZoneContext.System.currentTimeZone()),
                     unread = it.filterUnread.toBooleanOrNull(),
                     started = it.filterStarted.toBooleanOrNull(),
                     bookmarked = it.filterBookmarked.toBooleanOrNull(),
@@ -507,12 +505,12 @@ class UpdatesViewModel(
         val selected = items.filter { it.selected }
         val selectionMode = selected.isNotEmpty()
 
-        fun getUiModel(timeZone: TimeZone): List<UpdatesUiModel> {
+        fun getUiModel(): List<UpdatesUiModel> {
             return items
                 .map { UpdatesUiModel.Item(it) }
                 .insertSeparators { before, after ->
-                    val beforeDate = before?.item?.update?.dateFetch?.toLocalDate(timeZone)
-                    val afterDate = after?.item?.update?.dateFetch?.toLocalDate(timeZone)
+                    val beforeDate = before?.item?.update?.dateFetch?.toLocalDate()
+                    val afterDate = after?.item?.update?.dateFetch?.toLocalDate()
                     when {
                         beforeDate != afterDate && afterDate != null -> UpdatesUiModel.Header(afterDate)
                         // Return null to avoid adding a separator between two items.

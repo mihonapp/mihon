@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.TimeZoneContext
 import logcat.LogPriority
 import okhttp3.OkHttpClient
 import tachiyomi.core.common.util.system.logcat
@@ -38,7 +37,6 @@ abstract class BaseTracker(
     val networkService: NetworkHelper by dependencies.networkHelper
 
     private val context: Context = dependencies.context
-    private val timeZoneContext: TimeZoneContext = dependencies.timeZoneContext
     private val addTracks: AddTracks by dependencies.addTracks
     private val upsertTrack: UpsertTrack by dependencies.upsertTrack
 
@@ -57,7 +55,7 @@ abstract class BaseTracker(
             // Trackers don't keep more than milliseconds
             TrackDate.Moment(Instant.fromEpochMilliseconds(instant.toEpochMilliseconds()))
         } else {
-            TrackDate.Day(instant.toLocalDate(timeZoneContext.currentTimeZone()))
+            TrackDate.Day(instant.toLocalDate())
         }
     }
 

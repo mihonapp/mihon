@@ -17,14 +17,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.util.lang.toLocalDate
 import eu.kanade.tachiyomi.util.system.isReleaseBuildType
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
-import mihon.app.di.appGraph
 import tachiyomi.domain.manga.interactor.FetchInterval
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.WheelTextPicker
@@ -72,13 +70,11 @@ fun SetIntervalDialog(
     onDismissRequest: () -> Unit,
     onValueChanged: ((Int) -> Unit)? = null,
 ) {
-    val context = LocalContext.current
     var selectedInterval by rememberSaveable { mutableIntStateOf(if (interval < 0) -interval else 0) }
 
     val nextUpdateDays = remember(nextUpdate) {
         return@remember if (nextUpdate != null) {
-            val timeZone = context.appGraph.timeZoneContext.currentTimeZone()
-            val today = Clock.System.now().toLocalDate(timeZone)
+            val today = Clock.System.now().toLocalDate()
             today.daysUntil(nextUpdate).coerceAtLeast(0)
         } else {
             null

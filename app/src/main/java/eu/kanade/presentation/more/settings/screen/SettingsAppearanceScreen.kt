@@ -16,6 +16,7 @@ import eu.kanade.presentation.more.settings.widget.AppThemeModePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.AppThemePreferenceWidget
 import eu.kanade.presentation.util.rememberIs24HourSystem
 import eu.kanade.tachiyomi.util.system.toast
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toJavaLocalDateTime
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
@@ -97,7 +98,7 @@ data object SettingsAppearanceScreen : SearchableSettings {
 
         val now = remember {
             Clock.System.now()
-                .toLocalDateTime(context.appGraph.timeZoneContext.currentTimeZone())
+                .toLocalDateTime(TimeZoneContext.System.currentTimeZone())
                 .toJavaLocalDateTime()
         }
 

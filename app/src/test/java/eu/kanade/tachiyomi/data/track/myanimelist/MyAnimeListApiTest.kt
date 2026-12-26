@@ -4,7 +4,6 @@ import android.net.Uri
 import eu.kanade.tachiyomi.KIRITIMATI
 import eu.kanade.tachiyomi.data.track.FakeTrackerServer
 import eu.kanade.tachiyomi.data.track.mockUri
-import eu.kanade.tachiyomi.data.track.timeZoneContext
 import eu.kanade.tachiyomi.data.track.trackedEntry
 import eu.kanade.tachiyomi.data.track.trackerJson
 import io.kotest.matchers.shouldBe
@@ -16,10 +15,12 @@ import okhttp3.FormBody
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.util.DefaultTimeZone
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import tachiyomi.domain.track.model.TrackDate
 
+@DefaultTimeZone(KIRITIMATI)
 class MyAnimeListApiTest {
 
     private val startDate = TrackDate.Day(LocalDate(2026, 12, 20))
@@ -92,7 +93,7 @@ class MyAnimeListApiTest {
     }
 
     private fun api(server: FakeTrackerServer): MyAnimeListApi {
-        return MyAnimeListApi(1, server.client, mockk(), trackerJson, timeZoneContext(KIRITIMATI))
+        return MyAnimeListApi(1, server.client, mockk(), trackerJson)
     }
 
     private fun entry(startDate: TrackDate? = null, finishDate: TrackDate? = null) =

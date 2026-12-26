@@ -15,19 +15,22 @@ import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.util.DefaultTimeZone
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 import tachiyomi.domain.track.model.TrackDate
+import java.util.TimeZone
 import kotlin.time.Clock
 import kotlin.time.Instant
 
+@DefaultTimeZone(KIRITIMATI)
 class BaseTrackerTest {
 
     private val now = Instant.parse("2026-12-20T20:43:07Z")
     private val today = TrackDate.Day(LocalDate(2026, 12, 21))
     private val earlierDay = TrackDate.Day(LocalDate(2026, 12, 1))
-    private val tracker = TestTracker(timeZone = KIRITIMATI)
+    private val tracker = TestTracker()
 
     @BeforeEach
     fun setUp() {
@@ -41,7 +44,9 @@ class BaseTrackerTest {
     @ParameterizedTest
     @CsvSource("$KIRITIMATI, 2026-12-21", "$PAGO_PAGO, 2026-12-20")
     fun `a tracker of days dates reading by the user's day`(timeZone: String, day: String) {
-        TestTracker(timeZone = timeZone).toTrackDate(now) shouldBe TrackDate.Day(LocalDate.parse(day))
+        TimeZone.setDefault(TimeZone.getTimeZone(timeZone))
+
+        tracker.toTrackDate(now) shouldBe TrackDate.Day(LocalDate.parse(day))
     }
 
     @Test

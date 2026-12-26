@@ -77,9 +77,7 @@ class Kitsu(
 
     private val interceptor by lazy { KitsuInterceptor(this, json) }
 
-    private val api by lazy {
-        KitsuApi(id, client, interceptor, json, dependencies.timeZoneContext)
-    }
+    private val api by lazy { KitsuApi(id, client, interceptor, json) }
 
     private val scorePreference by lazy { trackPreferences.kitsuScoreType }
 

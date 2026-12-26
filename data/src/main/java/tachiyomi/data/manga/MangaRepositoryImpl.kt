@@ -32,7 +32,6 @@ import kotlin.time.Clock
 @ContributesBinding(AppScope::class)
 class MangaRepositoryImpl(
     private val database: Database,
-    private val timeZoneContext: TimeZoneContext,
 ) : MangaRepository {
 
     override suspend fun getMangaById(id: Long): Manga {
@@ -100,7 +99,7 @@ class MangaRepositoryImpl(
         excludedCategories: List<Long>,
         includedCategories: List<Long>,
     ): Flow<List<Manga>> {
-        val today = Clock.System.now().toLocalDateTime(timeZoneContext.currentTimeZone()).date
+        val today = Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
         return database.mangaQueries
             .getUpcomingManga(
                 today = today,

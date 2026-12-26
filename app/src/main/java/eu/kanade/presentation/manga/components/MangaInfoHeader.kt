@@ -192,12 +192,10 @@ fun MangaActionRow(
 ) {
     val defaultActionButtonColor = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
 
-    val context = LocalContext.current
     // TODO: show something better when using custom interval
     val nextUpdateDays = remember(nextUpdate) {
         return@remember if (nextUpdate != null) {
-            val timeZone = context.appGraph.timeZoneContext.currentTimeZone()
-            val today = Clock.System.now().toLocalDate(timeZone)
+            val today = Clock.System.now().toLocalDate()
             today.daysUntil(nextUpdate).coerceAtLeast(0)
         } else {
             null

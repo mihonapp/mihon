@@ -39,7 +39,6 @@ class SyncChaptersWithSource(
     private val updateManga: UpdateManga,
     private val getExcludedScanlators: GetExcludedScanlators,
     private val libraryPreferences: LibraryPreferences,
-    private val timeZoneContext: TimeZoneContext,
 ) {
 
     /**
@@ -61,7 +60,7 @@ class SyncChaptersWithSource(
             throw NoChaptersException()
         }
 
-        val timeZone = timeZoneContext.currentTimeZone()
+        val timeZone = TimeZoneContext.System.currentTimeZone()
         val nowInstant = Clock.System.now()
         val now = nowInstant.toLocalDateTime(timeZone)
 

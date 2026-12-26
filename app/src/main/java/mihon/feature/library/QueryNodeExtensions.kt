@@ -2,7 +2,7 @@ package mihon.feature.library
 
 import eu.kanade.tachiyomi.ui.library.LibraryItem
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import mihon.domain.library.model.search.AndNode
 import mihon.domain.library.model.search.ComparisonField
@@ -18,15 +18,15 @@ import tachiyomi.source.local.LocalSource
 import kotlin.math.abs
 import kotlin.time.Instant
 
-fun QueryNode.matches(item: LibraryItem, timeZone: TimeZone): Boolean {
+fun QueryNode.matches(item: LibraryItem): Boolean {
     return when (this) {
-        is AndNode -> children.all { it.matches(item, timeZone) }
-        is OrNode -> children.any { it.matches(item, timeZone) }
-        is NotNode -> !child.matches(item, timeZone)
+        is AndNode -> children.all { it.matches(item) }
+        is OrNode -> children.any { it.matches(item) }
+        is NotNode -> !child.matches(item)
         is EmptyQueryNode -> true
         is GeneralQueryNode -> matches(item)
         is FieldQueryNode -> matches(item)
-        is ComparisonQueryNode -> matches(item, timeZone)
+        is ComparisonQueryNode -> matches(item)
     }
 }
 
@@ -105,7 +105,7 @@ private fun FieldQueryNode.matches(item: LibraryItem): Boolean {
     return if (negated) !match else match
 }
 
-private fun ComparisonQueryNode.matches(item: LibraryItem, timeZone: TimeZone): Boolean {
+private fun ComparisonQueryNode.matches(item: LibraryItem): Boolean {
     val manga = item.libraryManga.manga
 
     fun compareDates(date: LocalDate, value: String): Boolean? {
@@ -114,7 +114,7 @@ private fun ComparisonQueryNode.matches(item: LibraryItem, timeZone: TimeZone): 
     }
 
     fun compareDates(date: Instant, value: String): Boolean? {
-        return compareDates(date.toLocalDateTime(timeZone).date, value)
+        return compareDates(date.toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date, value)
     }
 
     val match = when (field) {

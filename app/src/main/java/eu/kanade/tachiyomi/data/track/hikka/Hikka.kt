@@ -42,9 +42,7 @@ class Hikka(
 
     private val interceptor by lazy { HikkaInterceptor(this, json) }
 
-    private val api by lazy {
-        HikkaApi(id, client, interceptor, json, dependencies.timeZoneContext)
-    }
+    private val api by lazy { HikkaApi(id, client, interceptor, json) }
 
     override val supportsReadingDates: Boolean = true
 
