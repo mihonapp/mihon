@@ -67,7 +67,6 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.i18n.MR
-import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.seconds
 
@@ -538,13 +537,8 @@ class Downloader(
             return
         }
 
-        val digitCount = (download.pages?.size ?: 0).toString().length.coerceAtLeast(3)
-        val filename = "%0${digitCount}d".format(Locale.ENGLISH, pageNumber)
-
-        // Try to find the image file
-        val imageFile = tmpDir.listFiles()?.firstOrNull {
-            isDownloadedPageImage(it.name ?: return@firstOrNull false, filename)
-        }
+        val filename = DownloadedPages.filePrefix(pageNumber, download.pages?.size ?: 0)
+        val imageFile = DownloadedPages.find(tmpDir, filename)
 
         try {
             // If the image is already downloaded, do nothing. Otherwise download from network
@@ -679,18 +673,6 @@ class Downloader(
         }
         return downloadedImagesCount == downloadPageCount
     }
-
-    /**
-     * Checks if the file name matches a downloaded page image.
-     *
-     * @param fileName Name of the file to check
-     * @param pagePrefix Expected page prefix (e.g., "001")
-     */
-    private fun isDownloadedPageImage(fileName: String, pagePrefix: String): Boolean =
-        !fileName.endsWith(".tmp") && (
-            fileName.startsWith("$pagePrefix.") ||
-                fileName.startsWith("${pagePrefix}__001.")
-            )
 
     /**
      * Archive the chapter pages as a CBZ.
