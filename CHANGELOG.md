@@ -119,6 +119,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix the days until the next expected update being one too low ([@AntsyLich](https://github.com/AntsyLich))
 - Fix entries expected the next day being left out of library updates on the day clocks go back ([@AntsyLich](https://github.com/AntsyLich))
 - Fix the next expected update showing as a day earlier after the time zone changes, or when restoring a backup in another one ([@AntsyLich](https://github.com/AntsyLich))
+- Fix pages opened in WebView continuing to run in the background after closing WebView ([@shaurya-8055](https://github.com/shaurya-8055), [@quiet-inkwell-4817](https://github.com/quiet-inkwell-4817))
 
 ## [v0.21.3] - 2026-10-26
 ### Added
