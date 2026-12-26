@@ -6,6 +6,8 @@ import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import ca.mpreg.imagedecoder.ImageDecoder
 import ca.mpreg.webgpuviewer.closeTo
 import ca.mpreg.webgpuviewer.renderer.GainmapInput
@@ -42,6 +44,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.GeneralSettings
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences.TransitionAnimation
 import eu.kanade.tachiyomi.ui.reader.viewer.LongStripSettings
+import eu.kanade.tachiyomi.ui.reader.viewer.PageSize
 import eu.kanade.tachiyomi.ui.reader.viewer.PagedSettings
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView.ZoomStartPosition
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
@@ -870,6 +873,10 @@ open class WebGpuViewer(
         settingsViewModel.paged.collectChanges(scope) { old, new ->
             if (old != null && old.page != new.page) {
                 onPageSettingsChanged()
+            } else if (old != null && old.pageSizePercent != new.pageSizePercent && !isContinuous &&
+                !isDualPageMode()
+            ) {
+                updateCachedPageSizes(onlyIfAtHome = false)
             }
         }
     }
@@ -1067,9 +1074,20 @@ open class WebGpuViewer(
         }
     }
 
+    private var lastViewportSize = IntSize.Zero
+
     @Composable
     override fun Content(modifier: Modifier) {
-        ImageViewer(modifier = modifier.mouseWheelInput(this), state = viewerState)
+        val sizedModifier = modifier
+            .mouseWheelInput(this)
+            .onSizeChanged { newSize ->
+                val changed = lastViewportSize != IntSize.Zero && lastViewportSize != newSize
+                lastViewportSize = newSize
+                if (changed && !isContinuous && !isDualPageMode() && PageSize.isOn(paged.pageSizePercent)) {
+                    scope.launch { updateCachedPageSizes(onlyIfAtHome = true) }
+                }
+            }
+        ImageViewer(modifier = sizedModifier, state = viewerState)
     }
 
     // A step of the library's own pinch, which is private: the page moves by the focus' offset from the screen's
@@ -1454,7 +1472,7 @@ open class WebGpuViewer(
                         page.imagePage = single
                         cleanupImage(old)
                         if (old.isOnScreen) single.fadeIn()
-                        if (!isDualPageMode() && !applyWideZoomIfNeeded(single)) applyFitModeAnchor(single)
+                        if (!isDualPageMode()) applyPagePlacement(single)
                         viewerState.invalidate()
                     }
                 }
@@ -1579,9 +1597,7 @@ open class WebGpuViewer(
                         // Fade up from the placeholder's colour, if that placeholder was on screen -
                         // one that decoded out of view has nothing left to fade from.
                         if (old.isOnScreen && !fromPreview) imagePage.fadeIn()
-                        if (!isDualPageMode() && !applyWideZoomIfNeeded(imagePage)) {
-                            applyFitModeAnchor(imagePage)
-                        }
+                        if (!isDualPageMode()) applyPagePlacement(imagePage)
                         imagePage
                     }
 
@@ -1644,7 +1660,7 @@ open class WebGpuViewer(
         page.x = page.homeX
         page.y = page.homeY
         page.scale = page.homeScale
-        if (!applyWideZoomIfNeeded(page)) applyFitModeAnchor(page)
+        applyPagePlacement(page)
         val toX = page.x
         val toY = page.y
         val toScale = page.scale
@@ -1654,7 +1670,57 @@ open class WebGpuViewer(
         page.animateTo(targetX = toX, targetY = toY, targetScale = toScale)
     }
 
+    private fun applyPagePlacement(page: ImagePage.ImageSingle) {
+        if (applyPageSize(page)) return
+        if (!applyWideZoomIfNeeded(page)) applyFitModeAnchor(page)
+    }
+
+    private fun applyPageSize(page: ImagePage.ImageSingle): Boolean {
+        val percent = paged.pageSizePercent
+        if (!PageSize.isOn(percent)) return false
+
+        val screenW = viewerState.width
+        val screenH = viewerState.viewportHeight
+        if (screenW <= 0 || screenH <= 0) return false
+
+        val w = page.trimWidth
+        val h = page.trimHeight
+        if (w <= 0 || h <= 0) return false
+
+        page.parent = viewerState
+        val sized = PageSize.scale(screenW.toFloat(), screenH, w.toFloat(), h.toFloat(), percent).coerceAtLeast(0.01f)
+        page.homeScale = sized
+        page.scale = sized
+        if (sized < page.minScale) {
+            page.minScale = sized
+        }
+        page.x = 0f
+        page.y = page.homeY
+        return true
+    }
+
+    private fun updateCachedPageSizes(onlyIfAtHome: Boolean) {
+        synchronized(lock) {
+            pageCache.values.forEach { viewerPage ->
+                val single = viewerPage.imagePage as? ImagePage.ImageSingle ?: return@forEach
+                if (single.destroyed) return@forEach
+                if (onlyIfAtHome && !single.scale.closeTo(single.homeScale)) return@forEach
+                single.homeScale = -1f
+                single.homeX = 0f
+                single.homeY = 0f
+                single.minScale = 0f
+                single.x = single.homeX
+                single.y = single.homeY
+                single.scale = single.homeScale
+                applyPagePlacement(single)
+                single.invalidate()
+            }
+        }
+        viewerState.invalidate()
+    }
+
     private fun applyWideZoomIfNeeded(page: ImagePage.ImageSingle): Boolean {
+        if (PageSize.isOn(paged.pageSizePercent)) return false
         if (!paged.page.landscapeZoom) return false
 
         val screenW = viewerState.width

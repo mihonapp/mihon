@@ -153,6 +153,11 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
         settingsViewModel.paged.collectChanges(scope) { old, new ->
             if (old != null && old.page != new.page) {
                 refreshAdapter()
+            } else if (old != null && old.pageSizePercent != new.pageSizePercent) {
+                // Resize in place rather than reloading so dragging the slider keeps the page on screen.
+                pager.children
+                    .filterIsInstance(PagerPageHolder::class.java)
+                    .forEach { it.setPageSizePercent(new.pageSizePercent) }
             }
         }
     }
