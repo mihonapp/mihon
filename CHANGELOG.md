@@ -62,6 +62,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Remove "Custom hardware bitmap threshold" and "Custom display profile" advanced settings ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3786](https://github.com/mihonapp/mihon/pull/3786))
 - Drop support for extensions built for extension library 1.4 ([@AntsyLich](https://github.com/AntsyLich))
 - Remove the "Refresh library covers" advanced setting, since a library update with "Automatically refresh metadata" turned on does the same ([@AntsyLich](https://github.com/AntsyLich))
+- Remove the Mullvad DNS over HTTPS option, since Mullvad shut the service down. Anyone who had it selected is switched back to Disabled ([@yuvarajvodiboina](https://github.com/yuvarajvodiboina)) ([#4452](https://github.com/mihonapp/mihon/pull/4452))
 
 ### Fixed
 - Fix extension settings showing duplicate entries after the app is restored from the background ([@AntsyLich](https://github.com/AntsyLich))
