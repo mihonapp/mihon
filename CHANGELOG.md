@@ -40,6 +40,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Let extensions decode images with the app's image decoder ([@hazptr](https://github.com/hazptr)) ([#4152](https://github.com/mihonapp/mihon/pull/4152))
 - Add a setting for the highest content rating extensions should show (Settings → Browse → Highest content rating for extensions) ([@AntsyLich](https://github.com/AntsyLich))
 - Show a thumbnail next to each chapter when the source provides one, which can be turned on per entry in the chapter settings' Display tab ([@AntsyLich](https://github.com/AntsyLich), [@Secozzi](https://github.com/Secozzi)) ([#4260](https://github.com/mihonapp/mihon/pull/4260))
+- Share a series in person with a QR code from its menu (⋮ → Show QR code); scanning it with a phone camera opens the series in Mihon ([@m-haisham](https://github.com/m-haisham))
 - Allow picking the time of start and finish dates on supported trackers ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Changed

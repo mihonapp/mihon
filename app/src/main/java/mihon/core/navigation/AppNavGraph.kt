@@ -45,6 +45,8 @@ import eu.kanade.tachiyomi.ui.stats.StatsScreen
 import eu.kanade.tachiyomi.ui.webview.WebViewScreen
 import mihon.feature.migration.config.MigrationConfigScreen
 import mihon.feature.migration.list.MigrationListScreen
+import mihon.feature.sharelink.MangaShareLink
+import mihon.feature.sharelink.MangaShareLinkScreen
 import mihon.feature.support.SupportUsScreen
 import mihon.feature.upcoming.UpcomingScreen
 
@@ -54,6 +56,16 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<DeepLinkRoute> { route ->
         DeepLinkScreen(route.query)
+    }
+    entry<MangaShareLinkRoute> { route ->
+        MangaShareLinkScreen(
+            MangaShareLink(
+                sourceId = route.sourceId,
+                url = route.url,
+                title = route.title,
+                sourceName = route.sourceName,
+            ),
+        )
     }
     entry<WebViewRoute> { route ->
         val navigator = LocalNavigator.current

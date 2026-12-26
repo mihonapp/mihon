@@ -25,6 +25,7 @@ import eu.kanade.presentation.category.components.ChangeCategoryDialog
 import eu.kanade.presentation.manga.ChapterSettingsDialog
 import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.presentation.manga.EditCoverAction
+import eu.kanade.presentation.manga.MangaQrCodeDialog
 import eu.kanade.presentation.manga.MangaScreen
 import eu.kanade.presentation.manga.components.DeleteChaptersDialog
 import eu.kanade.presentation.manga.components.MangaCoverDialog
@@ -62,6 +63,7 @@ import mihon.core.navigation.Navigator
 import mihon.core.navigation.TrackInfoDialogRoute
 import mihon.core.navigation.WebViewRoute
 import mihon.feature.migration.dialog.MigrateMangaDialog
+import mihon.feature.sharelink.MangaShareLink
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
@@ -160,6 +162,7 @@ fun MangaScreen(
         onSearch = { query, global -> performSearch(navigator, resultEventBus, query, global) },
         onCoverClicked = viewModel::showCoverDialog,
         onShareClicked = { shareManga(context, viewModel.manga, viewModel.source) }.takeIf { isHttpSource },
+        onShowQrCodeClicked = viewModel::showQrCodeDialog.takeIf { isHttpSource },
         onDownloadActionClicked = viewModel::runDownloadAction.takeIf { !successState.source.isLocalOrStub() },
         onEditCategoryClicked = viewModel::showChangeCategoryDialog.takeIf { successState.manga.favorite },
         onEditFetchIntervalClicked = viewModel::showSetFetchIntervalDialog.takeIf {
@@ -290,6 +293,20 @@ fun MangaScreen(
             } else {
                 LoadingScreen(Modifier.systemBarsPadding())
             }
+        }
+        MangaViewModel.Dialog.QrCode -> {
+            val link = MangaShareLink(
+                sourceId = successState.source.id,
+                url = successState.manga.url,
+                title = successState.manga.title,
+                sourceName = successState.source.name,
+            )
+            MangaQrCodeDialog(
+                link = link.toString(),
+                title = link.title,
+                sourceName = link.sourceName,
+                onDismissRequest = onDismissRequest,
+            )
         }
         is MangaViewModel.Dialog.SetFetchInterval -> {
             SetIntervalDialog(
