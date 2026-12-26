@@ -816,4 +816,7 @@
     <string name="action_start_auto_scroll">स्वतः स्क्रोल सुरु गर्नुहोस्</string>
     <string name="action_auto_scroll_faster">अझ छिटो</string>
     <string name="action_auto_scroll_slower">अझ ढिलो</string>
+    <string name="app_migrating_title">अप्डेट पुरा गर्दै</string>
+    <string name="app_migrating_summary">अपडेत पश्चात कुराहरू तयारी गर्दै। केही समय लाग्न सक्छ, एप खुलै राख्नु होला।</string>
+    <string name="theme_tokyonight">टोक्यो नाइट</string>
 </resources>
