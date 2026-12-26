@@ -15,6 +15,9 @@
     <string name="categories">Categories</string>
     <string name="manga">Library entries</string>
     <string name="chapters">Chapters</string>
+    <string name="chapter_count_filtered">%1$d of %2$d</string>
+    <string name="clear_filters">Clear filters</string>
+    <string name="no_chapters_match_filters">No chapters match the filters</string>
     <string name="track">Tracking</string>
     <string name="delete_downloaded">Delete downloaded</string>
     <string name="history">History</string>

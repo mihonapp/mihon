@@ -40,7 +40,7 @@ class ChapterLoader(
      * Assigns the chapter's page loader and loads the its pages. Returns immediately if the chapter
      * is already loaded.
      */
-    suspend fun loadChapter(chapter: ReaderChapter) {
+    suspend fun loadChapter(chapter: ReaderChapter, startFromBeginning: Boolean = false) {
         if (chapterIsReady(chapter)) {
             return
         }
@@ -54,7 +54,7 @@ class ChapterLoader(
 
                 // If the chapter is partially read, set the starting page to the last the user read
                 // otherwise use the requested page. Before getPages, which starts loading from it.
-                if (!chapter.chapter.read) {
+                if (!startFromBeginning && !chapter.chapter.read) {
                     chapter.requestedPage = chapter.chapter.lastPageRead
                 }
 
