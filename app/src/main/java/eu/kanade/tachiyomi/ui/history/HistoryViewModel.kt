@@ -10,9 +10,13 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.core.util.insertSeparators
+import eu.kanade.domain.base.BasePreferences
+import eu.kanade.domain.chapter.model.applyFilters
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.track.interactor.AddTracks
 import eu.kanade.presentation.history.HistoryUiModel
+import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.lang.toLocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +36,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZoneContext
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
@@ -61,12 +66,15 @@ import kotlin.time.Duration.Companion.seconds
 class HistoryViewModel(
     @AppCoroutineScope private val appScope: CoroutineScope,
     private val addTracks: AddTracks,
+    private val basePreferences: BasePreferences,
+    private val downloadManager: DownloadManager,
     private val getCategories: GetCategories,
     private val getDuplicateLibraryManga: GetDuplicateLibraryManga,
     private val getHistory: GetHistory,
     private val getManga: GetManga,
     private val getNextChapters: GetNextChapters,
     private val libraryPreferences: LibraryPreferences,
+    private val readerPreferences: ReaderPreferences,
     private val removeHistory: RemoveHistory,
     private val setMangaCategories: SetMangaCategories,
     private val updateManga: UpdateManga,
@@ -122,18 +130,32 @@ class HistoryViewModel(
     }
 
     suspend fun getNextChapter(): Chapter? {
-        return getNextChapters.await(onlyUnread = false).firstOrNull()
+        val lastHistory = getHistory.awaitLast() ?: return null
+        return getNextChapter(lastHistory.mangaId, lastHistory.chapterId)
     }
 
     fun getNextChapterForManga(mangaId: Long, chapterId: Long) {
         viewModelScope.launch {
-            sendNextChapterEvent(getNextChapters.await(mangaId, chapterId, onlyUnread = false))
+            _events.send(Event.OpenChapter(getNextChapter(mangaId, chapterId)))
         }
     }
 
-    private suspend fun sendNextChapterEvent(chapters: List<Chapter>) {
-        val chapter = chapters.firstOrNull()
-        _events.send(Event.OpenChapter(chapter))
+    private suspend fun getNextChapter(mangaId: Long, chapterId: Long): Chapter? {
+        val nextChapters = getNextChapters.await(mangaId, chapterId, onlyUnread = false)
+        val nextChapter = nextChapters.firstOrNull() ?: return null
+
+        // An unfinished chapter is resumed even if a filter hides it
+        val isUnfinished = nextChapter.id == chapterId
+        if (isUnfinished || !readerPreferences.skipFiltered.get()) return nextChapter
+
+        val manga = getManga.await(mangaId) ?: return null
+        return withContext(Dispatchers.Default) {
+            // Only used for lookup, as it's in the order of the manga screen instead of the reading order
+            val visibleChapterIds = nextChapters
+                .applyFilters(manga, basePreferences.downloadedOnly.get(), downloadManager)
+                .mapTo(HashSet()) { it.id }
+            nextChapters.firstOrNull { it.id in visibleChapterIds }
+        }
     }
 
     fun removeFromHistory(history: HistoryWithRelations) {
