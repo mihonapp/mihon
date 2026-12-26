@@ -36,7 +36,6 @@ import eu.kanade.tachiyomi.util.system.updaterEnabled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import logcat.LogPriority
 import mihon.app.di.appGraph
@@ -283,7 +282,7 @@ internal fun getFormattedBuildTime(context: Context): String {
     return try {
         val uiPreferences = context.appGraph.uiPreferences
         Instant.parse(BuildConfig.BUILD_TIME)
-            .toLocalDateTime(TimeZone.currentSystemDefault())
+            .toLocalDateTime(context.appGraph.timeZoneContext.currentTimeZone())
             .toDateTimestampString(
                 UiPreferences.dateTimeFormat(
                     uiPreferences.dateFormat.get(),

@@ -2,12 +2,14 @@ package eu.kanade.tachiyomi.data.track.hikka.dto
 
 import eu.kanade.tachiyomi.data.track.hikka.HikkaApi
 import eu.kanade.tachiyomi.data.track.hikka.stringToNumber
+import eu.kanade.tachiyomi.data.track.hikka.toTrackDate
 import eu.kanade.tachiyomi.data.track.hikka.toTrackStatus
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
+import eu.kanade.tachiyomi.util.lang.toLocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.text.SimpleDateFormat
-import java.util.Locale
+import kotlin.time.Instant
 
 @Serializable
 data class HKManga(
@@ -48,12 +50,8 @@ data class HKManga(
             publishing_type = this@HKManga.mediaType?.replace("_", " ").orEmpty()
 
             startDate?.takeIf { it != 0L }?.let {
-                val outputDf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-                start_date = try {
-                    outputDf.format(it * 1000)
-                } catch (_: Exception) {
-                    ""
-                }
+                // A date without a time, given as its midnight in UTC
+                start_date = Instant.fromEpochSeconds(it).toLocalDate(TimeZone.UTC).toString()
             }
 
             val userProgress = read?.firstOrNull()
@@ -61,8 +59,8 @@ data class HKManga(
                 status = toTrackStatus(userProgress.status)
                 last_chapter_read = userProgress.chapters.toDouble()
                 score = userProgress.score.toDouble()
-                started_reading_date = (userProgress.startDate ?: 0L) * 1000
-                finished_reading_date = (userProgress.endDate ?: 0L) * 1000
+                started_reading_date = userProgress.startDate.toTrackDate()
+                finished_reading_date = userProgress.endDate.toTrackDate()
             }
         }
     }

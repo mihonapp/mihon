@@ -5,7 +5,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
-import kotlinx.datetime.toInstant
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toJavaLocalDateTime
 import kotlinx.datetime.toLocalDateTime
@@ -22,41 +21,28 @@ fun LocalDateTime.toDateTimestampString(dateTimeFormatter: DateTimeFormatter): S
     return dateTimeFormatter.format(javaLocalDateTime)
 }
 
-fun Instant.toTimestampString(timeFormatter: DateTimeFormatter): String {
-    return timeFormatter.format(toLocalDateTime(TimeZone.currentSystemDefault()).toJavaLocalDateTime())
+fun Instant.toTimestampString(timeFormatter: DateTimeFormatter, timeZone: TimeZone): String {
+    return timeFormatter.format(toLocalDateTime(timeZone).toJavaLocalDateTime())
 }
 
-fun Long.convertEpochMillisZone(
-    from: TimeZone,
-    to: TimeZone,
-): Long {
-    return Instant.fromEpochMilliseconds(this)
-        .toLocalDateTime(from)
-        .toInstant(to)
-        .toEpochMilliseconds()
+fun Long.toLocalDate(timeZone: TimeZone): LocalDate {
+    return Instant.fromEpochMilliseconds(this).toLocalDate(timeZone)
 }
 
-fun Long.toLocalDate(): LocalDate {
-    return Instant.fromEpochMilliseconds(this).toLocalDate()
-}
-
-fun Instant.toLocalDate(): LocalDate {
-    return toLocalDateTime(TimeZone.currentSystemDefault()).date
-}
-
-fun Instant.toJavaLocalDate(): java.time.LocalDate {
-    return this.toLocalDate().toJavaLocalDate()
+fun Instant.toLocalDate(timeZone: TimeZone): LocalDate {
+    return toLocalDateTime(timeZone).date
 }
 
 fun LocalDate.toRelativeString(
     context: Context,
     relative: Boolean = true,
     dateFormat: DateTimeFormatter,
+    timeZone: TimeZone,
 ): String {
     if (!relative) {
         return dateFormat.format(this.toJavaLocalDate())
     }
-    val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+    val today = Clock.System.now().toLocalDate(timeZone)
     val difference = this.daysUntil(today)
     return when {
         difference < -7 -> dateFormat.format(this.toJavaLocalDate())

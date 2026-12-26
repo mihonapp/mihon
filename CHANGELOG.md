@@ -41,6 +41,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Add a setting for the highest content rating extensions should show (Settings → Browse → Highest content rating for extensions) ([@AntsyLich](https://github.com/AntsyLich))
 - Show a thumbnail next to each chapter when the source provides one, which can be turned on per entry in the chapter settings' Display tab ([@AntsyLich](https://github.com/AntsyLich), [@Secozzi](https://github.com/Secozzi)) ([#4260](https://github.com/mihonapp/mihon/pull/4260))
 - Share a series in person with a QR code from its menu (⋮ → Show QR code); scanning it with a phone camera opens the series in Mihon ([@m-haisham](https://github.com/m-haisham))
+- Allow picking the time of start and finish dates on supported trackers ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Changed
 - Use a new decoder for images Android can't decode itself, like AVIF, JPEG XL and HEIF, and support JPEG 2000 images ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3786](https://github.com/mihonapp/mihon/pull/3786))
@@ -104,6 +105,21 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix sheets on tablets vanishing at once instead of fading out when closed by tapping outside or going back ([@AntsyLich](https://github.com/AntsyLich))
 - Fix Shikimori login not completing properly ([@MajorTanya](https://github.com/MajorTanya)) ([#4429](https://github.com/mihonapp/mihon/pull/4429))
 - Fix sites opened in WebView seeing a phone when a source, or the default user agent setting, asks for a computer or a tablet ([@Starmania](https://github.com/Starmania))
+- Fix the start and finish date pickers of trackers offering tomorrow, or leaving out today or the other date's day, depending on the time zone ([@AntsyLich](https://github.com/AntsyLich))
+- Fix start dates in Hikka search results being a day early in time zones behind UTC ([@AntsyLich](https://github.com/AntsyLich))
+- Fix a chapter's read time being wrong when the device's clock changes while reading ([@AntsyLich](https://github.com/AntsyLich))
+- Fix the app lock waiting longer than set when the device's clock is set back ([@AntsyLich](https://github.com/AntsyLich))
+- Fix some EPUB files in the local source showing the date of the file instead of the date inside it ([@AntsyLich](https://github.com/AntsyLich))
+- Fix start and finish dates of trackers other than Kitsu and Hikka moving to another day when the time zone changes, or when restoring a backup in another one ([@AntsyLich](https://github.com/AntsyLich))
+- Fix a start or finish date removed on MyAnimeList staying in the app and being added back ([@AntsyLich](https://github.com/AntsyLich))
+- Fix trackers other than Kitsu not getting a finish date when their status is changed to Completed ([@shrikantbadwaik](https://github.com/shrikantbadwaik), [@AntsyLich](https://github.com/AntsyLich)) ([#2727](https://github.com/mihonapp/mihon/pull/2727))
+- Fix trackers not getting a start date when you start with a chapter other than chapter 1, and chapter 1 replacing a start date you picked ([@unseensnick](https://github.com/unseensnick), [@AntsyLich](https://github.com/AntsyLich))
+- Fix trackers not getting a start date when you set the first read chapter by hand ([@ashishsinghbora](https://github.com/ashishsinghbora), [@AntsyLich](https://github.com/AntsyLich)) ([#3930](https://github.com/mihonapp/mihon/pull/3930))
+- Fix an entry you read to the end being set to Reading instead of Completed when you add a tracker to it, and use the day you last read it as the finish date ([@cuong-tran](https://github.com/cuong-tran), [@AntsyLich](https://github.com/AntsyLich))
+- Fix trackers getting the day your phone went online again as the start or finish date of chapters you read offline ([@AntsyLich](https://github.com/AntsyLich))
+- Fix the days until the next expected update being one too low ([@AntsyLich](https://github.com/AntsyLich))
+- Fix entries expected the next day being left out of library updates on the day clocks go back ([@AntsyLich](https://github.com/AntsyLich))
+- Fix the next expected update showing as a day earlier after the time zone changes, or when restoring a backup in another one ([@AntsyLich](https://github.com/AntsyLich))
 
 ## [v0.21.3] - 2026-10-26
 ### Added

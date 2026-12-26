@@ -74,8 +74,9 @@ fun getComicInfo(
     urls: List<String>,
     categories: List<String>?,
     sourceName: String,
+    timeZone: TimeZone,
 ): ComicInfo {
-    val date = chapter.dateUpload?.toLocalDateTime(TimeZone.currentSystemDefault())
+    val date = chapter.dateUpload?.toLocalDateTime(timeZone)
 
     return ComicInfo(
         title = ComicInfo.Title(chapter.name),

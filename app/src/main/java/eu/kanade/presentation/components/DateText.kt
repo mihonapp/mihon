@@ -5,10 +5,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.tachiyomi.util.lang.toLocalDate
 import eu.kanade.tachiyomi.util.lang.toRelativeString
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import mihon.app.di.appGraph
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -18,8 +17,9 @@ import kotlin.time.Instant
 fun relativeDateText(
     date: Instant?,
 ): String {
+    val context = LocalContext.current
     return relativeDateText(
-        localDate = date?.toLocalDateTime(TimeZone.currentSystemDefault())?.date,
+        localDate = date?.toLocalDate(context.appGraph.timeZoneContext.currentTimeZone()),
     )
 }
 
@@ -38,6 +38,7 @@ fun relativeDateText(
         context = context,
         relative = relativeTime,
         dateFormat = dateFormat,
+        timeZone = context.appGraph.timeZoneContext.currentTimeZone(),
     )
         ?: stringResource(MR.strings.not_applicable)
 }

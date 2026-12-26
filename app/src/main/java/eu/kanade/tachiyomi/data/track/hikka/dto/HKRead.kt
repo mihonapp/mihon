@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.track.hikka.dto
 
 import eu.kanade.tachiyomi.data.track.hikka.HikkaApi
 import eu.kanade.tachiyomi.data.track.hikka.stringToNumber
+import eu.kanade.tachiyomi.data.track.hikka.toTrackDate
 import eu.kanade.tachiyomi.data.track.hikka.toTrackStatus
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import kotlinx.serialization.SerialName
@@ -39,8 +40,8 @@ data class HKRead(
             score = this@HKRead.score.toDouble()
             status = toTrackStatus(this@HKRead.status)
 
-            started_reading_date = startDate?.let { it * 1000 } ?: 0L
-            finished_reading_date = endDate?.let { it * 1000 } ?: 0L
+            started_reading_date = startDate.toTrackDate()
+            finished_reading_date = endDate.toTrackDate()
         }
     }
 }

@@ -53,10 +53,9 @@ import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.track.components.TrackLogoIcon
 import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.ui.manga.track.TrackItem
-import eu.kanade.tachiyomi.util.lang.toJavaLocalDate
-import eu.kanade.tachiyomi.util.lang.toLocalDate
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.datetime.toJavaLocalDate
+import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.MoreVert
 import mihon.icons.materialsymbols.roundedfilled.VisibilityOff
@@ -80,6 +79,7 @@ fun TrackInfoDialogHome(
     onCopyLink: (TrackItem) -> Unit,
     onTogglePrivate: (TrackItem) -> Unit,
 ) {
+    val timeZone = LocalContext.current.appGraph.timeZoneContext.currentTimeZone()
     Column(
         modifier = Modifier
             .then(if (LocalSheetOpened.current) Modifier.animateContentSize() else Modifier)
@@ -114,12 +114,18 @@ fun TrackInfoDialogHome(
                     onScoreClick = { onScoreClick(item) }
                         .takeIf { supportsScoring },
                     startDate = remember(item.track.startDate) {
-                        item.track.startDate?.let { dateFormat.format(it.toJavaLocalDate()) }
+                        item.track.startDate
+                            ?.toLocalDate(timeZone)
+                            ?.toJavaLocalDate()
+                            ?.let(dateFormat::format)
                     }
                         ?.takeIf { supportsReadingDates },
                     onStartDateClick = { onStartDateEdit(item) } // TODO
                         .takeIf { supportsReadingDates },
-                    endDate = item.track.finishDate?.let { dateFormat.format(it.toJavaLocalDate()) }
+                    endDate = item.track.finishDate
+                        ?.toLocalDate(timeZone)
+                        ?.toJavaLocalDate()
+                        ?.let(dateFormat::format)
                         ?.takeIf { supportsReadingDates },
                     onEndDateClick = { onEndDateEdit(item) }
                         .takeIf { supportsReadingDates },

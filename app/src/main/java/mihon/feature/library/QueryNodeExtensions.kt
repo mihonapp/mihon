@@ -18,15 +18,15 @@ import tachiyomi.source.local.LocalSource
 import kotlin.math.abs
 import kotlin.time.Instant
 
-fun QueryNode.matches(item: LibraryItem): Boolean {
+fun QueryNode.matches(item: LibraryItem, timeZone: TimeZone): Boolean {
     return when (this) {
-        is AndNode -> children.all { it.matches(item) }
-        is OrNode -> children.any { it.matches(item) }
-        is NotNode -> !child.matches(item)
+        is AndNode -> children.all { it.matches(item, timeZone) }
+        is OrNode -> children.any { it.matches(item, timeZone) }
+        is NotNode -> !child.matches(item, timeZone)
         is EmptyQueryNode -> true
         is GeneralQueryNode -> matches(item)
         is FieldQueryNode -> matches(item)
-        is ComparisonQueryNode -> matches(item)
+        is ComparisonQueryNode -> matches(item, timeZone)
     }
 }
 
@@ -105,13 +105,16 @@ private fun FieldQueryNode.matches(item: LibraryItem): Boolean {
     return if (negated) !match else match
 }
 
-private fun ComparisonQueryNode.matches(item: LibraryItem): Boolean {
+private fun ComparisonQueryNode.matches(item: LibraryItem, timeZone: TimeZone): Boolean {
     val manga = item.libraryManga.manga
 
-    fun compareDates(date: Instant, value: String): Boolean? {
+    fun compareDates(date: LocalDate, value: String): Boolean? {
         val inputDate = runCatching { LocalDate.parse(value) }.getOrNull() ?: return null
-        val mangaDate = date.toLocalDateTime(TimeZone.currentSystemDefault()).date
-        return queryComparator.apply(mangaDate, inputDate)
+        return queryComparator.apply(date, inputDate)
+    }
+
+    fun compareDates(date: Instant, value: String): Boolean? {
+        return compareDates(date.toLocalDateTime(timeZone).date, value)
     }
 
     val match = when (field) {
