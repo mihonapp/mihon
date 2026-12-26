@@ -139,6 +139,13 @@ FROM chapter
 WHERE manga_id = :mangaId
 AND remote_url = :remoteUrl;
 
+clearRemoved:
+DELETE FROM chapter
+WHERE manga_id = :mangaId
+AND id IN :chapterIds
+AND state_removed = 1
+AND user_bookmark = 0;
+
 markChapterRemoved:
 UPDATE chapter
 SET state_removed = 1,

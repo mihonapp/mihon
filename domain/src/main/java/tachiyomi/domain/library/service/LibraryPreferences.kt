@@ -168,6 +168,11 @@ class LibraryPreferences(
         Manga.SHOW_ALL,
     )
 
+    val filterChapterByRemoved: Preference<Long> = preferenceStore.getLong(
+        "default_chapter_filter_by_removed",
+        Manga.SHOW_ALL,
+    )
+
     val filterChapterByLocked: Preference<Long> = preferenceStore.getLong(
         "default_chapter_filter_by_locked",
         Manga.SHOW_ALL,
@@ -193,6 +198,7 @@ class LibraryPreferences(
         filterChapterByRead.set(manga.unreadFilterRaw)
         filterChapterByDownloaded.set(manga.downloadedFilterRaw)
         filterChapterByBookmarked.set(manga.bookmarkedFilterRaw)
+        filterChapterByRemoved.set(manga.removedFilterRaw)
         filterChapterByLocked.set(manga.lockedFilterRaw)
         sortChapterBySourceOrNumber.set(manga.sorting)
         displayChapterByNameOrNumber.set(manga.displayMode)

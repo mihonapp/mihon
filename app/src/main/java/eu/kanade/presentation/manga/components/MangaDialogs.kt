@@ -66,6 +66,38 @@ fun DeleteChaptersDialog(
 }
 
 @Composable
+fun ClearRemovedChaptersDialog(
+    count: Int,
+    onDismissRequest: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        dismissButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(MR.strings.action_cancel))
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onDismissRequest()
+                    onConfirm()
+                },
+            ) {
+                Text(text = stringResource(MR.strings.action_remove))
+            }
+        },
+        title = {
+            Text(text = pluralStringResource(MR.plurals.clear_removed_chapters, count, count))
+        },
+        text = {
+            Text(text = stringResource(MR.strings.confirm_clear_removed_chapters))
+        },
+    )
+}
+
+@Composable
 fun LockedChaptersDialog(
     lockedCount: Int,
     totalCount: Int,

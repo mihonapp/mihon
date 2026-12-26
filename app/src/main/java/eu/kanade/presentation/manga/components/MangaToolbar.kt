@@ -42,6 +42,7 @@ fun MangaToolbar(
     onClickRefresh: () -> Unit,
     onClickMigrate: (() -> Unit)?,
     onClickEditNotes: () -> Unit,
+    onClickClearRemoved: (() -> Unit)?,
 
     // For action mode
     actionModeCounter: Int,
@@ -167,6 +168,14 @@ fun MangaToolbar(
                             onClick = onClickEditNotes,
                         ),
                     )
+                    if (onClickClearRemoved != null) {
+                        add(
+                            AppBar.OverflowAction(
+                                title = stringResource(MR.strings.action_clear_removed_chapters),
+                                onClick = onClickClearRemoved,
+                            ),
+                        )
+                    }
                 },
                 buttonColors = IconButtonDefaults.iconButtonColors(
                     containerColor = buttonBackgroundColor,

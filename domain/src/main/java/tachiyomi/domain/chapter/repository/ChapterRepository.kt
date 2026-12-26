@@ -18,6 +18,8 @@ interface ChapterRepository {
         updated: List<ChapterRemoteUpdate>,
     ): List<Chapter>
 
+    suspend fun clearRemoved(mangaId: Long, chapterIds: List<Long>)
+
     suspend fun getChapterByMangaId(mangaId: Long, applyChapterFilters: Boolean = false): List<Chapter>
 
     suspend fun getChaptersByMangaIds(mangaIds: List<Long>): Map<Long, List<Chapter>>

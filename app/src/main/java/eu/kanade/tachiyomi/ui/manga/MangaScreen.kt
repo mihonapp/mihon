@@ -28,6 +28,7 @@ import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.presentation.manga.EditCoverAction
 import eu.kanade.presentation.manga.MangaScreen
 import eu.kanade.presentation.manga.components.ChapterInfoSheet
+import eu.kanade.presentation.manga.components.ClearRemovedChaptersDialog
 import eu.kanade.presentation.manga.components.DeleteChaptersDialog
 import eu.kanade.presentation.manga.components.LanguageFilterDialog
 import eu.kanade.presentation.manga.components.LockedChaptersDialog
@@ -176,6 +177,9 @@ fun MangaScreen(
             navigator.push(MigrationConfigRoute(successState.manga.id))
         }.takeIf { successState.manga.favorite },
         onEditNotesClicked = { navigator.push(MangaNotesRoute(mangaId = successState.manga.id)) },
+        onClearRemovedClicked = viewModel::showClearRemovedDialog.takeIf {
+            successState.clearableChapters.isNotEmpty()
+        },
         onMultiBookmarkClicked = viewModel::bookmarkChapters,
         onMultiMarkAsReadClicked = viewModel::markChaptersRead,
         onMarkPreviousAsReadClicked = viewModel::markPreviousChapterRead,
@@ -209,6 +213,13 @@ fun MangaScreen(
                 onConfirm = { include, _ ->
                     viewModel.moveMangaToCategoriesAndAddToLibrary(dialog.manga, include)
                 },
+            )
+        }
+        is MangaViewModel.Dialog.ClearRemoved -> {
+            ClearRemovedChaptersDialog(
+                count = dialog.chapters.size,
+                onDismissRequest = onDismissRequest,
+                onConfirm = { viewModel.clearRemoved(dialog.chapters) },
             )
         }
         is MangaViewModel.Dialog.DeleteChapters -> {
@@ -257,6 +268,7 @@ fun MangaScreen(
             onDownloadFilterChanged = viewModel::setDownloadedFilter,
             onUnreadFilterChanged = viewModel::setUnreadFilter,
             onBookmarkedFilterChanged = viewModel::setBookmarkedFilter,
+            onRemovedFilterChanged = viewModel::setRemovedFilter,
             onLockedFilterChanged = viewModel::setLockedFilter
                 .takeIf { successState.canFilterLocked },
             onSortModeChanged = viewModel::setSorting,

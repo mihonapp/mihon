@@ -23,6 +23,7 @@ import eu.kanade.core.preference.asState
 import eu.kanade.core.util.addOrRemove
 import eu.kanade.core.util.insertSeparators
 import eu.kanade.domain.base.BasePreferences
+import eu.kanade.domain.chapter.interactor.ClearRemovedChapters
 import eu.kanade.domain.chapter.interactor.GetAvailableLanguages
 import eu.kanade.domain.chapter.interactor.GetAvailableScanlators
 import eu.kanade.domain.chapter.interactor.SetReadStatus
@@ -151,6 +152,7 @@ class MangaViewModel(
     private val setMangaChapterFlags: SetMangaChapterFlags,
     private val setMangaDefaultChapterFlags: SetMangaDefaultChapterFlags,
     private val setReadStatus: SetReadStatus,
+    private val clearRemovedChapters: ClearRemovedChapters,
     private val updateChapter: UpdateChapter,
     private val updateManga: UpdateManga,
     private val getCategories: GetCategories,
@@ -1024,6 +1026,20 @@ class MangaViewModel(
         }
     }
 
+    fun setRemovedFilter(state: TriState) {
+        val manga = successState?.manga ?: return
+
+        val flag = when (state) {
+            TriState.DISABLED -> Manga.SHOW_ALL
+            TriState.ENABLED_IS -> Manga.CHAPTER_SHOW_REMOVED
+            TriState.ENABLED_NOT -> Manga.CHAPTER_SHOW_NOT_REMOVED
+        }
+
+        appScope.launch {
+            setMangaChapterFlags.awaitSetRemovedFilter(manga, flag)
+        }
+    }
+
     fun setLockedFilter(state: TriState) {
         val manga = successState?.manga ?: return
 
@@ -1156,6 +1172,7 @@ class MangaViewModel(
             val manga: Manga,
             val initialSelection: List<CheckboxState<Category>>,
         ) : Dialog
+        data class ClearRemoved(val chapters: List<Chapter>) : Dialog
         data class DeleteChapters(val chapters: List<Chapter>) : Dialog
         data class LockedChapters(
             val chapters: List<Chapter>,
@@ -1178,6 +1195,22 @@ class MangaViewModel(
 
     fun showDeleteChapterDialog(chapters: List<Chapter>) {
         dialog.value = Dialog.DeleteChapters(chapters)
+    }
+
+    fun showClearRemovedDialog() {
+        val chapters = successState?.clearableChapters.orEmpty()
+        if (chapters.isNotEmpty()) {
+            dialog.value = Dialog.ClearRemoved(chapters)
+        }
+    }
+
+    fun clearRemoved(chapters: List<Chapter>) {
+        val current = successState ?: return
+        val confirmedIds = chapters.mapTo(HashSet()) { it.id }
+        val eligible = current.clearableChapters.filter { it.id in confirmedIds }
+        appScope.launch {
+            clearRemovedChapters.await(current.manga, current.source, eligible)
+        }
     }
 
     fun showSettingsDialog() {
@@ -1252,6 +1285,12 @@ class MangaViewModel(
         ) : State {
             val processedChapters by lazy {
                 chapters.applyFilters(manga, downloadedOnly).toList()
+            }
+
+            val clearableChapters by lazy {
+                processedChapters
+                    .filter { it.chapter.removed && !it.chapter.bookmark && !it.isDownloaded }
+                    .map { it.chapter }
             }
 
             val showChapterThumbnails by lazy {

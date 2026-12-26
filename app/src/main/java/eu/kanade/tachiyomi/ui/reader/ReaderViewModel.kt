@@ -273,6 +273,8 @@ class ReaderViewModel(
                                     ) ||
                                 (manga.bookmarkedFilterRaw == Manga.CHAPTER_SHOW_BOOKMARKED && !it.bookmark) ||
                                 (manga.bookmarkedFilterRaw == Manga.CHAPTER_SHOW_NOT_BOOKMARKED && it.bookmark) ||
+                                (manga.removedFilterRaw == Manga.CHAPTER_SHOW_REMOVED && !it.removed) ||
+                                (manga.removedFilterRaw == Manga.CHAPTER_SHOW_NOT_REMOVED && it.removed) ||
                                 (
                                     manga.lockedFilterRaw == Manga.CHAPTER_SHOW_LOCKED &&
                                         downloadManager.isChapterReadable(it, manga)

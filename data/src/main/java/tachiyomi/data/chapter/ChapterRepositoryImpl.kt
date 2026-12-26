@@ -99,6 +99,11 @@ class ChapterRepositoryImpl(
         }
     }
 
+    override suspend fun clearRemoved(mangaId: Long, chapterIds: List<Long>) {
+        if (chapterIds.isEmpty()) return
+        database.chapterQueries.clearRemoved(mangaId = mangaId, chapterIds = chapterIds)
+    }
+
     private suspend fun partialUpdate(vararg chapterUpdates: ChapterUpdate) {
         database.transaction {
             chapterUpdates.forEach { chapterUpdate ->

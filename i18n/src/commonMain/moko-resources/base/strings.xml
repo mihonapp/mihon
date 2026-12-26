@@ -55,6 +55,9 @@
     <string name="action_menu">Menu</string>
     <string name="action_filter">Filter</string>
     <string name="action_filter_bookmarked">Bookmarked</string>
+    <string name="action_filter_removed">Removed</string>
+    <string name="action_clear_removed_chapters">Clear removed chapters</string>
+    <string name="confirm_clear_removed_chapters">Chapters no longer listed by the source and their reading history will be lost. Bookmarked and downloaded removed chapters will still be kept.</string>
     <string name="action_filter_tracked">Tracked</string>
     <string name="action_filter_unread">Unread</string>
     <string name="action_filter_interval_custom">Customized update frequency</string>
