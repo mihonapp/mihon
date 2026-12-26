@@ -89,6 +89,7 @@ class ChapterRepositoryImpl(
             }
             updated.forEach { chapterUpdate ->
                 database.chapterQueries.updateRemote(
+                    remoteUrl = chapterUpdate.url,
                     remoteName = chapterUpdate.name,
                     remoteScanlators = chapterUpdate.scanlators,
                     remoteVolume = chapterUpdate.volume,

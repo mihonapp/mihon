@@ -83,7 +83,6 @@ class SyncChaptersWithSource(
 
         val newChapters = mutableListOf<Chapter>()
         val updatedChapters = mutableListOf<ChapterRemoteUpdate>()
-        val sourceUrls = mutableSetOf<String>()
 
         // Used to not set upload date of older chapters
         // to a higher value than newer chapters
@@ -112,10 +111,15 @@ class SyncChaptersWithSource(
                 )
             }
 
-        for (chapter in recognizedChapters) {
-            if (!sourceUrls.add(chapter.url)) continue
+        val incoming = recognizedChapters.distinctBy { it.url }
+        val sourceUrls = incoming.mapTo(mutableSetOf()) { it.url }
+        val missing = dbChapters.filter { it.url !in sourceUrls }
+        val replacements = matchChangedUrls(dbChapters, missing, incoming, dbChaptersByUrl)
+        val replacedIds = replacements.values.mapTo(mutableSetOf()) { it.id }
+        val removedChapters = missing.filterNot { it.id in replacedIds }
 
-            val dbChapter = dbChaptersByUrl[chapter.url]
+        for (chapter in incoming) {
+            val dbChapter = dbChaptersByUrl[chapter.url] ?: replacements[chapter.url]
 
             if (dbChapter == null) {
                 val toAddChapter = if (chapter.dateUpload == null) {
@@ -143,6 +147,7 @@ class SyncChaptersWithSource(
                     updatedChapters.add(
                         ChapterRemoteUpdate(
                             id = dbChapter.id,
+                            url = chapter.url,
                             name = chapter.name,
                             volume = chapter.volume,
                             number = chapter.number,
@@ -162,14 +167,11 @@ class SyncChaptersWithSource(
             }
         }
 
-        val removedChapters = dbChapters.filterNot { it.url in sourceUrls }
-
         // The source no longer lists these, so their queued downloads could only fail
         removedChapters.mapNotNull { downloadManager.getQueuedDownloadOrNull(it.id) }
             .takeIf { it.isNotEmpty() }
             ?.let { downloadManager.cancelQueuedDownloads(it) }
 
-        // Return if there's nothing to add, delete, or update to avoid unnecessary db transactions.
         if (newChapters.isEmpty() && removedChapters.isEmpty() && updatedChapters.isEmpty()) {
             val isNextUpdateBeforeWindow = fetchWindow != null &&
                 manga.nextUpdate.let { it == null || it < fetchWindow.start }
@@ -258,4 +260,102 @@ class SyncChaptersWithSource(
 
         return added.filterNot { it.url in changedOrDuplicateReadUrls || it.isExcluded() }
     }
+
+    private fun matchChangedUrls(
+        dbChapters: List<Chapter>,
+        missing: List<Chapter>,
+        incoming: List<Chapter>,
+        dbChaptersByUrl: Map<String, Chapter>,
+    ): Map<String, Chapter> {
+        if (missing.isEmpty()) return emptyMap()
+
+        val unmatchedIncoming = incoming.filterNot { it.url in dbChaptersByUrl }
+        if (unmatchedIncoming.isEmpty()) return emptyMap()
+
+        val uniqueMissing = missing.uniqueByRelease()
+        val uniqueIncoming = unmatchedIncoming.uniqueByRelease()
+        val matches = uniqueIncoming.mapNotNull { (release, replacement) ->
+            uniqueMissing[release]?.let { original -> original to replacement }
+        }
+        if (matches.isEmpty()) return emptyMap()
+
+        return filterUnnumberedByPosition(matches, dbChapters, incoming, dbChaptersByUrl)
+            .associate { (original, replacement) -> replacement.url to original }
+    }
+
+    // Unnumbered chapters can be matched if they're in the same position relative to unchanged URLs.
+    private fun filterUnnumberedByPosition(
+        matches: List<Pair<Chapter, Chapter>>,
+        dbChapters: List<Chapter>,
+        incoming: List<Chapter>,
+        dbChaptersByUrl: Map<String, Chapter>,
+    ): List<Pair<Chapter, Chapter>> {
+        val unnumbered = matches.filterNot { (original, _) -> original.isRecognizedNumber }
+        if (unnumbered.isEmpty()) return matches
+
+        val anchors = incoming.mapNotNullTo(HashSet()) { chapter -> chapter.url.takeIf { it in dbChaptersByUrl } }
+        if (anchors.isEmpty()) return matches
+
+        val oldNeighbors = neighborAnchors(
+            chapters = dbChapters.sortedBy { it.sourceOrder },
+            anchors = anchors,
+            targets = unnumbered.mapTo(HashSet()) { (original, _) -> original.url },
+        )
+        val newNeighbors = neighborAnchors(
+            chapters = incoming,
+            anchors = anchors,
+            targets = unnumbered.mapTo(HashSet()) { (_, replacement) -> replacement.url },
+        )
+        return matches.filter { (original, replacement) ->
+            original.isRecognizedNumber || oldNeighbors[original.url] == newNeighbors[replacement.url]
+        }
+    }
+
+    private fun List<Chapter>.uniqueByRelease(): Map<Release, Chapter> =
+        groupBy { it.release() }
+            .mapNotNull { (release, chapters) -> chapters.singleOrNull()?.let { release to it } }
+            .toMap()
+
+    /** Finds the nearest unchanged chapter URL before and after each target URL. */
+    private fun neighborAnchors(
+        chapters: List<Chapter>,
+        anchors: Set<String>,
+        targets: Set<String>,
+    ): Map<String, NeighborAnchors> {
+        var anchorBefore: String? = null
+        val waitingForAnchorAfter = mutableListOf<String>()
+        val result = HashMap<String, NeighborAnchors>(targets.size)
+
+        for (chapter in chapters) {
+            if (chapter.url in anchors) {
+                val anchorAfter = chapter.url
+                for (url in waitingForAnchorAfter) {
+                    result[url] = NeighborAnchors(before = anchorBefore, after = anchorAfter)
+                }
+                waitingForAnchorAfter.clear()
+                anchorBefore = anchorAfter
+            } else if (chapter.url in targets) {
+                waitingForAnchorAfter.add(chapter.url)
+            }
+        }
+        for (url in waitingForAnchorAfter) {
+            result[url] = NeighborAnchors(before = anchorBefore, after = null)
+        }
+        return result
+    }
+
+    private fun Chapter.release() = Release(name, number, volume, scanlators, language)
+
+    private data class NeighborAnchors(
+        val before: String?,
+        val after: String?,
+    )
+
+    private data class Release(
+        val name: String,
+        val number: String?,
+        val volume: String?,
+        val scanlators: List<String>,
+        val language: String?,
+    )
 }

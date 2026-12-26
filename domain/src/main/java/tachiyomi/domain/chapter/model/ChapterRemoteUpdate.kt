@@ -5,6 +5,7 @@ import kotlin.time.Instant
 
 data class ChapterRemoteUpdate(
     val id: Long,
+    val url: String,
     val name: String,
     val volume: String?,
     val number: String?,
