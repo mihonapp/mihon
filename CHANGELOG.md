@@ -119,6 +119,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix the days until the next expected update being one too low ([@AntsyLich](https://github.com/AntsyLich))
 - Fix entries expected the next day being left out of library updates on the day clocks go back ([@AntsyLich](https://github.com/AntsyLich))
 - Fix the next expected update showing as a day earlier after the time zone changes, or when restoring a backup in another one ([@AntsyLich](https://github.com/AntsyLich))
+- Fix a link opening the app during AniList, Bangumi, Shikimori or Hikka login linking the wrong account
 
 ## [v0.21.3] - 2026-10-26
 ### Added

@@ -29,28 +29,44 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
 
         lifecycleScope.launch {
             when (uri.host) {
-                "anilist-auth" -> handleAniList(data["access_token"])
+                "anilist-auth" -> handleAniList(data["access_token"], data["state"])
                 "comick-auth" -> handleComick(data["code"], data["state"])
-                "bangumi-auth" -> handleBangumi(data["code"])
+                "bangumi-auth" -> handleBangumi(data["code"], data["state"])
                 "mangabaka-auth" -> handleMangaBaka(data["code"], data["state"])
                 "myanimelist-auth" -> handleMyAnimeList(data["code"])
-                "shikimori-auth" -> handleShikimori(data["code"])
+                "shikimori-auth" -> handleShikimori(data["code"], data["state"])
                 "hikka-auth" -> handleHikka(data["reference"])
             }
             returnToSettings()
         }
     }
 
-    private suspend fun handleAniList(accessToken: String?) {
+    private suspend fun handleAniList(accessToken: String?, state: String?) {
+        if (state == null) {
+            logcat(LogPriority.WARN) { "Did not receive state parameter from AniList OAuth" }
+            return
+        }
         if (accessToken != null) {
+            if (!trackerManager.aniList.verifyOAuthState(state)) {
+                logcat(LogPriority.WARN) { "Received wrong OAuth state back from AniList" }
+                return
+            }
             trackerManager.aniList.login(accessToken)
         } else {
             trackerManager.aniList.logout()
         }
     }
 
-    private suspend fun handleBangumi(code: String?) {
+    private suspend fun handleBangumi(code: String?, state: String?) {
+        if (state == null) {
+            logcat(LogPriority.WARN) { "Did not receive state parameter from Bangumi OAuth" }
+            return
+        }
         if (code != null) {
+            if (!trackerManager.bangumi.verifyOAuthState(state)) {
+                logcat(LogPriority.WARN) { "Received wrong OAuth state back from Bangumi" }
+                return
+            }
             trackerManager.bangumi.login(code)
         } else {
             trackerManager.bangumi.logout()
@@ -104,8 +120,16 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
         }
     }
 
-    private suspend fun handleShikimori(code: String?) {
+    private suspend fun handleShikimori(code: String?, state: String?) {
+        if (state == null) {
+            logcat(LogPriority.WARN) { "Did not receive state parameter from Shikimori OAuth" }
+            return
+        }
         if (code != null) {
+            if (!trackerManager.shikimori.verifyOAuthState(state)) {
+                logcat(LogPriority.WARN) { "Received wrong OAuth state back from Shikimori" }
+                return
+            }
             trackerManager.shikimori.login(code)
         } else {
             trackerManager.shikimori.logout()
@@ -113,6 +137,10 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
     }
 
     private suspend fun handleHikka(reference: String?) {
+        if (!trackerManager.hikka.consumePendingLogin()) {
+            logcat(LogPriority.WARN) { "Received Hikka OAuth callback without a login in progress" }
+            return
+        }
         if (reference != null) {
             trackerManager.hikka.login(reference)
         } else {

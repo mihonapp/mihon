@@ -172,6 +172,8 @@ class Hikka(
         }
     }
 
+    fun consumePendingLogin(): Boolean = api.consumePendingLogin()
+
     override suspend fun delete(track: DomainTrack) = api.deleteUserManga(track)
 
     override fun logout() {
