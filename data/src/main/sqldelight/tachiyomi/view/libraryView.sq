@@ -38,10 +38,10 @@ FROM manga M
 LEFT JOIN (
     SELECT
         chapter.manga_id,
-        count(*) AS total,
-        sum(user_read) AS readCount,
-        max(chapter.remote_date_upload) AS latestUpload,
-        max(chapter.state_date_fetch) AS fetchedAt,
+        count(CASE WHEN state_removed = 0 THEN 1 END) AS total,
+        sum(CASE WHEN state_removed = 0 THEN user_read ELSE 0 END) AS readCount,
+        max(CASE WHEN state_removed = 0 THEN chapter.remote_date_upload END) AS latestUpload,
+        max(CASE WHEN state_removed = 0 THEN chapter.state_date_fetch END) AS fetchedAt,
         sum(chapter.user_bookmark) AS bookmarkCount
     FROM chapter
     WHERE (

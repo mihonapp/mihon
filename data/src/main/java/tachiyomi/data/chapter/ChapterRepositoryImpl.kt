@@ -15,6 +15,7 @@ import tachiyomi.data.Database
 import tachiyomi.data.subscribeToList
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterRemoteUpdate
+import tachiyomi.domain.chapter.model.ChapterRemoval
 import tachiyomi.domain.chapter.model.ChapterStats
 import tachiyomi.domain.chapter.model.ChapterThumbnail
 import tachiyomi.domain.chapter.model.ChapterUpdate
@@ -39,13 +40,13 @@ class ChapterRepositoryImpl(
     }
 
     override suspend fun updateFromRemote(
-        removedIds: List<Long>,
+        removed: List<ChapterRemoval>,
         added: List<Chapter>,
         updated: List<ChapterRemoteUpdate>,
     ): List<Chapter> {
         return database.transactionWithResult {
-            if (removedIds.isNotEmpty()) {
-                database.chapterQueries.removeChaptersWithIds(removedIds)
+            removed.forEach { removal ->
+                database.chapterQueries.markChapterRemoved(remoteOrder = removal.sourceOrder, id = removal.id)
             }
             val stored = added.mapNotNull { chapter ->
                 val chapterId = database.chapterQueries.insertReturningId(
@@ -67,6 +68,7 @@ class ChapterRepositoryImpl(
                     userLastPageRead = chapter.lastPageRead,
                     remoteOrder = chapter.sourceOrder,
                     stateDateFetch = chapter.dateFetch,
+                    stateRemoved = chapter.removed,
                     remoteDateUpload = chapter.dateUpload,
                     remoteMemo = chapter.memo,
                 )
@@ -205,6 +207,7 @@ class ChapterRepositoryImpl(
         userBookmark: Boolean,
         userLastPageRead: Int,
         stateDateFetch: Instant,
+        stateRemoved: Boolean,
     ): Chapter = Chapter(
         id = id,
         mangaId = mangaId,
@@ -226,5 +229,6 @@ class ChapterRepositoryImpl(
         stats = remoteStats,
         hasMusic = remoteHasMusic,
         memo = remoteMemo,
+        removed = stateRemoved,
     )
 }

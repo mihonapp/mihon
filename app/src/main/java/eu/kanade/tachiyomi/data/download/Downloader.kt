@@ -355,14 +355,15 @@ class Downloader(
      * @return true if the downloader should be started.
      */
     suspend fun queueChapters(manga: Manga, chapters: List<Chapter>, autoStart: Boolean): Boolean {
-        if (chapters.isEmpty()) return false
+        val availableChapters = chapters.filterNot { it.removed }
+        if (availableChapters.isEmpty()) return false
 
         val source = sourceManager.get(manga.source) as? HttpSource ?: return false
         val wasEmpty = queueState.value.isEmpty()
         val chaptersToQueue = withContext(Dispatchers.IO) {
-            val downloadedChapterIds = provider.findDownloadedChapterIds(chapters, manga, source)
+            val downloadedChapterIds = provider.findDownloadedChapterIds(availableChapters, manga, source)
             val queuedChapterIds = queueState.value.mapTo(HashSet()) { it.chapter.id }
-            chapters
+            availableChapters
                 // Filter out those already downloaded.
                 .filter { it.id !in downloadedChapterIds }
                 .asSequence()

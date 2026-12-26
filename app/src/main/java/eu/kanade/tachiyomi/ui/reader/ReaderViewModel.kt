@@ -47,6 +47,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import eu.kanade.tachiyomi.util.chapter.filterDownloaded
+import eu.kanade.tachiyomi.util.chapter.isAvailable
 import eu.kanade.tachiyomi.util.chapter.removeDuplicates
 import eu.kanade.tachiyomi.util.editCover
 import eu.kanade.tachiyomi.util.lang.byteSize
@@ -238,9 +239,13 @@ class ReaderViewModel(
         val selectedChapter = chapters.find { it.id == chapterId }
             ?: error("Requested chapter of id $chapterId not found in chapter list")
 
+        val availableChapters = chapters.filter { chapter ->
+            chapter.id == chapterId || chapter.isAvailable(manga, downloadManager)
+        }
+
         val chaptersForReader = when {
             (readerPreferences.skipRead.get() || readerPreferences.skipFiltered.get()) -> {
-                val filteredChapters = chapters.filterNot {
+                val filteredChapters = availableChapters.filterNot {
                     when {
                         readerPreferences.skipRead.get() && it.read -> true
                         readerPreferences.skipFiltered.get() -> {
@@ -287,7 +292,7 @@ class ReaderViewModel(
                     filteredChapters + listOf(selectedChapter)
                 }
             }
-            else -> chapters
+            else -> availableChapters
         }
 
         return chaptersForReader
@@ -625,13 +630,13 @@ class ReaderViewModel(
             val chaptersToDownload = getNextChapters.await(manga.id, nextChapter.id).run {
                 if (readerPreferences.skipDupe.get()) {
                     removeDuplicates(nextChapter) {
-                        downloadManager.isChapterReadable(it, manga)
+                        it.isAvailable(manga, downloadManager) && downloadManager.isChapterReadable(it, manga)
                     }
                 } else {
                     this
                 }
             }
-                .filterNot { it.contentAccess.isLockedAt() }
+                .filterNot { it.removed || it.contentAccess.isLockedAt() }
                 .take(downloadAheadAmount)
 
             downloadManager.downloadChapters(

@@ -11,6 +11,7 @@ class GetChapterSummaryByMangaId(
 
     suspend fun await(mangaId: Long): ChapterSummary {
         val chapters = chapterRepository.getChapterByMangaId(mangaId)
+            .filterNot { it.removed }
         val latestChapter = chapters
             .filter { it.number != null }
             .maxByOrNull { it.number!! }

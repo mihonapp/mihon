@@ -46,6 +46,7 @@ class BackupChapter(
     @ProtoNumber(23) var views: Long? = null,
     @ProtoNumber(24) var likes: Long? = null,
     @ProtoNumber(25) var hasMusic: Boolean = false,
+    @ProtoNumber(26) var removed: Boolean = false,
 ) {
     fun toChapterImpl(): Chapter {
         return Chapter.create().copy(
@@ -78,6 +79,7 @@ class BackupChapter(
             dateUpload = this@BackupChapter.dateUpload.toInstantOrNull(),
             sourceOrder = this@BackupChapter.sourceOrder,
             memo = this@BackupChapter.memo.toJsonObject(),
+            removed = this@BackupChapter.removed,
         )
     }
 }
@@ -106,4 +108,5 @@ fun Chapter.toBackupChapter() = BackupChapter(
     dateUpload = dateUpload.toEpochMillisOrZero(),
     sourceOrder = sourceOrder,
     memo = memo.toByteArray(),
+    removed = removed,
 )

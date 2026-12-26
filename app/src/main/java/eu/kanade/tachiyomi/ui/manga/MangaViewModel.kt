@@ -623,7 +623,7 @@ class MangaViewModel(
         val downloadedChapterIds = if (isLocal) emptySet() else downloadManager.getDownloadedChapterIds(this, manga)
         return map { chapter ->
             val activeDownload = queuedDownloads[chapter.id]
-            val downloaded = isLocal || chapter.id in downloadedChapterIds
+            val downloaded = (isLocal && !chapter.removed) || chapter.id in downloadedChapterIds
             val downloadState = when {
                 activeDownload != null -> activeDownload.status
                 downloaded -> Download.State.DOWNLOADED
@@ -665,7 +665,7 @@ class MangaViewModel(
                 val downloadAction: ChapterDownloadAction = when (chapterItem.downloadState) {
                     Download.State.ERROR,
                     Download.State.NOT_DOWNLOADED,
-                    -> ChapterDownloadAction.START_NOW
+                    -> if (chapter.removed) return else ChapterDownloadAction.START_NOW
                     Download.State.QUEUE,
                     Download.State.DOWNLOADING,
                     -> ChapterDownloadAction.CANCEL
@@ -691,7 +691,9 @@ class MangaViewModel(
     private fun getUnreadChapters(): List<Chapter> {
         val chapterItems = if (skipFiltered) filteredChapters.orEmpty() else allChapters.orEmpty()
         return chapterItems
-            .filter { (chapter, dlStatus) -> !chapter.read && dlStatus == Download.State.NOT_DOWNLOADED }
+            .filter { (chapter, dlStatus) ->
+                !chapter.removed && !chapter.read && dlStatus == Download.State.NOT_DOWNLOADED
+            }
             .map { it.chapter }
     }
 
@@ -704,7 +706,9 @@ class MangaViewModel(
     private fun getBookmarkedChapters(): List<Chapter> {
         val chapterItems = if (skipFiltered) filteredChapters.orEmpty() else allChapters.orEmpty()
         return chapterItems
-            .filter { (chapter, dlStatus) -> chapter.bookmark && dlStatus == Download.State.NOT_DOWNLOADED }
+            .filter { (chapter, dlStatus) ->
+                !chapter.removed && chapter.bookmark && dlStatus == Download.State.NOT_DOWNLOADED
+            }
             .map { it.chapter }
     }
 
@@ -765,10 +769,10 @@ class MangaViewModel(
             ChapterDownloadAction.START -> {
                 startDownloadOrAsk(
                     items
-                        .filter { it.downloadState == Download.State.NOT_DOWNLOADED }
+                        .filter { !it.chapter.removed && it.downloadState == Download.State.NOT_DOWNLOADED }
                         .map { it.chapter },
                 )
-                if (items.any { it.downloadState == Download.State.ERROR }) {
+                if (items.any { !it.chapter.removed && it.downloadState == Download.State.ERROR }) {
                     downloadManager.startDownloads()
                 }
             }
@@ -1274,7 +1278,7 @@ class MangaViewModel(
             }
 
             val hasUnreadChapters by lazy {
-                processedChapters.fastAny { !it.chapter.read && it.isReadableAt() }
+                processedChapters.fastAny { !it.chapter.read && it.isAvailable && it.isReadableAt() }
             }
 
             val hasReadChapters by lazy {
@@ -1356,6 +1360,9 @@ sealed class ChapterList {
     ) : ChapterList() {
         val id = chapter.id
         val isDownloaded = downloadState == Download.State.DOWNLOADED
+        val isAvailable = !chapter.removed || isDownloaded
+        val canDownload = !chapter.removed &&
+            (downloadState == Download.State.NOT_DOWNLOADED || downloadState == Download.State.ERROR)
 
         fun isReadableAt(now: Instant = Clock.System.now()): Boolean {
             return isDownloaded || !chapter.contentAccess.isLockedAt(now)

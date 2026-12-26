@@ -112,7 +112,7 @@ class DownloadManager(
     }
 
     private suspend fun downloadFromChapterId(chapterId: Long): Download? {
-        val chapter = getChapter.await(chapterId) ?: return null
+        val chapter = getChapter.await(chapterId)?.takeUnless { it.removed } ?: return null
         val manga = getManga.await(chapter.mangaId) ?: return null
         val source = sourceManager.get(manga.source) as? HttpSource ?: return null
 

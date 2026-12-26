@@ -35,7 +35,7 @@ fun List<Chapter>.applyFilters(
                     manga.title,
                     manga.source,
                 )
-                downloaded || isLocalManga
+                downloaded || (isLocalManga && !chapter.removed)
             }
         }
         .filter { chapter ->
@@ -58,7 +58,7 @@ fun List<ChapterList.Item>.applyFilters(manga: Manga, downloadedOnly: Boolean): 
     return asSequence()
         .filter { (chapter) -> applyFilter(unreadFilter) { !chapter.read } }
         .filter { (chapter) -> applyFilter(bookmarkedFilter) { chapter.bookmark } }
-        .filter { applyFilter(downloadedFilter) { it.isDownloaded || isLocalManga } }
+        .filter { applyFilter(downloadedFilter) { it.isDownloaded || (isLocalManga && !it.chapter.removed) } }
         .filter { applyFilter(lockedFilter) { !it.isReadableAt() } }
         .sortedWith { (chapter1), (chapter2) -> chapterSort(chapter1, chapter2) }
 }
