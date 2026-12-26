@@ -10,4 +10,5 @@ data class SimplePagedSettings(
     override val dualPageInvert: Boolean,
     override val dualPageRotateToFit: Boolean,
     override val dualPageRotateToFitInvert: Boolean,
+    val doubleTapZoom: Boolean,
 ) : DualPageSettings
