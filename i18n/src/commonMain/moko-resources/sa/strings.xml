@@ -457,7 +457,6 @@
     <string name="pref_category_for_this_series">अस्यै धारावाहिकायै</string>
     <string name="pref_navigate_pan">पुटान्तरे प्लवतु</string>
     <string name="pref_landscape_zoom">अनुप्रस्थचित्रं सर्पकं करोतु</string>
-    <string name="pref_refresh_library_covers">ग्रन्थालयमाङ्गामुखचित्राणि नवीकरोतु</string>
     <string name="pref_dump_crash_logs">ध्वंसेतिवृत्तानि पातयतु</string>
     <string name="sort_by_upload_date">उपारोपिततिथ्या</string>
     <string name="error_saving_cover">मुखचित्ररक्षणे दोषः</string>
@@ -489,10 +488,8 @@
     <string name="download_notifier_text_only_wifi">वै-फ़ै सम्पर्कः न उपलभ्यः</string>
     <string name="download_notifier_no_network">जालसम्पर्कः न उपलभ्यः</string>
     <string name="copied_to_clipboard">प्रतिलेखः अंशफलकान्ते कृतः - \n%1$s</string>
-    <string name="notification_chapters_single_and_more">अध्यायः %1$s च इतोऽपि %2$d च</string>
     <string name="file_picker_error">सञ्चिकाग्राही अनुप्रयोगः न लभ्यः</string>
     <string name="skipped_reason_completed">धारावाहिकः पूर्णः अतः लङ्घितः</string>
-    <string name="clear_database_source_item_count">दत्तनिधौ %1$d ग्रन्थालयपराः माङ्गाः सन्ति</string>
     <string name="logout_success">इदानीं त्वं बहिर्गतम्</string>
     <string name="information_webview_required">टाचीयोमेः कृते वेब्-व्यू-तन्त्रांशः अपेक्षितः</string>
     <string name="information_cloudflare_bypass_failure">क्लौड्-फ़्लेर्व्यवस्थायाः अतिक्रमणम् अनुत्तीर्णम्</string>
@@ -513,7 +510,6 @@
     <string name="dialog_with_checkbox_remove_description">अस्य अध्यायस्य पठिततिथिम् एतत् निष्करोति। त्वं निश्चितं किम्</string>
     <string name="cache_delete_error">काष्वस्तु मार्जयति सति एकः दोषः भूतः</string>
     <string name="pref_auto_clear_chapter_cache">अनुप्रयोगपिधाने अध्यायस्य काष्वस्तु मार्जयतु</string>
-    <string name="cache_deleted">काष्वस्तु मार्जितम्। %1$d-सञ्चिकाः नाशिताः भूताः</string>
     <string name="error_category_exists">अनेन नाम्ना पूर्वमेव एकः वर्गः अस्ति</string>
     <string name="confirm_set_image_as_cover">इदं चित्रं मुखचित्रम् इव उपयोजनीयं किम्</string>
     <string name="notification_first_add_to_library">एतत् करणात् पूर्वं कृपया तव ग्रन्थालयाय माङ्गाः योजयतु</string>

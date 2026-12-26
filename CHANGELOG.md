@@ -33,12 +33,14 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Scroll or turn pages on their own in the reader, at a set speed, from controls in the reader menu (Settings → Reader → Auto scroll) ([@Guzmazow](https://github.com/Guzmazow), [@AntsyLich](https://github.com/AntsyLich)) ([#2291](https://github.com/mihonapp/mihon/pull/2291))
 - Allow excluding chapters with no scanlator listed, shown as "Unknown" in the scanlator filter ([@AntsyLich](https://github.com/AntsyLich))
 - Add predictive back animations based on AOSP ([@AntsyLich](https://github.com/AntsyLich))
+  - Fix predictive back animation not working on devices with ColorOS 17 ([@AntsyLich](https://github.com/AntsyLich))
 - Show the total chapter count of completed or cancelled series on MangaBaka ([@AntsyLich](https://github.com/AntsyLich)) ([#4229](https://github.com/mihonapp/mihon/pull/4229))
 - Support MangaBaka default status preference ("Plan To Read" or "Considering") ([@MajorTanya](https://github.com/MajorTanya)) ([#4434](https://github.com/mihonapp/mihon/pull/4434))
 - Read the volume, language, reading direction and several translators from ComicInfo.xml in local source, and write them when downloading chapters ([@AntsyLich](https://github.com/AntsyLich))
 - Let extensions decode images with the app's image decoder ([@hazptr](https://github.com/hazptr)) ([#4152](https://github.com/mihonapp/mihon/pull/4152))
 - Add a setting for the highest content rating extensions should show (Settings → Browse → Highest content rating for extensions) ([@AntsyLich](https://github.com/AntsyLich))
 - Show a thumbnail next to each chapter when the source provides one, which can be turned on per entry in the chapter settings' Display tab ([@AntsyLich](https://github.com/AntsyLich), [@Secozzi](https://github.com/Secozzi)) ([#4260](https://github.com/mihonapp/mihon/pull/4260))
+- Allow picking the time of start and finish dates on supported trackers ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Changed
 - Use a new decoder for images Android can't decode itself, like AVIF, JPEG XL and HEIF, and support JPEG 2000 images ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3786](https://github.com/mihonapp/mihon/pull/3786))
@@ -47,12 +49,14 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Use the installed WebView's Chrome version in the default user agent ([@AwkwardPeak7](https://github.com/AwkwardPeak7)) ([#4224](https://github.com/mihonapp/mihon/pull/4224))
 - Match Komga, Kavita and Suwayomi enhanced trackers to their sources by source ID instead of class name ([@AwkwardPeak7](https://github.com/AwkwardPeak7)) ([#4419](https://github.com/mihonapp/mihon/pull/4419))
 - Use Material3 ModalBottomSheet instead of a vendored one for phones in AdaptiveSheet ([@AntsyLich](https://github.com/AntsyLich))
+  - Fix delay when opening the tracker sheet ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Improved
 - Download the page being read first in online chapters ([@wwww-wwww](https://github.com/wwww-wwww), [@AntsyLich](https://github.com/AntsyLich))
 - Load ahead only in the chapter being read so it loads sooner, and download an adjacent chapter's pages only near it ([@AntsyLich](https://github.com/AntsyLich))
 - Scroll smoothly with the mouse wheel in long strip, instead of jumping with each notch ([@AntsyLich](https://github.com/AntsyLich))
 - Scroll smoothly with the volume and arrow keys in long strip, and keep scrolling while one is held ([@AntsyLich](https://github.com/AntsyLich))
+- Use less CPU while a page loads in the reader ([@jaebaek](https://github.com/jaebaek)) ([#4450](https://github.com/mihonapp/mihon/pull/4450))
 
 ### Removed
 - Remove "Custom hardware bitmap threshold" and "Custom display profile" advanced settings ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3786](https://github.com/mihonapp/mihon/pull/3786))
@@ -99,6 +103,22 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix sheets, such as the migration options, being cut off at both sides when the tablet layout is used on a narrow screen, such as a phone in portrait ([@AntsyLich](https://github.com/AntsyLich))
 - Fix sheets on tablets vanishing at once instead of fading out when closed by tapping outside or going back ([@AntsyLich](https://github.com/AntsyLich))
 - Fix Shikimori login not completing properly ([@MajorTanya](https://github.com/MajorTanya)) ([#4429](https://github.com/mihonapp/mihon/pull/4429))
+- Fix sites opened in WebView seeing a phone when a source, or the default user agent setting, asks for a computer or a tablet ([@Starmania](https://github.com/Starmania))
+- Fix the start and finish date pickers of trackers offering tomorrow, or leaving out today or the other date's day, depending on the time zone ([@AntsyLich](https://github.com/AntsyLich))
+- Fix start dates in Hikka search results being a day early in time zones behind UTC ([@AntsyLich](https://github.com/AntsyLich))
+- Fix a chapter's read time being wrong when the device's clock changes while reading ([@AntsyLich](https://github.com/AntsyLich))
+- Fix the app lock waiting longer than set when the device's clock is set back ([@AntsyLich](https://github.com/AntsyLich))
+- Fix some EPUB files in the local source showing the date of the file instead of the date inside it ([@AntsyLich](https://github.com/AntsyLich))
+- Fix start and finish dates of trackers other than Kitsu and Hikka moving to another day when the time zone changes, or when restoring a backup in another one ([@AntsyLich](https://github.com/AntsyLich))
+- Fix a start or finish date removed on MyAnimeList staying in the app and being added back ([@AntsyLich](https://github.com/AntsyLich))
+- Fix trackers other than Kitsu not getting a finish date when their status is changed to Completed ([@shrikantbadwaik](https://github.com/shrikantbadwaik), [@AntsyLich](https://github.com/AntsyLich)) ([#2727](https://github.com/mihonapp/mihon/pull/2727))
+- Fix trackers not getting a start date when you start with a chapter other than chapter 1, and chapter 1 replacing a start date you picked ([@unseensnick](https://github.com/unseensnick), [@AntsyLich](https://github.com/AntsyLich))
+- Fix trackers not getting a start date when you set the first read chapter by hand ([@ashishsinghbora](https://github.com/ashishsinghbora), [@AntsyLich](https://github.com/AntsyLich)) ([#3930](https://github.com/mihonapp/mihon/pull/3930))
+- Fix an entry you read to the end being set to Reading instead of Completed when you add a tracker to it, and use the day you last read it as the finish date ([@cuong-tran](https://github.com/cuong-tran), [@AntsyLich](https://github.com/AntsyLich))
+- Fix trackers getting the day your phone went online again as the start or finish date of chapters you read offline ([@AntsyLich](https://github.com/AntsyLich))
+- Fix the days until the next expected update being one too low ([@AntsyLich](https://github.com/AntsyLich))
+- Fix entries expected the next day being left out of library updates on the day clocks go back ([@AntsyLich](https://github.com/AntsyLich))
+- Fix the next expected update showing as a day earlier after the time zone changes, or when restoring a backup in another one ([@AntsyLich](https://github.com/AntsyLich))
 - Fix a link opening the app during AniList, Bangumi, Shikimori or Hikka login linking the wrong account
 
 ## [v0.21.3] - 2026-10-26

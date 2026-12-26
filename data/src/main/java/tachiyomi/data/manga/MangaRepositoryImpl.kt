@@ -9,8 +9,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import logcat.LogPriority
 import tachiyomi.core.common.util.lang.toLong
@@ -33,6 +32,7 @@ import kotlin.time.Clock
 @ContributesBinding(AppScope::class)
 class MangaRepositoryImpl(
     private val database: Database,
+    private val timeZoneContext: TimeZoneContext,
 ) : MangaRepository {
 
     override suspend fun getMangaById(id: Long): Manga {
@@ -100,11 +100,10 @@ class MangaRepositoryImpl(
         excludedCategories: List<Long>,
         includedCategories: List<Long>,
     ): Flow<List<Manga>> {
-        val timeZone = TimeZone.currentSystemDefault()
-        val startOfDay = Clock.System.now().toLocalDateTime(timeZone).date.atStartOfDayIn(timeZone)
+        val today = Clock.System.now().toLocalDateTime(timeZoneContext.currentTimeZone()).date
         return database.mangaQueries
             .getUpcomingManga(
-                startOfDay = startOfDay,
+                today = today,
                 statuses = statuses,
                 includedEmpty = includedCategories.isEmpty(),
                 includedCategories = includedCategories,

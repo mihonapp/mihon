@@ -14,12 +14,15 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import okhttp3.OkHttpClient
 import tachiyomi.domain.track.model.Track
+import tachiyomi.domain.track.model.TrackDate
 import tachiyomi.i18n.MR
+import kotlin.time.Instant
 
 data class DummyTracker(
     override val id: Long,
     override val name: String,
     override val supportsReadingDates: Boolean = false,
+    override val keepsTimeOfReadingDates: Boolean = false,
     override val supportsPrivateTracking: Boolean = false,
     override val isLoggedIn: Boolean = false,
     override val isLoggedInFlow: Flow<Boolean> = flowOf(false),
@@ -104,6 +107,8 @@ data class DummyTracker(
         mangaId: Long,
     ) = Unit
 
+    override fun toTrackDate(instant: Instant): TrackDate = TrackDate.Moment(instant)
+
     override suspend fun setRemoteStatus(
         track: eu.kanade.tachiyomi.data.database.models.Track,
         status: Long,
@@ -121,12 +126,12 @@ data class DummyTracker(
 
     override suspend fun setRemoteStartDate(
         track: eu.kanade.tachiyomi.data.database.models.Track,
-        epochMillis: Long,
+        date: TrackDate?,
     ) = Unit
 
     override suspend fun setRemoteFinishDate(
         track: eu.kanade.tachiyomi.data.database.models.Track,
-        epochMillis: Long,
+        date: TrackDate?,
     ) = Unit
 
     override suspend fun setRemotePrivate(

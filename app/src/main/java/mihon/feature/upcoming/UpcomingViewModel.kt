@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.plus
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.yearMonth
@@ -46,6 +46,7 @@ class UpcomingViewModel(
     private val getUpcomingManga: GetUpcomingManga,
     val getCategories: GetCategories,
     val upcomingPreferences: UpcomingPreferences,
+    private val timeZoneContext: TimeZoneContext,
 ) : ViewModel() {
 
     private val subscriberGate = SubscriberGate()
@@ -55,7 +56,7 @@ class UpcomingViewModel(
 
     private val selectedYearMonth = MutableStateFlow(
         value = Clock.System.now()
-            .toLocalDateTime(TimeZone.currentSystemDefault())
+            .toLocalDateTime(timeZoneContext.currentTimeZone())
             .date
             .yearMonth,
     )
@@ -112,14 +113,8 @@ class UpcomingViewModel(
             .insertSeparatorsReversed { before, after ->
                 if (after != null) mangaCount++
 
-                val beforeDate = before?.manga
-                    ?.expectedNextUpdate
-                    ?.toLocalDateTime(TimeZone.currentSystemDefault())
-                    ?.date
-                val afterDate = after?.manga
-                    ?.expectedNextUpdate
-                    ?.toLocalDateTime(TimeZone.currentSystemDefault())
-                    ?.date
+                val beforeDate = before?.manga?.expectedNextUpdate
+                val afterDate = after?.manga?.expectedNextUpdate
 
                 if (beforeDate != afterDate && afterDate != null) {
                     UpcomingUIModel.Header(afterDate, mangaCount).also { mangaCount = 0 }
