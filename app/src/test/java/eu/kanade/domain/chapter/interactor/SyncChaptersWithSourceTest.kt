@@ -122,63 +122,27 @@ class SyncChaptersWithSourceTest {
     }
 
     @Test
-    fun `matches unnumbered chapters only when unchanged neighbors stay the same`() = runTest {
+    fun `matches uniquely named unnumbered chapters across URL changes`() = runTest {
         val result = runSync(
             stored = listOf(
-                storedChapter(id = 1, url = "/old-prologue", name = "Prologue", number = null, sourceOrder = 0),
-                storedChapter(id = 2, url = "/1", name = "Chapter 1", number = "1", sourceOrder = 1),
-                storedChapter(id = 3, url = "/old-omake", name = "Omake", number = null, sourceOrder = 2),
-                storedChapter(id = 4, url = "/2", name = "Chapter 2", number = "2", sourceOrder = 3),
-                storedChapter(id = 5, url = "/old-extra", name = "Extra", number = null, sourceOrder = 4),
-                storedChapter(id = 6, url = "/3", name = "Chapter 3", number = "3", sourceOrder = 5),
-                storedChapter(id = 7, url = "/old-epilogue", name = "Epilogue", number = null, sourceOrder = 6),
+                storedChapter(id = 1, url = "https://old.example/prologue", name = "Prologue", number = null),
+                storedChapter(id = 2, url = "https://old.example/1", name = "Chapter 1", number = "1"),
+                storedChapter(id = 3, url = "https://old.example/extra-a", name = "Extra", number = null),
+                storedChapter(id = 4, url = "https://old.example/extra-b", name = "Extra", number = null),
             ),
             remote = listOf(
-                remoteChapter(url = "/new-prologue", name = "Prologue", number = null),
-                remoteChapter(url = "/1", name = "Chapter 1", number = "1"),
-                remoteChapter(url = "/new-omake", name = "Omake", number = null),
-                remoteChapter(url = "/2", name = "Chapter 2", number = "2"),
-                remoteChapter(url = "/3", name = "Chapter 3", number = "3"),
-                remoteChapter(url = "/new-extra", name = "Extra", number = null),
-                remoteChapter(url = "/new-epilogue", name = "Epilogue", number = null),
-                remoteChapter(url = "/4", name = "Chapter 4", number = "4"),
-            ),
-        )
-
-        result.removedIds shouldBe listOf(5L)
-        result.added.map { it.url } shouldBe listOf("/new-extra", "/4")
-        result.updated.find { it.id == 1L }?.url shouldBe "/new-prologue"
-        result.updated.find { it.id == 3L }?.url shouldBe "/new-omake"
-        result.updated.find { it.id == 7L }?.url shouldBe "/new-epilogue"
-    }
-
-    @Test
-    fun `matches unnumbered chapters when every URL changes`() = runTest {
-        val result = runSync(
-            stored = listOf(
-                storedChapter(id = 1, url = "https://old.example/1", name = "Chapter 1", number = "1", sourceOrder = 0),
-                storedChapter(
-                    id = 2,
-                    url = "https://old.example/extra",
-                    name = "Extra",
-                    number = null,
-                    sourceOrder = 1,
-                ),
-                storedChapter(id = 3, url = "https://old.example/2", name = "Chapter 2", number = "2", sourceOrder = 2),
-            ),
-            remote = listOf(
+                remoteChapter(url = "https://new.example/prologue", name = "Prologue", number = null),
                 remoteChapter(url = "https://new.example/1", name = "Chapter 1", number = "1"),
-                remoteChapter(url = "https://new.example/extra", name = "Extra", number = null),
-                remoteChapter(url = "https://new.example/2", name = "Chapter 2", number = "2"),
+                remoteChapter(url = "https://new.example/extra-a", name = "Extra", number = null),
+                remoteChapter(url = "https://new.example/extra-b", name = "Extra", number = null),
             ),
         )
 
-        result.removedIds shouldBe emptyList()
-        result.added shouldBe emptyList()
+        result.removedIds shouldBe listOf(3L, 4L)
+        result.added.map { it.url } shouldBe listOf("https://new.example/extra-a", "https://new.example/extra-b")
         result.updated.map { it.id to it.url } shouldBe listOf(
-            1L to "https://new.example/1",
-            2L to "https://new.example/extra",
-            3L to "https://new.example/2",
+            1L to "https://new.example/prologue",
+            2L to "https://new.example/1",
         )
     }
 
