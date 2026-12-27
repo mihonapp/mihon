@@ -20,6 +20,7 @@ import mihon.domain.sync.repository.SyncRepository
 import tachiyomi.data.Database
 import tachiyomi.domain.backup.model.RestoredHistory
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.chapter.repository.ChapterRepository
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
@@ -73,7 +74,7 @@ class SyncRepositoryImpl(
                 // A cancelled sync stops between entries and rolls the whole batch back
                 currentCoroutineContext().ensureActive()
                 val manga = merge(entry) ?: return@forEach
-                mangaRepository.update(update(manga))
+                val _ = mangaRepository.update(update(manga))
             }
         }
     }
@@ -124,6 +125,17 @@ class SyncRepositoryImpl(
             remoteUpdateStrategy = manga.updateStrategy,
             userNotes = manga.notes,
             remoteMemo = manga.memo,
+            remoteAltTitles = manga.altTitles,
+            remoteBanner = manga.banner,
+            remoteLanguage = manga.language,
+            remoteContentRating = manga.contentRating,
+            remoteRating = manga.rating,
+            remoteReadingMode = manga.preferredReadingMode?.code?.toLong(),
+            remoteOriginalLanguage = manga.originalLanguage,
+            remoteExternalLinks = manga.externalLinks,
+            remoteExtraInfo = manga.extraInfo,
+            remoteTrackers = manga.trackers,
+            remoteStats = manga.stats,
         )
             .awaitAsOne()
         // After the insert, whose trigger dated the entry by this device's clock
@@ -162,13 +174,24 @@ class SyncRepositoryImpl(
             genre = details.genre,
             status = details.status,
             thumbnailUrl = details.thumbnailUrl,
+            altTitles = details.altTitles,
+            banner = details.banner,
+            language = details.language,
+            contentRating = details.contentRating,
+            rating = details.rating,
+            preferredReadingMode = details.preferredReadingMode,
+            originalLanguage = details.originalLanguage,
+            externalLinks = details.externalLinks,
+            extraInfo = details.extraInfo,
+            trackers = details.trackers,
+            stats = details.stats,
+            updateStrategy = details.updateStrategy,
             initialized = dbManga.initialized || incoming.initialized,
             // What the user chose for the entry follows the device that published: it published because
             // something changed there, and keeping the local choices sent the old ones straight back.
             viewerFlags = incoming.viewerFlags,
             chapterFlags = incoming.chapterFlags,
             notes = incoming.notes,
-            updateStrategy = incoming.updateStrategy,
             // Only this device knows when its chapter list last changed, unless the incoming list replaces it
             lastUpdate = if (chapterSet == ChapterSet.Incoming) entry.chapterListAt else dbManga.lastUpdate,
             // Merge both sides' data with the local one winning
@@ -192,6 +215,17 @@ class SyncRepositoryImpl(
             remoteUpdateStrategy = manga.updateStrategy,
             userNotes = manga.notes,
             remoteMemo = manga.memo,
+            remoteAltTitles = manga.altTitles,
+            remoteBanner = manga.banner,
+            remoteLanguage = manga.language,
+            remoteContentRating = manga.contentRating,
+            remoteRating = manga.rating,
+            remoteReadingMode = manga.preferredReadingMode?.code?.toLong(),
+            remoteOriginalLanguage = manga.originalLanguage,
+            remoteExternalLinks = manga.externalLinks,
+            remoteExtraInfo = manga.extraInfo,
+            remoteTrackers = manga.trackers,
+            remoteStats = manga.stats,
         )
         // After the update, whose trigger dated any change by this device's clock: the time the merge
         // settled on is the one both devices have to agree on.
@@ -275,11 +309,19 @@ class SyncRepositoryImpl(
             mangaId = chapter.mangaId,
             remoteUrl = chapter.url,
             remoteName = chapter.name,
-            remoteScanlator = chapter.scanlator,
+            remoteScanlators = chapter.scanlators,
+            remoteVolume = chapter.volume,
+            remoteNumber = chapter.number,
+            remoteLanguage = chapter.language,
+            remoteContentAccess = chapter.contentAccess.code.toLong(),
+            remoteUnlockAt = (chapter.contentAccess as? ContentAccess.Scheduled)?.unlockAt,
+            remoteNote = chapter.note,
+            remoteThumbnail = chapter.thumbnail,
+            remoteStats = chapter.stats,
+            remoteHasMusic = chapter.hasMusic,
             userRead = chapter.read,
             userBookmark = chapter.bookmark,
             userLastPageRead = chapter.lastPageRead,
-            remoteChapterNumber = chapter.chapterNumber,
             remoteOrder = chapter.sourceOrder,
             stateDateFetch = chapter.dateFetch,
             remoteDateUpload = chapter.dateUpload,

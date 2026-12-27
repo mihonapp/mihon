@@ -12,6 +12,8 @@ import logcat.LogPriority
 import mihon.app.di.appGraph
 import tachiyomi.core.common.util.system.logcat
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /**
  * Activity used to install extensions, because we can only receive the result of the installation
@@ -22,7 +24,7 @@ class ExtensionInstallActivity : Activity() {
     @Inject private lateinit var extensionManager: ExtensionManager
 
     // MIUI package installer bug workaround
-    private var ignoreUntil = 0L
+    private var ignoreUntil: TimeMark? = null
     private var ignoreResult = false
     private var hasIgnoredResult = false
 
@@ -38,7 +40,7 @@ class ExtensionInstallActivity : Activity() {
 
         if (hasMiuiPackageInstaller) {
             ignoreResult = true
-            ignoreUntil = System.nanoTime() + 1.seconds.inWholeNanoseconds
+            ignoreUntil = TimeSource.Monotonic.markNow() + 1.seconds
         }
 
         try {
@@ -51,7 +53,7 @@ class ExtensionInstallActivity : Activity() {
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (ignoreResult && System.nanoTime() < ignoreUntil) {
+        if (ignoreResult && ignoreUntil?.hasNotPassedNow() == true) {
             hasIgnoredResult = true
             return
         }

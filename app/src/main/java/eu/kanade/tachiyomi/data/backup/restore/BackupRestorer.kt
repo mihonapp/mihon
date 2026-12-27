@@ -24,6 +24,12 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.chunked
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.format
+import kotlinx.datetime.format.char
+import kotlinx.datetime.toLocalDateTime
 import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
@@ -31,13 +37,14 @@ import tachiyomi.domain.source.repository.StubSourceRepository
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlin.time.TimeSource
 
 @OptIn(ExperimentalAtomicApi::class)
 @AssistedInject
@@ -53,6 +60,7 @@ class BackupRestorer(
     private val backupDecoder: BackupDecoder,
     private val sourceManager: SourceManager,
     private val stubSourceRepository: StubSourceRepository,
+    private val timeZoneContext: TimeZoneContext,
 ) {
 
     @AssistedFactory
@@ -62,7 +70,7 @@ class BackupRestorer(
 
     private var restoreAmount = 0
     private val restoreProgress = AtomicInt(0)
-    private val errors = CopyOnWriteArrayList<Pair<Date, String>>()
+    private val errors = CopyOnWriteArrayList<Pair<Instant, String>>()
 
     /**
      * Mapping of source ID to source name from backup data
@@ -70,7 +78,7 @@ class BackupRestorer(
     private var sourceMapping: Map<Long, String> = emptyMap()
 
     suspend fun restore(uri: Uri, options: RestoreOptions) {
-        val startTime = System.currentTimeMillis()
+        val startTime = TimeSource.Monotonic.markNow()
 
         restoreFromFile(uri, options)
 
@@ -83,12 +91,12 @@ class BackupRestorer(
             }
         }
 
-        val time = System.currentTimeMillis() - startTime
+        val duration = startTime.elapsedNow()
 
         val logFile = writeErrorLog()
 
         notifier.showRestoreComplete(
-            time,
+            duration,
             errors.size,
             logFile.parent,
             logFile.name,
@@ -158,7 +166,7 @@ class BackupRestorer(
             .filter {
                 sourceManager.get(it.sourceId) == null && stubSourceRepository.getStubSource(it.sourceId) == null
             }
-            .forEach { stubSourceRepository.upsertStubSource(it.sourceId, lang = "", name = it.name) }
+            .forEach { stubSourceRepository.upsertStubSource(it.sourceId, language = it.language, name = it.name) }
     }
 
     private fun CoroutineScope.restoreCategories(backupCategories: List<BackupCategory>) = launch {
@@ -174,6 +182,7 @@ class BackupRestorer(
         )
     }
 
+    @IgnorableReturnValue
     private fun CoroutineScope.restoreManga(
         uri: Uri,
         backupCategories: List<BackupCategory>,
@@ -195,7 +204,7 @@ class BackupRestorer(
                 }
 
                 if (restoredAsBatch) {
-                    restoreProgress.addAndFetch(chunk.size)
+                    restoreProgress += chunk.size
                 } else {
                     chunk.forEach {
                         ensureActive()
@@ -205,10 +214,10 @@ class BackupRestorer(
                         } catch (e: Exception) {
                             ensureActive()
                             val sourceName = sourceMapping[it.source] ?: it.source.toString()
-                            errors.add(Date() to "${it.title} [$sourceName]: ${e.message}")
+                            errors.add(Clock.System.now() to "${it.title} [$sourceName]: ${e.message}")
                         }
 
-                        restoreProgress.incrementAndFetch()
+                        restoreProgress += 1
                     }
                 }
 
@@ -216,6 +225,7 @@ class BackupRestorer(
             }
     }
 
+    @IgnorableReturnValue
     private fun CoroutineScope.restoreAppPreferences(
         preferences: List<BackupPreference>,
         categories: List<BackupCategory>?,
@@ -237,6 +247,7 @@ class BackupRestorer(
         )
     }
 
+    @IgnorableReturnValue
     private fun CoroutineScope.restoreSourcePreferences(preferences: List<BackupSourcePreferences>) = launch {
         ensureActive()
         preferenceRestorer.restoreSource(preferences)
@@ -250,6 +261,7 @@ class BackupRestorer(
         )
     }
 
+    @IgnorableReturnValue
     private fun CoroutineScope.restoreExtensionStores(
         backupExtensionStores: List<BackupExtensionStore>,
     ) = launch {
@@ -262,10 +274,10 @@ class BackupRestorer(
                     try {
                         extensionStoreRestorer(it)
                     } catch (e: Exception) {
-                        errors.add(Date() to "Error Adding Repo: ${it.name} : ${e.message}")
+                        errors.add(Clock.System.now() to "Error Adding Repo: ${it.name} : ${e.message}")
                     }
 
-                    restoreProgress.incrementAndFetch()
+                    restoreProgress += 1
                 }
                 notifier.showRestoreProgress(
                     context.stringResource(MR.strings.extensionStores),
@@ -280,11 +292,12 @@ class BackupRestorer(
         try {
             if (errors.isNotEmpty()) {
                 val file = context.createFileInCacheDir("mihon_restore_error.txt")
-                val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
+                val timeZone = timeZoneContext.currentTimeZone()
 
                 file.bufferedWriter().use { out ->
-                    errors.forEach { (date, message) ->
-                        out.write("[${sdf.format(date)}] $message\n")
+                    errors.forEach { (time, message) ->
+                        val date = time.toLocalDateTime(timeZone).format(ERROR_DATE_FORMAT)
+                        out.write("[$date] $message\n")
                     }
                 }
                 return file
@@ -294,4 +307,16 @@ class BackupRestorer(
         }
         return File("")
     }
+}
+
+private val ERROR_DATE_FORMAT = LocalDateTime.Format {
+    date(LocalDate.Formats.ISO)
+    char(' ')
+    hour()
+    char(':')
+    minute()
+    char(':')
+    second()
+    char('.')
+    secondFraction(3)
 }

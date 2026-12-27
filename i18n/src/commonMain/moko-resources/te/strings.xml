@@ -39,7 +39,6 @@
     <string name="action_sort_last_read">చివరిగా చదివినది</string>
     <string name="action_sort_total">సమస్త అధ్యాయములు</string>
     <string name="action_sort_alpha">అక్షరక్రమములో</string>
-    <string name="action_filter_empty">ఫిల్టర్ను తొలగించుము</string>
     <string name="action_filter_unread">చదవనివి</string>
     <string name="action_filter_bookmarked">గుర్తు ఉంచబడినవి</string>
     <string name="action_filter">శోధకము</string>
@@ -101,7 +100,6 @@
     <string name="action_share">పంచుకొనుము</string>
     <string name="action_save">భద్రపరుచుము</string>
     <string name="action_reset">పునః స్థాపించుము</string>
-    <string name="action_open_log">విషయ చిట్టాను తెరువుము</string>
     <string name="action_restore">పునఃస్థాపనను చేయుము</string>
     <string name="action_webview_back">వెనుకకు</string>
     <string name="action_webview_forward">ముందుకు</string>
@@ -123,7 +121,6 @@
     <string name="action_order_by_upload_date">ఎగుమతి తారీఖును బట్టి</string>
     <string name="action_desc">అవరోహికము</string>
     <string name="action_install">ప్రతిష్ఠాపించుము</string>
-    <string name="action_undo">పూర్వ స్థితికి వెళ్ళుము</string>
     <string name="theme_monet">క్రియాశీలము</string>
     <string name="action_show_errors">తప్పిద వివరములను చూచుటకై నొక్కుము</string>
     <string name="theme_greenapple">ఆకుపచ్చ సేవఫలము</string>
@@ -187,7 +184,6 @@
     <string name="none">ఏమిలేదు</string>
     <string name="version">సంస్కరణ</string>
     <string name="dropped">విడిచెను</string>
-    <string name="portrait">చిత్తరువు</string>
     <string name="landscape">ప్రకృతి దృశ్యం</string>
     <string name="paused">నిలిపివేయబడింది</string>
 </resources>

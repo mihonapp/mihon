@@ -114,13 +114,14 @@ private fun HistoryScreenContent(
     val timeFormatter = remember(timeFormat, locale, is24HourSystem) {
         UiPreferences.timeFormat(timeFormat, locale.platformLocale, is24HourSystem)
     }
+    val timeZone = context.appGraph.timeZoneContext.currentTimeZone()
 
     FastScrollLazyColumn(
         contentPadding = contentPadding,
     ) {
         items(
             items = history,
-            key = { "history-${it.hashCode()}" },
+            key = { it.key },
             contentType = {
                 when (it) {
                     is HistoryUiModel.Header -> "header"
@@ -141,6 +142,7 @@ private fun HistoryScreenContent(
                         modifier = Modifier.animateItem(),
                         history = value,
                         timeFormatter = timeFormatter,
+                        timeZone = timeZone,
                         onClickCover = { onClickCover(value) },
                         onClickResume = { onClickResume(value) },
                         onClickDelete = { onClickDelete(value) },
@@ -153,8 +155,15 @@ private fun HistoryScreenContent(
 }
 
 sealed interface HistoryUiModel {
-    data class Header(val date: LocalDate) : HistoryUiModel
-    data class Item(val item: HistoryWithRelations) : HistoryUiModel
+    val key: String
+
+    data class Header(val date: LocalDate) : HistoryUiModel {
+        override val key: String get() = "history-header-$date"
+    }
+
+    data class Item(val item: HistoryWithRelations) : HistoryUiModel {
+        override val key: String get() = "history-${item.id}"
+    }
 }
 
 @PreviewLightDark

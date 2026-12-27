@@ -11,6 +11,7 @@ import tachiyomi.core.common.i18n.stringResource
  * @param resource the text resource.
  * @param duration the duration of the toast. Defaults to short.
  */
+@IgnorableReturnValue
 fun Context.toast(
     resource: StringResource,
     duration: Int = Toast.LENGTH_SHORT,
@@ -25,6 +26,7 @@ fun Context.toast(
  * @param text the text to display.
  * @param duration the duration of the toast. Defaults to short.
  */
+@IgnorableReturnValue
 fun Context.toast(
     text: String?,
     duration: Int = Toast.LENGTH_SHORT,

@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.Json
 import logcat.LogPriority
@@ -73,6 +74,7 @@ class SyncManager(
     private val fetchInterval: FetchInterval,
     private val backupCreatorFactory: BackupCreator.Factory,
     private val storageManager: StorageManager,
+    private val timeZoneContext: TimeZoneContext,
 ) {
 
     /**
@@ -162,7 +164,7 @@ class SyncManager(
         } catch (e: Exception) {
             // Still record the failure: a history that only shows successes hides the problem.
             val entry = tally.toEntry(device.id, device.name, startedAt, error = e.message ?: e::class.simpleName)
-            runCatching { history.record(syncPreferences.rootFolderId().get(), entry) }
+            history.record(syncPreferences.rootFolderId().get(), entry)
             throw e
         }
     }
@@ -186,7 +188,7 @@ class SyncManager(
 
         // Explains the folder to whoever finds it in their Drive later. Written once.
         if (driveApi.findFile(SyncLayout.README_FILE, root.id) == null) {
-            driveApi.create(
+            val _ = driveApi.create(
                 name = SyncLayout.README_FILE,
                 parentId = root.id,
                 content = SyncLayout.readmeContent.toByteArray(),
@@ -298,9 +300,9 @@ class SyncManager(
         private val favouritesBefore: Map<Pair<Long, String>, Manga>,
         private val tally: SyncTally,
     ) {
-        private val timeZone = TimeZone.currentSystemDefault()
+        private val timeZone = timeZoneContext.currentTimeZone()
         private val now = Clock.System.now().toLocalDateTime(timeZone)
-        private val fetchWindow = fetchInterval.getWindow(now.date, timeZone)
+        private val fetchWindow = fetchInterval.getWindow(now.date)
 
         /**
          * False when the shard could not be merged. It is then left for the next round rather than
@@ -316,7 +318,7 @@ class SyncManager(
             for (backupManga in backup.backupManga) {
                 val before = favouritesBefore[backupManga.source to backupManga.url]
                 try {
-                    syncRepository.merge(listOf(backupManga.toSyncedManga(categoryIndex))) {
+                    syncRepository.merge(listOf(backupManga.toSyncedManga(categoryIndex, timeZone))) {
                         fetchInterval.withFetchInterval(it, now, timeZone, fetchWindow)
                     }
                 } catch (e: CancellationException) {
@@ -339,7 +341,7 @@ class SyncManager(
      * them by position on the device that wrote it, which nothing here can resolve: its memberships are
      * left as they are until that device publishes the entry again.
      */
-    private fun BackupManga.toSyncedManga(categoryIndex: SyncCategoryIndex) = SyncedManga(
+    private fun BackupManga.toSyncedManga(categoryIndex: SyncCategoryIndex, timeZone: TimeZone) = SyncedManga(
         manga = getMangaImpl(),
         chapters = chapters.map { SyncedChapter(it.toChapterImpl(), it.readModifiedAt) },
         categoryIds = categories
@@ -349,7 +351,7 @@ class SyncManager(
             val history = it.getHistoryImpl()
             RestoredHistory(it.url, history.readAt, history.readDuration)
         },
-        tracks = tracking.map { it.getTrackImpl() },
+        tracks = tracking.map { it.getTrackImpl(timeZone) },
         excludedScanlators = excludedScanlators,
         favoriteChangedAt = favoriteModifiedAt ?: 0L,
         chapterListAt = chapterListAt.takeIf { it > 0 }?.let(Instant::fromEpochMilliseconds),
@@ -610,7 +612,7 @@ class SyncManager(
             val file = directory?.createFile(SAFETY_FILE_NAME)
                 ?: error("Could not create a file for the pre-sync safety backup")
 
-            backupCreatorFactory.create(isAutoBackup = false).backup(file.uri, BackupOptions())
+            val _ = backupCreatorFactory.create(isAutoBackup = false).backup(file.uri, BackupOptions())
             syncPreferences.safetyBackupDone().set(true)
             logcat(LogPriority.INFO) { "Wrote a pre-sync safety backup to ${file.uri}" }
         } catch (e: Exception) {

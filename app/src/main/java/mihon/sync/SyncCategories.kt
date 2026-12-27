@@ -126,7 +126,9 @@ class SyncCategories(
 
         for (entry in merged.entries.filter { it.deleted }) {
             val localId = localIds.remove(entry.id) ?: continue
-            if (localId in current) deleteCategory.await(localId)
+            if (localId in current) {
+                val _ = deleteCategory.await(localId)
+            }
         }
 
         val live = merged.live

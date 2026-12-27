@@ -8,7 +8,6 @@ import eu.kanade.tachiyomi.data.backup.models.BackupChapter
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.BackupTracking
 import kotlinx.serialization.protobuf.ProtoBuf
-import mihon.core.common.extensions.JsonObjectEmptyBytes
 import okio.buffer
 import okio.gzip
 import okio.sink
@@ -63,9 +62,8 @@ class SyncCodec(
      * every one of them: they are only left out of the comparison.
      */
     fun identityDigest(payload: ByteArray): String {
-        val backup = decode(payload)
-        backup.backupManga.forEach { it.reduceToIdentity() }
-        return digest(protoBuf.encodeToByteArray(Backup.serializer(), backup))
+        val identity = Backup(backupManga = decode(payload).backupManga.map { it.toIdentity() })
+        return digest(protoBuf.encodeToByteArray(Backup.serializer(), identity))
     }
 
     /**
@@ -84,59 +82,48 @@ class SyncCodec(
     fun md5(payload: ByteArray): String =
         MessageDigest.getInstance("MD5").digest(payload).joinToString("") { "%02x".format(it) }
 
-    private fun BackupManga.reduceToIdentity() {
-        dateAdded = 0
-        chapterListAt = 0
+    /**
+     * Built from the fields that count rather than by blanking the others, so a field the backup gains
+     * later stays out until it is listed here.
+     */
+    private fun BackupManga.toIdentity() = BackupManga(
+        source = source,
+        url = url,
+        favorite = favorite,
+        favoriteModifiedAt = favoriteModifiedAt,
+        viewer_flags = viewer_flags,
+        chapterFlags = chapterFlags,
+        notes = notes,
+        categories = categories.sorted(),
+        excludedScanlators = excludedScanlators.sorted(),
+        history = history.sortedBy { it.url },
+        tracking = tracking
+            .map { it.toIdentity() }
+            .sortedWith(compareBy({ it.syncId }, { it.mediaId })),
+        chapters = chapters
+            .map { it.toIdentity() }
+            .sortedBy { it.url },
+    )
 
-        title = ""
-        artist = null
-        author = null
-        description = null
-        genre = emptyList()
-        status = 0
-        thumbnailUrl = null
-        initialized = false
-        memo = JsonObjectEmptyBytes
-
-        categories = categories.sorted()
-        excludedScanlators = excludedScanlators.sorted()
-        history = history.sortedBy { it.url }
-        tracking = tracking.sortedWith(compareBy({ it.syncId }, { it.mediaId }))
-        chapters = chapters.sortedBy { it.url }
-
-        chapters.forEach { it.reduceToIdentity() }
-        tracking.forEach { it.reduceToIdentity() }
-    }
+    private fun BackupChapter.toIdentity() = BackupChapter(
+        url = url,
+        name = "",
+        read = read,
+        bookmark = bookmark,
+        lastPageRead = lastPageRead,
+        readModifiedAt = readModifiedAt,
+    )
 
     /**
-     * What is left is the chapter's identity and its reading state: read, bookmarked, how far, and
-     * when that was decided.
+     * The binding and the furthest chapter read, the only parts of a track the merge takes from the
+     * other side.
      */
-    private fun BackupChapter.reduceToIdentity() {
-        dateFetch = 0
-        dateUpload = 0
-
-        name = ""
-        scanlator = null
-        chapterNumber = 0f
-        sourceOrder = 0
-        memo = JsonObjectEmptyBytes
-    }
-
-    /**
-     * What is left is the binding and the furthest chapter read, the only parts of a track the merge
-     * takes from the other side. Status, score and dates come from the tracker itself.
-     */
-    private fun BackupTracking.reduceToIdentity() {
-        title = ""
-        trackingUrl = ""
-        totalChapters = 0
-        score = 0f
-        status = 0
-        startedReadingDate = 0
-        finishedReadingDate = 0
-        this.private = false
-    }
+    private fun BackupTracking.toIdentity() = BackupTracking(
+        syncId = syncId,
+        libraryId = libraryId,
+        mediaId = mediaId,
+        lastChapterRead = lastChapterRead,
+    )
 
     private fun digest(payload: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(payload).joinToString("") { "%02x".format(it) }

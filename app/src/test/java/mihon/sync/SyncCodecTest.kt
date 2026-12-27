@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.source.model.UpdateStrategy
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.protobuf.ProtoBuf
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Execution
@@ -63,12 +64,24 @@ class SyncCodecTest {
             manga.status = 2
             manga.thumbnailUrl = "https://cdn.example/cover.webp?token=rotated"
             manga.initialized = false
+            manga.updateStrategy = UpdateStrategy.ONLY_FETCH_ONCE
+            manga.altTitles = listOf("Another title")
+            manga.banner = "https://cdn.example/banner.webp"
+            manga.language = "fr"
+            manga.score = 80
+            manga.views = 12_000
+            manga.trackers = mapOf("anilist" to "1")
+            manga.nextUpdate = LocalDate(2026, 12, 27)
             manga.memo = """{"path":"/read/other/"}""".toByteArray()
             manga.chapters.forEach { chapter ->
                 chapter.name = "Renamed by the source"
                 chapter.scanlator = "Another group"
                 chapter.chapterNumber = 99f
                 chapter.sourceOrder = 99
+                chapter.number = "99"
+                chapter.scanlators = listOf("Another group")
+                chapter.language = "fr"
+                chapter.views = 300
                 chapter.memo = """{"path":"/ep/other/"}""".toByteArray()
             }
         }
@@ -98,7 +111,6 @@ class SyncCodecTest {
             change("notes") { it.notes = "Reread from episode 3" },
             change("reading mode") { it.viewer_flags = 4 },
             change("chapter sorting") { it.chapterFlags = 2 },
-            change("update strategy") { it.updateStrategy = UpdateStrategy.ONLY_FETCH_ONCE },
             change("categories") { it.categories = it.categories + 3L },
             change("excluded scanlators") { it.excludedScanlators = it.excludedScanlators + "Group C" },
             change("chapter read") { it.chapters[1].read = true },
@@ -125,7 +137,7 @@ class SyncCodecTest {
     @Test
     fun `the digest leaves the published payload untouched`() {
         val payload = codec.encode(Backup(backupManga = listOf(entry())))
-        codec.identityDigest(payload)
+        val _ = codec.identityDigest(payload)
 
         val published = codec.decode(payload).backupManga.single()
         published.title shouldBe "A Druid's Healing Days"

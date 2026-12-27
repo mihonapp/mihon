@@ -52,6 +52,6 @@ data class SyncShardState(
         remote.version == remoteVersion || (remoteMd5.isNotEmpty() && remote.md5Checksum == remoteMd5)
 
     companion object {
-        const val CURRENT_FORMAT = 3
+        const val CURRENT_FORMAT = 4
     }
 }

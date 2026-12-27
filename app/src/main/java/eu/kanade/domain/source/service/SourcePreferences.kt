@@ -13,6 +13,7 @@ import tachiyomi.core.common.preference.getEnum
 import tachiyomi.core.common.preference.getEnumSet
 import tachiyomi.core.common.preference.getLongArray
 import tachiyomi.domain.library.model.LibraryDisplayMode
+import tachiyomi.domain.manga.model.ContentRating
 
 @Inject
 @SingleIn(AppScope::class)
@@ -46,6 +47,12 @@ class SourcePreferences(
     val enabledContentWarnings: Preference<Set<ContentWarning>> = preferenceStore.getEnumSet(
         "enabled_content_warnings",
         setOf(ContentWarning.SAFE, ContentWarning.MIXED, ContentWarning.NSFW),
+    )
+
+    val maxContentRating: Preference<ContentRating> = preferenceStore.getEnum(
+        "max_content_rating",
+        // Mature may contain sexual content, which hiding NSFW extensions asks to keep out
+        if (ContentWarning.NSFW in enabledContentWarnings.get()) ContentRating.Adults else ContentRating.Teen,
     )
 
     val applyContentWarningsToInstalled: Preference<Boolean> = preferenceStore.getBoolean(

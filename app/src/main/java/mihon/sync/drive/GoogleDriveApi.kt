@@ -230,7 +230,7 @@ class GoogleDriveApi(
      */
     suspend fun delete(fileId: String): Unit = withContext(Dispatchers.IO) {
         val url = "$API_BASE/files/$fileId".toHttpUrl()
-        executeOrNullOnMissing { token ->
+        val _ = executeOrNullOnMissing { token ->
             Request.Builder().url(url).headers(authHeaders(token)).delete().build()
         }
     }

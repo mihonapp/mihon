@@ -23,6 +23,7 @@ fun File.getUriCompat(context: Context): Uri {
  *
  * @see File.copyTo
  */
+@IgnorableReturnValue
 fun File.copyAndSetReadOnlyTo(target: File, overwrite: Boolean = false, bufferSize: Int = DEFAULT_BUFFER_SIZE): File {
     if (!this.exists()) {
         throw NoSuchFileException(file = this, reason = "The source file doesn't exist.")

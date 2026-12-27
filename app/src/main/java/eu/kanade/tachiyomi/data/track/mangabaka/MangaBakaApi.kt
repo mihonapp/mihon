@@ -20,12 +20,10 @@ import eu.kanade.tachiyomi.network.PUT
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.network.parseAs
 import eu.kanade.tachiyomi.util.PkceUtil
-import eu.kanade.tachiyomi.util.lang.toLocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -33,7 +31,7 @@ import okhttp3.FormBody
 import okhttp3.Headers.Companion.headersOf
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
-import uy.kohesive.injekt.injectLazy
+import tachiyomi.domain.track.model.TrackDate
 import java.math.RoundingMode
 import java.security.SecureRandom
 import java.util.Base64
@@ -44,9 +42,9 @@ class MangaBakaApi(
     private val trackerId: Long,
     baseClient: OkHttpClient,
     interceptor: MangaBakaInterceptor,
+    private val json: Json,
+    private val timeZoneContext: TimeZoneContext,
 ) {
-
-    private val json: Json by injectLazy()
 
     private val client = baseClient.newBuilder().addInterceptor {
         it.request().newBuilder()
@@ -67,6 +65,7 @@ class MangaBakaApi(
     suspend fun addLibManga(track: Track): Track {
         return withContext(Dispatchers.IO) {
             val url = "$LIBRARY_API_URL/${track.remote_id}"
+            val timeZone = timeZoneContext.currentTimeZone()
             val body = buildJsonObject {
                 put("is_private", track.private)
                 put("state", track.toApiStatus())
@@ -76,12 +75,12 @@ class MangaBakaApi(
                 if (track.score > 0) {
                     put("rating", track.score.toInt().coerceIn(0, 100))
                 }
-                if (track.started_reading_date > 0) {
-                    put("start_date", track.started_reading_date.toLocalDate().toString())
-                }
-                if (track.finished_reading_date > 0) {
-                    put("finish_date", track.finished_reading_date.toLocalDate().toString())
-                }
+                track.started_reading_date
+                    ?.toLocalDate(timeZone)
+                    ?.let { put("start_date", it.toString()) }
+                track.finished_reading_date
+                    ?.toLocalDate(timeZone)
+                    ?.let { put("finish_date", it.toString()) }
             }
                 .toString()
                 .toRequestBody()
@@ -124,9 +123,10 @@ class MangaBakaApi(
                         remote_id = track.remote_id
                         title = additionalData.chooseBestTitle()
                         status = userData.getStatus()
+                        total_chapters = additionalData.finalChapter
                         score = userData.rating?.toDouble() ?: 0.0
-                        started_reading_date = parseIsoDateAsLocalStartOfDay(userData.startDate) ?: 0
-                        finished_reading_date = parseIsoDateAsLocalStartOfDay(userData.finishDate) ?: 0
+                        started_reading_date = parseDate(userData.startDate)
+                        finished_reading_date = parseDate(userData.finishDate)
                         last_chapter_read = userData.progressChapter ?: 0.0
                         private = userData.isPrivate
                     }
@@ -144,6 +144,7 @@ class MangaBakaApi(
     suspend fun updateLibManga(track: Track): Track {
         return withContext(Dispatchers.IO) {
             val url = "$LIBRARY_API_URL/${track.remote_id}"
+            val timeZone = timeZoneContext.currentTimeZone()
             val body = buildJsonObject {
                 put("state", track.toApiStatus())
                 put("is_private", track.private)
@@ -157,16 +158,8 @@ class MangaBakaApi(
                 } else {
                     put("rating", null)
                 }
-                if (track.started_reading_date > 0) {
-                    put("start_date", track.started_reading_date.toLocalDate().toString())
-                } else {
-                    put("start_date", null)
-                }
-                if (track.finished_reading_date > 0) {
-                    put("finish_date", track.finished_reading_date.toLocalDate().toString())
-                } else {
-                    put("finish_date", null)
-                }
+                put("start_date", track.started_reading_date?.toLocalDate(timeZone)?.toString())
+                put("finish_date", track.finished_reading_date?.toLocalDate(timeZone)?.toString())
             }
                 .toString()
                 .toRequestBody()
@@ -210,6 +203,7 @@ class MangaBakaApi(
             }
             authors = item.authors.orEmpty()
             artists = item.artists.orEmpty()
+            total_chapters = item.finalChapter
         }
     }
 
@@ -267,14 +261,12 @@ class MangaBakaApi(
 
     fun verifyOAuthState(state: String): Boolean = state == oauthStateParam
 
-    private fun parseIsoDateAsLocalStartOfDay(isoDate: String?): Long? {
+    private fun parseDate(isoDate: String?): TrackDate? {
         // The v1 API returns full ISO 8601 strings with a midnight-UTC-truncated time component, regardless of the
         // actual time of the change made.
         return isoDate
             ?.substringBefore("T")
-            ?.let { LocalDate.parse(it) }
-            ?.atStartOfDayIn(TimeZone.currentSystemDefault())
-            ?.toEpochMilliseconds()
+            ?.let { TrackDate.Day(LocalDate.parse(it)) }
     }
 
     companion object {

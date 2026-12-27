@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalContext
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
 import eu.kanade.tachiyomi.util.system.toast
+import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -18,7 +19,8 @@ import tachiyomi.presentation.core.i18n.stringResource
  * What the sync occupies, on the device and on the account, and the way to make this device start
  * over. Looked at once in a while, so kept off the main sync settings.
  */
-object SyncStorageScreen : SearchableSettings {
+@Serializable
+data object SyncStorageScreen : SearchableSettings {
 
     @ReadOnlyComposable
     @Composable

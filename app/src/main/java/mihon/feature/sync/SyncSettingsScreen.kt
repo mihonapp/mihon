@@ -7,15 +7,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 import logcat.LogPriority
 import mihon.app.di.appGraph
-import mihon.feature.extension.missing.MissingExtensionsScreen
+import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.MissingExtensionsRoute
+import mihon.core.navigation.SyncHistoryRoute
 import mihon.sync.SyncPreferences
 import mihon.sync.job.SyncJob
 import tachiyomi.core.common.util.system.logcat
@@ -31,7 +32,8 @@ import tachiyomi.presentation.core.util.collectAsState
  * and options that depend on a switch sit indented under it, so turning that switch off visibly
  * takes its dependants with it.
  */
-object SyncSettingsScreen : SearchableSettings {
+@Serializable
+data object SyncSettingsScreen : SearchableSettings {
 
     @ReadOnlyComposable
     @Composable
@@ -72,7 +74,7 @@ object SyncSettingsScreen : SearchableSettings {
     private fun getAccountCard(isLinked: Boolean, accountEmail: String, isEnabled: Boolean): Preference {
         val context = LocalContext.current
         val uriHandler = LocalUriHandler.current
-        val navigator = LocalNavigator.currentOrThrow
+        val navigator = LocalNavigator.current
         val auth = remember { context.appGraph.googleDriveAuth }
         val syncPreferences = remember { context.appGraph.syncPreferences }
         val lastSyncAt by syncPreferences.lastSyncAt().collectAsState()
@@ -108,7 +110,7 @@ object SyncSettingsScreen : SearchableSettings {
                         }
                     }
                 },
-                onOpenHistory = { navigator.push(SyncHistoryScreen()) },
+                onOpenHistory = { navigator.push(SyncHistoryRoute) },
                 onOpenStorage = { navigator.push(SyncStorageScreen) },
             )
         }
@@ -176,7 +178,7 @@ object SyncSettingsScreen : SearchableSettings {
 
     @Composable
     private fun getSourcesGroup(active: Boolean, syncPreferences: SyncPreferences): Preference.PreferenceGroup {
-        val navigator = LocalNavigator.currentOrThrow
+        val navigator = LocalNavigator.current
         val syncStores by syncPreferences.syncExtensionStores().collectAsState()
 
         return Preference.PreferenceGroup(
@@ -204,7 +206,7 @@ object SyncSettingsScreen : SearchableSettings {
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.missing_ext_screen_title),
                     subtitle = stringResource(MR.strings.missing_ext_screen_summary),
-                    onClick = { navigator.push(MissingExtensionsScreen()) },
+                    onClick = { navigator.push(MissingExtensionsRoute) },
                 ),
             ),
         )

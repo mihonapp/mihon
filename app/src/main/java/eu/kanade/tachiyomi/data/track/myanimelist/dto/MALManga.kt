@@ -40,5 +40,6 @@ data class MALAuthor(
 
 @Serializable
 data class MALMangaCovers(
-    val large: String = "",
+    val large: String? = null,
+    val medium: String? = null,
 )

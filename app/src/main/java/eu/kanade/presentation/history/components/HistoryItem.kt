@@ -24,6 +24,7 @@ import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.util.lang.toTimestampString
+import kotlinx.datetime.TimeZone
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Delete
 import mihon.icons.materialsymbols.rounded.Favorite
@@ -40,6 +41,7 @@ private val HistoryItemHeight = 96.dp
 fun HistoryItem(
     history: HistoryWithRelations,
     timeFormatter: DateTimeFormatter,
+    timeZone: TimeZone,
     onClickCover: () -> Unit,
     onClickResume: () -> Unit,
     onClickDelete: () -> Unit,
@@ -71,8 +73,8 @@ fun HistoryItem(
                 overflow = TextOverflow.Ellipsis,
                 style = textStyle,
             )
-            val readAt = remember(timeFormatter, history.readAt) {
-                history.readAt?.toTimestampString(timeFormatter) ?: ""
+            val readAt = remember(timeFormatter, timeZone, history.readAt) {
+                history.readAt?.toTimestampString(timeFormatter, timeZone) ?: ""
             }
             Text(
                 text = if (history.chapterNumber > -1) {
@@ -120,6 +122,7 @@ private fun HistoryItemPreviews(
             HistoryItem(
                 history = historyWithRelations,
                 timeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT),
+                timeZone = TimeZone.UTC,
                 onClickCover = {},
                 onClickResume = {},
                 onClickDelete = {},

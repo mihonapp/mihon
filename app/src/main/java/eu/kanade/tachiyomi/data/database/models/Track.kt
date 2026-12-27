@@ -2,6 +2,7 @@
 
 package eu.kanade.tachiyomi.data.database.models
 
+import tachiyomi.domain.track.model.TrackDate
 import java.io.Serializable
 
 interface Track : Serializable {
@@ -26,9 +27,9 @@ interface Track : Serializable {
 
     var status: Long
 
-    var started_reading_date: Long
+    var started_reading_date: TrackDate?
 
-    var finished_reading_date: Long
+    var finished_reading_date: TrackDate?
 
     var tracking_url: String
 

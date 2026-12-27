@@ -102,6 +102,8 @@ class SyncCatalog(
         val merged = Backup(
             backupManga = emptyList(),
             backupSources = (local.backupSources + remote?.backupSources.orEmpty())
+                // Lists written before the language travelled have none
+                .sortedBy { it.language.isBlank() }
                 .distinctBy { it.sourceId }
                 .sortedBy { it.sourceId },
             backupExtensionStores = (local.backupExtensionStores + remoteStores)
@@ -158,7 +160,7 @@ class SyncCatalog(
             .distinct()
             .map { sourceManager.getOrStub(it) }
             .filter { it.name.isNotBlank() }
-            .map { BackupSource(name = it.name, sourceId = it.id) }
+            .map { BackupSource(name = it.name, sourceId = it.id, language = it.language) }
     }
 
     /**
@@ -171,11 +173,13 @@ class SyncCatalog(
         for (source in sources) {
             if (source.name.isBlank()) continue
             val existing = stubSourceRepository.getStubSource(source.sourceId)
-            if (existing != null && existing.name.isNotBlank()) continue
+            val name = existing?.name.orEmpty().ifBlank { source.name }
+            val language = existing?.language.orEmpty().ifBlank { source.language }
+            if (existing?.name == name && existing.language == language) continue
             stubSourceRepository.upsertStubSource(
                 id = source.sourceId,
-                lang = existing?.lang.orEmpty(),
-                name = source.name,
+                language = language,
+                name = name,
             )
         }
     }

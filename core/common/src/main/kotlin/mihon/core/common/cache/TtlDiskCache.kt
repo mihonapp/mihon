@@ -114,6 +114,7 @@ class TtlDiskCache(
      * Stores what [write] writes as [key]'s value, replacing any there is. Nothing is stored when [write] throws.
      */
     @Throws(IOException::class)
+    @IgnorableReturnValue
     suspend fun put(key: String, write: (OutputStream) -> Unit): File = withContext(dispatcher) {
         // Before the temporary file exists, as loading deletes those left over
         mutex.withLock { load() }
@@ -146,6 +147,7 @@ class TtlDiskCache(
         }
     }
 
+    @IgnorableReturnValue
     suspend fun remove(key: String): Boolean = locked {
         val entry = entries[fileName(key)] ?: return@locked false
         remove(entry)

@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZoneContext
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.updates.interactor.GetUpdates
@@ -28,6 +29,7 @@ import tachiyomi.domain.updates.interactor.GetUpdates
 class WidgetManager(
     private val getUpdates: GetUpdates,
     private val securityPreferences: SecurityPreferences,
+    private val timeZoneContext: TimeZoneContext,
 ) {
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -48,7 +50,7 @@ class WidgetManager(
                     combine(
                         getUpdates.subscribe(
                             read = false,
-                            after = BaseUpdatesGridGlanceWidget.DateLimit,
+                            after = BaseUpdatesGridGlanceWidget.dateLimit(timeZoneContext.currentTimeZone()),
                         ),
                         securityPreferences.useAuthenticator.changes(),
                         transform = { a, b -> a to b },

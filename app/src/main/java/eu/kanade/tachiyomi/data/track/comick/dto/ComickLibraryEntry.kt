@@ -15,7 +15,7 @@ data class ComickLibraryEntry(
             title = data.title
             status = data.status.fromApiListStatus()
             last_chapter_read = data.progress?.number?.toDouble() ?: 0.0
-            score = data.rating?.toDouble() ?: 0.0
+            score = data.rating ?: 0.0
         }
     }
 }
@@ -26,7 +26,7 @@ data class ComickLibraryEntryItem(
     val title: String,
     val status: Long,
     val progress: ComickLibraryEntryProgress?,
-    val rating: Int?,
+    val rating: Double?,
 )
 
 @Serializable

@@ -204,6 +204,10 @@ class ReaderPreferences(
         false,
     )
 
+    val autoScroll: Preference<Boolean> = preferenceStore.getBoolean("pref_reader_auto_scroll", false)
+
+    val autoScrollInterval: Preference<Int> = preferenceStore.getInt("pref_reader_auto_scroll_interval", 8)
+
     // endregion
 
     // region WebGpu
@@ -222,6 +226,12 @@ class ReaderPreferences(
 
     val continuousGap: Preference<Int> = preferenceStore.getInt("webgpu_continuous_gap", 10)
 
+    val fastRenderingOnly: Preference<Boolean> = preferenceStore.getBoolean("webgpu_fast_rendering_only", false)
+
+    val holdUntilFinal: Preference<Boolean> = preferenceStore.getBoolean("webgpu_hold_until_final", false)
+
+    val cropInsteadOfZoom: Preference<Boolean> = preferenceStore.getBoolean("webgpu_crop_instead_of_zoom", false)
+
     val disableDoubleTapGestures: Preference<Boolean> =
         preferenceStore.getBoolean("webgpu_disable_double_tap_gestures", false)
 
@@ -236,6 +246,22 @@ class ReaderPreferences(
     /** In run order. */
     val tileFilters: Preference<List<WebGpuShader>> = preferenceStore.getObjectFromString(
         "webgpu_tile_filters",
+        emptyList(),
+        WebGpuShaders::serialize,
+        WebGpuShaders::deserialize,
+    )
+
+    /** At most one; none for the default. */
+    val upscaler: Preference<List<WebGpuShader>> = preferenceStore.getObjectFromString(
+        "webgpu_upscaler",
+        emptyList(),
+        WebGpuShaders::serialize,
+        WebGpuShaders::deserialize,
+    )
+
+    /** At most one; none for the default. */
+    val downscaler: Preference<List<WebGpuShader>> = preferenceStore.getObjectFromString(
+        "webgpu_downscaler",
         emptyList(),
         WebGpuShaders::serialize,
         WebGpuShaders::deserialize,
@@ -379,6 +405,8 @@ class ReaderPreferences(
         const val WEBTOON_PADDING_MAX = 25
 
         const val MILLI_CONVERSION = 100
+
+        val AUTO_SCROLL_INTERVALS = 1..30
 
         val TapZones = listOf(
             MR.strings.label_default,
