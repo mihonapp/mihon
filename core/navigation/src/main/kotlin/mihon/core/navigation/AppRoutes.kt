@@ -130,6 +130,9 @@ data object DebugInfoRoute : NavKey
 data object ExtensionStoresRoute : NavKey
 
 @Serializable
+data object MissingExtensionsRoute : NavKey
+
+@Serializable
 data object OpenSourceLicensesRoute : NavKey
 
 @Serializable
@@ -137,6 +140,9 @@ data class RestoreBackupRoute(val uri: String) : NavKey
 
 @Serializable
 data object SettingsSearchRoute : NavKey
+
+@Serializable
+data object SyncHistoryRoute : NavKey
 
 @Serializable
 data object WorkerInfoRoute : NavKey {

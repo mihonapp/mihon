@@ -48,6 +48,7 @@ import eu.kanade.presentation.more.settings.Preference
 import kotlinx.coroutines.flow.collectLatest
 import mihon.core.navigation.LocalBackButtonVisibility
 import mihon.core.navigation.LocalNavigator
+import mihon.feature.sync.SyncSettingsScreen
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Close
 import tachiyomi.i18n.MR
@@ -283,6 +284,7 @@ private val settingScreens = listOf(
     SettingsTrackingScreen,
     SettingsBrowseScreen,
     SettingsDataScreen,
+    SyncSettingsScreen,
     SettingsSecurityScreen,
     SettingsAdvancedScreen,
 )

@@ -73,6 +73,12 @@ class BackupManga(
     @ProtoNumber(126) var followers: Long? = null,
     @ProtoNumber(127) var extraInfo: List<BackupExtraInfo> = emptyList(),
     @ProtoNumber(128) var nextUpdate: LocalDate? = null,
+    /**
+     * When the chapter list last changed from the source on the device that wrote this, so the sync
+     * can tell which device saw the current list. Numbered far from the upstream fields so it can
+     * never collide with one added there.
+     */
+    @ProtoNumber(500) var chapterListAt: Long = 0,
 ) {
     fun getMangaImpl(): Manga {
         return Manga.create().copy(

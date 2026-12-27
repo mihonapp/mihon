@@ -45,6 +45,13 @@ class BackupChapter(
     @ProtoNumber(23) var views: Long? = null,
     @ProtoNumber(24) var likes: Long? = null,
     @ProtoNumber(25) var hasMusic: Boolean = false,
+    /**
+     * When the reading state was decided on the device that wrote this, in seconds, so a correction
+     * (marking chapters unread, or going back to an earlier one) can reach the other devices. Only
+     * the sync writes it. Numbered far from the upstream fields so it can never collide with one
+     * added there.
+     */
+    @ProtoNumber(500) var readModifiedAt: Long = 0,
 ) {
     fun toChapterImpl(): Chapter {
         return Chapter.create().copy(

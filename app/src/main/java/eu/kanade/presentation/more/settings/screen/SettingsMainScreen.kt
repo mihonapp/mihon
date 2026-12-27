@@ -33,8 +33,10 @@ import mihon.core.navigation.AboutRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.Navigator
 import mihon.core.navigation.SettingsSearchRoute
+import mihon.feature.sync.SyncSettingsScreen
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ChromeReaderMode
+import mihon.icons.materialsymbols.rounded.Cloud
 import mihon.icons.materialsymbols.rounded.Code
 import mihon.icons.materialsymbols.rounded.CollectionsBookmark
 import mihon.icons.materialsymbols.rounded.Download
@@ -215,6 +217,12 @@ data object SettingsMainScreen : NavKey {
             subtitleRes = MR.strings.pref_backup_summary,
             icon = MaterialSymbols.Rounded.Storage,
             screen = SettingsDataScreen,
+        ),
+        Item(
+            titleRes = MR.strings.label_sync,
+            subtitleRes = MR.strings.pref_sync_summary,
+            icon = MaterialSymbols.Rounded.Cloud,
+            screen = SyncSettingsScreen,
         ),
         Item(
             titleRes = MR.strings.pref_category_security,

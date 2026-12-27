@@ -133,6 +133,7 @@ import mihon.core.navigation.rememberPredictiveBackNavEntryDecorator
 import mihon.core.navigation.rememberTwoPaneSettingsSceneStrategy
 import mihon.data.cache.ChapterCache
 import mihon.domain.database.repository.DatabaseRepository
+import mihon.feature.sync.SyncIndicator
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
 import mihon.icons.materialsymbols.roundedfilled.VolunteerActivism
@@ -320,6 +321,15 @@ class MainActivity : BaseActivity() {
                             modifier = Modifier
                                 .padding(contentPadding)
                                 .consumeWindowInsets(contentPadding),
+                        )
+
+                        // Countdown to the next sync, and the way to skip or cancel it. Sits above
+                        // everything so it stays reachable whatever screen the user is on.
+                        SyncIndicator(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(contentPadding)
+                                .padding(bottom = SyncIndicatorBottomPadding),
                         )
 
                         // Draw navigation bar scrim when needed
@@ -744,6 +754,8 @@ class MainActivity : BaseActivity() {
         const val INTENT_SEARCH_FILTER = "filter"
     }
 }
+
+private val SyncIndicatorBottomPadding = 16.dp
 
 // Splash screen
 private val SPLASH_MIN_DURATION = 500.milliseconds

@@ -43,9 +43,13 @@ import eu.kanade.tachiyomi.ui.more.NewUpdateScreen
 import eu.kanade.tachiyomi.ui.more.OnboardingScreen
 import eu.kanade.tachiyomi.ui.stats.StatsScreen
 import eu.kanade.tachiyomi.ui.webview.WebViewScreen
+import mihon.feature.extension.missing.MissingExtensionsScreen
 import mihon.feature.migration.config.MigrationConfigScreen
 import mihon.feature.migration.list.MigrationListScreen
 import mihon.feature.support.SupportUsScreen
+import mihon.feature.sync.SyncHistoryScreen
+import mihon.feature.sync.SyncSettingsScreen
+import mihon.feature.sync.SyncStorageScreen
 import mihon.feature.upcoming.UpcomingScreen
 
 fun EntryProviderScope<NavKey>.appEntries() {
@@ -169,6 +173,9 @@ fun EntryProviderScope<NavKey>.appEntries() {
     entry<ExtensionStoresRoute> {
         ExtensionStoresScreen()
     }
+    entry<MissingExtensionsRoute> {
+        MissingExtensionsScreen()
+    }
     entry<OpenSourceLicensesRoute> {
         OpenSourceLicensesScreen()
     }
@@ -177,6 +184,9 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<SettingsSearchRoute> {
         SettingsSearchScreen()
+    }
+    entry<SyncHistoryRoute> {
+        SyncHistoryScreen()
     }
     entry<WorkerInfoRoute> {
         WorkerInfoScreen()
@@ -208,5 +218,11 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<SettingsTrackingScreen> {
         SettingsTrackingScreen.Content()
+    }
+    entry<SyncSettingsScreen> {
+        SyncSettingsScreen.Content()
+    }
+    entry<SyncStorageScreen> {
+        SyncStorageScreen.Content()
     }
 }
