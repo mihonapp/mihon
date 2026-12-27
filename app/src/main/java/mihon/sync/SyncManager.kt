@@ -306,7 +306,11 @@ class SyncManager(
             }
 
             for ((remote, payload) in downloaded) {
-                if (payload == null || !merge(remote, payload)) continue
+                if (payload == null) continue
+                if (!merge(remote, payload)) {
+                    if (remote.name !in merge.unmerged) shards[remote.name] = unreadable(remote)
+                    continue
+                }
 
                 // The identity of what Drive holds. The push phase compares against it, so a merge
                 // that rejected the incoming value still gets published back.
@@ -323,6 +327,17 @@ class SyncManager(
 
         return Pulled(kept, merge.unmerged)
     }
+
+    /**
+     * The state of a shard nobody can read any more. Without a digest to match, a device that has the
+     * entry writes it again.
+     */
+    private fun unreadable(remote: DriveFile) = SyncShardState(
+        fileId = remote.id,
+        remoteVersion = remote.version,
+        format = SyncShardState.CURRENT_FORMAT,
+        remoteMd5 = remote.md5Checksum,
+    )
 
     /**
      * Folds duplicate shards back into one file per entry.
