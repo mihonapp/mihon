@@ -1,10 +1,12 @@
 package eu.kanade.tachiyomi.extension.installer
 
-import android.app.Service
 import android.net.Uri
 import androidx.annotation.CallSuper
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.extension.model.InstallStep
+import eu.kanade.tachiyomi.extension.util.ExtensionInstallService
 import logcat.LogPriority
 import mihon.app.di.appGraph
 import tachiyomi.core.common.util.system.logcat
@@ -14,10 +16,10 @@ import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
- * Base implementation class for extension installer. To be used inside a foreground [Service].
+ * Base implementation class for extension installer. To be used inside [ExtensionInstallService].
  */
 @OptIn(ExperimentalAtomicApi::class)
-abstract class Installer(private val service: Service) {
+abstract class Installer(private val service: ExtensionInstallService) {
 
     private val extensionManager: ExtensionManager by lazy { service.appGraph.extensionManager }
 
@@ -25,6 +27,9 @@ abstract class Installer(private val service: Service) {
 
     // Guarded by itself: cancellation comes from any thread, not only main
     private val queue = Collections.synchronizedList(mutableListOf<Entry>())
+
+    // Stopping with it keeps the service alive when another start is already on its way
+    private var lastStartId = 0
 
     private val cancelListener: (Long) -> Unit = { downloadId -> cancelQueue(downloadId) }
 
@@ -40,9 +45,13 @@ abstract class Installer(private val service: Service) {
      *
      * @param downloadId Download ID as known by [ExtensionManager]
      * @param uri Uri of APK to install
+     * @param startId Start ID of the service start that brought this item
      */
-    fun addToQueue(downloadId: Long, uri: Uri) {
-        queue.add(Entry(downloadId, uri))
+    fun addToQueue(downloadId: Long, uri: Uri, startId: Int) {
+        synchronized(queue) {
+            lastStartId = startId
+            queue.add(Entry(downloadId, uri))
+        }
         checkQueue()
     }
 
@@ -55,6 +64,10 @@ abstract class Installer(private val service: Service) {
      */
     @CallSuper
     open fun processEntry(entry: Entry) {
+        // From the background this doesn't extend the time, and makes Android refuse the installs still downloading
+        if (ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            service.restartTimeLimit()
+        }
         extensionManager.setInstalling(entry.downloadId)
     }
 
@@ -95,7 +108,7 @@ abstract class Installer(private val service: Service) {
         }
         val nextEntry = synchronized(queue) {
             if (queue.isEmpty()) {
-                service.stopSelf()
+                service.stopSelf(lastStartId)
                 return
             }
             if (!waitingInstall.compareAndSet(null, queue.first())) return
@@ -110,12 +123,14 @@ abstract class Installer(private val service: Service) {
     @CallSuper
     open fun onDestroy() {
         cancelListeners -= cancelListener
-        val remaining = synchronized(queue) { queue.toList().also { queue.clear() } }
+        val remaining = synchronized(queue) {
+            val activeEntry = waitingInstall.exchange(null)
+            (listOfNotNull(activeEntry) + queue).also { queue.clear() }
+        }
         remaining.forEach {
             logcat(LogPriority.INFO) { "The installer stopped before installing ${it.downloadId}" }
             extensionManager.updateInstallStep(it.downloadId, InstallStep.Error)
         }
-        waitingInstall.store(null)
     }
 
     protected fun getActiveEntry(): Entry? = waitingInstall.load()
@@ -133,9 +148,8 @@ abstract class Installer(private val service: Service) {
             ?: return
         if (cancelEntry(toCancel)) {
             queue.remove(toCancel)
-            if (waitingInstall == toCancel) {
+            if (waitingInstall == toCancel && this.waitingInstall.compareAndSet(toCancel, null)) {
                 // Currently processing removed entry, continue queue
-                this.waitingInstall.store(null)
                 checkQueue()
             }
             extensionManager.updateInstallStep(downloadId, InstallStep.Idle)
