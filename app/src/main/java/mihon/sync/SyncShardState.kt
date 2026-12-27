@@ -1,5 +1,6 @@
 package mihon.sync
 
+import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import mihon.sync.drive.DriveFile
@@ -46,6 +47,10 @@ data class SyncShardState(
      * just published — and record a change in the history that never happened.
      */
     @SerialName("remoteMd5") val remoteMd5: String = "",
+    /**
+     * The choices in the payload behind [contentHash], which the next merge compares both sides to.
+     */
+    @SerialName("choices") val choices: SyncShardChoices? = null,
 ) {
     /** Whether Drive still holds what this device last reconciled for the shard. */
     fun matches(remote: DriveFile): Boolean =
@@ -53,5 +58,29 @@ data class SyncShardState(
 
     companion object {
         const val CURRENT_FORMAT = 4
+    }
+}
+
+/**
+ * The choices of one published entry that carry no time of their own, with its categories by shared id.
+ */
+@Serializable
+data class SyncShardChoices(
+    @SerialName("viewerFlags") val viewerFlags: Long,
+    @SerialName("chapterFlags") val chapterFlags: Long,
+    @SerialName("notes") val notes: String = "",
+    @SerialName("categories") val categories: List<Long> = emptyList(),
+    @SerialName("scanlators") val excludedScanlators: List<String> = emptyList(),
+    @SerialName("trackers") val trackers: Map<Long, Long> = emptyMap(),
+) {
+    companion object {
+        fun of(entry: BackupManga) = SyncShardChoices(
+            viewerFlags = (entry.viewer_flags ?: entry.viewer).toLong(),
+            chapterFlags = entry.chapterFlags.toLong(),
+            notes = entry.notes,
+            categories = entry.categories,
+            excludedScanlators = entry.excludedScanlators,
+            trackers = entry.tracking.associate { it.syncId.toLong() to it.mediaId },
+        )
     }
 }

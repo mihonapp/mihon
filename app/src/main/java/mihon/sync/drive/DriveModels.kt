@@ -22,6 +22,7 @@ data class DriveFile(
      * bumps the version again shortly after an upload, with nothing changed.
      */
     @SerialName("md5Checksum") val md5Checksum: String = "",
+    @SerialName("trashed") val trashed: Boolean = false,
 )
 
 @Serializable
@@ -63,6 +64,9 @@ open class DriveException(message: String, cause: Throwable? = null) : Exception
  */
 class DriveStorageFullException(message: String) : DriveException(message)
 
+/** The file, or the folder a request looked in, no longer exists. */
+class DriveNotFoundException(message: String) : DriveException(message)
+
 /**
  * The body Drive answers a failed request with, of which only the reasons matter here.
  */
@@ -100,6 +104,8 @@ enum class DriveFailure {
     /** The grant is missing, revoked or lacks the Drive permission: only re-linking helps. */
     Unauthorized,
 
+    NotFound,
+
     /** Anything else: reported, and retried with the next round. */
     Other,
     ;
@@ -112,6 +118,7 @@ enum class DriveFailure {
         fun of(code: Int, reasons: List<String>): DriveFailure = when {
             code == 429 || code in 500..599 -> Transient
             code == 401 -> Unauthorized
+            code == 404 -> NotFound
             code != 403 -> Other
             reasons.any { it in RATE_LIMITS } -> Transient
             reasons.any { it in STORAGE_FULL } -> StorageFull

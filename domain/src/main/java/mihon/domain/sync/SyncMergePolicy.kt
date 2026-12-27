@@ -159,6 +159,25 @@ object SyncMergePolicy {
         else -> ChapterSet.Union
     }
 
+    /**
+     * Settles a choice that carries no time of its own, such as the notes or the reading mode.
+     *
+     * [base] is what both devices last agreed on. An incoming value equal to it means the other device
+     * published for another reason, so a change made here meanwhile stays. Otherwise the other device
+     * did change it, and the one that published first wins.
+     */
+    fun <T : Any> resolveChoice(base: T?, local: T, incoming: T): T = if (incoming == base) local else incoming
+
+    /**
+     * Settles a set the same way, item by item: what either side added since [base] is in, what either
+     * side removed since is out. Without a [base] a removal can't be told from an item the other side
+     * never had, so everything is kept.
+     */
+    fun <T> resolveSet(base: Set<T>?, local: Set<T>, incoming: Set<T>): Set<T> {
+        if (base == null) return local + incoming
+        return (local + incoming).filterTo(LinkedHashSet()) { it !in base || (it in local && it in incoming) }
+    }
+
     const val CHAPTER_LIST_MARGIN_MS = 10 * 60 * 1000L
 
     /**

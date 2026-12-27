@@ -15,10 +15,12 @@ import mihon.domain.sync.SyncMergePolicy.ChapterSet
 import mihon.domain.sync.SyncMergePolicy.ChapterState
 import mihon.domain.sync.model.SyncMangaState
 import mihon.domain.sync.model.SyncedChapter
+import mihon.domain.sync.model.SyncedChoices
 import mihon.domain.sync.model.SyncedManga
 import mihon.domain.sync.repository.SyncRepository
 import tachiyomi.data.Database
 import tachiyomi.domain.backup.model.RestoredHistory
+import tachiyomi.domain.category.repository.CategoryRepository
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.chapter.repository.ChapterRepository
@@ -43,6 +45,7 @@ class SyncRepositoryImpl(
     private val database: Database,
     private val mangaRepository: MangaRepository,
     private val chapterRepository: ChapterRepository,
+    private val categoryRepository: CategoryRepository,
     private val trackRepository: TrackRepository,
 ) : SyncRepository {
 
@@ -91,13 +94,15 @@ class SyncRepositoryImpl(
         )
         val manga = if (dbManga == null) insertManga(entry) else updateManga(entry, dbManga, chapterSet)
 
-        // The incoming side owns the categories: it published because something changed there, and an
-        // empty list is the only way leaving the last category can reach this device.
-        entry.categoryIds?.let { mangaRepository.setMangaCategories(manga.id, it) }
+        // Compared only while the entry is in the library here: what an entry outside it lacks was not
+        // necessarily removed by the user.
+        val base = entry.base.takeIf { dbManga?.favorite == true }
+        // An entry that stays although the other device removed it keeps its own categories
+        if (entry.manga.favorite || !manga.favorite) mergeCategories(manga, entry.categoryIds, base)
         mergeChapters(manga, entry.chapters, chapterSet)
-        mergeTracking(manga, entry.tracks)
+        mergeTracking(manga, entry.tracks, base)
         mergeHistory(manga, entry.history)
-        entry.excludedScanlators.forEach { database.excluded_scanlatorQueries.insert(manga.id, it) }
+        mergeExcludedScanlators(manga, entry.excludedScanlators, base)
         return manga
     }
 
@@ -145,6 +150,7 @@ class SyncRepositoryImpl(
 
     private suspend fun updateManga(entry: SyncedManga, dbManga: Manga, chapterSet: ChapterSet): Manga {
         val incoming = entry.manga
+        val base = entry.base.takeIf { dbManga.favorite }
         val localChangedAt = database.sync_mangaQueries
             .getFavoriteChangedAt(dbManga.id)
             .awaitAsOneOrNull() ?: 0L
@@ -187,11 +193,13 @@ class SyncRepositoryImpl(
             stats = details.stats,
             updateStrategy = details.updateStrategy,
             initialized = dbManga.initialized || incoming.initialized,
-            // What the user chose for the entry follows the device that published: it published because
-            // something changed there, and keeping the local choices sent the old ones straight back.
-            viewerFlags = incoming.viewerFlags,
-            chapterFlags = incoming.chapterFlags,
-            notes = incoming.notes,
+            viewerFlags = SyncMergePolicy.resolveChoice(base?.viewerFlags, dbManga.viewerFlags, incoming.viewerFlags),
+            chapterFlags = SyncMergePolicy.resolveChoice(
+                base = base?.chapterFlags,
+                local = dbManga.chapterFlags,
+                incoming = incoming.chapterFlags,
+            ),
+            notes = SyncMergePolicy.resolveChoice(base?.notes, dbManga.notes, incoming.notes),
             // Only this device knows when its chapter list last changed, unless the incoming list replaces it
             lastUpdate = if (chapterSet == ChapterSet.Incoming) entry.chapterListAt else dbManga.lastUpdate,
             // Merge both sides' data with the local one winning
@@ -234,6 +242,24 @@ class SyncRepositoryImpl(
             favoriteChangedAt = SyncMergePolicy.newestTimestamp(localChangedAt, entry.favoriteChangedAt) ?: 0L,
         )
         return manga
+    }
+
+    private suspend fun mergeCategories(manga: Manga, incoming: List<Long>?, base: SyncedChoices?) {
+        if (incoming == null) return
+        val local = categoryRepository.getCategoriesByMangaId(manga.id).mapTo(LinkedHashSet()) { it.id }
+        val merged = if (base?.categoryIds == null) {
+            // An empty list is the only way leaving the last category can reach this device
+            incoming.toSet()
+        } else {
+            SyncMergePolicy.resolveSet(base.categoryIds, local, incoming.toSet())
+        }
+        if (merged != local) mangaRepository.setMangaCategories(manga.id, merged.toList())
+    }
+
+    private suspend fun mergeExcludedScanlators(manga: Manga, incoming: List<String>, base: SyncedChoices?) {
+        val local = mangaRepository.getExcludedScanlators(manga.id)
+        val merged = SyncMergePolicy.resolveSet(base?.excludedScanlators, local, incoming.toSet())
+        if (merged != local) mangaRepository.setExcludedScanlators(manga.id, merged)
     }
 
     private suspend fun mergeChapters(manga: Manga, incoming: List<SyncedChapter>, chapterSet: ChapterSet) {
@@ -337,13 +363,24 @@ class SyncRepositoryImpl(
      * The binding and the furthest chapter read are what the other device can tell this one about a
      * track. Its status, score and dates come from the tracker itself.
      */
-    private suspend fun mergeTracking(manga: Manga, tracks: List<Track>) {
+    private suspend fun mergeTracking(manga: Manga, tracks: List<Track>, base: SyncedChoices?) {
         val dbTrackByTrackerId = trackRepository.getTracksByMangaId(manga.id).associateBy { it.trackerId }
+        val bound = SyncMergePolicy.resolveSet(
+            base = base?.trackers?.keys,
+            local = dbTrackByTrackerId.keys,
+            incoming = tracks.mapTo(HashSet()) { it.trackerId },
+        )
+        (dbTrackByTrackerId.keys - bound).forEach { trackRepository.delete(manga.id, it) }
+
         val (existingTracks, newTracks) = tracks
+            .filter { it.trackerId in bound }
             .mapNotNull { track ->
                 val dbTrack = dbTrackByTrackerId[track.trackerId]
                     // New track; let the database assign its id
                     ?: return@mapNotNull track.copy(id = 0, mangaId = manga.id)
+                val reboundHere = dbTrack.remoteId != track.remoteId &&
+                    track.remoteId == base?.trackers?.get(track.trackerId)
+                if (reboundHere) return@mapNotNull null
                 dbTrack
                     .copy(
                         remoteId = track.remoteId,

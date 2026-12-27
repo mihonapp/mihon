@@ -115,6 +115,11 @@ class GoogleDriveApi(
     }
 
     /**
+     * Whether a file is still there and not in the trash, where Drive keeps accepting writes to it.
+     */
+    suspend fun isAvailable(fileId: String): Boolean = getMetadata(fileId)?.trashed == false
+
+    /**
      * How full the account's Drive is, or null when Drive will not say.
      *
      * Allowed under `drive.file`: the quota is about the account, not about anyone's files, so it
@@ -340,6 +345,7 @@ class GoogleDriveApi(
         throw when (failure) {
             DriveFailure.Unauthorized -> SyncAuthRequiredException(message)
             DriveFailure.StorageFull -> DriveStorageFullException(message)
+            DriveFailure.NotFound -> DriveNotFoundException(message)
             DriveFailure.Transient, DriveFailure.Other -> DriveException(message)
         }
     }
@@ -348,7 +354,7 @@ class GoogleDriveApi(
         private const val API_BASE = "https://www.googleapis.com/drive/v3"
         private const val UPLOAD_BASE = "https://www.googleapis.com/upload/drive/v3"
 
-        private const val FILE_FIELDS = "id,name,mimeType,version,modifiedTime,size,md5Checksum"
+        private const val FILE_FIELDS = "id,name,mimeType,version,modifiedTime,size,md5Checksum,trashed"
         private const val ERROR_BODY_LIMIT = 2048L
 
         /** Waits of about 1, 2, 4 and 8 seconds: enough to ride out a burst, short enough to wait for. */

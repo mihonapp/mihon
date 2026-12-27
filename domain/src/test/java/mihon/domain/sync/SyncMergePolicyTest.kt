@@ -6,6 +6,7 @@ import mihon.domain.sync.SyncMergePolicy.ChapterSet
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
+import kotlin.random.Random
 
 @Execution(ExecutionMode.CONCURRENT)
 class SyncMergePolicyTest {
@@ -339,4 +340,81 @@ class SyncMergePolicyTest {
         incomingFavorite = incoming,
         incomingModifiedAt = incomingAt,
     )
+
+    @Test
+    fun `a choice changed only here survives another device publishing something else`() {
+        SyncMergePolicy.resolveChoice(base = "", local = "my notes", incoming = "") shouldBe "my notes"
+        SyncMergePolicy.resolveChoice(base = "old", local = "", incoming = "old") shouldBe ""
+    }
+
+    @Test
+    fun `a choice changed on the other device is taken`() {
+        SyncMergePolicy.resolveChoice(base = 1L, local = 1L, incoming = 2L) shouldBe 2L
+        SyncMergePolicy.resolveChoice(base = 1L, local = 3L, incoming = 2L) shouldBe 2L
+        SyncMergePolicy.resolveChoice(base = null, local = 3L, incoming = 2L) shouldBe 2L
+    }
+
+    @Test
+    fun `additions and removals from both devices are combined`() {
+        SyncMergePolicy.resolveSet(
+            base = setOf("a", "b", "c"),
+            local = setOf("a", "b", "here"),
+            incoming = setOf("a", "c", "there"),
+        ) shouldBe setOf("a", "here", "there")
+    }
+
+    @Test
+    fun `nothing is removed from a set the devices never agreed on`() {
+        SyncMergePolicy.resolveSet(base = null, local = setOf(1), incoming = setOf(2)) shouldBe setOf(1, 2)
+    }
+
+    /**
+     * Two devices editing at random and syncing in any order, by the same steps as a round: merge what is
+     * on Drive when it moved, then publish when the result differs from it.
+     */
+    @Test
+    fun `two devices always settle on the same choices`() {
+        class Device(var note: Int = 0, var tags: Set<Int> = emptySet()) {
+            var baseNote: Int? = null
+            var baseTags: Set<Int>? = null
+        }
+
+        repeat(500) { seed ->
+            val random = Random(seed)
+            var drive: Pair<Int, Set<Int>>? = null
+
+            fun sync(device: Device) {
+                drive?.let { (note, tags) ->
+                    if (note to tags != device.baseNote to device.baseTags) {
+                        device.note = SyncMergePolicy.resolveChoice(device.baseNote, device.note, note)
+                        device.tags = SyncMergePolicy.resolveSet(device.baseTags, device.tags, tags)
+                    }
+                }
+                drive = device.note to device.tags
+                device.baseNote = device.note
+                device.baseTags = device.tags
+            }
+
+            val devices = listOf(Device(), Device())
+            repeat(30) {
+                val device = devices.random(random)
+                when (random.nextInt(4)) {
+                    0 -> device.note = random.nextInt(100)
+                    1 -> device.tags += random.nextInt(6)
+                    2 -> device.tags -= random.nextInt(6)
+                    else -> sync(device)
+                }
+            }
+            val (first, second) = devices.shuffled(random)
+            sync(first)
+            sync(second)
+            sync(first)
+
+            withClue("seed $seed") {
+                first.note shouldBe second.note
+                first.tags shouldBe second.tags
+                drive shouldBe (first.note to first.tags)
+            }
+        }
+    }
 }

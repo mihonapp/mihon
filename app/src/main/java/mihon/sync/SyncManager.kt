@@ -14,7 +14,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.collectIndexed
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.TimeZone
@@ -24,11 +24,13 @@ import kotlinx.serialization.json.Json
 import logcat.LogPriority
 import mihon.domain.sync.model.SyncMangaState
 import mihon.domain.sync.model.SyncedChapter
+import mihon.domain.sync.model.SyncedChoices
 import mihon.domain.sync.model.SyncedManga
 import mihon.domain.sync.repository.SyncRepository
 import mihon.sync.auth.GoogleDriveAuth
 import mihon.sync.auth.SyncAuthRequiredException
 import mihon.sync.drive.DriveFile
+import mihon.sync.drive.DriveNotFoundException
 import mihon.sync.drive.GoogleDriveApi
 import mihon.sync.merge.SyncCategoryMerge
 import mihon.sync.model.SyncHistoryEntry
@@ -95,9 +97,6 @@ class SyncManager(
         try {
             writeSafetyBackupOnce()
 
-            val folders = resolveFolders()
-            val shards = loadShardState().toMutableMap()
-
             // The two listings a round needs, made together. The library one serves both halves of
             // the round: the pull decides what to merge from it, and the push reads it to tell a new
             // shard from one Drive already holds. The root one says which shared documents moved, so
@@ -106,24 +105,22 @@ class SyncManager(
             // Both come before the categories on purpose. A device publishes its categories before the
             // entries that use them, so every shard listed here was written after the category list
             // it refers to — reading the list first could miss a category the shard already uses.
-            val (listing, remoteShards) = coroutineScope {
-                val root = async { SyncRootListing(driveApi.listFolder(folders.rootId)) }
-                val library = async { driveApi.listFolder(folders.libraryId) }
-                root.await() to library.await()
-            }
+            val (folders, listing, remoteShards) = openFolders()
+            val shards = loadShardState().toMutableMap()
+            forgetDeletedShards(shards, remoteShards)
             val afterListing = Clock.System.now().toEpochMilliseconds()
 
             catalog.reconcile(folders.rootId, listing)
             val categoryIndex = categories.reconcile(folders.rootId, listing)
             val afterDocuments = Clock.System.now().toEpochMilliseconds()
 
-            val keptShards: List<DriveFile>
+            val pulled: Pulled
             val afterPull: Long
             val afterPush: Long
             try {
-                keptShards = pull(remoteShards, shards, categoryIndex, tally)
+                pulled = pull(remoteShards, shards, categoryIndex, tally)
                 afterPull = Clock.System.now().toEpochMilliseconds()
-                push(folders.libraryId, keptShards, shards, categoryIndex, tally)
+                push(folders.libraryId, pulled, shards, categoryIndex, tally)
                 afterPush = Clock.System.now().toEpochMilliseconds()
             } finally {
                 // What was merged or published so far is recorded even when the round fails part way,
@@ -152,7 +149,7 @@ class SyncManager(
                     "documents ${afterDocuments - afterListing}ms, " +
                     "pull ${afterPull - afterDocuments}ms, " +
                     "push ${afterPush - afterPull}ms, " +
-                    "history ${finishedAt - afterPush}ms, ${keptShards.size} shards)"
+                    "history ${finishedAt - afterPush}ms, ${pulled.shards.size} shards)"
             }
 
             entry
@@ -172,6 +169,58 @@ class SyncManager(
     // Remote layout
 
     private data class Folders(val rootId: String, val libraryId: String)
+
+    private data class OpenedFolders(
+        val folders: Folders,
+        val listing: SyncRootListing,
+        val shards: List<DriveFile>,
+    )
+
+    /**
+     * Lists both folders, and starts over in new ones when the user deleted them.
+     *
+     * A folder in the trash lists as empty and still accepts writes, so a device kept publishing there,
+     * where no other could see it, until Drive emptied the trash.
+     */
+    private suspend fun openFolders(): OpenedFolders {
+        val folders = resolveFolders()
+        val opened = try {
+            listFolders(folders)
+        } catch (_: DriveNotFoundException) {
+            null
+        }
+        if (opened != null && (opened.shards.isNotEmpty() || driveApi.isAvailable(folders.libraryId))) return opened
+
+        logcat(LogPriority.WARN) { "The sync folder was deleted from Drive; starting over in a new one" }
+        syncPreferences.clearRemoteState()
+        return listFolders(resolveFolders())
+    }
+
+    private suspend fun listFolders(folders: Folders): OpenedFolders = coroutineScope {
+        val root = async { SyncRootListing(driveApi.listFolder(folders.rootId)) }
+        val library = async { driveApi.listFolder(folders.libraryId) }
+        OpenedFolders(folders, root.await(), library.await())
+    }
+
+    /**
+     * Forgets the shards the user deleted from Drive, so the push writes them again. Each one is asked
+     * about first, since a listing may lag behind a shard that was just created.
+     */
+    private suspend fun forgetDeletedShards(
+        shards: MutableMap<String, SyncShardState>,
+        remoteShards: List<DriveFile>,
+    ) {
+        val missing = shards.keys - remoteShards.mapTo(HashSet()) { it.name }
+        for (batch in missing.chunked(NETWORK_BATCH)) {
+            val deleted = coroutineScope {
+                batch
+                    .map { name -> async { name.takeUnless { driveApi.isAvailable(shards.getValue(name).fileId) } } }
+                    .awaitAll()
+                    .filterNotNull()
+            }
+            shards -= deleted.toSet()
+        }
+    }
 
     private suspend fun resolveFolders(): Folders {
         val cachedRoot = syncPreferences.rootFolderId().get()
@@ -202,19 +251,27 @@ class SyncManager(
     // Pull
 
     /**
-     * Merges what the other devices published, and returns the shards the rest of the round works
-     * from: one per entry, with duplicates folded away.
+     * What a pull leaves to the rest of the round.
+     *
+     * @property shards one per entry, with duplicates folded away.
+     * @property unmerged names of the shards that could not be merged. Publishing one of those entries
+     * would overwrite what the other device wrote before this one took it in.
+     */
+    private class Pulled(val shards: List<DriveFile>, val unmerged: Set<String>)
+
+    /**
+     * Merges what the other devices published.
      */
     private suspend fun pull(
         remoteShards: List<DriveFile>,
         shards: MutableMap<String, SyncShardState>,
         categoryIndex: SyncCategoryIndex,
         tally: SyncTally,
-    ): List<DriveFile> {
+    ): Pulled {
         val favourites = getFavorites.await()
         val states = syncRepository.getStates()
         val favouritesByShard = favourites.associateBy { SyncLayout.mangaFileName(it.source, it.url) }
-        val merge = ShardMerge(categoryIndex, favourites.associateBy { it.source to it.url }, tally)
+        val merge = ShardMerge(categoryIndex, favourites.associateBy { it.source to it.url }, shards, tally)
 
         val kept = foldDuplicates(remoteShards, merge)
 
@@ -238,7 +295,7 @@ class SyncManager(
                 else -> !hasLocalChanges(known, favouritesByShard[remote.name], states)
             }
         }
-        if (changed.isEmpty()) return kept
+        if (changed.isEmpty()) return Pulled(kept, merge.unmerged)
 
         // Downloads go out together; the merge stays strictly serial. One round trip at a time made
         // a real library take minutes, while interleaving writes to SQLite and its triggers
@@ -259,11 +316,12 @@ class SyncManager(
                     contentHash = codec.identityDigest(payload),
                     format = SyncShardState.CURRENT_FORMAT,
                     remoteMd5 = codec.md5(payload),
+                    choices = codec.decode(payload).backupManga.singleOrNull()?.let(SyncShardChoices::of),
                 )
             }
         }
 
-        return kept
+        return Pulled(kept, merge.unmerged)
     }
 
     /**
@@ -298,8 +356,11 @@ class SyncManager(
     private inner class ShardMerge(
         private val categoryIndex: SyncCategoryIndex,
         private val favouritesBefore: Map<Pair<Long, String>, Manga>,
+        private val shards: Map<String, SyncShardState>,
         private val tally: SyncTally,
     ) {
+        val unmerged = mutableSetOf<String>()
+
         private val timeZone = timeZoneContext.currentTimeZone()
         private val now = Clock.System.now().toLocalDateTime(timeZone)
         private val fetchWindow = fetchInterval.getWindow(now.date)
@@ -318,13 +379,15 @@ class SyncManager(
             for (backupManga in backup.backupManga) {
                 val before = favouritesBefore[backupManga.source to backupManga.url]
                 try {
-                    syncRepository.merge(listOf(backupManga.toSyncedManga(categoryIndex, timeZone))) {
+                    val base = shards[remote.name]?.choices?.toSyncedChoices(categoryIndex)
+                    syncRepository.merge(listOf(backupManga.toSyncedManga(categoryIndex, timeZone, base))) {
                         fetchInterval.withFetchInterval(it, now, timeZone, fetchWindow)
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     logcat(LogPriority.ERROR, e) { "Could not merge sync shard ${remote.name}; retrying next round" }
+                    unmerged += remote.name
                     tally.failed++
                     return false
                 }
@@ -341,7 +404,11 @@ class SyncManager(
      * them by position on the device that wrote it, which nothing here can resolve: its memberships are
      * left as they are until that device publishes the entry again.
      */
-    private fun BackupManga.toSyncedManga(categoryIndex: SyncCategoryIndex, timeZone: TimeZone) = SyncedManga(
+    private fun BackupManga.toSyncedManga(
+        categoryIndex: SyncCategoryIndex,
+        timeZone: TimeZone,
+        base: SyncedChoices?,
+    ) = SyncedManga(
         manga = getMangaImpl(),
         chapters = chapters.map { SyncedChapter(it.toChapterImpl(), it.readModifiedAt) },
         categoryIds = categories
@@ -355,6 +422,18 @@ class SyncManager(
         excludedScanlators = excludedScanlators,
         favoriteChangedAt = favoriteModifiedAt ?: 0L,
         chapterListAt = chapterListAt.takeIf { it > 0 }?.let(Instant::fromEpochMilliseconds),
+        base = base,
+    )
+
+    private fun SyncShardChoices.toSyncedChoices(categoryIndex: SyncCategoryIndex) = SyncedChoices(
+        viewerFlags = viewerFlags,
+        chapterFlags = chapterFlags,
+        notes = notes,
+        categoryIds = categories
+            .takeIf { it.all(SyncCategoryMerge::isSyncId) }
+            ?.mapNotNullTo(HashSet(), categoryIndex::localIdOf),
+        excludedScanlators = excludedScanlators.toSet(),
+        trackers = trackers,
     )
 
     private fun recordPullChange(before: Manga?, incoming: BackupManga, tally: SyncTally) {
@@ -378,6 +457,7 @@ class SyncManager(
         val name: String,
         val manga: Manga,
         val payload: ByteArray,
+        val choices: SyncShardChoices,
         val hash: String,
         val known: SyncShardState?,
         val remoteId: String?,
@@ -387,32 +467,52 @@ class SyncManager(
 
     private suspend fun push(
         libraryId: String,
-        remoteShards: List<DriveFile>,
+        pulled: Pulled,
         shards: MutableMap<String, SyncShardState>,
         categoryIndex: SyncCategoryIndex,
         tally: SyncTally,
     ) {
         val round = PushRound(
             shards = shards,
-            remoteByName = remoteShards.associateBy { it.name },
+            remoteByName = pulled.shards.associateBy { it.name },
             states = syncRepository.getStates(),
             categoryIdByOrder = getCategories.await()
                 .filterNot(Category::isSystemCategory)
                 .mapNotNull { category -> categoryIndex.syncIdOf(category.id)?.let { category.order to it } }
                 .toMap(),
         )
-        val favouriteNames = mutableSetOf<String>()
+        val favourites = getFavorites.await()
+            .map { Candidate(SyncLayout.mangaFileName(it.source, it.url), it, isRemoval = false) }
+        val removals = findRemovals(round, favourites.mapTo(HashSet()) { it.name })
+        val candidates = (favourites + removals).filter { it.name !in pulled.unmerged && mayHaveChanged(it, round) }
+
+        upload(libraryId, prepareShards(candidates, round), shards, tally)
+    }
+
+    /** An entry whose shard may need writing. */
+    private class Candidate(val name: String, val manga: Manga, val isRemoval: Boolean)
+
+    /**
+     * False when nothing local moved since the last reconciliation: the payload cannot have changed, and
+     * there is no need to build it.
+     */
+    private fun mayHaveChanged(candidate: Candidate, round: PushRound): Boolean {
+        val known = round.shards[candidate.name] ?: return true
+        return known.contentHash.isEmpty() ||
+            known.format < SyncShardState.CURRENT_FORMAT ||
+            hasLocalChanges(known, candidate.manga, round.states)
+    }
+
+    /**
+     * Builds the backups together, so reading them costs a few queries per hundred entries rather than a
+     * few per entry.
+     */
+    private suspend fun prepareShards(candidates: List<Candidate>, round: PushRound): List<PendingShard> {
         val pending = mutableListOf<PendingShard>()
-
-        for (manga in getFavorites.await()) {
-            val name = SyncLayout.mangaFileName(manga.source, manga.url)
-            favouriteNames += name
-            prepareShard(name, manga, round, isRemoval = false)?.let { pending += it }
+        mangaBackupCreator(candidates.map { it.manga }, backupOptions()).collectIndexed { index, backupManga ->
+            prepareShard(candidates[index], backupManga, round)?.let { pending += it }
         }
-
-        pending += prepareRemovals(round, favouriteNames)
-
-        upload(libraryId, pending, shards, tally)
+        return pending
     }
 
     /**
@@ -448,7 +548,7 @@ class SyncManager(
      * Only entries already published from here are considered, which keeps the pass to the handful
      * of shards that actually went stale rather than the whole database.
      */
-    private suspend fun prepareRemovals(round: PushRound, favouriteNames: Set<String>): List<PendingShard> {
+    private suspend fun findRemovals(round: PushRound, favouriteNames: Set<String>): List<Candidate> {
         val orphaned = syncRepository.getMangaUrlsBySourceId()
             .flatMap { (source, urls) ->
                 urls.map { url -> Triple(SyncLayout.mangaFileName(source, url), source, url) }
@@ -457,7 +557,7 @@ class SyncManager(
 
         return orphaned.mapNotNull { (name, source, url) ->
             val manga = getMangaByUrlAndSourceId.await(url, source) ?: return@mapNotNull null
-            prepareShard(name, manga, round, isRemoval = true)
+            Candidate(name, manga, isRemoval = true)
         }
     }
 
@@ -466,25 +566,17 @@ class SyncManager(
      * turns out to be unchanged costs nothing but local reads.
      */
     private suspend fun prepareShard(
-        name: String,
-        manga: Manga,
+        candidate: Candidate,
+        backupManga: BackupManga,
         round: PushRound,
-        isRemoval: Boolean,
     ): PendingShard? {
+        val name = candidate.name
+        val manga = candidate.manga
         val shards = round.shards
         val known = shards[name]
         val state = round.states[manga.id]
         val changeCount = state?.changeCount ?: 0L
 
-        // Fast path: nothing local moved since the last reconciliation, so the payload cannot have
-        // changed and there is no need to build it.
-        val untouched = known != null &&
-            known.contentHash.isNotEmpty() &&
-            known.format >= SyncShardState.CURRENT_FORMAT &&
-            !hasLocalChanges(known, manga, round.states)
-        if (untouched) return null
-
-        val backupManga = mangaBackupCreator(listOf(manga), backupOptions()).firstOrNull() ?: return null
         withSyncState(backupManga, manga, state)
         backupManga.categories = backupManga.categories.map { order ->
             // A category created since this round reconciled the list has no id yet. The entry goes
@@ -498,7 +590,11 @@ class SyncManager(
         // start a ping-pong with the other device. Recording the counters here is also what absorbs
         // a library refresh, where every modification time moves without the payload changing.
         if (known != null && known.contentHash == hash) {
-            shards[name] = known.copy(changeCount = changeCount, format = SyncShardState.CURRENT_FORMAT)
+            shards[name] = known.copy(
+                changeCount = changeCount,
+                format = SyncShardState.CURRENT_FORMAT,
+                choices = SyncShardChoices.of(backupManga),
+            )
             return null
         }
 
@@ -506,11 +602,12 @@ class SyncManager(
             name = name,
             manga = manga,
             payload = payload,
+            choices = SyncShardChoices.of(backupManga),
             hash = hash,
             known = known,
             remoteId = round.remoteByName[name]?.id,
             changeCount = changeCount,
-            isRemoval = isRemoval,
+            isRemoval = candidate.isRemoval,
         )
     }
 
@@ -550,6 +647,7 @@ class SyncManager(
                     contentHash = entry.hash,
                     format = SyncShardState.CURRENT_FORMAT,
                     remoteMd5 = codec.md5(entry.payload),
+                    choices = entry.choices,
                 )
                 tally.pushed++
                 if (entry.isRemoval) tally.removed += entry.manga.title
@@ -615,6 +713,8 @@ class SyncManager(
             val _ = backupCreatorFactory.create(isAutoBackup = false).backup(file.uri, BackupOptions())
             syncPreferences.safetyBackupDone().set(true)
             logcat(LogPriority.INFO) { "Wrote a pre-sync safety backup to ${file.uri}" }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Could not write the pre-sync safety backup; syncing anyway" }
         }

@@ -20,7 +20,8 @@ CREATE TABLE sync_manga(
     ON DELETE CASCADE
 );
 
--- An entry joins the library when it was added, and leaves it now
+-- A new entry joins the library when it was added, which a restored backup knows. One already known here
+-- joins or leaves it now, so putting back an entry removed earlier beats that removal.
 CREATE TRIGGER sync_manga_favorite_inserted AFTER INSERT ON manga
 WHEN new.user_favorite_at IS NOT NULL
 BEGIN
@@ -35,7 +36,7 @@ CREATE TRIGGER sync_manga_favorite_changed AFTER UPDATE OF user_favorite_at ON m
 WHEN (new.user_favorite_at IS NULL) != (old.user_favorite_at IS NULL)
 BEGIN
     INSERT INTO sync_manga(manga_id, favorite_changed_at)
-    VALUES (new.id, coalesce(new.user_favorite_at / 1000, strftime('%s', 'now')))
+    VALUES (new.id, strftime('%s', 'now'))
     ON CONFLICT(manga_id) DO UPDATE SET favorite_changed_at = excluded.favorite_changed_at;
 END;
 
@@ -45,7 +46,6 @@ WHEN new.user_favorite_at IS NOT old.user_favorite_at
     OR new.user_notes != old.user_notes
     OR new.user_reader_flags != old.user_reader_flags
     OR new.user_chapter_flags != old.user_chapter_flags
-    OR new.remote_update_strategy != old.remote_update_strategy
 BEGIN
     INSERT INTO sync_manga(manga_id, change_count) VALUES (new.id, 1)
     ON CONFLICT(manga_id) DO UPDATE SET change_count = change_count + 1;

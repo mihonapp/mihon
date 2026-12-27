@@ -37,6 +37,10 @@ class DriveFailureTest {
     @Test
     fun `anything else is reported and left to the next round`() {
         DriveFailure.of(400, emptyList()) shouldBe DriveFailure.Other
-        DriveFailure.of(404, emptyList()) shouldBe DriveFailure.Other
+    }
+
+    @Test
+    fun `a deleted file or folder is told apart`() {
+        DriveFailure.of(404, listOf("notFound")) shouldBe DriveFailure.NotFound
     }
 }
