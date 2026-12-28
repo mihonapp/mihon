@@ -1,0 +1,14 @@
+{
+  "uniqueId": "mozilla:firefox-translations-models",
+  "name": "Firefox Translations models",
+  "description": "Translate Japanese, Korean and Chinese to English on slower devices",
+  "website": "https://github.com/mozilla/translations",
+  "developers": [
+    {
+      "name": "Mozilla"
+    }
+  ],
+  "licenses": [
+    "MPL-2.0"
+  ]
+}

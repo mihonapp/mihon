@@ -41,6 +41,11 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Add a setting for the highest content rating extensions should show (Settings → Browse → Highest content rating for extensions) ([@AntsyLich](https://github.com/AntsyLich))
 - Show a thumbnail next to each chapter when the source provides one, which can be turned on per entry in the chapter settings' Display tab ([@AntsyLich](https://github.com/AntsyLich), [@Secozzi](https://github.com/Secozzi)) ([#4260](https://github.com/mihonapp/mihon/pull/4260))
 - Allow picking the time of start and finish dates on supported trackers ([@AntsyLich](https://github.com/AntsyLich))
+- Translate Japanese, Korean and Chinese pages to English while reading, without sending them anywhere (Settings → Translation → Translate to English)
+  - Show how far the translation of a page is while reading (Settings → Translation → Show translation progress), also as text (Describe translation progress)
+  - Pick between good translations and faster ones for slower devices (Settings → Translation → Translation model)
+  - Skip series with [English] or [ENG] in their title (Settings → Translation → Skip series in English)
+  - Change all of this for a single series in the General tab of the reader's settings
 - Search the history by tag, group, author, artist or source, like `tag:shonen group:araki -tag:romance`
 - Sort the history by title, chapter number or time spent reading, in both directions
 

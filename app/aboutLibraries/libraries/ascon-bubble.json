@@ -1,0 +1,14 @@
+{
+  "uniqueId": "drmzero:ascon-bubble",
+  "name": "ascon-bubble",
+  "description": "Finds speech bubbles",
+  "website": "https://huggingface.co/drmzero/ascon-bubble",
+  "developers": [
+    {
+      "name": "drmzero"
+    }
+  ],
+  "licenses": [
+    "Apache-2.0"
+  ]
+}

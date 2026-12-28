@@ -9,6 +9,7 @@ import android.graphics.Rect
 import android.view.MotionEvent
 import android.view.View
 import eu.kanade.tachiyomi.data.coil.ImageDecoder
+import eu.kanade.tachiyomi.ui.reader.viewer.TranslationOverlay
 import kotlin.math.roundToInt
 
 /**
@@ -23,6 +24,8 @@ class WebtoonStripImageView(context: Context) : View(context) {
     private var imageHeight = 0
 
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+
+    val translations = TranslationOverlay(this)
 
     /** Applied to the strips as they draw. */
     var colorFilter: ColorFilter?
@@ -51,6 +54,7 @@ class WebtoonStripImageView(context: Context) : View(context) {
 
     fun recycle() {
         releaseStrips()
+        translations.clear()
         isReleasedOffScreen = false
         onReload = null
         imageWidth = 0
@@ -104,6 +108,7 @@ class WebtoonStripImageView(context: Context) : View(context) {
             dstRect.set(0, top, width, bottom)
             canvas.drawBitmap(strip, null, dstRect, paint)
         }
+        if (strips.isNotEmpty()) translations.draw(canvas, left = 0f, top = 0f, width.toFloat(), paint)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean = false

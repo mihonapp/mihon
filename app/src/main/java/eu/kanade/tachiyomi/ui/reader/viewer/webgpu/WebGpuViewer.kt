@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.reader.viewer.webgpu
 
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Rect
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
@@ -47,6 +48,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView.ZoomStartPositio
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
 import eu.kanade.tachiyomi.ui.reader.viewer.collectChanges
 import eu.kanade.tachiyomi.ui.reader.viewer.mouseWheelInput
+import eu.kanade.tachiyomi.ui.reader.viewer.pageImageOf
 import eu.kanade.tachiyomi.ui.reader.viewer.position
 import eu.kanade.tachiyomi.util.system.createReaderThemeContext
 import eu.kanade.tachiyomi.util.system.readerBackgroundColor
@@ -59,15 +61,20 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.app.di.appGraph
+import mihon.core.translation.TranslationModel
+import mihon.core.translation.TranslationProgress
+import okio.ByteString.Companion.toByteString
 import tachiyomi.core.common.util.system.logcat
 import java.io.FilterInputStream
 import java.lang.ref.WeakReference
+import java.nio.ByteBuffer
 import java.util.TreeSet
 import java.util.concurrent.Executors
 import kotlin.math.abs
@@ -147,6 +154,9 @@ open class WebGpuViewer(
 
     // Each page's status watcher, from startPageLoad. Under [lock].
     private val watchJobs = HashMap<PageKey, Job>()
+
+    // What puts translations on each page. Under [lock].
+    private val translationJobs = HashMap<PageKey, Job>()
 
     /**
      * Indices of the pages that take a spread to themselves, by chapter - see [spreadStartIndex].
@@ -301,6 +311,9 @@ open class WebGpuViewer(
      */
     val general: GeneralSettings
         get() = settingsViewModel.general.value
+
+    val translationModel: TranslationModel?
+        get() = settingsViewModel.pageTranslation.value.model
 
     val imageZoomType: ZoomStartPosition
         get() = paged.page.zoomStart.position(
@@ -459,6 +472,7 @@ open class WebGpuViewer(
 
         pageCache.remove(pageKey(toRemove))
         decodeQueue.remove(toRemove)
+        translationJobs.remove(pageKey(toRemove))?.cancel()
         toRemove.state = PageState.IDLE
         // Through the pin: a decode that swapped this page's image leaves its spread unguarded.
         (toRemove as? ViewerReaderPage)?.spreadPage?.let(::cleanupImage)
@@ -826,6 +840,11 @@ open class WebGpuViewer(
             }
         }
 
+        settingsViewModel.pageTranslation.collectChanges(scope) { old, _ ->
+            if (old != null) {
+                onPageSettingsChanged()
+            }
+        }
         // The pages are made with all of these, applied at first only from the WebGPU paged ones every mode reads
         settingsViewModel.general.collectChanges(scope) { old, new ->
             if (old != null && old.theme != new.theme) {
@@ -936,6 +955,8 @@ open class WebGpuViewer(
             loadJobs.clear()
             watchJobs.values.forEach { it.cancel() }
             watchJobs.clear()
+            translationJobs.values.forEach { it.cancel() }
+            translationJobs.clear()
             pageCache.values.forEach {
                 it.state = PageState.IDLE
                 (it as? ViewerReaderPage)?.spreadPage?.let(::cleanupImage)
@@ -1620,6 +1641,11 @@ open class WebGpuViewer(
                     }
                     noteIfLone(page)
                     viewerState.invalidate()
+                    if (animated || dec.isHdr) {
+                        page.page.translationProgress.value = TranslationProgress.NoText
+                    } else {
+                        translationModel?.let { startTranslation(page, installedPage, it) }
+                    }
                 }
             }
         } finally {
@@ -1627,6 +1653,39 @@ open class WebGpuViewer(
             secondFrame?.close()
             // Nothing took it, normally or not. A preview's image belongs to its page either way.
             orphan?.let { ImagePage.ImageSingle(it).cleanup() }
+        }
+    }
+
+    /** Puts translations by [model] on [shown], the image of [page], as they come in. Call under [lock]. */
+    private fun startTranslation(page: ViewerReaderPage, shown: ImagePage.ImageSingle, model: TranslationModel) {
+        val key = pageKey(page)
+        translationJobs.remove(key)?.cancel()
+        translationJobs[key] = scope.launch(Dispatchers.Default) {
+            // A page that's decoded while it downloads isn't stored yet
+            page.page.statusFlow.first { it == Page.State.Ready }
+            val stream = page.page.stream ?: return@launch
+            val pageImage = withContext(Dispatchers.IO) {
+                pageImageOf(activity, stream().use { it.readBytes().toByteString() }, rotation = 0, cropBorders = false)
+            }
+            // Only decoded if there's something to translate
+            val translatedImage by lazy { pageImage.decode() }
+            val pixels by lazy { ByteBuffer.allocateDirect(translatedImage?.byteCount ?: 0) }
+            activity.viewModel.translate(page.page, pageImage, model).collect { area ->
+                val image = translatedImage ?: return@collect
+                Canvas(image).drawBitmap(area.image, area.left.toFloat(), area.top.toFloat(), null)
+                pixels.rewind()
+                image.copyPixelsToBuffer(pixels)
+                pixels.rewind()
+                if (synchronized(lock) { page.imagePage !== shown } || shown.destroyed) return@collect
+                val right = area.left + area.image.width
+                val bottom = area.top + area.image.height
+                val texture = shown.image ?: return@collect
+                texture.update(pixels, Rect(area.left, area.top, right, bottom))
+                if (texture.mipmaps.size > 1) texture.createMipMaps(pixels)
+                shown.invalidate()
+                // A spread's page isn't on screen itself.
+                viewerState.invalidate()
+            }
         }
     }
 

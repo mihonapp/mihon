@@ -36,6 +36,7 @@ fun OnboardingScreen() {
     }
 
     OnboardingScreen(
+        canTranslate = remember { context.appGraph.translationModels.isSupported },
         onComplete = finishOnboarding,
         onRestoreBackup = {
             finishOnboarding()

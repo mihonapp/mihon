@@ -212,6 +212,7 @@ dependencies {
     implementation(projects.core.common)
     implementation(projects.core.metro)
     implementation(projects.core.navigation)
+    implementation(projects.core.translation)
     implementation(projects.coreMetadata)
     implementation(projects.sourceApi)
     implementation(projects.sourceLocal)
@@ -412,6 +413,13 @@ val currentTime = getCurrentTime()
 
 fun ApplicationVariant.buildConfigField(type: String, name: String, value: Provider<String>) {
     buildConfigFields?.put(name, value.map { BuildConfigField(type, it, null) })
+}
+
+aboutLibraries {
+    collect {
+        // What's downloaded by the app or published without its licence
+        configPath = file("aboutLibraries")
+    }
 }
 
 androidComponents {

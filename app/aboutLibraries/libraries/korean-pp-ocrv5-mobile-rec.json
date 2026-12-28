@@ -1,0 +1,14 @@
+{
+  "uniqueId": "paddlepaddle:korean-pp-ocrv5-mobile-rec",
+  "name": "korean_PP-OCRv5_mobile_rec",
+  "description": "Reads Korean",
+  "website": "https://huggingface.co/PaddlePaddle/korean_PP-OCRv5_mobile_rec_onnx",
+  "developers": [
+    {
+      "name": "PaddlePaddle"
+    }
+  ],
+  "licenses": [
+    "Apache-2.0"
+  ]
+}

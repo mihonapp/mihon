@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.reader.viewer
 
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.PointF
@@ -43,6 +44,7 @@ import eu.kanade.tachiyomi.data.coil.webtoonStrips
 import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonStripImageView
 import eu.kanade.tachiyomi.util.system.animatorDurationScale
 import eu.kanade.tachiyomi.util.view.isVisibleOnScreen
+import mihon.core.translation.TranslatedArea
 import okio.BufferedSource
 
 /**
@@ -84,6 +86,21 @@ open class ReaderPageImageView @JvmOverloads constructor(
                 if (filter == null) LAYER_TYPE_NONE else LAYER_TYPE_HARDWARE,
                 filter?.let { Paint().apply { colorFilter = it } },
             )
+        }
+    }
+
+    /** Shows a translation over the image. */
+    fun addTranslation(area: TranslatedArea) {
+        when (val view = pageView) {
+            is WebtoonStripImageView -> view.translations.add(area)
+            is TranslatedScaleImageView -> view.translations.add(area)
+        }
+    }
+
+    fun clearTranslations() {
+        when (val view = pageView) {
+            is WebtoonStripImageView -> view.translations.clear()
+            is TranslatedScaleImageView -> view.translations.clear()
         }
     }
 
@@ -226,7 +243,10 @@ open class ReaderPageImageView @JvmOverloads constructor(
         stripRequest = null
         pageView?.let {
             when (it) {
-                is SubsamplingScaleImageView -> it.recycle()
+                is TranslatedScaleImageView -> {
+                    it.translations.clear()
+                    it.recycle()
+                }
                 is AppCompatImageView -> it.dispose()
                 is WebtoonStripImageView -> it.recycle()
             }
@@ -292,7 +312,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
         if (pageView is SubsamplingScaleImageView) return
         removeView(pageView)
 
-        pageView = SubsamplingScaleImageView(context).apply {
+        pageView = TranslatedScaleImageView(context).apply {
             setDoubleTapZoomStyle(SubsamplingScaleImageView.ZOOM_FOCUS_CENTER)
             setPanLimit(SubsamplingScaleImageView.PAN_LIMIT_INSIDE)
             setMinimumTileDpi(180)
@@ -330,7 +350,8 @@ open class ReaderPageImageView @JvmOverloads constructor(
     private fun setNonAnimatedImage(
         data: Any,
         config: Config,
-    ) = (pageView as? SubsamplingScaleImageView)?.apply {
+    ) = (pageView as? TranslatedScaleImageView)?.apply {
+        translations.clear()
         setDoubleTapZoomDuration(config.zoomDuration.getSystemScaledDuration())
         setMinimumScaleType(config.minimumScaleType)
         setMinimumDpi(1) // Just so that very small image will be fit for initial load
@@ -375,6 +396,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
 
     private fun setStripImage(data: BufferedSource, config: Config) {
         val view = pageView as? WebtoonStripImageView ?: return
+        view.translations.clear()
         view.onReload = { requestStrips(view, data, config, isReload = true) }
         requestStrips(view, data, config, isReload = false)
     }
@@ -501,6 +523,21 @@ open class ReaderPageImageView @JvmOverloads constructor(
         LEFT,
         CENTER,
         RIGHT,
+    }
+}
+
+/** A [SubsamplingScaleImageView] with translations that move and zoom along with the page. */
+private class TranslatedScaleImageView(context: Context) : SubsamplingScaleImageView(context) {
+
+    val translations = TranslationOverlay(this)
+
+    private val origin = PointF()
+    private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        if (!isReady || sourceToViewCoord(0f, 0f, origin) == null) return
+        translations.draw(canvas, origin.x, origin.y, width = sWidth * scale, paint)
     }
 }
 

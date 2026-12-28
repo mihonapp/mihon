@@ -23,6 +23,16 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven(url = "https://www.jitpack.io")
+        exclusiveContent {
+            // Only released on GitHub
+            forRepository {
+                ivy(url = "https://github.com/yinvoke/foxlet-translate/releases/download") {
+                    patternLayout { artifact("v[revision]/[module]-v[revision].[ext]") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule("io.github.yinvoke", "foxlet") }
+        }
     }
 }
 
@@ -36,6 +46,7 @@ include(":core:archive")
 include(":core:common")
 include(":core:metro")
 include(":core:navigation")
+include(":core:translation")
 include(":data")
 include(":domain")
 include(":i18n")

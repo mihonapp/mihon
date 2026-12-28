@@ -14,7 +14,10 @@ import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageErrorView
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderProgressIndicator
 import eu.kanade.tachiyomi.ui.reader.viewer.processStripImage
+import eu.kanade.tachiyomi.ui.reader.viewer.rotationOf
+import eu.kanade.tachiyomi.ui.reader.viewer.showTranslations
 import eu.kanade.tachiyomi.util.system.dpToPx
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -23,7 +26,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
+import mihon.core.translation.TranslationProgress
 import okio.Buffer
+import okio.ByteString
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.logcat
 
@@ -180,14 +185,19 @@ class WebtoonPageHolder(
     private suspend fun setImage() {
         progressIndicator.setProgress(0)
 
-        val streamFn = page?.stream ?: return
+        val currentPage = page ?: return
+        val streamFn = currentPage.stream ?: return
 
         try {
             val buffer = withContext(Dispatchers.IO) { streamFn().use { Buffer().readFrom(it) } }
+            var image: ByteString? = null
+            var rotation = 0
             // Splitting and merging decode the image, which is CPU work
             val (source, isAnimated) = withContext(Dispatchers.Default) {
+                rotation = viewer.simpleLongStrip.page.rotationOf(buffer)
                 val source = viewer.simpleLongStrip.page.processStripImage(buffer)
                 val isAnimated = ImageUtil.isAnimatedAndSupported(source)
+                if (!isAnimated) image = source.peek().readByteString()
                 Pair(source, isAnimated)
             }
             withContext(Dispatchers.Main) {
@@ -202,6 +212,13 @@ class WebtoonPageHolder(
                 )
                 removeErrorLayout()
             }
+            when (val shownImage = image) {
+                null -> currentPage.translationProgress.value = TranslationProgress.NoText
+                // Strips are shown whole
+                else -> viewer.activity.showTranslations(currentPage, frame, shownImage, rotation, cropBorders = false)
+            }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Throwable) {
             logcat(LogPriority.ERROR, e)
             withContext(Dispatchers.Main) {

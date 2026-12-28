@@ -23,9 +23,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.AlertDialog
@@ -71,6 +74,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.base.BasePreferences
+import eu.kanade.domain.manga.model.readerOrientation
+import eu.kanade.domain.manga.model.readingMode
 import eu.kanade.presentation.reader.DisplayRefreshHost
 import eu.kanade.presentation.reader.OrientationSelectDialog
 import eu.kanade.presentation.reader.ReaderContentOverlay
@@ -79,6 +84,7 @@ import eu.kanade.presentation.reader.ReaderNavigationOverlayState
 import eu.kanade.presentation.reader.ReaderPageActionsDialog
 import eu.kanade.presentation.reader.ReaderPageIndicator
 import eu.kanade.presentation.reader.ReadingModeSelectDialog
+import eu.kanade.presentation.reader.TranslationStatusBar
 import eu.kanade.presentation.reader.appbars.ReaderAppBars
 import eu.kanade.presentation.reader.components.ChapterNavigatorType
 import eu.kanade.presentation.reader.settings.ReaderSettingsDialog
@@ -117,6 +123,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
@@ -126,6 +133,7 @@ import kotlinx.coroutines.launch
 import logcat.LogPriority
 import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
+import mihon.core.translation.TranslationModels
 import tachiyomi.core.common.Constants
 import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
@@ -151,11 +159,15 @@ class ReaderActivity : BaseActivity() {
 
     @Inject private lateinit var readerPreferences: ReaderPreferences
 
+    @Inject private lateinit var translationModels: TranslationModels
+
     @Inject private lateinit var preferences: BasePreferences
 
     val viewModel by viewModels<ReaderViewModel> { graph.viewModelFactory }
     val settingsViewModel by viewModels<ReaderSettingsViewModel> {
-        viewModelFactory { initializer { ReaderSettingsViewModel(viewModel, readerPreferences, preferences) } }
+        viewModelFactory {
+            initializer { ReaderSettingsViewModel(viewModel, readerPreferences, preferences, translationModels) }
+        }
     }
     private var assistUrl: String? = null
 
@@ -212,6 +224,7 @@ class ReaderActivity : BaseActivity() {
             val state by viewModel.state.collectAsState()
             val general by settingsViewModel.general.collectAsState()
             val showPageNumber by readerPreferences.showPageNumber.collectAsState()
+            val translation by settingsViewModel.translation.collectAsState()
             val flashOnPageChange by readerPreferences.flashOnPageChange.collectAsState()
             val colorOverlayEnabled by readerPreferences.colorFilter.collectAsState()
             val colorOverlay by readerPreferences.colorFilterValue.collectAsState()
@@ -299,6 +312,23 @@ class ReaderActivity : BaseActivity() {
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .navigationBarsPadding(),
+                    )
+                }
+
+                val shownTranslation = translation?.takeIf { it.translatePages && it.showStatus }
+                if (!state.menuVisible && shownTranslation != null && translationModels.isSupported) {
+                    val page = state.currentReaderPage
+                    val modelsState by translationModels.state(shownTranslation.model).collectAsState()
+                    val progress = page?.translationProgress?.collectAsState()
+                    // Text would be behind the camera without this, while the bar alone can go at the edge
+                    val insets = if (shownTranslation.showText) WindowInsets.safeDrawing else WindowInsets.systemBars
+                    TranslationStatusBar(
+                        modelsState = modelsState,
+                        progress = progress?.value,
+                        showText = shownTranslation.showText,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .windowInsetsPadding(insets.only(WindowInsetsSides.Top)),
                     )
                 }
 
@@ -406,8 +436,9 @@ class ReaderActivity : BaseActivity() {
 
         viewModel.state
             .map { it.manga }
-            .distinctUntilChanged()
             .filterNotNull()
+            // A new viewer starts out empty, so it can't be for changes that leave it without its chapters
+            .distinctUntilChangedBy { Triple(it.id, it.readingMode, it.readerOrientation) }
             .onEach { updateViewer() }
             .launchIn(lifecycleScope)
 

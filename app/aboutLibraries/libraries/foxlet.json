@@ -1,0 +1,15 @@
+{
+  "uniqueId": "io.github.yinvoke:foxlet",
+  "name": "Foxlet",
+  "description": "Runs the Firefox Translations models",
+  "website": "https://github.com/yinvoke/foxlet-translate",
+  "developers": [
+    {
+      "name": "yinvoke"
+    }
+  ],
+  "licenses": [
+    "MIT",
+    "MPL-2.0"
+  ]
+}

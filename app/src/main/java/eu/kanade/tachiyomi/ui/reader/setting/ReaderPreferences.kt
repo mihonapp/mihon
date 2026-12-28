@@ -8,6 +8,9 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.ui.reader.viewer.webgpu.WebGpuShader
 import eu.kanade.tachiyomi.ui.reader.viewer.webgpu.WebGpuShaders
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import mihon.core.translation.TranslationModel
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
@@ -112,6 +115,32 @@ class ReaderPreferences(
     val skipFiltered: Preference<Boolean> = preferenceStore.getBoolean("skip_filtered", true)
 
     val skipDupe: Preference<Boolean> = preferenceStore.getBoolean("skip_dupe", false)
+
+    val translatePages: Preference<Boolean> = preferenceStore.getBoolean("pref_translate_series_by_default", true)
+
+    val showTranslationStatus: Preference<Boolean> =
+        preferenceStore.getBoolean("pref_reader_show_translation_status", true)
+
+    val showTranslationText: Preference<Boolean> =
+        preferenceStore.getBoolean("pref_reader_show_translation_text", false)
+
+    val skipEnglishTranslation: Preference<Boolean> =
+        preferenceStore.getBoolean("pref_reader_skip_english_translation", true)
+
+    /** Not in backups, as the best one depends on the device. */
+    val translationModel: Preference<TranslationModel> = preferenceStore.getEnum(
+        Preference.appStateKey("pref_reader_translation_model"),
+        TranslationModel.Quality,
+    )
+
+    val translationSettings: Flow<TranslationSettings> = combine(
+        translatePages.changes(),
+        skipEnglishTranslation.changes(),
+        showTranslationStatus.changes(),
+        showTranslationText.changes(),
+        translationModel.changes(),
+        ::TranslationSettings,
+    )
 
     val webtoonDisableZoomOut: Preference<Boolean> = preferenceStore.getBoolean("webtoon_disable_zoom_out", false)
 

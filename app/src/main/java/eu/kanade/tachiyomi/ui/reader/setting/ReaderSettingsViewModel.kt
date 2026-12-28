@@ -29,6 +29,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.stateIn
+import mihon.core.translation.TranslationModel
+import mihon.core.translation.TranslationModels
 import tachiyomi.core.common.preference.Preference
 import kotlin.time.Duration.Companion.seconds
 
@@ -40,6 +42,7 @@ class ReaderSettingsViewModel(
     private val readerViewModel: ReaderViewModel,
     val preferences: ReaderPreferences,
     private val basePreferences: BasePreferences,
+    val translationModels: TranslationModels,
 ) : ViewModel() {
 
     val mangaFlow = readerViewModel.state
@@ -97,6 +100,23 @@ class ReaderSettingsViewModel(
             navigationOverlayOnStart = showNavigationOverlayOnStart.get(),
         )
     }
+
+    val translation = readerViewModel.translationSettings
+
+    /**
+     * What pages are translated with, which is nothing until it has been downloaded.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val pageTranslation: StateFlow<PageTranslation> = translation
+        .map { settings -> settings?.model?.takeIf { settings.translatePages } }
+        .distinctUntilChanged()
+        .flatMapLatest { model ->
+            if (model == null) return@flatMapLatest flowOf(PageTranslation(null))
+            translationModels.state(model).map { state ->
+                PageTranslation(model.takeIf { state == TranslationModels.State.Ready })
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, PageTranslation(null))
 
     /**
      * The custom brightness, 0 when it's off.
@@ -306,6 +326,23 @@ class ReaderSettingsViewModel(
     fun setReadingMode(readingMode: ReadingMode) = readerViewModel.setMangaReadingMode(readingMode)
 
     fun setOrientation(orientation: ReaderOrientation) = readerViewModel.setMangaOrientationType(orientation)
+
+    fun setTranslatePages(translatePages: Boolean?) = readerViewModel.setMangaTranslatePages(translatePages)
+
+    fun setShowTranslationStatus(showStatus: Boolean?) = readerViewModel.setMangaShowTranslationStatus(showStatus)
+
+    fun setTranslationModel(model: TranslationModel?) = readerViewModel.setMangaTranslationModel(model)
+
+    /** Whether the open series would be translated if it wasn't in English. */
+    val isSkippedAsEnglish: StateFlow<Boolean> = combine(
+        mangaFlow,
+        preferences.translationSettings,
+    ) { manga, settings ->
+        manga != null &&
+            !settings.resolvedFor(manga).translatePages &&
+            settings.copy(skipEnglish = false).resolvedFor(manga).translatePages
+    }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /**
      * Whether a viewer must show its tap zones because the reader is new to the user, which it is only once.

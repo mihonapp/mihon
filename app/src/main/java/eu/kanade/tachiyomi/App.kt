@@ -42,10 +42,12 @@ import eu.kanade.tachiyomi.data.coil.MangaCoverFetcher
 import eu.kanade.tachiyomi.data.coil.MangaCoverKeyer
 import eu.kanade.tachiyomi.data.coil.MangaKeyer
 import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.data.translation.TranslationDownloadWorker
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.NetworkPreferences
 import eu.kanade.tachiyomi.ui.base.delegate.SecureActivityDelegate
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.WebViewUtil
 import eu.kanade.tachiyomi.util.system.animatorDurationScale
@@ -54,8 +56,12 @@ import eu.kanade.tachiyomi.util.system.isDebugBuildType
 import eu.kanade.tachiyomi.util.system.notify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import logcat.AndroidLogcatLogger
 import logcat.LogPriority
 import logcat.LogcatLogger
@@ -65,6 +71,8 @@ import mihon.core.metro.AppCoroutineScope
 import mihon.core.metro.GraphProvider
 import mihon.core.migration.Migration
 import mihon.core.migration.Migrator
+import mihon.core.translation.TranslationModel
+import mihon.core.translation.TranslationModels
 import mihon.telemetry.TelemetryConfig
 import org.conscrypt.Conscrypt
 import tachiyomi.core.common.i18n.stringResource
@@ -104,6 +112,10 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
     @Inject private lateinit var sourceManager: Lazy<SourceManager>
 
     @Inject private lateinit var extensionManager: Lazy<ExtensionManager>
+
+    @Inject private lateinit var readerPreferences: ReaderPreferences
+
+    @Inject private lateinit var translationModels: Lazy<TranslationModels>
 
     @Inject private lateinit var widgetManager: WidgetManager
 
@@ -185,6 +197,31 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             .changes()
             .onEach(TelemetryConfig::setCrashlyticsEnabled)
             .launchIn(scope)
+
+        scope.launch(Dispatchers.IO) {
+            val modelPreference = readerPreferences.translationModel
+            if (!modelPreference.isSet()) modelPreference.set(translationModels.value.recommendedModel)
+
+            combine(
+                readerPreferences.translatePages.changes(),
+                modelPreference.changes(),
+                // The model is only picked there, and it's a lot to download the wrong one
+                basePreferences.shownOnboardingFlow.changes(),
+            ) { isEnabled, model, isSetUp ->
+                model.takeIf { isEnabled && isSetUp && translationModels.value.isSupported }
+            }
+                .distinctUntilChanged()
+                // Series can be translated on their own, and their download goes on after a restart
+                .dropWhile { it == null }
+                .collect { model ->
+                    TranslationModel.entries
+                        .filter { it != model }
+                        .forEach { TranslationDownloadWorker.stop(this@App, it) }
+                    if (model != null && !translationModels.value.checkDownloaded(model)) {
+                        TranslationDownloadWorker.start(this@App, model)
+                    }
+                }
+        }
 
         setAppCompatDelegateThemeMode(uiPreferences.themeMode.get())
 

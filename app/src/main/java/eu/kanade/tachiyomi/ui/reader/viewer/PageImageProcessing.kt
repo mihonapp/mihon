@@ -56,14 +56,18 @@ fun DualPageSettings.processStripImage(imageSource: BufferedSource): BufferedSou
     return imageSource
 }
 
-private fun DualPageSettings.rotateDualPage(imageSource: BufferedSource): BufferedSource {
-    val isDoublePage = ImageUtil.isWideImage(imageSource)
-    return if (isDoublePage) {
-        val rotation = if (dualPageRotateToFitInvert) -90f else 90f
-        ImageUtil.rotateImage(imageSource, rotation)
-    } else {
-        imageSource
+/** The degrees by which the page in [imageSource] is turned to be shown. */
+fun DualPageSettings.rotationOf(imageSource: BufferedSource): Int {
+    return when {
+        !dualPageRotateToFit || !ImageUtil.isWideImage(imageSource) -> 0
+        dualPageRotateToFitInvert -> -90
+        else -> 90
     }
+}
+
+private fun DualPageSettings.rotateDualPage(imageSource: BufferedSource): BufferedSource {
+    val rotation = rotationOf(imageSource)
+    return if (rotation == 0) imageSource else ImageUtil.rotateImage(imageSource, rotation.toFloat())
 }
 
 private fun DualPageSettings.splitInHalf(

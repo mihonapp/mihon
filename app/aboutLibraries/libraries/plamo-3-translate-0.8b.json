@@ -1,0 +1,14 @@
+{
+  "uniqueId": "pfnet:plamo-3-translate-0.8b",
+  "name": "PLaMo 3 Translate 0.8B",
+  "description": "Translates to English. Built with PLaMo.",
+  "website": "https://huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF",
+  "developers": [
+    {
+      "name": "Preferred Networks, Inc."
+    }
+  ],
+  "licenses": [
+    "PLaMo-Community-License"
+  ]
+}

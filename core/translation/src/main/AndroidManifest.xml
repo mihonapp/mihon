@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Needs Android 9, which MozillaTranslator.isSupported checks before using it -->
+    <uses-sdk tools:overrideLibrary="io.github.yinvoker.foxlet" />
+
+</manifest>

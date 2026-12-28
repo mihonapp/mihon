@@ -32,6 +32,7 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.saver.Image
 import eu.kanade.tachiyomi.data.saver.ImageSaver
 import eu.kanade.tachiyomi.data.saver.Location
+import eu.kanade.tachiyomi.data.translation.TranslationDownloadWorker
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
@@ -45,6 +46,7 @@ import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
+import eu.kanade.tachiyomi.ui.reader.setting.TranslationSettings
 import eu.kanade.tachiyomi.util.chapter.filterDownloaded
 import eu.kanade.tachiyomi.util.chapter.removeDuplicates
 import eu.kanade.tachiyomi.util.editCover
@@ -55,26 +57,47 @@ import eu.kanade.tachiyomi.util.system.activeNetworkState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.takeWhile
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
+import mihon.core.translation.PageImage
+import mihon.core.translation.PageTranslator
+import mihon.core.translation.TranslatedArea
+import mihon.core.translation.TranslationModel
+import mihon.core.translation.TranslationModels
+import mihon.core.translation.TranslationProgress
 import mihon.data.cache.ChapterCache
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.util.system.logcat
@@ -90,6 +113,7 @@ import tachiyomi.domain.history.model.HistoryUpdate
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.source.model.legacyLang
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.source.local.image.LocalCoverManager
 import tachiyomi.source.local.isLocal
@@ -128,6 +152,8 @@ class ReaderViewModel(
     private val coverCache: CoverCache,
     private val chapterCache: ChapterCache,
     private val downloadCache: DownloadCache,
+    private val pageTranslator: PageTranslator,
+    private val translationModels: TranslationModels,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -299,6 +325,20 @@ class ReaderViewModel(
             .map(::ReaderChapter)
     }
 
+    /** The translation settings with what applies to this series, or null until it's known which one it is. */
+    val translationSettings: StateFlow<TranslationSettings?> = combine(
+        state.map { it.manga }.distinctUntilChanged(),
+        readerPreferences.translationSettings,
+    ) { manga, settings ->
+        if (manga == null) return@combine null
+        val resolved = settings.resolvedFor(manga)
+        // Series restored from another device can ask for one this device can't run
+        val canRunModel = resolved.model in translationModels.supportedModels
+        if (canRunModel) resolved else resolved.copy(model = translationModels.recommendedModel)
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     private var incognitoMode: Boolean = false
     private val downloadAheadAmount = downloadPreferences.autoDownloadWhileReading.get()
 
@@ -320,7 +360,27 @@ class ReaderViewModel(
 
         if (hasValidArgs) {
             viewModelScope.launch { init() }
+            viewModelScope.launch { prepareTranslation() }
         }
+    }
+
+    /**
+     * Loads or downloads what it takes to translate this series, and nothing if it isn't translated.
+     */
+    private suspend fun prepareTranslation() {
+        if (!translationModels.isSupported) return
+        translationModels.supportedModels.forEach { val _ = translationModels.checkDownloaded(it) }
+        translationSettings
+            .filterNotNull()
+            .map { settings -> settings.model.takeIf { settings.translatePages } }
+            .distinctUntilChanged()
+            .collectLatest { model ->
+                when {
+                    model == null -> pageTranslator.close()
+                    translationModels.checkDownloaded(model) -> pageTranslator.load(model)
+                    else -> TranslationDownloadWorker.start(context, model)
+                }
+            }
     }
 
     override fun onCleared() {
@@ -332,6 +392,7 @@ class ReaderViewModel(
                 appScope.launch { downloadManager.addDownloadsToStartOfQueue(listOf(it)) }
             }
         }
+        appScope.launch { pageTranslator.close() }
     }
 
     /**
@@ -893,6 +954,27 @@ class ReaderViewModel(
         }
     }
 
+    fun setMangaTranslatePages(translatePages: Boolean?) {
+        updateTranslationFlags { setMangaViewerFlags.awaitSetTranslatePages(it, translatePages) }
+    }
+
+    fun setMangaShowTranslationStatus(showStatus: Boolean?) {
+        updateTranslationFlags { setMangaViewerFlags.awaitSetShowTranslationStatus(it, showStatus) }
+    }
+
+    fun setMangaTranslationModel(model: TranslationModel?) {
+        updateTranslationFlags { setMangaViewerFlags.awaitSetTranslationModel(it, model) }
+    }
+
+    private fun updateTranslationFlags(update: suspend (mangaId: Long) -> Unit) {
+        val manga = manga ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            update(manga.id)
+            val updatedManga = getManga.await(manga.id)
+            mutableState.update { it.copy(manga = updatedManga) }
+        }
+    }
+
     fun toggleCropBorders(): Boolean {
         val isPagerType = ReadingMode.isPagerType(getMangaReadingMode())
         return if (isPagerType) {
@@ -927,6 +1009,48 @@ class ReaderViewModel(
 
     fun openOrientationModeSelectDialog() {
         mutableState.update { it.copy(dialog = Dialog.OrientationModeSelect) }
+    }
+
+    /**
+     * Translates [image], which is what's shown of [page], piece by piece. Pages load in any order, but this takes long
+     * enough that the page being read has to go first, so the others wait or are interrupted for it.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun translate(page: ReaderPage, image: PageImage, model: TranslationModel): Flow<TranslatedArea> {
+        return isTurnToTranslate(page)
+            .transformLatest<Boolean, TranslatedArea?> { isTurn ->
+                if (isTurn) {
+                    val job = currentCoroutineContext().job
+                    val translation = pageTranslator.translate(image, model, source?.legacyLang.orEmpty()) {
+                        // An interrupted translation only stops a little later, when another can already be running
+                        if (job.isActive) page.translationProgress.value = it
+                    }
+                    emitAll(translation)
+                    emit(null)
+                } else {
+                    page.translationProgress.value = TranslationProgress.Waiting
+                }
+            }
+            .takeWhile { it != null }
+            .filterNotNull()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun isTurnToTranslate(page: ReaderPage): Flow<Boolean> {
+        val ownPage = (page as? InsertPage)?.parent ?: page
+        return state
+            .map { it.currentReaderPage }
+            .distinctUntilChanged()
+            .flatMapLatest { currentPage ->
+                if (currentPage == null || currentPage == ownPage) {
+                    flowOf(true)
+                } else {
+                    combine(currentPage.statusFlow, currentPage.translationProgress) { status, progress ->
+                        status is Page.State.Error || progress?.isDone == true
+                    }
+                }
+            }
+            .distinctUntilChanged()
     }
 
     fun openPageDialog(page: ReaderPage) {
@@ -1107,6 +1231,9 @@ class ReaderViewModel(
     ) {
         val currentChapter: ReaderChapter?
             get() = viewerChapters?.currChapter
+
+        val currentReaderPage: ReaderPage?
+            get() = currentChapter?.pages?.getOrNull(currentPage - 1)
 
         val totalPages: Int
             get() = currentChapter?.pages?.size ?: -1

@@ -1,0 +1,14 @@
+{
+  "uniqueId": "ggml-org:llama.cpp",
+  "name": "llama.cpp",
+  "description": "Runs the translation model",
+  "website": "https://github.com/ggml-org/llama.cpp",
+  "developers": [
+    {
+      "name": "The ggml authors"
+    }
+  ],
+  "licenses": [
+    "MIT"
+  ]
+}

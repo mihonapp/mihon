@@ -8,7 +8,10 @@ import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageErrorView
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderProgressIndicator
 import eu.kanade.tachiyomi.ui.reader.viewer.processPagedImage
+import eu.kanade.tachiyomi.ui.reader.viewer.rotationOf
+import eu.kanade.tachiyomi.ui.reader.viewer.showTranslations
 import eu.kanade.tachiyomi.widget.ViewPagerAdapter
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -17,7 +20,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
+import mihon.core.translation.TranslationProgress
 import okio.Buffer
+import okio.ByteString
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.logcat
 
@@ -144,8 +149,12 @@ class PagerPageHolder(
 
         try {
             val buffer = withContext(Dispatchers.IO) { streamFn().use { Buffer().readFrom(it) } }
+            val cropBorders = viewer.paged.page.cropBorders
             // Splitting, merging and sampling the background decode the image, which is CPU work
+            var image: ByteString? = null
+            var rotation = 0
             val (source, isAnimated, background) = withContext(Dispatchers.Default) {
+                rotation = viewer.simplePaged.rotationOf(buffer)
                 val source = viewer.simplePaged.processPagedImage(item, buffer, viewer is L2RPagerViewer) {
                     viewer.onPageSplit(item, it)
                 }
@@ -155,6 +164,7 @@ class PagerPageHolder(
                 } else {
                     null
                 }
+                if (!isAnimated) image = source.peek().readByteString()
                 Triple(source, isAnimated, background)
             }
             withContext(Dispatchers.Main) {
@@ -164,7 +174,7 @@ class PagerPageHolder(
                     Config(
                         zoomDuration = viewer.general.doubleTapAnimDuration,
                         minimumScaleType = viewer.paged.page.imageScaleType.value,
-                        cropBorders = viewer.paged.page.cropBorders,
+                        cropBorders = cropBorders,
                         zoomStartPosition = viewer.imageZoomType,
                         landscapeZoom = viewer.paged.page.landscapeZoom,
                     ),
@@ -174,6 +184,12 @@ class PagerPageHolder(
                 }
                 removeErrorLayout()
             }
+            when (val shownImage = image) {
+                null -> page.translationProgress.value = TranslationProgress.NoText
+                else -> viewer.activity.showTranslations(page, view = this, shownImage, rotation, cropBorders)
+            }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Throwable) {
             logcat(LogPriority.ERROR, e)
             withContext(Dispatchers.Main) {

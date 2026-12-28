@@ -26,6 +26,7 @@ import tachiyomi.presentation.core.screens.InfoScreen
 
 @Composable
 fun OnboardingScreen(
+    canTranslate: Boolean,
     onComplete: () -> Unit,
     onRestoreBackup: () -> Unit,
 ) {
@@ -33,10 +34,11 @@ fun OnboardingScreen(
 
     var currentStep by rememberSaveable { mutableIntStateOf(0) }
     val steps = remember {
-        listOf(
+        listOfNotNull(
             ThemeStep(),
             StorageStep(),
             PermissionStep(),
+            if (canTranslate) TranslationStep() else null,
             GuidesStep(onRestoreBackup = onRestoreBackup),
         )
     }

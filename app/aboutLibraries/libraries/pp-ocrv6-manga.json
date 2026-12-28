@@ -1,0 +1,14 @@
+{
+  "uniqueId": "kellenok:pp-ocrv6-manga",
+  "name": "PP-OCRv6_manga",
+  "description": "Finds text and reads Chinese",
+  "website": "https://huggingface.co/Kellenok/PP-OCRv6_manga",
+  "developers": [
+    {
+      "name": "Kellenok"
+    }
+  ],
+  "licenses": [
+    "Apache-2.0"
+  ]
+}

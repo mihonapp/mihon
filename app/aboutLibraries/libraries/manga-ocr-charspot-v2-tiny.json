@@ -1,0 +1,14 @@
+{
+  "uniqueId": "muscgab:manga-ocr-charspot-v2-tiny",
+  "name": "manga-ocr-charspot-v2-tiny",
+  "description": "Reads Japanese",
+  "website": "https://huggingface.co/muscgab/manga-ocr-charspot-v2-tiny",
+  "developers": [
+    {
+      "name": "muscgab"
+    }
+  ],
+  "licenses": [
+    "Apache-2.0"
+  ]
+}
