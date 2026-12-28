@@ -89,7 +89,8 @@ android {
         create("foss") {
             initWith(release)
 
-            applicationIdSuffix = ".foss"
+            // Not to clash with Mihon's own FOSS builds
+            applicationIdSuffix = ".autotranslate"
 
             matchingFallbacks.addAll(commonMatchingFallbacks)
         }
