@@ -14,6 +14,7 @@ import mihon.domain.library.model.search.MangaField
 import mihon.domain.library.model.search.NotNode
 import mihon.domain.library.model.search.OrNode
 import mihon.domain.library.model.search.QueryNode
+import tachiyomi.domain.manga.model.Manga
 import tachiyomi.source.local.LocalSource
 import kotlin.math.abs
 import kotlin.time.Instant
@@ -30,6 +31,10 @@ fun QueryNode.matches(item: LibraryItem): Boolean {
     }
 }
 
+private fun Manga.hasTitleContaining(value: String): Boolean {
+    return title.contains(value, ignoreCase = true) || altTitles.any { it.contains(value, ignoreCase = true) }
+}
+
 private fun GeneralQueryNode.matches(item: LibraryItem): Boolean {
     val manga = item.libraryManga.manga
 
@@ -38,7 +43,7 @@ private fun GeneralQueryNode.matches(item: LibraryItem): Boolean {
         if (field.fieldOnly) return@any false
 
         when (field) {
-            MangaField.TITLE -> manga.title.contains(value, ignoreCase = true)
+            MangaField.TITLE -> manga.hasTitleContaining(value)
             MangaField.AUTHOR -> manga.author?.contains(value, ignoreCase = true) ?: false
             MangaField.ARTIST -> manga.artist?.contains(value, ignoreCase = true) ?: false
             MangaField.DESCRIPTION -> manga.description?.contains(value, ignoreCase = true) ?: false
@@ -59,7 +64,25 @@ private fun GeneralQueryNode.matches(item: LibraryItem): Boolean {
 private fun FieldQueryNode.matches(item: LibraryItem): Boolean {
     val manga = item.libraryManga.manga
 
+    fun String?.matchesValue(): Boolean {
+        return if (value.isEmpty()) isNullOrEmpty() else this?.contains(value, ignoreCase = true) ?: false
+    }
+
     val match = when (field) {
+        MangaField.TITLE -> {
+            if (value.isEmpty()) {
+                manga.title.isEmpty()
+            } else {
+                manga.hasTitleContaining(value)
+            }
+        }
+
+        MangaField.AUTHOR -> manga.author.matchesValue()
+
+        MangaField.ARTIST -> manga.artist.matchesValue()
+
+        MangaField.DESCRIPTION -> manga.description.matchesValue()
+
         MangaField.GENRE -> {
             if (value.isEmpty()) {
                 manga.genre.isNullOrEmpty()
@@ -77,28 +100,12 @@ private fun FieldQueryNode.matches(item: LibraryItem): Boolean {
             }
         }
 
+        MangaField.NOTES -> manga.notes.matchesValue()
+
+        MangaField.LANGUAGE -> item.sourceLanguage.matchesValue()
+
         MangaField.SOURCE_ID -> {
             value.toLongOrNull()?.let { it == manga.source } ?: false
-        }
-
-        else -> {
-            val text = when (field) {
-                MangaField.TITLE -> manga.title
-                MangaField.AUTHOR -> manga.author
-                MangaField.ARTIST -> manga.artist
-                MangaField.DESCRIPTION -> manga.description
-                MangaField.NOTES -> manga.notes
-                MangaField.LANGUAGE -> item.sourceLanguage
-
-                // unreachable; added here to make `when` exhaustive
-                MangaField.GENRE, MangaField.SOURCE, MangaField.SOURCE_ID -> error("How did we get here?")
-            }
-
-            if (value.isEmpty()) {
-                text.isNullOrEmpty()
-            } else {
-                text?.contains(value, ignoreCase = true) ?: false
-            }
         }
     }
 
