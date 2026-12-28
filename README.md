@@ -1,31 +1,54 @@
 <div align="center">
 
-<a href="https://mihon.app">
-    <img src="./.github/assets/logo.png" alt="Mihon logo" title="Mihon logo" width="80"/>
-</a>
+<img src="./.github/assets/logo.png" alt="Mihon Autotranslate logo" title="Mihon Autotranslate logo" width="96"/>
 
-# Mihon [App](#)
+# Mihon Autotranslate
 
-### Full-featured reader
-Discover and read manga, webtoons, comics, and more – easier than ever on your Android device.
+### Read Japanese, Korean and Chinese manga in English, translated on your phone while you read
+A fork of [Mihon](https://github.com/mihonapp/mihon). Pages never leave your device.
 
-[![Discord server](https://img.shields.io/discord/1195734228319617024.svg?label=&labelColor=6A7EC2&color=7389D8&logo=discord&logoColor=FFFFFF)](https://discord.gg/mihon)
-[![GitHub downloads](https://img.shields.io/github/downloads/mihonapp/mihon/total?label=downloads&labelColor=27303D&color=0D1117&logo=github&logoColor=FFFFFF&style=flat)](https://mihon.app/download)
+| Japanese | Korean | Chinese |
+|:---:|:---:|:---:|
+| <img src="./.github/assets/translate-ja.gif" alt="A Japanese page being translated bubble by bubble" width="260"/> | <img src="./.github/assets/translate-ko.gif" alt="A Korean page being translated bubble by bubble" width="260"/> | <img src="./.github/assets/translate-zh.gif" alt="A Chinese page being translated bubble by bubble" width="260"/> |
 
-[![CI](https://img.shields.io/github/actions/workflow/status/mihonapp/mihon/build.yml?labelColor=27303D)](https://github.com/mihonapp/mihon/actions/workflows/build_push.yml)
-[![License: Apache-2.0](https://img.shields.io/github/license/mihonapp/mihon?labelColor=27303D&color=0877d2)](/LICENSE)
-[![Translation status](https://img.shields.io/weblate/progress/mihon?labelColor=27303D&color=946300)](https://hosted.weblate.org/engage/mihon/)
+<sub>The Quality model at real speed in an emulator, including the time it takes to load. Pages from <a href="https://www.peppercarrot.com/en/webcomic/ep06_The-Potion-Contest.html">Pepper&amp;Carrot</a> by David Revoy, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, with the text translated by this app.</sub>
+
+</div>
+
+## What this fork adds
+
+* **Live translation.** Speech bubbles are found, read and lettered in English one after the other, in every reading mode.
+* **Offline and private.** Everything runs on the phone. Only the models are downloaded, once.
+* **Two models.** *Quality* for good translations that know the rest of the page, *Fast* for slower devices.
+* **English is left alone.** Series with `[English]` or `[ENG]` in their title aren't translated and load no models. This can be turned off.
+* **Settings for all series or just one.** Settings → Translation has the defaults. The General tab of the reader's settings changes them for the open series only.
+* **Translation progress** as a bar at the top of the page, which can be hidden or described in text.
+* **Setup on first start**, where all of this can be picked before anything is downloaded.
+* **History search** by `tag:shonen`, `group:araki`, `author:`, `artist:`, `source:` and title. Use quotes for several words (`tag:"slice of life"`) and `-` to leave something out (`-tag:romance`). `group:` looks at scanlators, authors, artists and group tags.
+* **History sorting** by last read, title, chapter number or time spent reading, in both directions.
 
 ## Download
 
-[![Mihon Stable](https://img.shields.io/github/release/mihonapp/mihon.svg?maxAge=3600&label=Stable&labelColor=06599d&color=043b69)](https://mihon.app/download)
-[![Mihon Beta](https://img.shields.io/github/v/release/mihonapp/mihon-preview.svg?maxAge=3600&label=Beta&labelColor=2c2c47&color=1c1c39)](https://mihon.app/download)
+Get `mihon-autotranslate-arm64.apk` from the [releases](https://github.com/WhyNotYT/mihon-autotranslate/releases), then pick a translation model during the setup. Every series is translated from then on, unless its title says it's in English or you turn it off.
 
-*Requires Android 8.0 or higher.*
+It installs next to Mihon as its own app. To bring your library along, create a backup in Mihon (Settings → Data and storage → Create backup) and restore it in this app.
 
-## Features
+*For 64-bit ARM phones and tablets with Android 8.0 or higher. The Fast model takes Android 9. The Quality model is meant for 6 GB of memory or more.*
 
-<div align="left">
+## Models
+
+| What it does | Model | License |
+|---|---|---|
+| Finds speech bubbles | [ascon-bubble](https://huggingface.co/drmzero/ascon-bubble) (tiny, int8) | Apache-2.0 |
+| Finds lines of text, reads Chinese | [PP-OCRv6_manga](https://huggingface.co/Kellenok/PP-OCRv6_manga) | Apache-2.0 |
+| Reads Japanese | [manga-ocr-charspot-v2-tiny](https://huggingface.co/muscgab/manga-ocr-charspot-v2-tiny) | Apache-2.0 |
+| Reads Korean | [korean_PP-OCRv5_mobile_rec](https://huggingface.co/PaddlePaddle/korean_PP-OCRv5_mobile_rec_onnx) | Apache-2.0 |
+| Translates (*Quality*) | [PLaMo 3 Translate 0.8B](https://huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF) (Q4_0), run with [llama.cpp](https://github.com/ggml-org/llama.cpp) | [PLaMo Community License](https://huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF) |
+| Translates (*Fast*) | [Firefox Translations](https://github.com/mozilla/translations) for Japanese, Korean and Chinese, run with [Foxlet](https://github.com/yinvoke/foxlet-translate) | MPL-2.0 |
+
+Built with PLaMo. The models aren't part of the app, which downloads them from their makers: about 610 MB for Quality and 170 MB for Fast. Their licenses apply to how you use them, and the PLaMo Community License limits commercial use.
+
+## Everything Mihon does
 
 * Local reading of content.
 * A configurable reader with multiple viewers, reading directions and other settings.
@@ -36,9 +59,9 @@ Discover and read manga, webtoons, comics, and more – easier than ever on your
 * Create backups locally to read offline or to your desired cloud service.
 * Plus much more...
 
-</div>
-
 ## Contributing
+
+Please report problems with what this fork adds [here](https://github.com/WhyNotYT/mihon-autotranslate/issues) and not to Mihon. The rest of this section is Mihon's.
 
 [Code of conduct](./CODE_OF_CONDUCT.md) · [Contributing guide](./CONTRIBUTING.md)
 
