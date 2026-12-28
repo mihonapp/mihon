@@ -11,8 +11,8 @@ import eu.kanade.tachiyomi.data.download.DownloadProvider
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.online.HttpSource
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import tachiyomi.data.chapter.ChapterSanitizer
 import tachiyomi.domain.chapter.interactor.ShouldUpdateDbChapter
@@ -39,6 +39,7 @@ class SyncChaptersWithSource(
     private val updateManga: UpdateManga,
     private val getExcludedScanlators: GetExcludedScanlators,
     private val libraryPreferences: LibraryPreferences,
+    private val timeZoneContext: TimeZoneContext,
 ) {
 
     /**
@@ -54,15 +55,15 @@ class SyncChaptersWithSource(
         manga: Manga,
         source: Source,
         manualFetch: Boolean = false,
-        fetchWindow: ClosedRange<Instant>? = null,
+        fetchWindow: ClosedRange<LocalDate>? = null,
     ): List<Chapter> {
         if (rawSourceChapters.isEmpty() && !source.isLocal()) {
             throw NoChaptersException()
         }
 
-        val timeZone = TimeZone.currentSystemDefault()
-        val now = Clock.System.now().toLocalDateTime(timeZone)
-        val nowInstant = now.toInstant(timeZone)
+        val timeZone = timeZoneContext.currentTimeZone()
+        val nowInstant = Clock.System.now()
+        val now = nowInstant.toLocalDateTime(timeZone)
 
         val sourceChapters = rawSourceChapters
             .distinctBy { it.url }

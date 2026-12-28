@@ -138,4 +138,34 @@
         <item quantity="many">%1$d aktualizací se nezdařilo</item>
         <item quantity="other">%1$d aktualizací se nezdařilo</item>
     </plurals>
+    <plurals name="auto_scroll_interval">
+        <item quantity="one">%1$d sekunda na obrazovku</item>
+        <item quantity="few">%1$d sekundy na obrazovku</item>
+        <item quantity="many">%1$d sekund na obrazovku</item>
+        <item quantity="other">%1$d sekund na obrazovku</item>
+    </plurals>
+    <plurals name="auto_flip_interval">
+        <item quantity="one">%1$d sekunda na stránku</item>
+        <item quantity="few">%1$d sekundy na stránku</item>
+        <item quantity="many">%1$d sekund na stránku</item>
+        <item quantity="other">%1$d sekund na stránku</item>
+    </plurals>
+    <plurals name="cache_deleted">
+        <item quantity="one">Cache byla vymazána, soubor %1$d byl odstraněn</item>
+        <item quantity="few">Cache byla vymazána, %1$d soubory byly odstraněny</item>
+        <item quantity="many">Cache byla vymazána, %1$d souborů bylo odstraněno</item>
+        <item quantity="other">Cache byla vymazána, %1$d souborů bylo odstraněno</item>
+    </plurals>
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="one">Kapitola %1$s a %2$d další</item>
+        <item quantity="few">Kapitola %1$s a %2$d další</item>
+        <item quantity="many">Kapitola %1$s a %2$d dalších</item>
+        <item quantity="other">Kapitola %1$s a %2$d dalších</item>
+    </plurals>
+    <plurals name="clear_database_source_item_count">
+        <item quantity="one">%1$d záznam v databázi, který nepatří do knihovny</item>
+        <item quantity="few">%1$d záznamy v databázi, které nepatří do knihovny</item>
+        <item quantity="many">%1$d záznamů v databázi, které nepatří do knihovny</item>
+        <item quantity="other">%1$d záznamů v databázi, které nepatří do knihovny</item>
+    </plurals>
 </resources>

@@ -2,7 +2,7 @@ package eu.kanade.presentation.history
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import eu.kanade.tachiyomi.ui.history.HistoryViewModel
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import tachiyomi.domain.history.model.HistoryWithRelations
 import tachiyomi.domain.manga.model.MangaCover
@@ -73,11 +73,13 @@ class HistoryviewModelStateProvider : PreviewParameterProvider<HistoryViewModel.
     private object HistoryUiModelExamples {
         val headerToday = header()
         val headerTomorrow =
-            HistoryUiModel.Header(Clock.System.now().plus(1.days).toLocalDateTime(TimeZone.currentSystemDefault()).date)
+            HistoryUiModel.Header(
+                Clock.System.now().plus(1.days).toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date,
+            )
 
         fun header(instantBuilder: (Instant) -> Instant = { it }) =
             HistoryUiModel.Header(
-                instantBuilder(Clock.System.now()).toLocalDateTime(TimeZone.currentSystemDefault()).date,
+                instantBuilder(Clock.System.now()).toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date,
             )
 
         fun items() = sequence {

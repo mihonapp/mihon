@@ -11,6 +11,7 @@ import kotlin.String;
 import kotlin.collections.List;
 import kotlin.collections.Map;
 import kotlin.time.Instant;
+import kotlinx.datetime.LocalDate;
 import kotlinx.serialization.json.JsonObject;
 
 CREATE TABLE manga(
@@ -42,7 +43,7 @@ CREATE TABLE manga(
     user_reader_flags INTEGER NOT NULL,
     user_chapter_flags INTEGER NOT NULL,
     state_chapter_last_update INTEGER AS Instant,
-    state_chapter_next_update INTEGER AS Instant,
+    state_chapter_next_update INTEGER AS LocalDate,
     state_chapter_fetch_interval INTEGER NOT NULL,
     state_cover_last_modified INTEGER AS Instant,
     state_initialized INTEGER AS Boolean NOT NULL,
@@ -177,7 +178,7 @@ SELECT
     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
     state_cover_last_modified, state_initialized
 FROM manga
-WHERE state_chapter_next_update >= :startOfDay
+WHERE state_chapter_next_update >= :today
 AND user_favorite_at IS NOT NULL
 AND remote_status IN :statuses
 AND (

@@ -90,7 +90,6 @@
     <string name="services">Servicios de seguimiento</string>
     <string name="pref_clear_chapter_cache">Limpiar la caché de capítulos</string>
     <string name="used_cache">Usado: %1$s</string>
-    <string name="cache_deleted">Se vació la caché. Se han borrado %1$d archivos</string>
     <string name="cache_delete_error">Se produjo un error al limpiar</string>
     <string name="pref_clear_cookies">Borrar cookies</string>
     <string name="cookies_cleared">Cookies borradas</string>
@@ -293,7 +292,6 @@
     <string name="secure_screen_summary">Activando «pantalla segura» ocultas la vista previa del contenido de la ventana al cambiar de aplicación y se bloquean las capturas de pantalla</string>
     <string name="pref_category_display">Visualización</string>
     <string name="notification_chapters_single">Capítulo %1$s</string>
-    <string name="notification_chapters_single_and_more">Capítulo %1$s y %2$d más</string>
     <string name="notification_chapters_multiple">Capítulos %1$s</string>
     <string name="hide_notification_content">Ocultar el contenido de las notificaciones</string>
     <string name="pref_disable_battery_optimization">Desactivar la optimización de batería</string>
@@ -341,7 +339,6 @@
     <string name="pref_category_for_this_series">Para esta serie</string>
     <string name="gray_background">Gris</string>
     <string name="battery_optimization_setting_activity_not_found">No se pudieron abrir los ajustes del dispositivo</string>
-    <string name="pref_refresh_library_covers">Actualizar las portadas de la biblioteca</string>
     <string name="tracking_info">La sincronización de estos servicios solo funciona en un solo sentido. Cada título en tu biblioteca tiene un botón de seguimiento y tendrás que configurarlo a mano, uno a uno.</string>
     <string name="label_data">Datos</string>
     <string name="backup_restore_missing_sources">Fuentes que faltan:</string>
@@ -511,7 +508,6 @@
     <string name="ext_update_all">Actualizar todas</string>
     <string name="pref_auto_clear_chapter_cache">Limpiar la caché de capítulos al abrir la aplicación</string>
     <string name="database_clean">Base de datos limpia</string>
-    <string name="clear_database_source_item_count">%1$d títulos que no pertenecen a la biblioteca en la base de datos</string>
     <string name="extension_api_error">No se han podido obtener las extensiones disponibles</string>
     <string name="privacy_policy">Política de privacidad</string>
     <string name="pref_update_only_completely_read">Saltarse títulos con capítulos por leer</string>
@@ -849,4 +845,35 @@
     <string name="extensionStoresScreen.deleteStore.title">Quitar listado de extensiones</string>
     <string name="extensionStoresScreen.deleteStore.body">¿Seguro que quieres quitar el listado de extensiones «%1$s» (%2$s)?</string>
     <string name="pref_webtoon_vertical_navigator_on_left">Ubicar la interfaz de navegación en el margen izquierdo</string>
+    <string name="action_start_auto_scroll">Iniciar desplazamiento automático</string>
+    <string name="action_auto_scroll_faster">Más rápido</string>
+    <string name="action_auto_scroll_slower">Más lento</string>
+    <string name="app_migrating_title">Finalizando la actualización</string>
+    <string name="app_migrating_summary">Preparando todo después de la actualización. Esto puede tardar unos minutos, mantenga la aplicación abierta.</string>
+    <string name="theme_tokyonight">Tokyo Night</string>
+    <string name="pref_time_format">Formato de hora</string>
+    <string name="follow_system">Seguir al sistema</string>
+    <string name="follow_language">Seguir al idioma</string>
+    <string name="time_24_hours">24 horas</string>
+    <string name="time_12_hours">12 horas</string>
+    <string name="pref_category_extensions">Extensiones</string>
+    <string name="pref_allowed_content_warnings">Advertencias de contenido permitidas</string>
+    <string name="pref_max_content_rating">Clasificación de contenido máxima para extensiones</string>
+    <string name="content_rating_everyone">Todos</string>
+    <string name="content_rating_teen">Adolescente</string>
+    <string name="content_rating_mature">Maduro</string>
+    <string name="content_rating_adults">Solo adultos</string>
+    <string name="pref_apply_content_warnings_to_installed">Aplicar también a las extensiones instaladas</string>
+    <string name="pref_apply_content_warnings_to_installed_summary">Si está desactivada, las extensiones ya instaladas siguen cargando y actualizándose sin importar su advertencia</string>
+    <string name="content_warnings_info">Las extensiones instaladas que no están activadas aparecen en la lista sin indicar su origen; las que no has instalado permanecen ocultas. Esto no impide que las extensiones no oficiales o que puedan estar mal clasificadas muestren contenido para mayores de 18 años dentro de la aplicación.</string>
+    <string name="pref_enable_chapter_name_hash">Activar sufijo hash en el nombre de los capítulos</string>
+    <string name="pref_enable_chapter_name_hash_details">Asegura que se agregue un sufijo hash único a los nombres de los capítulos para evitar conflictos de nombres. Si se desactiva, no se podrán descargar los capítulos con nombres idénticos.</string>
+    <string name="ext_filtered">Filtrado</string>
+    <string name="show_chapter_thumbnail">Miniatura del capítulo</string>
+    <string name="ext_not_loaded_dialog">No se pudo cargar</string>
+    <string name="ext_unsupported">Extensión no compatible</string>
+    <string name="ext_unsupported_message">Esta extensión fue creada para una versión de la biblioteca de extensiones que esta versión de la app no puede cargar. Avtualizar la app o la extensión puede ayudar.</string>
+    <string name="ext_malformed_message">Falta información de esta extensión que la aplicación necesita para poder cargarla.</string>
+    <string name="ext_confirm_uninstall">Desinstalar esta extensión?</string>
+    <string name="ext_not_loaded_details">Por qué no está cargado</string>
 </resources>

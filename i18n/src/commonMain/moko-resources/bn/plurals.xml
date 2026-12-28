@@ -33,7 +33,7 @@
         <item quantity="other">%d অধ্যায় কিপ করা হচ্ছে, হয় উৎসটি তাদের অনুপস্থিত অথবা সেগুলি ফিল্টার করা হয়েছে</item>
     </plurals>
     <plurals name="num_trackers">
-        <item quantity="one">1টি ট্র্যাকার</item>
+        <item quantity="one">%dটি ট্র্যাকার</item>
         <item quantity="other">%dটি ট্র্যাকার</item>
     </plurals>
     <plurals name="manga_num_chapters">
@@ -65,8 +65,8 @@
         <item quantity="other">%d দিন</item>
     </plurals>
     <plurals name="num_repos">
-        <item quantity="one">১ রিপো</item>
-        <item quantity="other">%d রিপো</item>
+        <item quantity="one">%dটি স্টোর</item>
+        <item quantity="other">%dটি স্টোর</item>
     </plurals>
     <plurals name="upcoming_relative_time">
         <item quantity="one">আগামীকাল</item>
@@ -87,5 +87,29 @@
     <plurals name="migrationListScreen.migrateDialog.skipText">
         <item quantity="one">একটি এন্ট্রি বাদ দেওয়া হয়েছে</item>
         <item quantity="other">%1$dটি এন্ট্রি বাদ দেওয়া হয়েছে</item>
+    </plurals>
+    <plurals name="notification_update_error">
+        <item quantity="one">%1$dটি আপডেট ব্যর্থ হয়েছে</item>
+        <item quantity="other">%1$dটি আপডেট ব্যর্থ হয়েছে</item>
+    </plurals>
+    <plurals name="auto_scroll_interval">
+        <item quantity="one">প্রতি স্ক্রিনে %1$d সেকেন্ড</item>
+        <item quantity="other">প্রতি স্ক্রিনে %1$d সেকেন্ড</item>
+    </plurals>
+    <plurals name="auto_flip_interval">
+        <item quantity="one">প্রতি পৃষ্ঠায় %1$d সেকেন্ড</item>
+        <item quantity="other">প্রতি পৃষ্ঠায় %1$d সেকেন্ড</item>
+    </plurals>
+    <plurals name="cache_deleted">
+        <item quantity="one">ক্যাশ পরিষ্কার হয়েছে, %1$dটি ফাইল মুছে ফেলা হয়েছে</item>
+        <item quantity="other">ক্যাশ পরিষ্কার হয়েছে, %1$dটি ফাইল মুছে ফেলা হয়েছে</item>
+    </plurals>
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="one">অধ্যায় %1$s এবং আরও %2$dটি</item>
+        <item quantity="other">অধ্যায় %1$s এবং আরও %2$dটি</item>
+    </plurals>
+    <plurals name="clear_database_source_item_count">
+        <item quantity="one">ডাটাবেসে লাইব্রেরির বাইরের %1$dটি এন্ট্রি</item>
+        <item quantity="other">ডাটাবেসে লাইব্রেরির বাইরের %1$dটি এন্ট্রি</item>
     </plurals>
 </resources>
