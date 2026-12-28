@@ -12,4 +12,10 @@ data class HistoryWithRelations(
     val readAt: Instant?,
     val readDuration: Long,
     val coverData: MangaCover,
+    val author: String? = null,
+    val artist: String? = null,
+    val tags: List<String> = emptyList(),
+    val scanlators: List<String> = emptyList(),
+    /** Of all chapters, unlike [readDuration]. */
+    val totalReadDuration: Long = readDuration,
 )

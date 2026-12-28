@@ -27,22 +27,33 @@ ON chapter.manga_id = max_read.manga_id;
 
 history:
 SELECT
-id,
-mangaId,
-chapterId,
-title,
-thumbnailUrl,
-sourceId,
-favorite,
-coverLastModified,
-chapterNumber,
-readAt,
-readDuration
+historyView.id,
+historyView.mangaId,
+historyView.chapterId,
+historyView.title,
+historyView.thumbnailUrl,
+historyView.sourceId,
+historyView.favorite,
+historyView.coverLastModified,
+historyView.chapterNumber,
+historyView.readAt,
+historyView.readDuration,
+manga.remote_author AS author,
+manga.remote_artist AS artist,
+manga.remote_genre AS tags,
+chapter.remote_scanlators AS scanlators,
+COALESCE(
+    (SELECT SUM(history.read_duration) FROM history WHERE history.manga_id = manga.id),
+    0
+) AS totalReadDuration
 FROM historyView
+JOIN manga
+ON manga.id = historyView.mangaId
+JOIN chapter
+ON chapter.id = historyView.chapterId
 WHERE historyView.readAt IS NOT NULL
-AND maxReadAtChapterId = historyView.chapterId
-AND lower(historyView.title) LIKE ('%' || :query || '%')
-ORDER BY readAt DESC;
+AND historyView.maxReadAtChapterId = historyView.chapterId
+ORDER BY historyView.readAt DESC;
 
 getLatestHistory:
 SELECT

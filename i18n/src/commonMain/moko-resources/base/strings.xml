@@ -68,6 +68,8 @@
     <string name="action_sort_chapter_fetch_date">Chapter fetch date</string>
     <string name="action_sort_date_added">Date added</string>
     <string name="action_sort_tracker_score">Tracker score</string>
+    <string name="history_sort_read_duration">Time spent reading</string>
+    <string name="history_search_hint">Title, tag:shonen, group:araki…</string>
     <string name="action_sort_random">Random</string>
     <string name="action_search">Search</string>
     <string name="action_search_hint">Search…</string>

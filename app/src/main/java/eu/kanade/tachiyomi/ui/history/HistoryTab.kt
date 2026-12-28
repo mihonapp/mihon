@@ -40,6 +40,7 @@ fun HistoryTab() {
         state = state,
         snackbarHostState = snackbarHostState,
         onSearchQueryChange = viewModel::updateSearchQuery,
+        onSortChange = viewModel::setSort,
         onClickCover = { navigator.push(MangaRoute(it)) },
         onClickResume = viewModel::getNextChapterForManga,
         onDialogChange = viewModel::setDialog,

@@ -12,6 +12,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.core.util.insertSeparators
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.track.interactor.AddTracks
+import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.history.HistoryUiModel
 import eu.kanade.tachiyomi.util.lang.toLocalDate
 import kotlinx.coroutines.CoroutineScope
@@ -24,7 +25,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -37,6 +37,7 @@ import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.mapAsCheckboxState
+import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.util.lang.SubscriberGate
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.category.interactor.GetCategories
@@ -46,7 +47,10 @@ import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.history.interactor.GetHistory
 import tachiyomi.domain.history.interactor.GetNextChapters
 import tachiyomi.domain.history.interactor.RemoveHistory
+import tachiyomi.domain.history.model.HistoryQuery
+import tachiyomi.domain.history.model.HistorySort
 import tachiyomi.domain.history.model.HistoryWithRelations
+import tachiyomi.domain.history.model.sortedBy
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetDuplicateLibraryManga
 import tachiyomi.domain.manga.interactor.GetManga
@@ -71,6 +75,7 @@ class HistoryViewModel(
     private val setMangaCategories: SetMangaCategories,
     private val updateManga: UpdateManga,
     private val sourceManager: SourceManager,
+    private val uiPreferences: UiPreferences,
     private val timeZoneContext: TimeZoneContext,
 ) : ViewModel() {
 
@@ -85,31 +90,43 @@ class HistoryViewModel(
 
     private val dialog = MutableStateFlow<Dialog?>(null)
 
-    private val history = searchQuery
-        .flatMapLatest { query ->
-            getHistory.subscribe(query ?: "")
-                .distinctUntilChanged()
-                .catch { error ->
-                    logcat(LogPriority.ERROR, error)
-                    _events.send(Event.InternalError)
-                }
-                .map { it.toHistoryUiModels() }
-                .flowOn(Dispatchers.Default)
+    private val sorting = combine(
+        uiPreferences.historySort.changes(),
+        uiPreferences.historySortDescending.changes(),
+        ::Sorting,
+    )
+
+    private val history = combine(
+        getHistory.subscribe().distinctUntilChanged(),
+        searchQuery.map { HistoryQuery.parse(it.orEmpty()) },
+        sorting,
+    ) { history, query, sorting ->
+        history.filter { query.matches(it, sourceName = sourceManager.getOrStub(it.coverData.sourceId).name) }
+            .sortedBy(sorting.sort, sorting.isDescending)
+            .toHistoryUiModels(hasDates = sorting.sort == HistorySort.LastRead)
+    }
+        .catch { error ->
+            logcat(LogPriority.ERROR, error)
+            _events.send(Event.InternalError)
         }
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope + subscriberGate, SharingStarted.Eagerly, emptyList())
 
     val state: StateFlow<State> = combine(
         searchQuery,
         history,
+        sorting,
         dialog,
-    ) { searchQuery, history, dialog ->
-        State(searchQuery = searchQuery, list = history, dialog = dialog)
+    ) { searchQuery, history, sorting, dialog ->
+        State(searchQuery = searchQuery, list = history, sorting = sorting, dialog = dialog)
     }
         .stateIn(viewModelScope + subscriberGate, subscriberGate.whileSubscribed(5.seconds), State())
 
-    private fun List<HistoryWithRelations>.toHistoryUiModels(): List<HistoryUiModel> {
+    private fun List<HistoryWithRelations>.toHistoryUiModels(hasDates: Boolean): List<HistoryUiModel> {
+        val items = map { HistoryUiModel.Item(it) }
+        if (!hasDates) return items
         val timeZone = timeZoneContext.currentTimeZone()
-        return map { HistoryUiModel.Item(it) }
+        return items
             .insertSeparators { before, after ->
                 val beforeDate = before?.item?.readAt?.toLocalDate(timeZone)
                 val afterDate = after?.item?.readAt?.toLocalDate(timeZone)
@@ -119,6 +136,16 @@ class HistoryViewModel(
                     else -> null
                 }
             }
+    }
+
+    /** Sorts by [sort], or turns the order around if that's how it's sorted already. */
+    fun setSort(sort: HistorySort) {
+        if (uiPreferences.historySort.get() == sort) {
+            uiPreferences.historySortDescending.toggle()
+        } else {
+            uiPreferences.historySort.set(sort)
+            uiPreferences.historySortDescending.set(sort != HistorySort.Title)
+        }
     }
 
     suspend fun getNextChapter(): Chapter? {
@@ -264,8 +291,12 @@ class HistoryViewModel(
     data class State(
         val searchQuery: String? = null,
         val list: List<HistoryUiModel>? = null,
+        val sorting: Sorting = Sorting(HistorySort.LastRead, isDescending = true),
         val dialog: Dialog? = null,
     )
+
+    @Immutable
+    data class Sorting(val sort: HistorySort, val isDescending: Boolean)
 
     sealed interface Dialog {
         data object DeleteAll : Dialog

@@ -31,6 +31,11 @@ object HistoryMapper {
         chapterNumber: String?,
         readAt: Instant?,
         readDuration: Long,
+        author: String? = null,
+        artist: String? = null,
+        tags: List<String>? = null,
+        scanlators: List<String> = emptyList(),
+        totalReadDuration: Long = readDuration,
     ): HistoryWithRelations = HistoryWithRelations(
         id = historyId,
         chapterId = chapterId,
@@ -46,5 +51,10 @@ object HistoryMapper {
             url = thumbnailUrl,
             lastModified = coverLastModified,
         ),
+        author = author,
+        artist = artist,
+        tags = tags.orEmpty(),
+        scanlators = scanlators,
+        totalReadDuration = totalReadDuration,
     )
 }

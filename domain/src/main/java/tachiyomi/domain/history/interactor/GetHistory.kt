@@ -15,7 +15,7 @@ class GetHistory(
         return repository.getHistoryByMangaId(mangaId)
     }
 
-    fun subscribe(query: String): Flow<List<HistoryWithRelations>> {
-        return repository.getHistory(query)
+    fun subscribe(): Flow<List<HistoryWithRelations>> {
+        return repository.getHistory()
     }
 }
