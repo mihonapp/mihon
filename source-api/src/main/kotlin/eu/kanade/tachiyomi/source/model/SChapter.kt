@@ -154,6 +154,7 @@ interface SChapter : Serializable {
      */
     var memo: JsonObject
 
+    @Suppress("DEPRECATION")
     fun copyFrom(other: SChapter) {
         name = other.name
         url = other.url

@@ -65,8 +65,8 @@
         <item quantity="other">Nästa %d kapitel</item>
     </plurals>
     <plurals name="num_repos">
-        <item quantity="one">%d förråd</item>
-        <item quantity="other">%d förråd</item>
+        <item quantity="one">%d butik</item>
+        <item quantity="other">%d butiker</item>
     </plurals>
     <plurals name="upcoming_relative_time">
         <item quantity="one">Imorgon</item>
@@ -91,5 +91,25 @@
     <plurals name="notification_update_error">
         <item quantity="one">%1$d uppdatering misslyckades</item>
         <item quantity="other">%1$d uppdateringar misslyckades</item>
+    </plurals>
+    <plurals name="auto_scroll_interval">
+        <item quantity="one">%1$d sekund per skärm</item>
+        <item quantity="other">%1$d sekunder per skärm</item>
+    </plurals>
+    <plurals name="auto_flip_interval">
+        <item quantity="one">%1$d sekund per sida</item>
+        <item quantity="other">%1$d sekunder per sida</item>
+    </plurals>
+    <plurals name="cache_deleted">
+        <item quantity="one">Cachen rensad, %1$d fil borttagen</item>
+        <item quantity="other">Cachen rensad, %1$d filer borttagna</item>
+    </plurals>
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="one">Kapitel %1$s och %2$d till</item>
+        <item quantity="other">Kapitel %1$s och %2$d till</item>
+    </plurals>
+    <plurals name="clear_database_source_item_count">
+        <item quantity="one">%1$d post utanför biblioteket i databasen</item>
+        <item quantity="other">%1$d poster utanför biblioteket i databasen</item>
     </plurals>
 </resources>

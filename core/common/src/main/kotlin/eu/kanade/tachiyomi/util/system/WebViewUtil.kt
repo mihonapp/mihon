@@ -147,6 +147,8 @@ fun WebView.setUserAgent(userAgent: String) {
         WebSettingsCompat.setUserAgentMetadata(
             settings,
             UserAgentMetadata.Builder(metadata)
+                .setDevice(userAgent)
+                .setFormFactor(userAgent)
                 .setBrandVersionList(brandVersionList)
                 .setFullVersion(hintFullVersion)
                 .build(),
@@ -154,6 +156,44 @@ fun WebView.setUserAgent(userAgent: String) {
     } catch (e: Exception) {
         logcat(LogPriority.ERROR, e) { "Failed to set user agent metadata" }
     }
+}
+
+/**
+ * Sets the hints describing the device to those Chrome sends with [userAgent], since the WebView's own always describe
+ * this device. The values follow components/embedder_support/user_agent_utils.cc in Chromium.
+ */
+internal fun UserAgentMetadata.Builder.setDevice(userAgent: String): UserAgentMetadata.Builder {
+    // A tablet's user agent has no "Mobile", and its hints aren't mobile either
+    setMobile("Mobile" in userAgent)
+
+    when {
+        "Windows" in userAgent -> {
+            setPlatform("Windows")
+            setPlatformVersion(WINDOWS_PLATFORM_VERSION)
+            setArchitecture("x86")
+        }
+        "Macintosh" in userAgent -> {
+            setPlatform("macOS")
+            setPlatformVersion(MACOS_PLATFORM_VERSION)
+            setArchitecture("arm")
+        }
+        "X11; Linux" in userAgent -> {
+            setPlatform("Linux")
+            setPlatformVersion("")
+            setArchitecture(if ("aarch64" in userAgent) "arm" else "x86")
+        }
+        else -> return this
+    }
+    return setModel("").setBitness(64)
+}
+
+private fun UserAgentMetadata.Builder.setFormFactor(userAgent: String): UserAgentMetadata.Builder {
+    if (!WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA_FORM_FACTORS)) return this
+
+    // Chrome sends "Desktop" for tablets too
+    val isMobile = "Mobile" in userAgent
+    val formFactor = if (isMobile) UserAgentMetadata.FORM_FACTOR_MOBILE else UserAgentMetadata.FORM_FACTOR_DESKTOP
+    return setFormFactors(listOf(formFactor))
 }
 
 fun Headers.toWebViewHeaders(): Map<String, String> {
@@ -209,6 +249,11 @@ private val BRAND_ORDERS = listOf(
     intArrayOf(2, 0, 1),
     intArrayOf(2, 1, 0),
 )
+
+// Chrome's user agent says "Windows NT 10.0" and "Mac OS X 10_15_7" on every version, but its hints have the real one
+private const val WINDOWS_PLATFORM_VERSION = "19.0.0"
+private const val MACOS_PLATFORM_VERSION = "15.5.0"
+
 private val CHROME_VERSION_REGEX = """Chrome/(\d+)(\.[\d.]+)?""".toRegex()
 
 private fun WebView.getWebViewMajorVersion(): Int {

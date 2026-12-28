@@ -157,7 +157,6 @@
     <string name="creating_backup">Прави се резервна копија</string>
     <string name="pref_clear_chapter_cache">Испразни кеш меморију поглавља</string>
     <string name="used_cache">Искоришћено: %1$s</string>
-    <string name="cache_deleted">Кеш је испражњен. Уклоњених фајлова: %1$d</string>
     <string name="cache_delete_error">Дошло је до грешке приликом брисања</string>
     <string name="pref_clear_cookies">Избриши колачиће</string>
     <string name="cookies_cleared">Колачићи су избрисани</string>
@@ -249,7 +248,6 @@
     <string name="label_downloaded_only">Само преузето</string>
     <string name="information_empty_category">Немате категорија. Додирните дугме плус да бисте направили нову категорију за организовање колекције.</string>
     <string name="notification_chapters_multiple">Поглавља %1$s</string>
-    <string name="notification_chapters_single_and_more">Поглавље %1$s и још %2$d</string>
     <string name="notification_chapters_single">Поглавље %1$s</string>
     <string name="notification_new_chapters">Пронађена су нова поглавља</string>
     <string name="copy">Копирај</string>
@@ -398,7 +396,6 @@
     <string name="pref_dump_crash_logs">Дели извештаје о паду</string>
     <string name="pref_verbose_logging_summary">Исписуј детаљне извештаје у системски дневник (смањује перформансе апликације)</string>
     <string name="battery_optimization_setting_activity_not_found">Није могуће отворити подешавања уређаја</string>
-    <string name="pref_refresh_library_covers">Освежи омоте у колекцији</string>
     <string name="whats_new">Шта је ново</string>
     <string name="notification_incognito_text">Деактивирај инкогнито мод</string>
     <string name="manga_from_library">Из колекције</string>
@@ -510,7 +507,6 @@
     <string name="download_queue_size_warning">Упозорење: велики број преузимања може довести до успоравања извора и/или блокирања %s-а. Додирни да сазнаш више.</string>
     <string name="notification_size_warning">Велика ажурирања штете изворима и могу довести до споријег ажурирања и повећања потрошње батерије. Кликни да сазнаш више.</string>
     <string name="ext_update_all">Ажурирај све</string>
-    <string name="clear_database_source_item_count">Број наслова у бази података које нису у колекцији: %1$d</string>
     <string name="extension_api_error">Преузимање листе додатака није успело</string>
     <string name="pref_auto_clear_chapter_cache">Испразни кеш меморију поглавља током покретања апликације</string>
     <string name="database_clean">Нема ништа за чишћење</string>
