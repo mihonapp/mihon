@@ -57,6 +57,7 @@ fun Manga.toSManga(): SManga = SManga.create().also {
     it.trackers = trackers.toSManga()
     it.stats = stats.toSManga()
     it.readingMode = preferredReadingMode?.toSManga()
+    it.update_strategy = updateStrategy
     it.initialized = initialized
     it.memo = memo
 }

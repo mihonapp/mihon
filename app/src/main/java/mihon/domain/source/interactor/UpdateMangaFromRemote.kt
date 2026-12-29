@@ -83,7 +83,13 @@ class UpdateMangaFromRemote(
                     manga.toSManga().apply { memo = fetchedManga.memo }
                 }
                 val language = (remoteManga.language?.takeIf { it.isNotEmpty() } ?: source.language).lowercase()
-                awaitUpdateFromSource(manga, remoteManga, language, manualFetch)
+                awaitUpdateFromSource(
+                    localManga = manga,
+                    remoteManga = remoteManga,
+                    language = language,
+                    manualFetch = manualFetch,
+                    initialized = updateDetails || manga.initialized,
+                )
                 syncChaptersWithSource.await(
                     rawSourceChapters = sourceChapters.await(),
                     manga = manga.copy(language = language),
@@ -107,6 +113,7 @@ class UpdateMangaFromRemote(
         remoteManga: SManga,
         language: String,
         manualFetch: Boolean,
+        initialized: Boolean,
     ): Boolean {
         val remoteTitle = remoteManga.title
 
@@ -158,7 +165,7 @@ class UpdateMangaFromRemote(
                 stats = remoteManga.stats.toDomain(),
                 status = MangaStatus.fromCode(remoteManga.status),
                 updateStrategy = remoteManga.update_strategy,
-                initialized = true,
+                initialized = initialized,
                 memo = remoteManga.memo,
             ),
         )
