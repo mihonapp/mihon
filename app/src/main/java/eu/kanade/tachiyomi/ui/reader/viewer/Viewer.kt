@@ -68,6 +68,12 @@ interface Viewer {
      * Scrolls by [distance] pixels, at once, if [isScrollable].
      */
     fun scrollBy(distance: Float) {}
+
+    /**
+     * In chapter-join continuous mode, scrolls to the next or previous chapter already present in the
+     * joined page list. Returns false when there is no such chapter or its pages are not loaded yet.
+     */
+    fun moveToJoinedAdjacentChapter(forward: Boolean): Boolean = false
 }
 
 /**

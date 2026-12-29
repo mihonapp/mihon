@@ -8,6 +8,7 @@ import eu.kanade.tachiyomi.ui.reader.model.InsertPage
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
+import eu.kanade.tachiyomi.ui.reader.viewer.ViewerChapterJoin
 import eu.kanade.tachiyomi.ui.reader.viewer.viewerItems
 
 /**
@@ -37,7 +38,12 @@ class PagerItems(private val isReversed: Boolean) {
      * Updates the items with the given [chapters] while the pager is at [currentPosition], and returns where it must
      * go next.
      */
-    fun setChapters(chapters: ViewerChapters, forceTransition: Boolean, currentPosition: Int): Update {
+    fun setChapters(
+        chapters: ViewerChapters,
+        forceTransition: Boolean,
+        join: ViewerChapterJoin,
+        currentPosition: Int,
+    ): Update {
         var insertPageLastPage: InsertPage? = null
 
         val currPages = chapters.currChapter.pages?.toMutableList()?.also { pages ->
@@ -55,7 +61,7 @@ class PagerItems(private val isReversed: Boolean) {
                 }
         }
 
-        val newItems = viewerItems(chapters, forceTransition, currPages)
+        val newItems = viewerItems(chapters, forceTransition, join, currPages)
         currentChapter = chapters.currChapter
         nextTransition = ChapterTransition.Next(chapters.currChapter, chapters.nextChapter)
 

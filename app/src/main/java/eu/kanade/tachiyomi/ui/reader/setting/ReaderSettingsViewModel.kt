@@ -3,6 +3,12 @@ package eu.kanade.tachiyomi.ui.reader.setting
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.kanade.domain.base.BasePreferences
+import eu.kanade.domain.manga.model.chapterJoinMode
+import eu.kanade.domain.manga.model.continuousChapterGapDp
+import eu.kanade.domain.manga.model.continuousDownloadAheadCount
+import eu.kanade.domain.manga.model.continuousDownloadAheadEnabled
+import eu.kanade.domain.manga.model.continuousJoinBufferBack
+import eu.kanade.domain.manga.model.continuousJoinBufferForward
 import eu.kanade.domain.manga.model.readingMode
 import eu.kanade.tachiyomi.ui.reader.ReaderViewModel
 import eu.kanade.tachiyomi.ui.reader.viewer.LongStripSettings
@@ -66,7 +72,7 @@ class ReaderSettingsViewModel(
      */
     val isWebGpu = basePreferences.highQualityRenderer
 
-    val general = settings(
+    private val generalBase = settings(
         preferences.readerTheme,
         preferences.keepScreenOn,
         preferences.grayscale,
@@ -94,9 +100,25 @@ class ReaderSettingsViewModel(
             volumeKeysEnabled = readWithVolumeKeys.get(),
             volumeKeysInverted = readWithVolumeKeysInverted.get(),
             alwaysShowChapterTransition = alwaysShowChapterTransition.get(),
+            chapterJoinMode = ReaderPreferences.ChapterJoinMode.DEFAULT,
+            continuousChapterGapDp = preferences.continuousChapterGap.get(),
+            continuousJoinBufferBack = ReaderPreferences.CONTINUOUS_JOIN_BUFFER_BACK_DEFAULT,
+            continuousJoinBufferForward = ReaderPreferences.CONTINUOUS_JOIN_BUFFER_FORWARD_DEFAULT,
             navigationOverlayOnStart = showNavigationOverlayOnStart.get(),
         )
     }
+
+    val general = combine(generalBase, mangaFlow) { base, manga ->
+        base.copy(
+            chapterJoinMode = manga?.chapterJoinMode() ?: ReaderPreferences.ChapterJoinMode.DEFAULT,
+            continuousChapterGapDp = manga?.continuousChapterGapDp(preferences)
+                ?: preferences.continuousChapterGap.get(),
+            continuousJoinBufferBack = manga?.continuousJoinBufferBack()
+                ?: ReaderPreferences.CONTINUOUS_JOIN_BUFFER_BACK_DEFAULT,
+            continuousJoinBufferForward = manga?.continuousJoinBufferForward()
+                ?: ReaderPreferences.CONTINUOUS_JOIN_BUFFER_FORWARD_DEFAULT,
+        )
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, generalBase.value)
 
     /**
      * The custom brightness, 0 when it's off.
@@ -306,6 +328,18 @@ class ReaderSettingsViewModel(
     fun setReadingMode(readingMode: ReadingMode) = readerViewModel.setMangaReadingMode(readingMode)
 
     fun setOrientation(orientation: ReaderOrientation) = readerViewModel.setMangaOrientationType(orientation)
+
+    fun setChapterJoinMode(mode: ReaderPreferences.ChapterJoinMode) = readerViewModel.setChapterJoinMode(mode)
+
+    fun setContinuousChapterGapDp(gapDp: Int) = readerViewModel.setContinuousChapterGapDp(gapDp)
+
+    fun setContinuousJoinBufferBack(chapters: Int) = readerViewModel.setContinuousJoinBufferBack(chapters)
+
+    fun setContinuousJoinBufferForward(chapters: Int) = readerViewModel.setContinuousJoinBufferForward(chapters)
+
+    fun setContinuousDownloadAheadEnabled(enabled: Boolean) = readerViewModel.setContinuousDownloadAheadEnabled(enabled)
+
+    fun setContinuousDownloadAheadCount(chapters: Int) = readerViewModel.setContinuousDownloadAheadCount(chapters)
 
     /**
      * Whether a viewer must show its tap zones because the reader is new to the user, which it is only once.
