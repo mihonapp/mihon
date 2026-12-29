@@ -10,9 +10,9 @@ import kotlinx.datetime.toLocalDateTime
 import mihon.domain.manga.model.toSManga
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.metadata.comicinfo.ComicInfo
-import tachiyomi.core.metadata.comicinfo.ComicInfoPublishingStatus
-import tachiyomi.core.metadata.comicinfo.toComicInfoManga
+import tachiyomi.core.metadata.comicinfo.getComicInfo
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.model.ChapterStats
 import tachiyomi.domain.manga.model.Manga
 
 // TODO: move these into the domain model
@@ -66,43 +66,39 @@ fun Manga.hasCustomCover(coverCache: CoverCache): Boolean {
     return coverCache.hasCustomCover(id)
 }
 
-/**
- * Creates a ComicInfo instance based on the manga and chapter metadata.
- */
-fun getComicInfo(
-    manga: Manga,
-    chapter: Chapter,
-    urls: List<String>,
-    categories: List<String>?,
-    sourceName: String,
-): ComicInfo {
-    val date = chapter.dateUpload?.toLocalDateTime(TimeZoneContext.System.currentTimeZone())
-
-    return ComicInfo(
-        title = ComicInfo.Title(chapter.name),
-        series = ComicInfo.Series(manga.title),
-        number = chapter.number?.takeIf { chapter.isRecognizedNumber }?.let { ComicInfo.Number(it) },
-        volume = chapter.volume?.takeIf { it.toIntOrNull() != null }?.let { ComicInfo.Volume(it) },
-        web = ComicInfo.Web(urls.joinToString(" ")),
-        languageISO = chapter.language?.let { ComicInfo.LanguageISO(it) },
-        manga = manga.preferredReadingMode?.toSManga()?.toComicInfoManga(),
-        summary = manga.description?.let { ComicInfo.Summary(it) },
-        writer = manga.author?.let { ComicInfo.Writer(it) },
-        penciller = manga.artist?.let { ComicInfo.Penciller(it) },
-        translator = chapter.scanlators.joinToString().ifEmpty { null }?.let { ComicInfo.Translator(it) },
-        genre = manga.genre?.let { ComicInfo.Genre(it.joinToString()) },
-        publishingStatus = ComicInfo.PublishingStatusTachiyomi(
-            ComicInfoPublishingStatus.toComicInfoValue(manga.status.code.toLong()),
-        ),
+fun Manga.getComicInfo(urls: List<String>, categories: List<String>?, sourceName: String): ComicInfo {
+    return toSManga().getComicInfo().copy(
+        web = urls.toComicInfoWeb(),
+        seriesGroup = categories?.let { ComicInfo.SeriesGroup(it.joinToString()) },
         categories = categories?.let { ComicInfo.CategoriesTachiyomi(it.joinToString()) },
         source = ComicInfo.SourceMihon(sourceName),
-        inker = null,
-        colorist = null,
-        letterer = null,
-        coverArtist = null,
-        tags = null,
+        cover = thumbnailUrl?.let { ComicInfo.CoverMihon(it) },
+    )
+}
+
+fun ComicInfo.forChapter(chapter: Chapter, urls: List<String>, pageCount: Int): ComicInfo {
+    val date = chapter.dateUpload?.toLocalDateTime(TimeZoneContext.System.currentTimeZone())
+
+    return copy(
+        title = ComicInfo.Title(chapter.name),
+        number = chapter.number?.let { ComicInfo.Number(it) },
+        volume = chapter.volume?.takeIf { it.toIntOrNull() != null }?.let { ComicInfo.Volume(it) },
+        notes = chapter.note?.let { ComicInfo.Notes(it) },
         year = date?.year?.let { ComicInfo.Year(it) },
         month = date?.month?.number?.let { ComicInfo.Month(it) },
         day = date?.day?.let { ComicInfo.Day(it) },
+        translator = chapter.scanlator?.let { ComicInfo.Translator(it) },
+        web = urls.toComicInfoWeb(),
+        pageCount = ComicInfo.PageCount(pageCount),
+        languageISO = chapter.language?.let { ComicInfo.LanguageISO(it) } ?: languageISO,
+        exactVolume = chapter.volume?.takeIf { it.toIntOrNull() == null }?.let { ComicInfo.VolumeMihon(it) },
+        note = chapter.note?.let { ComicInfo.NoteMihon(it) },
+        chapterThumbnail = chapter.thumbnail?.let { ComicInfo.ChapterThumbnailMihon(it.aspectRatio, it.url) },
+        chapterStats = chapter.stats.takeIf { it != ChapterStats() }
+            ?.let { ComicInfo.ChapterStatsMihon(it.views, it.likes) },
     )
+}
+
+private fun List<String>.toComicInfoWeb(): ComicInfo.Web {
+    return ComicInfo.Web(distinct().joinToString(" ") { it.replace(" ", "%20") })
 }

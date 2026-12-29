@@ -270,9 +270,12 @@ class LocalSource(
 
         comicInfo.title?.let { chapter.name = it.value }
         comicInfo.number?.value?.let { chapter.number = it.trim() }
-        comicInfo.volume?.value?.let { chapter.volume = it.trim() }
+        (comicInfo.exactVolume?.value ?: comicInfo.volume?.value)?.let { chapter.volume = it.trim() }
         comicInfo.languageISO?.value?.trim()?.takeIf { it.isNotEmpty() }?.let { chapter.language = it }
         comicInfo.translator?.let { chapter.scanlators = it.toScanlators() }
+        comicInfo.chapterStats?.let { chapter.stats = SChapter.Stats(it.views, it.likes) }
+        comicInfo.note?.let { chapter.note = it.value }
+        comicInfo.chapterThumbnail?.let { chapter.thumbnail = SChapter.Thumbnail(it.url, it.aspectRatio) }
 
         // only bother with partial dates if the year is not null, abandon date parsing otherwise
         val year = comicInfo.year?.value?.takeIf { it > 0 }?.toString()?.padStart(4, '0') ?: return
