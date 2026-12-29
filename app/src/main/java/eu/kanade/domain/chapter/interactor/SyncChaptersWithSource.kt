@@ -69,8 +69,8 @@ class SyncChaptersWithSource(
             .mapIndexed { i, sChapter ->
                 Chapter.create()
                     .copyFromSChapter(sChapter)
-                    .copy(name = with(ChapterSanitizer) { sChapter.name.sanitize(manga.title) })
                     .copy(
+                        name = with(ChapterSanitizer) { sChapter.name.sanitize(manga.title) },
                         mangaId = manga.id,
                         sourceOrder = i.toLong(),
                         language = sChapter.language?.ifEmpty { null }?.lowercase() ?: manga.language,
