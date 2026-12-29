@@ -499,6 +499,7 @@
     <string name="pref_verbose_logging">Подробное ведение журнала</string>
     <string name="pref_verbose_logging_summary">Записывать подробный журнал в системный журнал (Снижает производительность приложения)</string>
     <string name="action_display_language_badge">Язык</string>
+    <string name="action_display_source_rating">Оценка и количество оценок</string>
     <string name="label_warning">Предупреждение</string>
     <string name="notification_size_warning">Большое количество обновлений может привести к замедлению работы источников и увеличению расхода батареи. Нажмите для подробностей.</string>
     <string name="backup_info">Настоятельно рекомендуется хранить резервные копии в других местах или сервисах. Резервные копии могут содержать конфиденциальную информацию, как, например, пароли. Будьте осторожны при их отправке.</string>
@@ -670,6 +671,8 @@
     <string name="pref_flash_page">Мигать при смене страницы</string>
     <string name="pref_storage_usage">Использование хранилища</string>
     <string name="action_sort_tracker_score">Оценка сервиса отслеживания</string>
+    <string name="action_sort_source_rating">Оценка источника</string>
+    <string name="action_sort_source_rating_count">Количество оценок</string>
     <string name="action_create">Создать</string>
     <string name="action_apply">Применить</string>
     <string name="action_revert_to_default">Сбросить настройки</string>

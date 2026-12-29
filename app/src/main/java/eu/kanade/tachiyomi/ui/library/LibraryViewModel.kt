@@ -71,6 +71,7 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaStatus
 import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.manga.model.applyFilter
+import tachiyomi.domain.manga.model.sourceStats
 import tachiyomi.domain.source.model.legacyLang
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracksPerManga
@@ -183,7 +184,11 @@ class LibraryViewModel(
                 data = data,
                 groupedFavorites = data.favorites
                     .applyGrouping(data.categories, data.showSystemCategory)
-                    .applySort(data.favoritesById, data.tracksMap, data.loggedInTrackerIds),
+                    .applySort(
+                        data.favoritesById,
+                        data.tracksMap,
+                        data.loggedInTrackerIds,
+                    ),
             )
         }
         .flowOn(Dispatchers.Default)
@@ -315,6 +320,10 @@ class LibraryViewModel(
             manga1.libraryManga.manga.title.compareToWithCollator(manga2.libraryManga.manga.title)
         }
 
+        val sourceStatsById by lazy {
+            favoritesById.mapValues { it.value.libraryManga.manga.sourceStats() }
+        }
+
         val defaultTrackerScoreSortValue = -1.0
         val trackerScores by lazy {
             val trackerMap = trackerManager.getAll(loggedInTrackerIds).associateBy { e -> e.id }
@@ -364,6 +373,20 @@ class LibraryViewModel(
                     val item2Score = trackerScores[manga2.id] ?: defaultTrackerScoreSortValue
                     item1Score.compareTo(item2Score)
                 }
+                LibrarySort.Type.SourceRating -> {
+                    compareMissingLast(
+                        sourceStatsById[manga1.id]?.rating,
+                        sourceStatsById[manga2.id]?.rating,
+                        isAscending,
+                    )
+                }
+                LibrarySort.Type.SourceRatingCount -> {
+                    compareMissingLast(
+                        sourceStatsById[manga1.id]?.ratingCount,
+                        sourceStatsById[manga2.id]?.ratingCount,
+                        isAscending,
+                    )
+                }
                 LibrarySort.Type.Random -> {
                     error("Why Are We Still Here? Just To Suffer?")
                 }
@@ -378,11 +401,23 @@ class LibraryViewModel(
             val manga = value.mapNotNull { favoritesById[it] }
 
             val comparator = key.sort.comparator()
-                .let { if (key.sort.isAscending) it else it.reversed() }
+                .let { base ->
+                    val handlesDirection = key.sort.type == LibrarySort.Type.SourceRating ||
+                        key.sort.type == LibrarySort.Type.SourceRatingCount
+                    if (handlesDirection || key.sort.isAscending) base else base.reversed()
+                }
                 .thenComparator(sortAlphabetically)
 
             manga.sortedWith(comparator).map { it.id }
         }
+    }
+
+    private fun <T : Comparable<T>> compareMissingLast(first: T?, second: T?, ascending: Boolean): Int {
+        if (first == null && second == null) return 0
+        if (first == null) return 1
+        if (second == null) return -1
+        val compared = first.compareTo(second)
+        return if (ascending) compared else -compared
     }
 
     private fun getLibraryItemPreferencesFlow(): Flow<ItemPreferences> {
