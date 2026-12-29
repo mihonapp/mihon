@@ -20,17 +20,20 @@ import tachiyomi.domain.track.model.Track as DomainTrack
 @Inject
 @SingleIn(AppScope::class)
 class MangaBaka(
-    dependencies: TrackerDependencies,
+    private val dependencies: TrackerDependencies,
     private val json: Json,
 ) : BaseTracker(11L, "MangaBaka", dependencies),
     DeletableTracker {
 
     private val interceptor by lazy { MangaBakaInterceptor(this, json) }
-    private val api by lazy { MangaBakaApi(id, client, interceptor, json) }
+    private val api by lazy {
+        MangaBakaApi(id, client, interceptor, json, dependencies.timeZoneContext)
+    }
 
     override val supportsReadingDates: Boolean = true
     override val supportsPrivateTracking: Boolean = true
 
+    private val defaultStatusPreference = trackPreferences.mangabakaDefaultStatus
     private val scorePreference = trackPreferences.mangabakaScoreType
 
     override fun getLogo(): Int = R.drawable.brand_mangabaka
@@ -72,12 +75,8 @@ class MangaBaka(
         if (track.status != COMPLETED && didReadChapter) {
             if (track.total_chapters > 0 && track.last_chapter_read.toLong() == track.total_chapters) {
                 track.status = COMPLETED
-                track.finished_reading_date = System.currentTimeMillis()
             } else if (track.status != REREADING) {
                 track.status = READING
-                if (track.last_chapter_read == 1.0) {
-                    track.started_reading_date = System.currentTimeMillis()
-                }
             }
         }
 
@@ -102,7 +101,7 @@ class MangaBaka(
             update(track)
         } else {
             // Set default fields if it's not found in the list
-            track.status = if (hasReadChapters) READING else PLAN_TO_READ
+            track.status = if (hasReadChapters) READING else getDefaultStatus()
             track.score = 0.0
 
             api.addLibManga(track)
@@ -124,6 +123,7 @@ class MangaBaka(
         track.copyPersonalFrom(remoteTrack)
         track.remote_id = remoteTrack.remote_id
         track.title = remoteTrack.title
+        track.total_chapters = remoteTrack.total_chapters
         return track
     }
 
@@ -144,6 +144,7 @@ class MangaBaka(
             }
             scorePreference.set(scoreType)
             saveDisplayUsername(currentUser.nickname ?: currentUser.preferredUsername ?: currentUser.id)
+            storeDefaultStatus(currentUser.libraryDefaultStatus)
             saveCredentials("user", oauth.accessToken)
         } catch (_: Exception) {
             logout()
@@ -162,6 +163,7 @@ class MangaBaka(
         }
         scorePreference.set(scoreType)
         saveDisplayUsername(currentUser.nickname ?: currentUser.preferredUsername ?: currentUser.id)
+        storeDefaultStatus(currentUser.libraryDefaultStatus)
     }
 
     fun saveToken(oauth: MangaBakaOAuth?) {
@@ -188,6 +190,18 @@ class MangaBaka(
         api.deleteLibManga(track)
     }
 
+    private fun getDefaultStatus(): Long = when (defaultStatusPreference.get()) {
+        PREF_CONSIDERING -> CONSIDERING
+        PREF_PTR -> PLAN_TO_READ
+        else -> PLAN_TO_READ
+    }
+
+    private fun storeDefaultStatus(defaultStatus: String?) = when (defaultStatus?.lowercase()) {
+        PREF_PTR -> defaultStatusPreference.set(PREF_PTR)
+        PREF_CONSIDERING -> defaultStatusPreference.set(PREF_CONSIDERING)
+        else -> defaultStatusPreference.set(PREF_PTR)
+    }
+
     private fun getScoreRange(): IntProgression = when (scorePreference.get()) {
         STEP_1 -> STEP_1_SCORES
         STEP_5 -> STEP_5_SCORES
@@ -205,6 +219,9 @@ class MangaBaka(
         const val PLAN_TO_READ = 5L
         const val REREADING = 6L
         const val CONSIDERING = 7L
+
+        const val PREF_CONSIDERING = "considering"
+        const val PREF_PTR = "plan_to_read"
 
         const val STEP_1 = "STEP_1"
         const val STEP_5 = "STEP_5"

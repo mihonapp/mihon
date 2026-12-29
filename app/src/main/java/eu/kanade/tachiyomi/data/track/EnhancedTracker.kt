@@ -15,13 +15,13 @@ interface EnhancedTracker {
      * This tracker will only work with the sources that are accepted by this filter function.
      */
     fun accept(source: Source): Boolean {
-        return source::class.qualifiedName in getAcceptedSources()
+        return source.id in getAcceptedSources()
     }
 
     /**
-     * Fully qualified source classes that this tracker is compatible with.
+     * IDs of the sources that this tracker is compatible with.
      */
-    fun getAcceptedSources(): List<String>
+    fun getAcceptedSources(): List<Long>
 
     fun loginNoop()
 

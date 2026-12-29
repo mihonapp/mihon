@@ -40,7 +40,7 @@ class ContinuousJoinScrollTest {
 
     private fun readerChapters(numbers: IntRange): List<ReaderChapter> {
         return numbers.map { number ->
-            ReaderChapter(Chapter.create().copy(id = number.toLong(), chapterNumber = number.toDouble()))
+            ReaderChapter(Chapter.create().copy(id = number.toLong(), number = number.toString()))
         }
     }
 }

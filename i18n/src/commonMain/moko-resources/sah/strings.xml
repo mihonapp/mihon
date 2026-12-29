@@ -239,7 +239,6 @@
     <string name="pref_remove_after_marked_as_read">Ааҕыллыбыт диэн суруллубутун кэннэ</string>
     <string name="requires_app_restart">Уларыйыы киирэрин гына эбилиги хос холбоо</string>
     <string name="cache_delete_error">Кээс сотторуутугар сыыһааһын буолла</string>
-    <string name="cache_deleted">Кээс ыраастанна. %1$d билэ сотторуллубут этэ</string>
     <string name="used_cache">Туттуллубут: %1$s</string>
     <string name="pref_clear_chapter_cache">Түһүмэх кээһин ыраастааһын</string>
     <string name="label_data">Билим</string>
@@ -247,7 +246,6 @@
     <string name="pref_clear_database_summary">Эн бэбэлэтиэкэҕэр суох маанга остуоруйатын сотторуу</string>
     <string name="pref_clear_database">Билим олоҕо ыраастааһына</string>
     <string name="pref_disable_battery_optimization">Батарея тупсарыытын араарыы</string>
-    <string name="pref_refresh_library_covers">Бэбэлэтиэкэҕэ баар маанга таһын чэбдигирии</string>
     <string name="clear_database_completed">Дааннайдар сотуллубуттар</string>
     <string name="pref_disable_battery_optimization_summary">Бэбэлэтиэкэ уонна хаппаас куопуйатыгар кэннинээҕи саҥардыытыгар көмөлөһөр</string>
     <string name="battery_optimization_setting_activity_not_found">Устройства түстэлэ сатаан арыллыбата</string>

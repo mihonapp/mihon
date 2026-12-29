@@ -10,7 +10,7 @@ class ViewerChaptersTest {
     @Test
     fun `moving the viewport keeps every joined chapter loaded`() {
         val strip = (1L..5L).map { id ->
-            ReaderChapter(Chapter.create().copy(id = id, chapterNumber = id.toDouble())).apply {
+            ReaderChapter(Chapter.create().copy(id = id, number = id.toString())).apply {
                 state = ReaderChapter.State.Loaded(emptyList())
             }
         }

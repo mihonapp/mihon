@@ -2,6 +2,8 @@ package eu.kanade.tachiyomi.ui.reader.model
 
 import java.io.IOException
 import java.io.InputStream
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 /**
  * A download's bytes as they arrive, for one reader. Past [MAX_BYTES], or once that reader is
@@ -112,9 +114,9 @@ class DownloadStream {
         /** Waits up to [timeoutMs] for [min] unread bytes or the end. */
         fun await(min: Int, timeoutMs: Long) {
             synchronized(lock) {
-                val until = System.nanoTime() + timeoutMs * 1_000_000
+                val until = TimeSource.Monotonic.markNow() + timeoutMs.milliseconds
                 while (size - position < min && !done && error == null) {
-                    val left = (until - System.nanoTime()) / 1_000_000
+                    val left = -until.elapsedNow().inWholeMilliseconds
                     if (left <= 0) return
                     lock.wait(left)
                 }

@@ -9,8 +9,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import logcat.LogPriority
 import tachiyomi.core.common.util.lang.toLong
@@ -22,6 +21,7 @@ import tachiyomi.data.subscribeToOneOrNull
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaRemoteUpdate
+import tachiyomi.domain.manga.model.MangaStatus
 import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.manga.model.MangaWithChapterCount
 import tachiyomi.domain.manga.repository.MangaRepository
@@ -32,6 +32,7 @@ import kotlin.time.Clock
 @ContributesBinding(AppScope::class)
 class MangaRepositoryImpl(
     private val database: Database,
+    private val timeZoneContext: TimeZoneContext,
 ) : MangaRepository {
 
     override suspend fun getMangaById(id: Long): Manga {
@@ -95,15 +96,14 @@ class MangaRepositoryImpl(
     }
 
     override suspend fun getUpcomingManga(
-        statuses: Set<Long>,
+        statuses: Set<MangaStatus>,
         excludedCategories: List<Long>,
         includedCategories: List<Long>,
     ): Flow<List<Manga>> {
-        val timeZone = TimeZone.currentSystemDefault()
-        val startOfDay = Clock.System.now().toLocalDateTime(timeZone).date.atStartOfDayIn(timeZone)
+        val today = Clock.System.now().toLocalDateTime(timeZoneContext.currentTimeZone()).date
         return database.mangaQueries
             .getUpcomingManga(
-                startOfDay = startOfDay,
+                today = today,
                 statuses = statuses,
                 includedEmpty = includedCategories.isEmpty(),
                 includedCategories = includedCategories,
@@ -218,6 +218,17 @@ class MangaRepositoryImpl(
                     stateCoverLastModified = it.coverLastModified,
                     remoteUpdateStrategy = it.updateStrategy,
                     remoteMemo = it.memo,
+                    remoteAltTitles = it.altTitles,
+                    remoteBanner = it.banner,
+                    remoteLanguage = it.language,
+                    remoteContentRating = it.contentRating,
+                    remoteRating = it.rating,
+                    remoteReadingMode = it.preferredReadingMode?.code?.toLong(),
+                    remoteOriginalLanguage = it.originalLanguage,
+                    remoteExternalLinks = it.externalLinks,
+                    remoteExtraInfo = it.extraInfo,
+                    remoteTrackers = it.trackers,
+                    remoteStats = it.stats,
                     updateTitle = it.title.isNotBlank(),
                     updateCover = !it.thumbnailUrl.isNullOrBlank(),
                     updateDetails = it.initialized,
@@ -242,6 +253,17 @@ class MangaRepositoryImpl(
                 stateCoverLastModified = update.coverLastModified,
                 remoteUpdateStrategy = update.updateStrategy,
                 remoteMemo = update.memo,
+                remoteAltTitles = update.altTitles,
+                remoteBanner = update.banner,
+                remoteLanguage = update.language,
+                remoteContentRating = update.contentRating,
+                remoteRating = update.rating,
+                remoteReadingMode = update.preferredReadingMode?.code?.toLong(),
+                remoteOriginalLanguage = update.originalLanguage,
+                remoteExternalLinks = update.externalLinks,
+                remoteExtraInfo = update.extraInfo,
+                remoteTrackers = update.trackers,
+                remoteStats = update.stats,
                 id = update.id,
             )
             true

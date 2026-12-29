@@ -41,8 +41,10 @@ fun ScanlatorFilterDialog(
     onDismissRequest: () -> Unit,
     onConfirm: (Set<String>) -> Unit,
 ) {
-    val sortedAvailableScanlators = remember(availableScanlators) {
-        availableScanlators.sortedWith(
+    // An exclusion no chapter names on its own, like a joint credit stored whole before chapters listed their
+    // scanlators, still filters chapters, so it is listed too
+    val sortedAvailableScanlators = remember(availableScanlators, excludedScanlators) {
+        (availableScanlators + excludedScanlators).sortedWith(
             compareBy<String> { it.isEmpty() }.thenComparing(String.CASE_INSENSITIVE_ORDER),
         )
     }

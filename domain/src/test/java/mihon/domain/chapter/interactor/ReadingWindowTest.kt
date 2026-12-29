@@ -71,7 +71,7 @@ class ReadingWindowTest {
     private fun chapter(number: Int, read: Boolean = false): Chapter {
         return Chapter.create().copy(
             id = number.toLong(),
-            chapterNumber = number.toDouble(),
+            number = number.toString(),
             read = read,
         )
     }

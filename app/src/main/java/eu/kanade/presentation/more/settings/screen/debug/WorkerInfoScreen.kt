@@ -38,7 +38,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import mihon.app.di.appGraph
 import mihon.core.navigation.LocalNavigator
@@ -130,6 +130,7 @@ private fun SectionText(text: String) {
 @ContributesIntoMap(AppScope::class)
 class WorkerInfoViewModel(
     context: Context,
+    private val timeZoneContext: TimeZoneContext,
 ) : ViewModel() {
 
     private val workManager = context.workManager
@@ -188,7 +189,7 @@ class WorkerInfoViewModel(
                 appendLine("State: ${workInfo.state}")
                 if (workInfo.state == WorkInfo.State.ENQUEUED) {
                     val timestamp = Instant.fromEpochMilliseconds(workInfo.nextScheduleTimeMillis)
-                        .toLocalDateTime(TimeZone.currentSystemDefault())
+                        .toLocalDateTime(timeZoneContext.currentTimeZone())
                         .toDateTimestampString(dateTimeFormatter)
                     appendLine("Next scheduled run: $timestamp")
                     appendLine("Attempt #${workInfo.runAttemptCount + 1}")

@@ -86,7 +86,7 @@ class FilterChaptersForDownloadTest {
         return Chapter.create().copy(
             id = number.toLong(),
             mangaId = 1L,
-            chapterNumber = number.toDouble(),
+            number = number.toString(),
             read = read,
             sourceOrder = sourceOrder,
         )

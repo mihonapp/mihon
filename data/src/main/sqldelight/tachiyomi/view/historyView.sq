@@ -8,7 +8,7 @@ SELECT
     manga.source_id AS sourceId,
     manga.user_favorite_at IS NOT NULL AS favorite,
     manga.state_cover_last_modified AS coverLastModified,
-    chapter.remote_chapter_number AS chapterNumber,
+    chapter.remote_number AS chapterNumber,
     history.read_at AS readAt,
     history.read_duration AS readDuration,
     max_read.read_at AS maxReadAt,
@@ -54,7 +54,7 @@ manga.remote_cover AS thumbnailUrl,
 manga.source_id AS sourceId,
 manga.user_favorite_at IS NOT NULL AS favorite,
 manga.state_cover_last_modified AS coverLastModified,
-chapter.remote_chapter_number AS chapterNumber,
+chapter.remote_number AS chapterNumber,
 history.read_at AS readAt,
 history.read_duration AS readDuration
 FROM history

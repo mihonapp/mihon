@@ -1,5 +1,5 @@
 import kotlin.Boolean;
-import kotlin.time.Instant;
+import tachiyomi.domain.track.model.TrackDate;
 
 CREATE TABLE manga_track(
     id INTEGER NOT NULL PRIMARY KEY,
@@ -13,8 +13,8 @@ CREATE TABLE manga_track(
     total_chapters INTEGER NOT NULL,
     status INTEGER NOT NULL,
     score REAL NOT NULL,
-    start_date INTEGER AS Instant,
-    finish_date INTEGER AS Instant,
+    start_date TEXT AS TrackDate,
+    finish_date TEXT AS TrackDate,
     private INTEGER AS Boolean NOT NULL DEFAULT 0,
     UNIQUE (manga_id, tracker_id),
     FOREIGN KEY(manga_id) REFERENCES manga (id)

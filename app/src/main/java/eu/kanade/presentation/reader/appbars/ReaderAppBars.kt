@@ -17,10 +17,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +43,7 @@ import eu.kanade.presentation.reader.components.ChapterNavigator
 import eu.kanade.presentation.reader.components.ChapterNavigatorType
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
+import mihon.presentation.core.util.isTabletUi
 import tachiyomi.presentation.core.components.material.padding
 
 private val readerBarsSlideAnimationSpec = tween<IntOffset>(200)
@@ -85,6 +90,7 @@ fun ReaderAppBars(
     val backgroundColor = MaterialTheme.colorScheme
         .surfaceColorAtElevation(3.dp)
         .copy(alpha = if (isSystemInDarkTheme()) 0.9f else 0.95f)
+    val navigatorInsets = WindowInsets.navigationBars.union(WindowInsets.displayCutout)
 
     Column(modifier = Modifier.fillMaxHeight()) {
         AnimatedVisibility(
@@ -112,7 +118,12 @@ fun ReaderAppBars(
             CompositionLocalProvider(
                 LocalLayoutDirection provides if (sliderOnLeft) LayoutDirection.Ltr else LayoutDirection.Rtl,
             ) {
-                Row(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .windowInsetsPadding(navigatorInsets.only(WindowInsetsSides.Horizontal)),
+                ) {
                     AnimatedVisibility(
                         visible = visible,
                         enter = slideInHorizontally(readerBarsSlideAnimationSpec) { if (sliderOnLeft) -it else it } +
@@ -157,6 +168,7 @@ fun ReaderAppBars(
                                 onFaster = onAutoScrollFaster,
                                 onStart = onStartAutoScroll,
                                 onSlower = onAutoScrollSlower,
+                                modifier = Modifier.padding(bottom = if (isTabletUi()) 24.dp else 8.dp),
                             )
                         }
                     }
@@ -177,11 +189,14 @@ fun ReaderAppBars(
                         onFaster = onAutoScrollFaster,
                         onStart = onStartAutoScroll,
                         onSlower = onAutoScrollSlower,
-                        modifier = Modifier.align(AbsoluteAlignment.Right),
+                        modifier = Modifier
+                            .align(AbsoluteAlignment.Right)
+                            .windowInsetsPadding(navigatorInsets.only(WindowInsetsSides.Right)),
                     )
                 }
                 if (chapterNavigatorType.isHorizontal()) {
                     ChapterNavigator(
+                        modifier = Modifier.windowInsetsPadding(navigatorInsets.only(WindowInsetsSides.Horizontal)),
                         type = chapterNavigatorType,
                         onNextChapter = onNextChapter,
                         enabledNext = enabledNext,

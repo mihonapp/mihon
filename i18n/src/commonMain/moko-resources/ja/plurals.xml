@@ -10,19 +10,19 @@
         <item quantity="other">残り %1$s 件</item>
     </plurals>
     <plurals name="restore_completed_message">
-        <item quantity="other">%1$s が完了しましたが、%2$s 件のエラーが発生しました</item>
+        <item quantity="other">%1$sで完了しました。エラー: %2$s件</item>
     </plurals>
     <plurals name="num_categories">
         <item quantity="other">%d 件のカテゴリー</item>
     </plurals>
     <plurals name="update_check_notification_ext_updates">
-        <item quantity="other">%d 件の拡張機能の更新が利用可能です</item>
+        <item quantity="other">%d 件の拡張機能を更新できます</item>
     </plurals>
     <plurals name="notification_chapters_multiple_and_more">
-        <item quantity="other">%1$s 章とその他 %2$d 章</item>
+        <item quantity="other">第%1$s章、ほか%2$d章</item>
     </plurals>
     <plurals name="notification_new_chapters_summary">
-        <item quantity="other">%d 件の項目</item>
+        <item quantity="other">%d 件の作品</item>
     </plurals>
     <plurals name="manga_num_chapters">
         <item quantity="other">%1$s 章</item>
@@ -37,13 +37,13 @@
         <item quantity="other">%1$d 日前</item>
     </plurals>
     <plurals name="next_unread_chapters">
-        <item quantity="other">次の未読の %d 章</item>
+        <item quantity="other">次の未読 %d 章</item>
     </plurals>
     <plurals name="download_amount">
         <item quantity="other">次の %d 章</item>
     </plurals>
     <plurals name="missing_chapters">
-        <item quantity="other">%1$s 章が存在しません</item>
+        <item quantity="other">%1$s 章が欠落しています</item>
     </plurals>
     <plurals name="day">
         <item quantity="other">%d 日</item>
@@ -58,15 +58,35 @@
         <item quantity="other">%1$s ページ</item>
     </plurals>
     <plurals name="migrationListScreen.migrateDialog.migrateTitle">
-        <item quantity="other">%1$d 件の項目を移行しますか？</item>
+        <item quantity="other">%1$d 件の作品を移行しますか？</item>
     </plurals>
     <plurals name="migrationListScreen.migrateDialog.copyTitle">
-        <item quantity="other">%1$d 件の項目をコピーしますか？</item>
+        <item quantity="other">%1$d 件の作品をコピーしますか？</item>
     </plurals>
     <plurals name="migrationListScreen.migrateDialog.skipText">
-        <item quantity="other">%1$d 件の項目がスキップされました</item>
+        <item quantity="other">%1$d 件の作品がスキップされました</item>
     </plurals>
     <plurals name="notification_update_error">
         <item quantity="other">%1$d 件の更新が失敗しました</item>
+    </plurals>
+    <plurals name="auto_scroll_interval">
+        <item quantity="one">%1$d second a screen</item>
+        <item quantity="other">%1$d 秒ごとに1画面</item>
+    </plurals>
+    <plurals name="auto_flip_interval">
+        <item quantity="one">%1$d second a page</item>
+        <item quantity="other">%1$d 秒ごとに1ページ</item>
+    </plurals>
+    <plurals name="cache_deleted">
+        <item quantity="one">Cache cleared, %1$d file deleted</item>
+        <item quantity="other">キャッシュを消去し、%1$d 件のファイルを削除しました</item>
+    </plurals>
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="one">Chapter %1$s and %2$d more</item>
+        <item quantity="other">第%1$s章、ほか%2$d章</item>
+    </plurals>
+    <plurals name="clear_database_source_item_count">
+        <item quantity="one">%1$d non-library entry in database</item>
+        <item quantity="other">データベース内にライブラリ未登録の作品が %1$d 件</item>
     </plurals>
 </resources>

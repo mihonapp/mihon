@@ -52,7 +52,9 @@ import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
 import mihon.core.navigation.Navigator
 import mihon.core.navigation.NavigatorDisplay
+import mihon.core.navigation.predictiveBackPop
 import mihon.core.navigation.rememberNavigator
+import mihon.core.navigation.rememberPredictiveBackNavEntryDecorator
 import mihon.presentation.core.util.isTabletUi
 import soup.compose.material.motion.animation.materialFadeThroughIn
 import soup.compose.material.motion.animation.materialFadeThroughOut
@@ -177,10 +179,11 @@ fun HomeScreen() {
                         tabStateHolder.SaveableStateProvider(entry.contentKey) { entry.Content() }
                     }
                 },
+                rememberPredictiveBackNavEntryDecorator(tabNavigator),
             ),
             transitionSpec = { spec },
             popTransitionSpec = { spec },
-            predictivePopTransitionSpec = { spec },
+            predictivePopTransitionSpec = { predictiveBackPop() },
             entryProvider = entryProvider {
                 entry<TopLevelRoute.Library> {
                     LibraryTab()

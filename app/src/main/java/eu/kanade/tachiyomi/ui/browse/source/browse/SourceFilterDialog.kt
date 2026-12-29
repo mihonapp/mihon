@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AdaptiveSheet
@@ -104,12 +105,14 @@ private fun FilterItem(filter: Filter<*>, onUpdate: () -> Unit) {
             }
         }
         is Filter.Text -> {
-            TextItem(
-                label = filter.name,
-                value = filter.state,
-            ) {
-                filter.state = it
-                onUpdate()
+            key(filter) {
+                TextItem(
+                    label = filter.name,
+                    initialValue = filter.state,
+                ) {
+                    filter.state = it
+                    onUpdate()
+                }
             }
         }
         is Filter.Select<*> -> {

@@ -457,7 +457,6 @@
     <string name="pref_clear_chapter_cache">অধ্যায় কেশ্ব খালী কৰক</string>
     <string name="pref_storage_usage">সংৰক্ষণ ব্যৱহাৰ</string>
     <string name="used_cache">ব্যৱহৃত: %1$s</string>
-    <string name="cache_deleted">কেশ্ব খালী কৰা হৈছে, %1$d ফাইল মচা হৈছে</string>
     <string name="cache_delete_error">খালী কৰোঁতে ত্ৰুটি ঘটিছে</string>
     <string name="pref_auto_clear_chapter_cache">এপ লঞ্চ হ\'লে অধ্যায় কেশ্ব খালী কৰক</string>
     <string name="syncing_library">পুথিভঁৰাল সমন্বয় কৰি আছে</string>
@@ -475,12 +474,10 @@
     <string name="pref_invalidate_download_cache_summary">ডাউনলোড কৰা অধ্যায় পুনৰ পৰীক্ষা কৰিবলৈ এপক বাধ্য কৰক</string>
     <string name="pref_clear_database">ডাটাবেছ খালী কৰক</string>
     <string name="pref_clear_database_summary">আপোনাৰ পুথিভঁৰালত সংৰক্ষিত নথকা প্ৰৱিষ্টিৰ বাবে ইতিহাস মচক</string>
-    <string name="clear_database_source_item_count">ডাটাবেছত %1$d টা অ-পুথিভঁৰাল প্ৰৱিষ্টি</string>
     <string name="clear_database_completed">প্ৰৱিষ্টি মচা হৈছে</string>
     <string name="database_clean">খালী কৰিবলগীয়া একো নাই</string>
     <string name="pref_clear_webview_data">WebView তথ্য খালী কৰক</string>
     <string name="webview_data_deleted">WebView তথ্য খালী কৰা হৈছে</string>
-    <string name="pref_refresh_library_covers">পুথিভঁৰাল কভাৰ ৰিফ্ৰেচ কৰক</string>
     <string name="pref_reset_viewer_flags">প্ৰতি-শৃংখলা পাঠক ছেটিং ৰিছেট কৰক</string>
     <string name="pref_reset_viewer_flags_summary">সকলো শৃংখলাৰ পঢ়াৰ মোড আৰু অভিমুখ ৰিছেট কৰে</string>
     <string name="pref_reset_viewer_flags_success">সকলো পাঠক ছেটিং ৰিছেট কৰা হৈছে</string>
@@ -686,7 +683,6 @@
     <string name="notification_size_warning">বৃহৎ আপডেটে উৎসৰ ক্ষতি কৰে আৰু লেহুৱা আপডেট আৰু অধিক বেটাৰী ব্যৱহাৰৰ কাৰণ হ\'ব পাৰে। অধিক জানিবলৈ টাপ কৰক।</string>
     <string name="notification_new_chapters">নতুন অধ্যায় পোৱা গৈছে</string>
     <string name="notification_chapters_single">অধ্যায় %1$s</string>
-    <string name="notification_chapters_single_and_more">অধ্যায় %1$s আৰু %2$d অধিক</string>
     <string name="notification_chapters_multiple">অধ্যায়সমূহ %1$s</string>
     <string name="notification_cover_update_failed">কভাৰ আপডেট কৰিবলৈ বিফল</string>
     <string name="notification_first_add_to_library">এইটো কৰাৰ আগতে অনুগ্ৰহ কৰি প্ৰৱিষ্টিটো আপোনাৰ পুথিভঁৰাললৈ যোগ কৰক</string>

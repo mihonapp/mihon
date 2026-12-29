@@ -28,6 +28,7 @@ import tachiyomi.core.common.preference.toggle
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.source.model.legacyLang
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.source.local.isLocal
 
@@ -69,7 +70,7 @@ abstract class SearchViewModel(
         compareBy<Source>(
             { (map[it] as? SearchItemResult.Success)?.isEmpty ?: true },
             { "${it.id}" !in pinnedSources },
-            { "${it.name.lowercase()} (${it.lang})" },
+            { "${it.name.lowercase()} (${it.legacyLang})" },
         )
     }
 
@@ -95,11 +96,11 @@ abstract class SearchViewModel(
 
     open suspend fun getEnabledSources(): List<Source> {
         return sourceManager.getAll()
-            .filter { (it.lang in enabledLanguages || it.isLocal()) && "${it.id}" !in disabledSources }
+            .filter { (it.legacyLang in enabledLanguages || it.isLocal()) && "${it.id}" !in disabledSources }
             .sortedWith(
                 compareBy(
                     { "${it.id}" !in pinnedSources },
-                    { "${it.name.lowercase()} (${it.lang})" },
+                    { "${it.name.lowercase()} (${it.legacyLang})" },
                 ),
             )
     }
@@ -249,7 +250,7 @@ abstract class SearchViewModel(
                             fetchDetails = false,
                             fetchChapters = true,
                         )
-                        updated.chapters.size
+                        updated.chapters().size
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -267,8 +268,7 @@ abstract class SearchViewModel(
     private fun updateItems(items: Map<Source, SearchItemResult>) {
         state.update {
             it.copy(
-                items = items
-                    .toSortedMap(sortComparator(items)),
+                items = items.sorted(),
             )
         }
     }
@@ -278,9 +278,15 @@ abstract class SearchViewModel(
             val key = currentState.items.keys.find { it.id == source.id } ?: return@update currentState
             val newItems = currentState.items + (key to result)
             currentState.copy(
-                items = newItems.toSortedMap(sortComparator(newItems)),
+                items = newItems.sorted(),
             )
         }
+    }
+
+    private fun Map<Source, SearchItemResult>.sorted(): Map<Source, SearchItemResult> {
+        return toList()
+            .sortedWith(compareBy(sortComparator(this)) { it.first })
+            .toMap()
     }
 
     fun setMigrateDialog(currentId: Long, target: Manga) {
