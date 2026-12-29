@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import eu.kanade.tachiyomi.util.system.hasDisplayCutout
+import eu.kanade.tachiyomi.util.system.requestDoNotDisturbAccess
 import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
 import tachiyomi.i18n.MR
@@ -79,6 +80,7 @@ data object SettingsReaderScreen : SearchableSettings {
 
     @Composable
     private fun getDisplayGroup(readerPreferences: ReaderPreferences): Preference.PreferenceGroup {
+        val context = LocalContext.current
         val fullscreen by readerPreferences.fullscreen.collectAsState()
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_display),
@@ -111,6 +113,15 @@ data object SettingsReaderScreen : SearchableSettings {
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.keepScreenOn,
                     title = stringResource(MR.strings.pref_keep_screen_on),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.doNotDisturb,
+                    title = stringResource(MR.strings.pref_do_not_disturb),
+                    subtitle = stringResource(MR.strings.pref_do_not_disturb_summary),
+                    onValueChanged = { enabled ->
+                        if (enabled) context.requestDoNotDisturbAccess()
+                        true
+                    },
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.showPageNumber,
