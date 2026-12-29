@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.browse.source
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.browse.SourceOptionsDialog
@@ -14,6 +15,8 @@ import kotlinx.coroutines.launch
 import mihon.core.navigation.BrowseSourceRoute
 import mihon.core.navigation.GlobalSearchRoute
 import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.MigrationConfigRoute
+import mihon.core.navigation.SourceLibraryRoute
 import mihon.core.navigation.SourcesFilterRoute
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.FilterList
@@ -42,6 +45,9 @@ fun sourcesTab(): TabContent {
             ),
         ),
         content = { contentPadding, snackbarHostState ->
+            val scope = rememberCoroutineScope()
+            val noTitles = stringResource(MR.strings.source_no_library_titles)
+
             SourcesScreen(
                 state = state,
                 contentPadding = contentPadding,
@@ -56,6 +62,19 @@ fun sourcesTab(): TabContent {
                 val source = dialog.source
                 SourceOptionsDialog(
                     source = source,
+                    onClickTitles = {
+                        viewModel.closeDialog()
+                        navigator.push(SourceLibraryRoute(source.id))
+                    },
+                    onClickMigrate = {
+                        viewModel.closeDialog()
+                        val mangaIds = viewModel.libraryMangaIds(source.id)
+                        if (mangaIds.isEmpty()) {
+                            scope.launch { snackbarHostState.showSnackbar(noTitles) }
+                        } else {
+                            navigator.push(MigrationConfigRoute(mangaIds))
+                        }
+                    },
                     onClickPin = {
                         viewModel.togglePin(source)
                         viewModel.closeDialog()
