@@ -41,6 +41,17 @@ data object SettingsDownloadScreen : SearchableSettings {
                 preference = downloadPreferences.downloadOnlyOverWifi,
                 title = stringResource(MR.strings.connected_to_wifi),
             ),
+            Preference.PreferenceItem.ListPreference(
+                preference = downloadPreferences.downloadRetryInterval,
+                entries = listOf(0, 5, 10, 15, 30, 60).associateWith { minutes ->
+                    if (minutes == 0) {
+                        stringResource(MR.strings.disabled)
+                    } else {
+                        stringResource(MR.strings.download_retry_minutes, minutes)
+                    }
+                },
+                title = stringResource(MR.strings.pref_download_retry_interval),
+            ),
             Preference.PreferenceItem.SwitchPreference(
                 preference = downloadPreferences.saveChaptersAsCBZ,
                 title = stringResource(MR.strings.save_chapter_as_cbz),
@@ -151,27 +162,33 @@ data object SettingsDownloadScreen : SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_auto_download),
-            preferenceItems = listOf(
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = downloadNewChaptersPref,
-                    title = stringResource(MR.strings.pref_download_new),
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = downloadNewUnreadChaptersOnlyPref,
-                    title = stringResource(MR.strings.pref_download_new_unread_chapters_only),
-                    visible = downloadNewChapters,
-                ),
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(MR.strings.categories),
-                    subtitle = getCategoriesLabel(
-                        allCategories = allCategories,
-                        included = included,
-                        excluded = excluded,
+            preferenceItems = buildList {
+                add(
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = downloadNewChaptersPref,
+                        title = stringResource(MR.strings.pref_download_new),
                     ),
-                    visible = downloadNewChapters,
-                    onClick = { showDialog = true },
-                ),
-            ),
+                )
+                add(
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = downloadNewUnreadChaptersOnlyPref,
+                        title = stringResource(MR.strings.pref_download_new_unread_chapters_only),
+                        visible = downloadNewChapters,
+                    ),
+                )
+                add(
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(MR.strings.categories),
+                        subtitle = getCategoriesLabel(
+                            allCategories = allCategories,
+                            included = included,
+                            excluded = excluded,
+                        ),
+                        visible = downloadNewChapters,
+                        onClick = { showDialog = true },
+                    ),
+                )
+            },
         )
     }
 

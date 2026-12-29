@@ -303,6 +303,11 @@
     <string name="action_newest">Новейший</string>
     <string name="action_move_to_top">В начало</string>
     <string name="action_move_to_bottom">В конец</string>
+    <string name="action_force_download">Принудительно</string>
+    <string name="action_open_manga">Перейти в карточку</string>
+    <string name="action_show_download_errors">Показывать ошибки</string>
+    <string name="download_attempt">Попытка %1$d</string>
+    <string name="download_attempt_error">Попытка %1$d · %2$s</string>
     <string name="channel_ext_updates">Обновления расширений</string>
     <string name="action_menu">Меню</string>
     <string name="label_sources">Источники</string>
@@ -731,6 +736,8 @@
     <string name="invalid_backup_file_json">Резервное копирование в формате JSON не поддерживается</string>
     <string name="action_copy_link">Копировать ссылку</string>
     <string name="pref_download_new_unread_chapters_only">Пропустить скачивание повторяющихся прочитанных глав</string>
+    <string name="pref_download_retry_interval">Повторение попыток загрузки</string>
+    <string name="download_retry_minutes">%1$d мин</string>
     <string name="confirm_tracker_update">Обновить сервисы отслеживания для главы %d?</string>
     <string name="onboarding_permission_analytics">Разрешить аналитику</string>
     <string name="pref_firebase">Аналитика и Журнал сбоев</string>
