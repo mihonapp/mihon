@@ -3,10 +3,14 @@ package eu.kanade.presentation.library.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
+import eu.kanade.tachiyomi.ui.library.LibraryItem
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Folder
+import mihon.icons.materialsymbols.roundedfilled.Warning
 import tachiyomi.presentation.core.components.Badge
 
 @Composable
@@ -25,6 +29,24 @@ internal fun UnreadBadge(count: Long) {
     if (count > 0) {
         Badge(text = "$count")
     }
+}
+
+@Composable
+internal fun LibraryEndBadges(
+    item: LibraryItem,
+    showUpdateErrors: Boolean,
+) {
+    if (showUpdateErrors && item.hasUpdateError) {
+        Badge(
+            imageVector = MaterialSymbols.RoundedFilled.Warning,
+            color = MaterialTheme.colorScheme.error,
+            iconColor = MaterialTheme.colorScheme.onError,
+        )
+    }
+    LanguageBadge(
+        isLocal = item.badges.isLocal,
+        sourceLanguage = item.badges.sourceLanguage,
+    )
 }
 
 @Composable
