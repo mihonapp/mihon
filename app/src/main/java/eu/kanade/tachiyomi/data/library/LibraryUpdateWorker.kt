@@ -20,6 +20,9 @@ import androidx.work.WorkQuery
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dev.zacsweers.metro.Inject
+// [MOD] 新增：用于全局更新时追加新 tag
+import eu.kanade.domain.manga.interactor.UpdateManga
+import eu.kanade.domain.manga.model.toSManga
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.source.model.UpdateStrategy
@@ -68,6 +71,8 @@ import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaStatus
+// [MOD] 新增：用于构造仅更新 genre(tag) 的 MangaUpdate
+import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.source.model.SourceNotInstalledException
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
@@ -101,6 +106,9 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
     @Inject private lateinit var filterChaptersForDownload: FilterChaptersForDownload
 
     @Inject private lateinit var updateMangaFromRemote: UpdateMangaFromRemote
+
+    // [MOD] 新增：注入 UpdateManga，用于将新 tag 写入数据库
+    @Inject private lateinit var updateManga: UpdateManga
 
     @Inject private lateinit var notifier: LibraryUpdateNotifier
 
@@ -253,6 +261,8 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
         val currentlyUpdatingManga = CopyOnWriteArrayList<Manga>()
         val newUpdates = CopyOnWriteArrayList<Pair<Manga, Array<Chapter>>>()
         val failedUpdates = CopyOnWriteArrayList<Pair<Manga, String?>>()
+        // [MOD] 记录本次更新成功的漫画 ID，用于从已报错列表中移除
+        val succeededMangaIds = CopyOnWriteArrayList<String>()
         val hasDownloads = AtomicBoolean(false)
         val today = Clock.System.now().toLocalDateTime(timeZoneContext.currentTimeZone()).date
         val fetchWindow = fetchInterval.getWindow(today)
@@ -281,6 +291,8 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                                     try {
                                         val newChapters = updateManga(manga, updateDetails, fetchWindow)
                                             .sortedByDescending { it.sourceOrder }
+                                        // [MOD] 更新成功，记录 ID
+                                        succeededMangaIds.add(manga.id.toString())
 
                                         if (newChapters.isNotEmpty()) {
                                             val chaptersToDownload = filterChaptersForDownload.await(manga, newChapters)
@@ -317,6 +329,12 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                     }
                 }
                 .awaitAll()
+        }
+
+        // [MOD] 更新已报错漫画 ID 集合：移除本次成功的，加入本次报错的
+        val failedIds = failedUpdates.map { it.first.id.toString() }.toSet()
+        libraryPreferences.erroredMangaIds.getAndSet { current ->
+            (current - succeededMangaIds.toSet()) + failedIds
         }
 
         notifier.cancelProgressNotification()
@@ -364,6 +382,21 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
             fetchWindow = fetchWindow,
         )
             .getOrThrow()
+
+        // [MOD] 全局更新时保留原逻辑，额外拉取源站新 tag 并追加去重后写入数据库
+        if (updateDetails) {
+            val newGenres = source.getMangaDetails(manga.toSManga()).getGenres()
+            if (!newGenres.isNullOrEmpty()) {
+                val merged = (update.manga.genre.orEmpty() + newGenres).distinct()
+                if (merged != update.manga.genre) {
+                    updateManga.await(
+                        MangaUpdate(manga.id) {
+                            genre = merged
+                        },
+                    )
+                }
+            }
+        }
 
         return if (update.manga.favorite) update.newChapters else emptyList()
     }
