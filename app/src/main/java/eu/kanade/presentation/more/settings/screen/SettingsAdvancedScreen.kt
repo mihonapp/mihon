@@ -9,6 +9,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,10 +18,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.tachiyomi.data.reader.ContinuousReadDebugLogger
 import eu.kanade.tachiyomi.network.NetworkPreferences
 import eu.kanade.tachiyomi.network.PREF_DOH_360
 import eu.kanade.tachiyomi.network.PREF_DOH_ADGUARD
@@ -34,12 +39,15 @@ import eu.kanade.tachiyomi.network.PREF_DOH_NJALLA
 import eu.kanade.tachiyomi.network.PREF_DOH_QUAD101
 import eu.kanade.tachiyomi.network.PREF_DOH_QUAD9
 import eu.kanade.tachiyomi.network.PREF_DOH_SHECAN
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
+import eu.kanade.tachiyomi.util.system.isDebugBuildType
 import eu.kanade.tachiyomi.util.system.isReleaseBuildType
 import eu.kanade.tachiyomi.util.system.isShizukuInstalled
 import eu.kanade.tachiyomi.util.system.powerManager
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
 import eu.kanade.tachiyomi.util.system.startActivityOrToast
 import eu.kanade.tachiyomi.util.system.toast
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -76,6 +84,7 @@ data object SettingsAdvancedScreen : SearchableSettings {
         val networkPreferences = remember { graph.networkPreferences }
         val libraryPreferences = remember { graph.libraryPreferences }
         val crashLogUtil = remember { graph.crashLogUtil }
+        val continuousReadDebugLogger = remember { graph.continuousReadDebugLogger }
 
         return listOf(
             Preference.PreferenceItem.TextPreference(
@@ -96,6 +105,12 @@ data object SettingsAdvancedScreen : SearchableSettings {
                     true
                 },
             ),
+            *continuousReadDebugPreferences(
+                context = context,
+                scope = scope,
+                logger = continuousReadDebugLogger,
+                readerPreferences = remember { graph.readerPreferences },
+            ).toTypedArray(),
             Preference.PreferenceItem.SwitchPreference(
                 preference = networkPreferences.redactSensitiveHeaders,
                 title = stringResource(MR.strings.pref_redact_sensitive_headers),
@@ -410,6 +425,86 @@ data object SettingsAdvancedScreen : SearchableSettings {
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.ext_revoke_trust),
                     onClick = { trustExtension.revokeAll() },
+                ),
+            ),
+        )
+    }
+
+    @Composable
+    private fun continuousReadDebugPreferences(
+        context: android.content.Context,
+        scope: CoroutineScope,
+        logger: ContinuousReadDebugLogger,
+        readerPreferences: ReaderPreferences,
+    ): List<Preference> {
+        if (!isDebugBuildType) return emptyList()
+
+        var status by remember { mutableStateOf(logger.status()) }
+        val lifecycleOwner = LocalLifecycleOwner.current
+
+        fun refreshStatus() {
+            status = logger.status()
+        }
+
+        DisposableEffect(lifecycleOwner) {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    refreshStatus()
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose {
+                lifecycleOwner.lifecycle.removeObserver(observer)
+            }
+        }
+
+        val recordingLabel = if (status.collecting) {
+            stringResource(MR.strings.pref_continuous_read_debug_active)
+        } else {
+            stringResource(MR.strings.pref_continuous_read_debug_inactive)
+        }
+        val sizeLabel = when {
+            status.sizeBytes < 1024 -> "${status.sizeBytes} B"
+            status.sizeBytes < 1024 * 1024 -> "${status.sizeBytes / 1024} KB"
+            else -> "${status.sizeBytes / (1024 * 1024)} MB"
+        }
+
+        return listOf(
+            Preference.PreferenceGroup(
+                title = stringResource(MR.strings.pref_continuous_read_debug_title),
+                preferenceItems = listOf(
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = readerPreferences.continuousReadDebugCollecting,
+                        title = stringResource(MR.strings.pref_continuous_read_debug_collect),
+                        subtitle = stringResource(MR.strings.pref_continuous_read_debug_collect_summary),
+                        onValueChanged = { enabled ->
+                            if (enabled) {
+                                logger.startCollection()
+                            } else {
+                                logger.stopCollection()
+                            }
+                            refreshStatus()
+                            true
+                        },
+                    ),
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(
+                            MR.strings.pref_continuous_read_debug_status,
+                            status.lineCount,
+                            sizeLabel,
+                            recordingLabel,
+                        ),
+                        onClick = { refreshStatus() },
+                    ),
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(MR.strings.pref_continuous_read_debug_share),
+                        onClick = {
+                            refreshStatus()
+                            scope.launch {
+                                logger.shareLog()
+                            }
+                        },
+                    ),
                 ),
             ),
         )

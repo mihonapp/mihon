@@ -29,6 +29,11 @@ class ReaderPreferences(
         true,
     )
 
+    val continuousReadDebugCollecting: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_continuous_read_debug_collecting",
+        false,
+    )
+
     val flashOnPageChange: Preference<Boolean> = preferenceStore.getBoolean("pref_reader_flash", false)
 
     val flashDurationMillis: Preference<Int> = preferenceStore.getInt("pref_reader_flash_duration", MILLI_CONVERSION)
@@ -88,6 +93,26 @@ class ReaderPreferences(
     val alwaysShowChapterTransition: Preference<Boolean> = preferenceStore.getBoolean(
         "always_show_chapter_transition",
         true,
+    )
+
+    val chapterJoinMode: Preference<ChapterJoinMode> = preferenceStore.getEnum(
+        "pref_chapter_join_mode",
+        ChapterJoinMode.DEFAULT,
+    )
+
+    val continuousChapterGap: Preference<Int> = preferenceStore.getInt(
+        "pref_continuous_chapter_gap_dp",
+        CHAPTER_JOIN_GAP_DEFAULT,
+    )
+
+    val continuousJoinBufferBack: Preference<Int> = preferenceStore.getInt(
+        "pref_continuous_join_buffer_back",
+        CONTINUOUS_JOIN_BUFFER_BACK_DEFAULT,
+    )
+
+    val continuousJoinBufferForward: Preference<Int> = preferenceStore.getInt(
+        "pref_continuous_join_buffer_forward",
+        CONTINUOUS_JOIN_BUFFER_FORWARD_DEFAULT,
     )
 
     val cropBorders: Preference<Boolean> = preferenceStore.getBoolean("crop_borders", false)
@@ -363,6 +388,11 @@ class ReaderPreferences(
         LOWEST(47),
     }
 
+    enum class ChapterJoinMode(val titleRes: StringResource) {
+        DEFAULT(MR.strings.pref_chapter_join_mode_default),
+        CONTINUOUS(MR.strings.pref_chapter_join_mode_continuous),
+    }
+
     enum class TransitionAnimation(val titleRes: StringResource) {
         BASIC(MR.strings.transition_animation_basic),
         FLIP(MR.strings.transition_animation_flip),
@@ -403,6 +433,19 @@ class ReaderPreferences(
     companion object {
         const val WEBTOON_PADDING_MIN = 0
         const val WEBTOON_PADDING_MAX = 25
+
+        const val CHAPTER_JOIN_GAP_MIN = 0
+        const val CHAPTER_JOIN_GAP_MAX = 80
+        const val CHAPTER_JOIN_GAP_DEFAULT = 12
+
+        const val CONTINUOUS_JOIN_BUFFER_MIN = 2
+        const val CONTINUOUS_JOIN_BUFFER_MAX = 10
+        const val CONTINUOUS_JOIN_BUFFER_BACK_DEFAULT = 3
+        const val CONTINUOUS_JOIN_BUFFER_FORWARD_DEFAULT = 6
+
+        const val CONTINUOUS_DOWNLOAD_AHEAD_MIN = 3
+        const val CONTINUOUS_DOWNLOAD_AHEAD_MAX = 15
+        const val CONTINUOUS_DOWNLOAD_AHEAD_DEFAULT = 5
 
         const val MILLI_CONVERSION = 100
 

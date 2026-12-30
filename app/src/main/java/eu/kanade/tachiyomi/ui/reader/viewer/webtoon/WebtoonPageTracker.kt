@@ -1,7 +1,9 @@
 package eu.kanade.tachiyomi.ui.reader.viewer.webtoon
 
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
+import eu.kanade.tachiyomi.ui.reader.model.ChapterJoinGap
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
+import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import tachiyomi.core.common.util.system.logcat
 import kotlin.math.abs
@@ -28,8 +30,15 @@ class WebtoonPageTracker(
     fun onScrolled(position: Int) {
         val item = items.items.getOrNull(position)
         val allowPreload = checkAllowPreload(item as? ReaderPage)
+        if (item is ChapterJoinGap) {
+            return
+        }
         if (item != null && currentPage != item) {
             currentPage = item
+            activity.viewModel.logContinuousReadDebug(
+                "scroll_position",
+                "adapterPos=$position item=${item::class.simpleName}",
+            )
             when (item) {
                 is ReaderPage -> onPageSelected(item, allowPreload)
                 is ChapterTransition -> onTransitionSelected(item)
@@ -69,9 +78,11 @@ class WebtoonPageTracker(
         // Allow preload for
         // 1. Going between pages of same chapter
         // 2. Next chapter page
+        val firstChapter = items.items.firstOrNull { it is ReaderPage } as? ReaderPage
         return when (page.chapter) {
             (currentPage as? ReaderPage)?.chapter -> true
             lastChapter() -> true
+            firstChapter?.chapter -> true
             else -> false
         }
     }
@@ -87,13 +98,14 @@ class WebtoonPageTracker(
 
         // Preload next chapter once we're within the last 5 pages of the current chapter
         val inPreloadRange = pages.size - page.number < 5
-        if (inPreloadRange && allowPreload && page.chapter == items.currentChapter) {
+        if (!inPreloadRange || !allowPreload) {
+            return
+        }
+        val toPreload = nextChapterInStrip(page.chapter)
+        if (toPreload != null) {
             logcat { "Request preload next chapter because we're at page ${page.number} of ${pages.size}" }
-            val transitionChapter = lastChapter()
-            if (transitionChapter != null) {
-                logcat { "Requesting to preload chapter ${transitionChapter.chapter.chapterNumber}" }
-                activity.requestPreloadChapter(transitionChapter)
-            }
+            logcat { "Requesting to preload chapter ${toPreload.chapter.chapterNumber}" }
+            activity.requestPreloadChapter(toPreload)
         }
     }
 
@@ -110,12 +122,33 @@ class WebtoonPageTracker(
         }
     }
 
+    private fun nextChapterInStrip(chapter: ReaderChapter): ReaderChapter? {
+        val viewerChapters = items.viewerChapters ?: return lastChapter()
+        val joined = viewerChapters.joinedChapters
+        if (joined.isNotEmpty()) {
+            val index = joined.indexOfFirst { it.chapter.id == chapter.chapter.id }
+            if (index == -1) return null
+            return joined.getOrNull(index + 1) ?: viewerChapters.nextChapter
+        }
+        return when (chapter) {
+            viewerChapters.currChapter -> viewerChapters.nextChapter
+            viewerChapters.nextChapter -> lastChapter()
+            else -> null
+        }
+    }
+
     /**
      * The chapter at the end of the list: the next transition's, or that of the next chapter's pages.
      */
-    private fun lastChapter() = when (val lastItem = items.items.lastOrNull()) {
-        is ChapterTransition.Next -> lastItem.to
-        is ReaderPage -> lastItem.chapter
-        else -> null
+    private fun lastChapter(): ReaderChapter? {
+        for (index in items.items.indices.reversed()) {
+            when (val item = items.items[index]) {
+                is ChapterTransition.Next -> return item.to
+                is ReaderPage -> return item.chapter
+                is ChapterJoinGap -> continue
+                else -> return null
+            }
+        }
+        return null
     }
 }

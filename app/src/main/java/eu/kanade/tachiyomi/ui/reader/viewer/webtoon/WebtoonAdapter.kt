@@ -4,10 +4,12 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
+import eu.kanade.tachiyomi.ui.reader.model.ChapterJoinGap
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
+import eu.kanade.tachiyomi.ui.reader.viewer.ViewerChapterJoin
 import eu.kanade.tachiyomi.util.system.createReaderThemeContext
 
 /**
@@ -34,9 +36,9 @@ class WebtoonAdapter(
      * Updates this adapter with the given [chapters]. It handles setting a few pages of the
      * next/previous chapter to allow seamless transitions.
      */
-    fun setChapters(chapters: ViewerChapters, forceTransition: Boolean) {
+    fun setChapters(chapters: ViewerChapters, forceTransition: Boolean, join: ViewerChapterJoin) {
         val oldItems = items
-        webtoonItems.setChapters(chapters, forceTransition)
+        webtoonItems.setChapters(chapters, forceTransition, join)
         DiffUtil.calculateDiff(Callback(oldItems, items)).dispatchUpdatesTo(this)
     }
 
@@ -55,10 +57,11 @@ class WebtoonAdapter(
      * Returns the view type for the item at the given [position].
      */
     override fun getItemViewType(position: Int): Int {
-        return when (val item = items[position]) {
+        return when (items[position]) {
             is ReaderPage -> PAGE_VIEW
             is ChapterTransition -> TRANSITION_VIEW
-            else -> error("Unknown view type for ${item.javaClass}")
+            is ChapterJoinGap -> GAP_VIEW
+            else -> error("Unknown view type for ${items[position].javaClass}")
         }
     }
 
@@ -76,6 +79,10 @@ class WebtoonAdapter(
                 val view = LinearLayout(readerThemedContext)
                 WebtoonTransitionHolder(view, viewer)
             }
+            GAP_VIEW -> {
+                val view = LinearLayout(readerThemedContext)
+                WebtoonGapHolder(view, viewer)
+            }
             else -> error("Unknown view type")
         }
     }
@@ -88,6 +95,7 @@ class WebtoonAdapter(
         when (holder) {
             is WebtoonPageHolder -> holder.bind(item as ReaderPage)
             is WebtoonTransitionHolder -> holder.bind(item as ChapterTransition)
+            is WebtoonGapHolder -> holder.bind(item as ChapterJoinGap)
         }
     }
 
@@ -151,3 +159,5 @@ private const val PAGE_VIEW = 0
  * View holder type of a chapter transition view.
  */
 private const val TRANSITION_VIEW = 1
+
+private const val GAP_VIEW = 2

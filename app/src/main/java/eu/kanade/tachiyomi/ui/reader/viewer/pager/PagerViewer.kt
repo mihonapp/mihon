@@ -23,10 +23,12 @@ import eu.kanade.tachiyomi.ui.reader.model.InsertPage
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
 import eu.kanade.tachiyomi.ui.reader.setting.GeneralSettings
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.viewer.LocalPageColorFilter
 import eu.kanade.tachiyomi.ui.reader.viewer.PagedSettings
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView.ZoomStartPosition
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
+import eu.kanade.tachiyomi.ui.reader.viewer.ViewerChapterJoin
 import eu.kanade.tachiyomi.ui.reader.viewer.collectChanges
 import eu.kanade.tachiyomi.ui.reader.viewer.mouseWheelInput
 import eu.kanade.tachiyomi.ui.reader.viewer.position
@@ -218,9 +220,21 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
         // Remove listener so the change in item doesn't trigger it
         pager.removeOnPageChangeListener(pagerListener)
 
-        val forceTransition = general.alwaysShowChapterTransition ||
-            adapter.items.getOrNull(pager.currentItem) is ChapterTransition
-        adapter.setChapters(chapters, forceTransition)
+        val forceTransition = when (general.chapterJoinMode) {
+            ReaderPreferences.ChapterJoinMode.DEFAULT ->
+                general.alwaysShowChapterTransition || adapter.items.getOrNull(pager.currentItem) is ChapterTransition
+            ReaderPreferences.ChapterJoinMode.CONTINUOUS ->
+                adapter.items.getOrNull(pager.currentItem) is ChapterTransition
+        }
+        adapter.setChapters(
+            chapters,
+            forceTransition,
+            ViewerChapterJoin(
+                mode = general.chapterJoinMode,
+                gapPx = 0,
+                insertGapItems = false,
+            ),
+        )
 
         // Layout the pager once a chapter is being set
         if (pager.isGone) {
