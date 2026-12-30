@@ -43,6 +43,15 @@ val Options.webtoonStrips: Boolean
 
 private val webtoonStripsKey = Extras.Key(default = false)
 
+fun ImageRequest.Builder.animatedPage(enable: Boolean) = apply {
+    extras[animatedPageKey] = enable
+}
+
+val Options.animatedPage: Boolean
+    get() = getExtra(animatedPageKey)
+
+private val animatedPageKey = Extras.Key(default = false)
+
 fun ImageRequest.Builder.newDecoder(enable: Boolean) = apply {
     extras[newDecoderKey] = enable
 }

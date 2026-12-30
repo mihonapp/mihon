@@ -37,7 +37,9 @@ import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView.EASE_IN_OUT
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView.EASE_OUT_QUAD
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView.SCALE_TYPE_CENTER_INSIDE
 import com.github.chrisbanes.photoview.PhotoView
+import eu.kanade.tachiyomi.data.coil.AnimatedPageDrawable
 import eu.kanade.tachiyomi.data.coil.ImageDecoder
+import eu.kanade.tachiyomi.data.coil.animatedPage
 import eu.kanade.tachiyomi.data.coil.cropBorders
 import eu.kanade.tachiyomi.data.coil.webtoonStrips
 import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonStripImageView
@@ -227,7 +229,13 @@ open class ReaderPageImageView @JvmOverloads constructor(
         pageView?.let {
             when (it) {
                 is SubsamplingScaleImageView -> it.recycle()
-                is AppCompatImageView -> it.dispose()
+                is AppCompatImageView -> {
+                    it.dispose()
+                    (it.drawable as? AnimatedPageDrawable)?.let { drawable ->
+                        it.setImageDrawable(null)
+                        drawable.close()
+                    }
+                }
                 is WebtoonStripImageView -> it.recycle()
             }
             it.isVisible = false
@@ -477,6 +485,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
                     onImageLoadError(result.throwable)
                 },
             )
+            .animatedPage(true)
             .crossfade(false)
             .build()
         context.imageLoader.enqueue(request)
