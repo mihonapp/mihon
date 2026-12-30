@@ -126,6 +126,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix entries expected the next day being left out of library updates on the day clocks go back ([@AntsyLich](https://github.com/AntsyLich))
 - Fix the next expected update showing as a day earlier after the time zone changes, or when restoring a backup in another one ([@AntsyLich](https://github.com/AntsyLich))
 - Fix updates to Hikka removing the read volumes and the note set there ([@AntsyLich](https://github.com/AntsyLich))
+- Fix animated AVIF pages failing to load or not moving in the reader
 
 ## [v0.21.3] - 2026-10-26
 ### Added

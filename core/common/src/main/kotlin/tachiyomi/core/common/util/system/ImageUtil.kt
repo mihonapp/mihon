@@ -79,6 +79,11 @@ object ImageUtil {
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
                     ImageDecoder.open(source.peek().inputStream()).use { dec -> dec.pages > 1 }
                 }
+                ImageType.AVIF -> ImageDecoder.open(source.peek().inputStream()).use { dec ->
+                    val bytesPerPixel = if (dec.isHdr) 8L else 4L
+                    val frameBytes = dec.width * dec.height * bytesPerPixel
+                    dec.pages > 1 && frameBytes <= MAX_ANIMATED_FRAME_BYTES
+                }
 
                 else -> false
             }
@@ -440,3 +445,6 @@ object ImageUtil {
         return options
     }
 }
+
+// Three copies of a frame are held while playing, and Android refuses to draw a bitmap over 100 MB
+private const val MAX_ANIMATED_FRAME_BYTES = 64 * 1024 * 1024

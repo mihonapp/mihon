@@ -62,6 +62,7 @@ class ImageDecoder(private val resources: ImageSource, private val options: Opti
 
     override suspend fun decode(): DecodeResult {
         if (options.webtoonStrips) return decodeStrips()
+        if (options.animatedPage) return decodeAnimated()
 
         return resources.source().use {
             ImageDecoder.open(it.inputStream()).use { dec ->
@@ -92,6 +93,17 @@ class ImageDecoder(private val resources: ImageSource, private val options: Opti
                 )
             }
         }
+    }
+
+    private fun decodeAnimated(): DecodeResult {
+        val decoder = resources.source().use { ImageDecoder.open(it.inputStream()) }
+        val drawable = try {
+            AnimatedPageDrawable(decoder)
+        } catch (e: Throwable) {
+            decoder.close()
+            throw e
+        }
+        return DecodeResult(image = drawable.asImage(), isSampled = false)
     }
 
     /**
