@@ -109,7 +109,16 @@ class LibraryViewModel(
 
     private val dialog = MutableStateFlow<Dialog?>(null)
 
-    private val activeCategoryIndex = MutableStateFlow(libraryPreferences.lastUsedCategory.get())
+    private val startCategoryId = libraryPreferences.startCategory.get().toLong()
+
+    // Null until the start category's index is known, which needs the categories to load
+    private val activeCategoryIndex = MutableStateFlow(
+        if (startCategoryId == libraryPreferences.startCategory.defaultValue().toLong()) {
+            libraryPreferences.lastUsedCategory.get()
+        } else {
+            null
+        },
+    )
 
     private val displayPreferences = combine(
         libraryPreferences.categoryTabs.changes(),
@@ -191,6 +200,7 @@ class LibraryViewModel(
         combine(searchQuery, selection, dialog, ::Triple),
         combine(activeCategoryIndex, displayPreferences, hasActiveFilters, ::Triple),
     ) { library, (searchQuery, selection, dialog), (activeCategoryIndex, display, hasActiveFilters) ->
+        val groupedFavorites = library?.groupedFavorites.orEmpty()
         State(
             isLoading = library == null,
             searchQuery = searchQuery,
@@ -201,8 +211,9 @@ class LibraryViewModel(
             showMangaContinueButton = display.showMangaContinueButton,
             dialog = dialog,
             libraryData = library?.data ?: LibraryData(),
-            activeCategoryIndex = activeCategoryIndex,
-            groupedFavorites = library?.groupedFavorites.orEmpty(),
+            activeCategoryIndex = activeCategoryIndex
+                ?: groupedFavorites.keys.indexOfFirst { it.id == startCategoryId },
+            groupedFavorites = groupedFavorites,
         )
     }
         .stateIn(viewModelScope + subscriberGate, subscriberGate.whileSubscribed(5.seconds), State())

@@ -129,6 +129,9 @@ class LibraryPreferences(
 
     val defaultCategory: Preference<Int> = preferenceStore.getInt(DEFAULT_CATEGORY_PREF_KEY, -1)
 
+    /** Id of the category the library opens on, or -1 for the last used one. */
+    val startCategory: Preference<Int> = preferenceStore.getInt(START_CATEGORY_PREF_KEY, -1)
+
     val lastUsedCategory: Preference<Int> = preferenceStore.getInt(Preference.appStateKey("last_used_category"), 0)
 
     val categoryTabs: Preference<Boolean> = preferenceStore.getBoolean("display_category_tabs", true)
@@ -249,11 +252,13 @@ class LibraryPreferences(
         const val MARK_DUPLICATE_CHAPTER_READ_NEW = "new"
         const val MARK_DUPLICATE_CHAPTER_READ_EXISTING = "existing"
 
-        const val DEFAULT_CATEGORY_PREF_KEY = "default_category"
+        private const val DEFAULT_CATEGORY_PREF_KEY = "default_category"
+        private const val START_CATEGORY_PREF_KEY = "start_category"
         private const val LIBRARY_UPDATE_CATEGORIES_PREF_KEY = "library_update_categories"
         private const val LIBRARY_UPDATE_CATEGORIES_EXCLUDE_PREF_KEY = "library_update_categories_exclude"
         val categoryPreferenceKeys = setOf(
             DEFAULT_CATEGORY_PREF_KEY,
+            START_CATEGORY_PREF_KEY,
             LIBRARY_UPDATE_CATEGORIES_PREF_KEY,
             LIBRARY_UPDATE_CATEGORIES_EXCLUDE_PREF_KEY,
         )
