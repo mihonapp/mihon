@@ -46,6 +46,9 @@ class TrackPreferences(
 
     fun trackToken(tracker: Tracker) = preferenceStore.getString(Preference.privateKey("track_token_${tracker.id}"), "")
 
+    /** Packages of the extensions the user lets sync reading progress. */
+    val syncedExtensions: Preference<Set<String>> = preferenceStore.getStringSet("pref_synced_extensions")
+
     val anilistScoreType: Preference<String> = preferenceStore.getString("anilist_score_type", Anilist.POINT_10)
 
     val kitsuScoreType: Preference<String> = preferenceStore.getString("kitsu_score_type", Kitsu.RATING_ADVANCED)

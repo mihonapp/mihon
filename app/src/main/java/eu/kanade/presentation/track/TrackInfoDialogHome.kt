@@ -67,6 +67,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun TrackInfoDialogHome(
     trackItems: List<TrackItem>,
+    sourceId: Long,
     dateFormat: DateTimeFormatter,
     onStatusClick: (TrackItem) -> Unit,
     onChapterClick: (TrackItem) -> Unit,
@@ -97,6 +98,7 @@ fun TrackInfoDialogHome(
                 TrackInfoItem(
                     title = item.track.title,
                     tracker = item.tracker,
+                    sourceId = sourceId,
                     status = item.tracker.getStatus(item.track.status),
                     onStatusClick = { onStatusClick(item) },
                     chapters = "${item.track.lastChapterRead.toInt()}".let {
@@ -140,6 +142,7 @@ fun TrackInfoDialogHome(
             } else {
                 TrackInfoItemEmpty(
                     tracker = item.tracker,
+                    sourceId = sourceId,
                     onNewSearch = { onNewSearch(item) },
                 )
             }
@@ -151,6 +154,7 @@ fun TrackInfoDialogHome(
 private fun TrackInfoItem(
     title: String,
     tracker: Tracker,
+    sourceId: Long,
     status: StringResource?,
     onStatusClick: () -> Unit,
     chapters: String,
@@ -192,6 +196,7 @@ private fun TrackInfoItem(
             ) {
                 TrackLogoIcon(
                     tracker = tracker,
+                    sourceId = sourceId,
                     onClick = onOpenInBrowser,
                     onLongClick = onCopyLink,
                 )
@@ -312,12 +317,13 @@ private fun TrackDetailsItem(
 @Composable
 private fun TrackInfoItemEmpty(
     tracker: Tracker,
+    sourceId: Long,
     onNewSearch: () -> Unit,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TrackLogoIcon(tracker)
+        TrackLogoIcon(tracker, sourceId)
         TextButton(
             onClick = onNewSearch,
             modifier = Modifier

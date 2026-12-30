@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextObfuscationMode
@@ -19,9 +21,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -41,7 +45,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.track.model.AutoTrackState
+import eu.kanade.presentation.browse.components.ExtensionIcon
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.presentation.more.settings.widget.BasePreferenceWidget
+import eu.kanade.presentation.more.settings.widget.PrefsHorizontalPadding
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.anilist.AnilistApi
@@ -51,9 +58,12 @@ import eu.kanade.tachiyomi.data.track.hikka.HikkaApi
 import eu.kanade.tachiyomi.data.track.mangabaka.MangaBakaApi
 import eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeListApi
 import eu.kanade.tachiyomi.data.track.shikimori.ShikimoriApi
+import eu.kanade.tachiyomi.extension.model.Extension
+import eu.kanade.tachiyomi.source.ProgressSource
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -63,9 +73,14 @@ import mihon.icons.materialsymbols.automirroredrounded.Help
 import mihon.icons.materialsymbols.rounded.Close
 import mihon.icons.materialsymbols.roundedfilled.Visibility
 import mihon.icons.materialsymbols.roundedfilled.VisibilityOff
+import tachiyomi.core.common.preference.minusAssign
+import tachiyomi.core.common.preference.plusAssign
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
+import tachiyomi.presentation.core.util.secondaryItemAlpha
+import tachiyomi.core.common.preference.Preference as BasePreference
 
 @Serializable
 data object SettingsTrackingScreen : SearchableSettings {
@@ -113,11 +128,19 @@ data object SettingsTrackingScreen : SearchableSettings {
 
         val installedSources by produceState(initialValue = emptyList()) { value = sourceManager.getAll() }
         val enhancedTrackers = trackerManager.trackers
-            .filter { it is EnhancedTracker }
+            .filter { it is EnhancedTracker && it != trackerManager.extensionTracker }
             .partition { service ->
                 val acceptedSources = (service as EnhancedTracker).getAcceptedSources()
                 installedSources.any { it.id in acceptedSources }
             }
+        val syncingExtensions by remember {
+            context.appGraph.extensionManager.loadedExtensionsFlow.map { extensions ->
+                extensions
+                    .filter { extension -> extension.sources.any { it is ProgressSource } }
+                    .sortedBy { it.name }
+            }
+        }
+            .collectAsState(initial = emptyList())
         var enhancedTrackerInfo = stringResource(MR.strings.enhanced_tracking_info)
         if (enhancedTrackers.second.isNotEmpty()) {
             val missingSourcesInfo = stringResource(
@@ -125,6 +148,19 @@ data object SettingsTrackingScreen : SearchableSettings {
                 enhancedTrackers.second.joinToString { it.name },
             )
             enhancedTrackerInfo += "\n\n$missingSourcesInfo"
+        }
+
+        val enhancedTrackerPreferences = enhancedTrackers.first.map { service ->
+            Preference.PreferenceItem.TrackerPreference(
+                tracker = service,
+                login = { (service as EnhancedTracker).loginNoop() },
+                logout = service::logout,
+            )
+        }
+        val extensionPreferences = syncingExtensions.map { extension ->
+            Preference.PreferenceItem.CustomPreference(title = extension.name) {
+                ExtensionSyncPreference(extension, trackPreferences.syncedExtensions)
+            }
         }
 
         return listOf(
@@ -191,17 +227,36 @@ data object SettingsTrackingScreen : SearchableSettings {
             ),
             Preference.PreferenceGroup(
                 title = stringResource(MR.strings.enhanced_services),
-                preferenceItems = (
-                    enhancedTrackers.first
-                        .map { service ->
-                            Preference.PreferenceItem.TrackerPreference(
-                                tracker = service,
-                                login = { (service as EnhancedTracker).loginNoop() },
-                                logout = service::logout,
-                            )
-                        } + listOf(Preference.PreferenceItem.InfoPreference(enhancedTrackerInfo))
-                    ),
+                preferenceItems = enhancedTrackerPreferences + extensionPreferences +
+                    Preference.PreferenceItem.InfoPreference(enhancedTrackerInfo),
             ),
+        )
+    }
+
+    @Composable
+    private fun ExtensionSyncPreference(
+        extension: Extension.Loaded,
+        syncedExtensions: BasePreference<Set<String>>,
+    ) {
+        val packages by syncedExtensions.collectAsState()
+        val isSynced = extension.pkgName in packages
+        BasePreferenceWidget(
+            title = extension.name,
+            subcomponent = {
+                // Told apart from the built-in tracker of the same name
+                Text(
+                    text = stringResource(MR.strings.extension_sync),
+                    modifier = Modifier
+                        .padding(horizontal = PrefsHorizontalPadding)
+                        .secondaryItemAlpha(),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            },
+            icon = { ExtensionIcon(extension, Modifier.size(48.dp)) },
+            onClick = {
+                if (isSynced) syncedExtensions -= extension.pkgName else syncedExtensions += extension.pkgName
+            },
+            widget = { Switch(checked = isSynced, onCheckedChange = null) },
         )
     }
 

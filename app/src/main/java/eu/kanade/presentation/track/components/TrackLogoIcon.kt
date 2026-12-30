@@ -10,13 +10,17 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
+import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.coil.InstalledSourceIcon
 import eu.kanade.tachiyomi.data.track.Tracker
 import tachiyomi.presentation.core.util.clickableNoIndication
 
 @Composable
 fun TrackLogoIcon(
     tracker: Tracker,
+    sourceId: Long? = null,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -26,13 +30,27 @@ fun TrackLogoIcon(
         Modifier
     }
 
-    Image(
-        painter = painterResource(tracker.getLogo()),
-        contentDescription = tracker.name,
-        modifier = modifier
-            .size(48.dp)
-            .clip(MaterialTheme.shapes.medium),
-    )
+    val logoModifier = modifier
+        .size(48.dp)
+        .clip(MaterialTheme.shapes.medium)
+
+    val logo = tracker.getLogo()
+    if (logo == null) {
+        val defaultIcon = painterResource(R.mipmap.ic_default_source)
+        AsyncImage(
+            model = sourceId?.let(::InstalledSourceIcon),
+            contentDescription = tracker.name,
+            placeholder = defaultIcon,
+            error = defaultIcon,
+            modifier = logoModifier,
+        )
+    } else {
+        Image(
+            painter = painterResource(logo),
+            contentDescription = tracker.name,
+            modifier = logoModifier,
+        )
+    }
 }
 
 @PreviewLightDark

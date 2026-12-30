@@ -9,12 +9,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.supervisorScope
+import tachiyomi.domain.manga.interactor.GetManga
+import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.interactor.UpsertTrack
 
 @Inject
 class RefreshTracks(
     private val getTracks: GetTracks,
+    private val getManga: GetManga,
+    private val sourceManager: SourceManager,
     private val trackerManager: TrackerManager,
     private val upsertTrack: UpsertTrack,
     private val syncChapterProgressWithTrack: SyncChapterProgressWithTrack,
@@ -27,13 +31,14 @@ class RefreshTracks(
      */
     suspend fun await(mangaId: Long): List<Pair<Tracker?, Throwable>> {
         return supervisorScope {
-            return@supervisorScope getTracks.await(mangaId)
-                .map { it to trackerManager.get(it.trackerId) }
-                .filter { (_, service) -> service?.isLoggedIn == true }
+            val manga = getManga.await(mangaId) ?: return@supervisorScope emptyList()
+            val tracks = getTracks.await(mangaId)
+            return@supervisorScope trackerManager.loggedInTrackers(sourceManager.getOrStub(manga.source), tracks)
+                .mapNotNull { service -> tracks.find { it.trackerId == service.id }?.let { it to service } }
                 .map { (track, service) ->
                     async(Dispatchers.IO) {
                         return@async try {
-                            val updatedTrack = service!!.refresh(track.toDbTrack()).toDomainTrack()!!
+                            val updatedTrack = service.refresh(track.toDbTrack()).toDomainTrack()!!
                             upsertTrack.await(updatedTrack)
                             syncChapterProgressWithTrack.await(mangaId, updatedTrack, service)
                             null

@@ -103,11 +103,16 @@ class Suwayomi(
         }
     }
 
-    override fun isTrackFrom(track: DomainTrack, manga: DomainManga, source: Source?): Boolean {
+    override suspend fun isTrackFrom(track: DomainTrack, manga: DomainManga, source: Source?): Boolean {
         return track.remoteUrl == manga.url && source?.let { accept(it) } == true
     }
 
-    override fun migrateTrack(track: DomainTrack, manga: DomainManga, newSource: Source): DomainTrack? {
+    override suspend fun migrateTrack(
+        track: DomainTrack,
+        manga: DomainManga,
+        oldSource: Source?,
+        newSource: Source,
+    ): DomainTrack? {
         return if (accept(newSource)) {
             track.copy(remoteUrl = manga.url)
         } else {

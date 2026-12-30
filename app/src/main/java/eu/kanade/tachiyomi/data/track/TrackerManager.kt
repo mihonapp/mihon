@@ -6,6 +6,7 @@ import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.data.track.anilist.Anilist
 import eu.kanade.tachiyomi.data.track.bangumi.Bangumi
 import eu.kanade.tachiyomi.data.track.comick.Comick
+import eu.kanade.tachiyomi.data.track.extension.ExtensionTracker
 import eu.kanade.tachiyomi.data.track.hikka.Hikka
 import eu.kanade.tachiyomi.data.track.kavita.Kavita
 import eu.kanade.tachiyomi.data.track.kitsu.Kitsu
@@ -15,7 +16,9 @@ import eu.kanade.tachiyomi.data.track.mangaupdates.MangaUpdates
 import eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeList
 import eu.kanade.tachiyomi.data.track.shikimori.Shikimori
 import eu.kanade.tachiyomi.data.track.suwayomi.Suwayomi
+import eu.kanade.tachiyomi.source.Source
 import kotlinx.coroutines.flow.combine
+import tachiyomi.domain.track.model.Track
 
 @Inject
 @SingleIn(AppScope::class)
@@ -32,6 +35,7 @@ class TrackerManager(
     val hikka: Hikka,
     val mangaBaka: MangaBaka,
     val comick: Comick,
+    val extensionTracker: ExtensionTracker,
 ) {
 
     val trackers = listOf(
@@ -47,9 +51,24 @@ class TrackerManager(
         suwayomi,
         hikka,
         comick,
+        extensionTracker,
     )
 
     fun loggedInTrackers() = trackers.filter { it.isLoggedIn }
+
+    /**
+     * The logged in trackers for an entry of the [source], tracked by [tracks].
+     *
+     * Only one enhanced tracker syncs an entry: the one it's already tracked by, or else its extension.
+     */
+    suspend fun loggedInTrackers(source: Source, tracks: List<Track>): List<Tracker> {
+        val loggedInTrackers = loggedInTrackers()
+        val supportedEnhancedTrackers = loggedInTrackers.filter { it is EnhancedTracker && it.accept(source) }
+        val enhancedTracker = supportedEnhancedTrackers.find { tracker -> tracks.any { it.trackerId == tracker.id } }
+            ?: supportedEnhancedTrackers.find { it == extensionTracker }
+            ?: supportedEnhancedTrackers.firstOrNull()
+        return loggedInTrackers.filter { it !is EnhancedTracker || it == enhancedTracker }
+    }
 
     fun loggedInTrackersFlow() = combine(trackers.map { it.isLoggedInFlow }) {
         it.mapIndexedNotNull { index, isLoggedIn ->

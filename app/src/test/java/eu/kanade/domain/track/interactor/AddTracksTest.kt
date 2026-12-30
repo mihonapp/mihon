@@ -114,6 +114,7 @@ class AddTracksTest {
             getChaptersByMangaId = mockk { coEvery { await(any()) } returns chapters + extraChapters },
             trackerManager = mockk(),
             getHistory = mockk { coEvery { await(any()) } returns history },
+            getTracks = mockk(),
         ).bind(tracker, item, mangaId = 1)
 
         return tracker.sentTracks.last()

@@ -30,8 +30,9 @@ interface Tracker {
 
     val supportsPrivateTracking: Boolean
 
+    /** The logo, or null to show the icon of the source. */
     @DrawableRes
-    fun getLogo(): Int
+    fun getLogo(): Int?
 
     fun getStatusList(): List<Long>
 

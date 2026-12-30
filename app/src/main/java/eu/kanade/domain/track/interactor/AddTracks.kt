@@ -15,6 +15,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.history.interactor.GetHistory
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.interactor.UpsertTrack
 
 @Inject
@@ -24,6 +25,7 @@ class AddTracks(
     private val getChaptersByMangaId: GetChaptersByMangaId,
     private val trackerManager: TrackerManager,
     private val getHistory: GetHistory,
+    private val getTracks: GetTracks,
 ) {
 
     // TODO: update all trackers based on common data
@@ -73,9 +75,8 @@ class AddTracks(
     }
 
     suspend fun bindEnhancedTrackers(manga: Manga, source: Source) = withContext(Dispatchers.IO) {
-        trackerManager.loggedInTrackers()
+        trackerManager.loggedInTrackers(source, getTracks.await(manga.id))
             .filterIsInstance<EnhancedTracker>()
-            .filter { it.accept(source) }
             .forEach { service ->
                 try {
                     service.match(manga)?.let { track ->

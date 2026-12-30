@@ -96,7 +96,7 @@ class MigrateMangaUseCase(
                     .firstOrNull { it.isTrackFrom(updatedTrack, current, currentSource) }
 
                 if (service != null) {
-                    service.migrateTrack(updatedTrack, target, targetSource)
+                    service.migrateTrack(updatedTrack, target, currentSource, targetSource)
                 } else {
                     updatedTrack
                 }

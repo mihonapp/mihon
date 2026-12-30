@@ -13,6 +13,8 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.manga.interactor.GetManga
+import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.interactor.UpsertTrack
 import tachiyomi.domain.track.model.TrackDate
@@ -22,6 +24,8 @@ import eu.kanade.tachiyomi.data.database.models.Track as DbTrack
 @Inject
 class TrackChapter(
     private val getTracks: GetTracks,
+    private val getManga: GetManga,
+    private val sourceManager: SourceManager,
     private val trackerManager: TrackerManager,
     private val upsertTrack: UpsertTrack,
     private val delayedTrackingStore: DelayedTrackingStore,
@@ -31,10 +35,12 @@ class TrackChapter(
         coroutineScope {
             val tracks = getTracks.await(mangaId)
             if (tracks.isEmpty()) return@coroutineScope
+            val manga = getManga.await(mangaId) ?: return@coroutineScope
+            val trackers = trackerManager.loggedInTrackers(sourceManager.getOrStub(manga.source), tracks)
 
             tracks.mapNotNull { track ->
-                val service = trackerManager.get(track.trackerId)
-                if (service == null || !service.isLoggedIn || chapterNumber <= track.lastChapterRead) {
+                val service = trackers.find { it.id == track.trackerId }
+                if (service == null || chapterNumber <= track.lastChapterRead) {
                     return@mapNotNull null
                 }
 

@@ -26,6 +26,7 @@ import org.junit.jupiter.api.util.DefaultTimeZone
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
+import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.track.model.TrackDate
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -150,7 +151,9 @@ class TrackChapterTest {
     private suspend fun read(entry: DbTrack, chapter: Double) {
         TrackChapter(
             getTracks = mockk { coEvery { await(any()) } returns listOf(entry.toDomainTrack()!!) },
-            trackerManager = mockk { every { this@mockk.get(any()) } returns tracker },
+            getManga = mockk { coEvery { await(any<Long>()) } returns Manga.create() },
+            sourceManager = mockk { coEvery { getOrStub(any()) } returns mockk() },
+            trackerManager = mockk { coEvery { loggedInTrackers(any(), any()) } returns listOf(tracker) },
             upsertTrack = mockk(relaxed = true),
             delayedTrackingStore = delayedTrackingStore,
         ).await(mockk(), mangaId = 1, chapterNumber = chapter, setupJobOnFailure = false)

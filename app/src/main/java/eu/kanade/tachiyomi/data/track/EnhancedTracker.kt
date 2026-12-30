@@ -14,7 +14,7 @@ interface EnhancedTracker {
     /**
      * This tracker will only work with the sources that are accepted by this filter function.
      */
-    fun accept(source: Source): Boolean {
+    suspend fun accept(source: Source): Boolean {
         return source.id in getAcceptedSources()
     }
 
@@ -33,10 +33,10 @@ interface EnhancedTracker {
     /**
      * Checks whether the provided source/track/manga triplet is from this [Tracker]
      */
-    fun isTrackFrom(track: Track, manga: Manga, source: Source?): Boolean
+    suspend fun isTrackFrom(track: Track, manga: Manga, source: Source?): Boolean
 
     /**
-     * Migrates the given track for the manga to the newSource, if possible
+     * Migrates the given track for the manga from the oldSource to the newSource, if possible
      */
-    fun migrateTrack(track: Track, manga: Manga, newSource: Source): Track?
+    suspend fun migrateTrack(track: Track, manga: Manga, oldSource: Source?, newSource: Source): Track?
 }

@@ -56,6 +56,7 @@ internal class TrackInfoDialogHomePreviewProvider :
                 trackItemWithoutTrack,
                 trackItemWithTrack,
             ),
+            sourceId = 1L,
             dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM),
             onStatusClick = {},
             onChapterClick = {},
@@ -73,6 +74,7 @@ internal class TrackInfoDialogHomePreviewProvider :
     private val noTrackers = @Composable {
         TrackInfoDialogHome(
             trackItems = listOf(),
+            sourceId = 1L,
             dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM),
             onStatusClick = {},
             onChapterClick = {},
@@ -90,6 +92,7 @@ internal class TrackInfoDialogHomePreviewProvider :
     private val trackerWithPrivateTracking = @Composable {
         TrackInfoDialogHome(
             trackItems = listOf(trackItemWithPrivateTrack),
+            sourceId = 1L,
             dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM),
             onStatusClick = {},
             onChapterClick = {},

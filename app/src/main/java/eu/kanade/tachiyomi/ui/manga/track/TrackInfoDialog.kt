@@ -147,6 +147,7 @@ fun TrackInfoDialogHomeScreen(
 
     TrackInfoDialogHome(
         trackItems = state.trackItems,
+        sourceId = sourceId,
         dateFormat = dateFormat,
         onStatusClick = {
             navigator.push(
@@ -314,13 +315,10 @@ class TrackInfoDialogHomeViewModel(
     }
 
     private suspend fun List<Track>.mapToTrackItem(): List<TrackItem> {
-        val loggedInTrackers = trackerManager.loggedInTrackers()
         val source = sourceManager.getOrStub(sourceId)
-        return loggedInTrackers
-            // Map to TrackItem
-            .map { service -> TrackItem(find { it.trackerId == service.id }, service) }
-            // Show only if the service supports this manga's source
-            .filter { (it.tracker as? EnhancedTracker)?.accept(source) ?: true }
+        return trackerManager.loggedInTrackers(source, this).map { service ->
+            TrackItem(find { it.trackerId == service.id }, service)
+        }
     }
 
     @Immutable
