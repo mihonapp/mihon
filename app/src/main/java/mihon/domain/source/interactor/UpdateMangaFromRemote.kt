@@ -135,6 +135,9 @@ class UpdateMangaFromRemote(
 
         val thumbnailUrl = remoteManga.thumbnail_url?.takeIf { it.isNotEmpty() }
 
+        // [MOD] 合并保留旧 tag 并追加源站新 tag（去重）
+        val mergedGenres = (localManga.genre.orEmpty() + remoteManga.genres).distinct().ifEmpty { null }
+
         val success = mangaRepository.updateRemote(
             MangaRemoteUpdate(
                 id = localManga.id,
@@ -143,7 +146,7 @@ class UpdateMangaFromRemote(
                 author = remoteManga.author,
                 artist = remoteManga.artist,
                 description = remoteManga.description,
-                genre = remoteManga.genres.ifEmpty { null },
+                genre = mergedGenres,
                 thumbnailUrl = thumbnailUrl,
                 altTitles = remoteManga.altTitles,
                 banner = remoteManga.banner?.takeIf { it.isNotEmpty() },
