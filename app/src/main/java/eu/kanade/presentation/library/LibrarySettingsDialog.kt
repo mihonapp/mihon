@@ -115,6 +115,13 @@ private fun ColumnScope.FilterPage(
         state = filterCompleted,
         onClick = { viewModel.toggleFilter(LibraryPreferences::filterCompleted) },
     )
+    // [MOD] 新增：已报错筛选项
+    val filterErrored by viewModel.libraryPreferences.filterErrored.collectAsState()
+    TriStateItem(
+        label = "已报错",
+        state = filterErrored,
+        onClick = { viewModel.toggleFilter(LibraryPreferences::filterErrored) },
+    )
     // TODO: re-enable when custom intervals are ready for stable
     if ((!isReleaseBuildType) && LibraryPreferences.MANGA_OUTSIDE_RELEASE_PERIOD in autoUpdateMangaRestrictions) {
         val filterIntervalCustom by viewModel.libraryPreferences.filterIntervalCustom.collectAsState()
