@@ -11,7 +11,7 @@ A fork of [Mihon](https://github.com/mihonapp/mihon). Pages never leave your dev
 |:---:|:---:|:---:|
 | <img src="./.github/assets/translate-ja.gif" alt="A Japanese page being translated bubble by bubble" width="260"/> | <img src="./.github/assets/translate-ko.gif" alt="A Korean page being translated bubble by bubble" width="260"/> | <img src="./.github/assets/translate-zh.gif" alt="A Chinese page being translated bubble by bubble" width="260"/> |
 
-<sub>The Quality model at real speed in an emulator, including the time it takes to load. Pages from <a href="https://www.peppercarrot.com/en/webcomic/ep06_The-Potion-Contest.html">Pepper&amp;Carrot</a> by David Revoy, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, with the text translated by this app.</sub>
+<sub>The Quality model at the speed of a phone with a Snapdragon 778G, including the time it takes to load. Recorded in an emulator and sped up to match the phone. Pages from <a href="https://www.peppercarrot.com/en/webcomic/ep06_The-Potion-Contest.html">Pepper&amp;Carrot</a> by David Revoy, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, with the text translated by this app.</sub>
 
 </div>
 
@@ -34,6 +34,17 @@ Get `mihon-autotranslate-arm64.apk` from the [releases](https://github.com/WhyNo
 It installs next to Mihon as its own app. To bring your library along, create a backup in Mihon (Settings → Data and storage → Create backup) and restore it in this app.
 
 *For 64-bit ARM phones and tablets with Android 8.0 or higher. The Fast model takes Android 9. The Quality model is meant for 6 GB of memory or more.*
+
+## Tested devices
+
+About how long the Quality model takes on real phones:
+
+| Phone with | Loading the models | Reading the text | Translating the whole page |
+|---|---|---|---|
+| Snapdragon 778G | 1 s | 1 s | 3 s |
+| Snapdragon 630 | 2 s | 3 s | 8 s |
+
+The models are loaded when you start reading, not for every page. Pages with more text take longer.
 
 ## Models
 
