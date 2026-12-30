@@ -64,6 +64,8 @@ class ReaderPreferences(
 
     val keepScreenOn: Preference<Boolean> = preferenceStore.getBoolean("pref_keep_screen_on_key", false)
 
+    val doNotDisturb: Preference<Boolean> = preferenceStore.getBoolean("pref_reader_do_not_disturb", false)
+
     val defaultReadingMode: Preference<Int> = preferenceStore.getInt(
         "pref_default_reading_mode_key",
         ReadingMode.RIGHT_TO_LEFT.flagValue,

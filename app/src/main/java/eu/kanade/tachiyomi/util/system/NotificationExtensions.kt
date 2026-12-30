@@ -4,7 +4,9 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationChannelGroupCompat
 import androidx.core.app.NotificationCompat
@@ -16,6 +18,12 @@ import eu.kanade.tachiyomi.R
 
 val Context.notificationManager: NotificationManager
     get() = getSystemService()!!
+
+/** Opens the system screen that grants Do Not Disturb access, unless the app has it already. */
+fun Context.requestDoNotDisturbAccess() {
+    if (notificationManager.isNotificationPolicyAccessGranted) return
+    startActivityOrToast(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+}
 
 fun Context.notify(id: Int, channelId: String, block: (NotificationCompat.Builder.() -> Unit)? = null) {
     val notification = notificationBuilder(channelId, block).build()

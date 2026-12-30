@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.reader
 
+import android.app.NotificationManager
 import android.app.assist.AssistContent
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -66,7 +67,9 @@ import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.zacsweers.metro.Inject
@@ -106,6 +109,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.ViewerEasing
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation.Action
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation.NavigationRegion
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
+import eu.kanade.tachiyomi.util.system.notificationManager
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.readerBackgroundColor
 import eu.kanade.tachiyomi.util.system.startActivityOrToast
@@ -140,6 +144,8 @@ class ReaderActivity : BaseActivity() {
     private val graph: AppGraph by lazy { metroGraph() }
 
     companion object {
+        private const val DO_NOT_DISTURB_KEY = "do_not_disturb"
+
         fun newIntent(context: Context, mangaId: Long?, chapterId: Long?): Intent {
             return Intent(context, ReaderActivity::class.java).apply {
                 putExtra("manga", mangaId)
@@ -183,6 +189,9 @@ class ReaderActivity : BaseActivity() {
     /** Whether the key being released was held, and so has scrolled already. */
     private var isKeyHeld = false
 
+    /** Whether the reader turned on Do Not Disturb, and so has to turn it off. */
+    private var isDoNotDisturbOn = false
+
     /**
      * Called when the activity is created. Initializes the presenter and configuration.
      */
@@ -207,6 +216,7 @@ class ReaderActivity : BaseActivity() {
         windowInsetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
 
         super.onCreate(savedInstanceState)
+        isDoNotDisturbOn = savedInstanceState?.getBoolean(DO_NOT_DISTURB_KEY) ?: false
 
         setComposeContent {
             val state by viewModel.state.collectAsState()
@@ -391,6 +401,13 @@ class ReaderActivity : BaseActivity() {
 
         setMenuVisibility(viewModel.state.value.menuVisible)
 
+        lifecycleScope.launch {
+            // Starts over on every resume, which also picks up access granted in the system settings
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                readerPreferences.doNotDisturb.changes().collect { setDoNotDisturb(it) }
+            }
+        }
+
         // Finish when incognito mode is disabled
         preferences.incognitoMode.changes()
             .drop(1)
@@ -460,7 +477,16 @@ class ReaderActivity : BaseActivity() {
     override fun onPause() {
         viewModel.saveHistory()
         isAutoScrolling = false
+        // The recreated reader takes over, as the system reports the change too late for it to turn it back on
+        if (!isChangingConfigurations) {
+            setDoNotDisturb(false)
+        }
         super.onPause()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(DO_NOT_DISTURB_KEY, isDoNotDisturbOn)
     }
 
     /**
@@ -765,6 +791,23 @@ class ReaderActivity : BaseActivity() {
         } else if (readerPreferences.fullscreen.get()) {
             windowInsetsController.hide(WindowInsetsCompat.Type.systemBars())
         }
+    }
+
+    /**
+     * Turns Do Not Disturb on or off, leaving it alone when the user had it on before.
+     */
+    private fun setDoNotDisturb(enabled: Boolean) {
+        if (enabled == isDoNotDisturbOn || !notificationManager.isNotificationPolicyAccessGranted) return
+        if (enabled && notificationManager.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL) {
+            return
+        }
+        val filter = if (enabled) {
+            NotificationManager.INTERRUPTION_FILTER_PRIORITY
+        } else {
+            NotificationManager.INTERRUPTION_FILTER_ALL
+        }
+        notificationManager.setInterruptionFilter(filter)
+        isDoNotDisturbOn = enabled
     }
 
     /**

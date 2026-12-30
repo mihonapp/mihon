@@ -7,10 +7,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import eu.kanade.tachiyomi.util.system.hasDisplayCutout
+import eu.kanade.tachiyomi.util.system.requestDoNotDisturbAccess
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.CheckboxItem
 import tachiyomi.presentation.core.components.SettingsChipRow
@@ -115,6 +117,18 @@ internal fun ColumnScope.GeneralPage(viewModel: ReaderSettingsViewModel) {
     CheckboxItem(
         label = stringResource(MR.strings.pref_keep_screen_on),
         pref = viewModel.preferences.keepScreenOn,
+    )
+
+    val context = LocalContext.current
+    val doNotDisturb by viewModel.preferences.doNotDisturb.collectAsState()
+    CheckboxItem(
+        label = stringResource(MR.strings.pref_do_not_disturb),
+        checked = doNotDisturb,
+        onClick = {
+            val enabled = !doNotDisturb
+            viewModel.preferences.doNotDisturb.set(enabled)
+            if (enabled) context.requestDoNotDisturbAccess()
+        },
     )
 
     CheckboxItem(
