@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -48,6 +49,15 @@ fun UpdatesFilterDialog(
             stringResource(MR.strings.action_filter),
             stringResource(MR.strings.categories),
         ),
+        tabOverflowMenuContent = { closeMenu ->
+            DropdownMenuItem(
+                text = { Text(stringResource(MR.strings.action_reset)) },
+                onClick = {
+                    viewModel.resetFilter()
+                    closeMenu()
+                },
+            )
+        },
     ) { page ->
         Column(
             modifier = Modifier
@@ -148,7 +158,7 @@ private fun ColumnScope.CategoryFilterSheet(
     val excluded by viewModel.updatesPreferences.filterExcludedCategories.collectAsState()
     val included by viewModel.updatesPreferences.filterIncludedCategories.collectAsState()
 
-    val selected = remember {
+    val selected = remember(excluded, included) {
         allCategories.map { category ->
             when (category.id) {
                 in included -> TriState.ENABLED_IS
