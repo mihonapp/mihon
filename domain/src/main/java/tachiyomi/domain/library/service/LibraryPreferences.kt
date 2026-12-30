@@ -100,6 +100,17 @@ class LibraryPreferences(
         TriState.DISABLED,
     )
 
+    // [MOD] 新增：已报错筛选开关 & 记录更新报错的漫画 ID
+    val filterErrored: Preference<TriState> = preferenceStore.getEnum(
+        "pref_filter_library_errored",
+        TriState.DISABLED,
+    )
+
+    val erroredMangaIds: Preference<Set<String>> = preferenceStore.getStringSet(
+        Preference.appStateKey("library_errored_manga_ids"),
+        emptySet(),
+    )
+
     fun filterTracking(id: Int): Preference<TriState> = preferenceStore.getEnum(
         "pref_filter_library_tracked_${id}_v2",
         TriState.DISABLED,
