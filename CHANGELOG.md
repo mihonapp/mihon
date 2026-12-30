@@ -94,6 +94,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix the reader's chapter navigator going under the navigation buttons or display cutout in landscape ([@cuong-tran](https://github.com/cuong-tran))
 - Fix the keyboard staying open or opening again after searching from a search bar ([@cuong-tran](https://github.com/cuong-tran))
 - Fix an extension install sometimes ending too early after a previous one failed or was cancelled ([@cuong-tran](https://github.com/cuong-tran))
+- Fix extensions staying on installing when the legacy installer isn't answered ([@hazptr](https://github.com/hazptr)) ([#4518](https://github.com/mihonapp/mihon/pull/4518))
 - Fix a failed Cloudflare check sometimes counting as solved on older WebView versions ([@cuong-tran](https://github.com/cuong-tran))
 - Fix the Kavita tracker crashing when a Kavita source is missing, and staying logged out after a failed login until restarting the app ([@cuong-tran](https://github.com/cuong-tran))
 - Fix settings search results showing their path in the wrong order in right-to-left languages ([@ama6erry](https://github.com/ama6erry)) ([#4413](https://github.com/mihonapp/mihon/pull/4413))
