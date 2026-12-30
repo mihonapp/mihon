@@ -159,6 +159,11 @@ class UpcomingViewModel(
         dialog.update { null }
     }
 
+    fun resetFilters() {
+        excludedCategories.delete()
+        includedCategories.delete()
+    }
+
     fun showFilterDialog() {
         dialog.update { Dialog.FilterSheet }
     }
