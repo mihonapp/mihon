@@ -131,6 +131,8 @@ class LibraryViewModel(
             prefs.filterBookmarked,
             prefs.filterCompleted,
             prefs.filterIntervalCustom,
+            // [MOD] 新增：已报错筛选激活状态
+            prefs.filterErrored,
             *trackFilters.values.toTypedArray(),
         )
             .any { it != TriState.DISABLED }
@@ -234,6 +236,9 @@ class LibraryViewModel(
         val filterBookmarked = preferences.filterBookmarked
         val filterCompleted = preferences.filterCompleted
         val filterIntervalCustom = preferences.filterIntervalCustom
+        // [MOD] 新增：已报错筛选条件与报错 ID 集合
+        val filterErrored = preferences.filterErrored
+        val erroredMangaIds = preferences.erroredMangaIds
 
         val isNotLoggedInAnyTrack = trackingFilter.isEmpty()
 
@@ -269,6 +274,11 @@ class LibraryViewModel(
             }
         }
 
+        // [MOD] 新增：按已报错漫画 ID 过滤
+        val filterFnErrored: (LibraryItem) -> Boolean = {
+            applyFilter(filterErrored) { it.id.toString() in erroredMangaIds }
+        }
+
         val filterFnTracking: (LibraryItem) -> Boolean = tracking@{ item ->
             if (isNotLoggedInAnyTrack || trackFiltersIsIgnored) return@tracking true
 
@@ -287,6 +297,8 @@ class LibraryViewModel(
                 filterFnBookmarked(it) &&
                 filterFnCompleted(it) &&
                 filterFnIntervalCustom(it) &&
+                // [MOD] 新增：应用已报错过滤
+                filterFnErrored(it) &&
                 filterFnTracking(it)
         }
     }
@@ -400,7 +412,11 @@ class LibraryViewModel(
             libraryPreferences.filterBookmarked.changes(),
             libraryPreferences.filterCompleted.changes(),
             libraryPreferences.filterIntervalCustom.changes(),
+            // [MOD] 新增：监听已报错筛选开关和报错 ID 集合
+            libraryPreferences.filterErrored.changes(),
+            libraryPreferences.erroredMangaIds.changes(),
         ) {
+            @Suppress("UNCHECKED_CAST")
             ItemPreferences(
                 downloadBadge = it[0] as Boolean,
                 unreadBadge = it[1] as Boolean,
@@ -414,6 +430,9 @@ class LibraryViewModel(
                 filterBookmarked = it[9] as TriState,
                 filterCompleted = it[10] as TriState,
                 filterIntervalCustom = it[11] as TriState,
+                // [MOD] 新增
+                filterErrored = it[12] as TriState,
+                erroredMangaIds = it[13] as Set<String>,
             )
         }
     }
@@ -779,6 +798,9 @@ class LibraryViewModel(
         val filterBookmarked: TriState,
         val filterCompleted: TriState,
         val filterIntervalCustom: TriState,
+        // [MOD] 新增
+        val filterErrored: TriState,
+        val erroredMangaIds: Set<String>,
     )
 
     @Immutable
