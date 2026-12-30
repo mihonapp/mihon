@@ -175,16 +175,17 @@ class HikkaApi(
             val url = "$BASE_API_URL/read/manga/$slug".toUri().buildUpon()
                 .build()
 
-            var rereads = getRead(track)?.rereads ?: 0
+            val read = getRead(track)
+            var rereads = read?.rereads ?: 0
             if (track.status == Hikka.REREADING && rereads == 0) {
                 rereads = 1
             }
 
             val timeZone = TimeZoneContext.System.currentTimeZone()
             val payload = buildJsonObject {
-                put("note", "")
+                put("note", read?.note.orEmpty())
                 put("chapters", track.last_chapter_read.toInt())
-                put("volumes", 0)
+                put("volumes", read?.volumes ?: 0)
                 put("rereads", rereads)
                 put("score", track.score.toInt())
                 put("status", track.toApiStatus())
