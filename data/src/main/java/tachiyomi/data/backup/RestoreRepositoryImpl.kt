@@ -198,18 +198,13 @@ class RestoreRepositoryImpl(
                     return@mapNotNull null
                 }
 
-                chapter
-                    .copyFrom(dbChapter)
-                    .copy(
-                        id = dbChapter.id,
-                        read = chapter.read || dbChapter.read,
-                        bookmark = chapter.bookmark || dbChapter.bookmark,
-                        lastPageRead = max(chapter.lastPageRead, dbChapter.lastPageRead),
-                        dateFetch = dbChapter.dateFetch,
-                        sourceOrder = dbChapter.sourceOrder,
-                        // Merge both backup and local data with local winning
-                        memo = JsonObject(chapter.memo + dbChapter.memo),
-                    )
+                dbChapter.copy(
+                    read = chapter.read || dbChapter.read,
+                    bookmark = chapter.bookmark || dbChapter.bookmark,
+                    lastPageRead = max(chapter.lastPageRead, dbChapter.lastPageRead),
+                    // Merge both backup and local data with local winning
+                    memo = JsonObject(chapter.memo + dbChapter.memo),
+                )
             }
             .partition { it.id > 0 }
 

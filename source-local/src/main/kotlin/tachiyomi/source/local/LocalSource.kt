@@ -20,7 +20,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromStream
@@ -50,6 +50,7 @@ import tachiyomi.source.local.io.LocalSourceFileSystem
 import tachiyomi.source.local.metadata.fillMetadata
 import java.io.InputStream
 import java.nio.charset.StandardCharsets
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import tachiyomi.domain.source.model.Source as DomainSource
 
@@ -88,7 +89,7 @@ class LocalSource(
         Dispatchers.IO,
     ) {
         val lastModifiedLimit = if (filters === LatestFilters) {
-            System.currentTimeMillis() - LATEST_THRESHOLD
+            (Clock.System.now() - LATEST_THRESHOLD).toEpochMilliseconds()
         } else {
             0L
         }
@@ -269,9 +270,12 @@ class LocalSource(
 
         comicInfo.title?.let { chapter.name = it.value }
         comicInfo.number?.value?.let { chapter.number = it.trim() }
-        comicInfo.volume?.value?.let { chapter.volume = it.trim() }
+        (comicInfo.exactVolume?.value ?: comicInfo.volume?.value)?.let { chapter.volume = it.trim() }
         comicInfo.languageISO?.value?.trim()?.takeIf { it.isNotEmpty() }?.let { chapter.language = it }
         comicInfo.translator?.let { chapter.scanlators = it.toScanlators() }
+        comicInfo.chapterStats?.let { chapter.stats = SChapter.Stats(it.views, it.likes) }
+        comicInfo.note?.let { chapter.note = it.value }
+        comicInfo.chapterThumbnail?.let { chapter.thumbnail = SChapter.Thumbnail(it.url, it.aspectRatio) }
 
         // only bother with partial dates if the year is not null, abandon date parsing otherwise
         val year = comicInfo.year?.value?.takeIf { it > 0 }?.toString()?.padStart(4, '0') ?: return
@@ -279,7 +283,7 @@ class LocalSource(
         val day = (comicInfo.day?.value?.coerceIn(1, 31) ?: 1).toString().padStart(2, '0')
 
         val dateInstant = try {
-            LocalDate.parse("$year-$month-$day").atStartOfDayIn(TimeZone.currentSystemDefault())
+            LocalDate.parse("$year-$month-$day").atStartOfDayIn(TimeZoneContext.System.currentTimeZone())
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
             null
@@ -307,7 +311,7 @@ class LocalSource(
                         val format = Format.valueOf(chapterFile)
                         if (format is Format.Epub) {
                             format.file.epubReader(context).use { epub ->
-                                epub.fillMetadata(manga, this)
+                                epub.fillMetadata(manga, this, TimeZoneContext.System.currentTimeZone())
                             }
                         } else {
                             val _ = getComicInfoForChapter(chapterFile) { stream ->
@@ -402,7 +406,7 @@ class LocalSource(
         const val ID = 0L
         const val HELP_URL = "https://mihon.app/docs/guides/local-source/"
 
-        private val LATEST_THRESHOLD = 7.days.inWholeMilliseconds
+        private val LATEST_THRESHOLD = 7.days
     }
 }
 

@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
 import logcat.LogPriority
 import mihon.domain.manga.model.toDomain
 import mihon.domain.source.models.RemoteMangaUpdate
@@ -27,7 +28,6 @@ import tachiyomi.domain.manga.repository.MangaRepository
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.source.local.isLocal
 import kotlin.time.Clock
-import kotlin.time.Instant
 
 @Inject
 class UpdateMangaFromRemote(
@@ -44,7 +44,7 @@ class UpdateMangaFromRemote(
         updateDetails: Boolean = false,
         updateChapters: Boolean = false,
         manualFetch: Boolean = false,
-        fetchWindow: ClosedRange<Instant>? = null,
+        fetchWindow: ClosedRange<LocalDate>? = null,
     ): Result<RemoteMangaUpdate> {
         val source = sourceManager.getOrStub(manga.source)
         return invoke(
@@ -63,7 +63,7 @@ class UpdateMangaFromRemote(
         updateDetails: Boolean = false,
         updateChapters: Boolean = false,
         manualFetch: Boolean = false,
-        fetchWindow: ClosedRange<Instant>? = null,
+        fetchWindow: ClosedRange<LocalDate>? = null,
     ): Result<RemoteMangaUpdate> = withContext(Dispatchers.IO) {
         try {
             val chapters = chapterRepository.getChapterByMangaId(manga.id)
@@ -83,7 +83,13 @@ class UpdateMangaFromRemote(
                     manga.toSManga().apply { memo = fetchedManga.memo }
                 }
                 val language = (remoteManga.language?.takeIf { it.isNotEmpty() } ?: source.language).lowercase()
-                awaitUpdateFromSource(manga, remoteManga, language, manualFetch)
+                awaitUpdateFromSource(
+                    localManga = manga,
+                    remoteManga = remoteManga,
+                    language = language,
+                    manualFetch = manualFetch,
+                    initialized = updateDetails || manga.initialized,
+                )
                 syncChaptersWithSource.await(
                     rawSourceChapters = sourceChapters.await(),
                     manga = manga.copy(language = language),
@@ -107,6 +113,7 @@ class UpdateMangaFromRemote(
         remoteManga: SManga,
         language: String,
         manualFetch: Boolean,
+        initialized: Boolean,
     ): Boolean {
         val remoteTitle = remoteManga.title
 
@@ -135,6 +142,11 @@ class UpdateMangaFromRemote(
 
         val thumbnailUrl = remoteManga.thumbnail_url?.takeIf { it.isNotEmpty() }
 
+        val altTitles = remoteManga.altTitles
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && it != (title ?: localManga.title) }
+            .distinct()
+
         val success = mangaRepository.updateRemote(
             MangaRemoteUpdate(
                 id = localManga.id,
@@ -145,7 +157,7 @@ class UpdateMangaFromRemote(
                 description = remoteManga.description,
                 genre = remoteManga.genres.ifEmpty { null },
                 thumbnailUrl = thumbnailUrl,
-                altTitles = remoteManga.altTitles,
+                altTitles = altTitles,
                 banner = remoteManga.banner?.takeIf { it.isNotEmpty() },
                 language = language,
                 contentRating = remoteManga.contentRating?.toDomain(),
@@ -158,7 +170,7 @@ class UpdateMangaFromRemote(
                 stats = remoteManga.stats.toDomain(),
                 status = MangaStatus.fromCode(remoteManga.status),
                 updateStrategy = remoteManga.update_strategy,
-                initialized = true,
+                initialized = initialized,
                 memo = remoteManga.memo,
             ),
         )

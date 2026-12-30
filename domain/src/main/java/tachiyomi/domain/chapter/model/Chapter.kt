@@ -36,27 +36,10 @@ data class Chapter(
     val isRecognizedNumber: Boolean
         get() = chapterNumber >= 0f
 
-    fun copyFrom(other: Chapter): Chapter {
-        return copy(
-            name = other.name,
-            url = other.url,
-            dateUpload = other.dateUpload,
-            volume = other.volume,
-            number = other.number,
-            scanlators = other.scanlators,
-            language = other.language,
-            contentAccess = other.contentAccess,
-            note = other.note,
-            thumbnail = other.thumbnail,
-            stats = other.stats,
-            hasMusic = other.hasMusic,
-        )
-    }
-
     companion object {
         const val NAN = "nan"
 
-        val numberPattern = Regex("""-?\d+(?:\.\d+)?[a-z]?""")
+        val numberPattern = Regex("""-?[0-9]+(?:\.[0-9]+)?[a-z]?""")
 
         fun create() = Chapter(
             id = -1,

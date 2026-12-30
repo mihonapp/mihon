@@ -51,24 +51,16 @@ import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.more.settings.LocalPreferenceMinHeight
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
+import eu.kanade.presentation.util.icon
+import eu.kanade.presentation.util.labelRes
 import eu.kanade.tachiyomi.source.Source
 import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Add
-import mihon.icons.materialsymbols.rounded.AttachMoney
-import mihon.icons.materialsymbols.rounded.Block
-import mihon.icons.materialsymbols.rounded.Check
-import mihon.icons.materialsymbols.rounded.Close
-import mihon.icons.materialsymbols.rounded.DoneAll
-import mihon.icons.materialsymbols.rounded.HourglassEmpty
 import mihon.icons.materialsymbols.rounded.Person
-import mihon.icons.materialsymbols.rounded.Schedule
-import mihon.icons.materialsymbols.rounded.UpdateDisabled
 import mihon.icons.materialsymbols.roundedfilled.Brush
-import mihon.icons.materialsymbols.roundedfilled.Pause
 import mihon.icons.materialsymbols.roundedfilled.Warning
 import tachiyomi.domain.manga.model.Manga
-import tachiyomi.domain.manga.model.MangaStatus
 import tachiyomi.domain.manga.model.MangaWithChapterCount
 import tachiyomi.domain.source.model.StubSource
 import tachiyomi.i18n.MR
@@ -246,28 +238,8 @@ private fun DuplicateMangaListItem(
         }
 
         MangaDetailRow(
-            text = when (manga.status) {
-                MangaStatus.Ongoing -> stringResource(MR.strings.ongoing)
-                MangaStatus.Completed -> stringResource(MR.strings.completed)
-                MangaStatus.Licensed -> stringResource(MR.strings.licensed)
-                MangaStatus.PublishingFinished -> stringResource(MR.strings.publishing_finished)
-                MangaStatus.Cancelled -> stringResource(MR.strings.cancelled)
-                MangaStatus.OnHiatus -> stringResource(MR.strings.on_hiatus)
-                MangaStatus.Dropped -> stringResource(MR.strings.dropped)
-                MangaStatus.Upcoming -> stringResource(MR.strings.upcoming)
-                else -> stringResource(MR.strings.unknown)
-            },
-            iconImageVector = when (manga.status) {
-                MangaStatus.Ongoing -> MaterialSymbols.Rounded.Schedule
-                MangaStatus.Completed -> MaterialSymbols.Rounded.DoneAll
-                MangaStatus.Licensed -> MaterialSymbols.Rounded.AttachMoney
-                MangaStatus.PublishingFinished -> MaterialSymbols.Rounded.Check
-                MangaStatus.Cancelled -> MaterialSymbols.Rounded.Close
-                MangaStatus.OnHiatus -> MaterialSymbols.RoundedFilled.Pause
-                MangaStatus.Dropped -> MaterialSymbols.Rounded.UpdateDisabled
-                MangaStatus.Upcoming -> MaterialSymbols.Rounded.HourglassEmpty
-                else -> MaterialSymbols.Rounded.Block
-            },
+            text = stringResource(manga.status.labelRes),
+            iconImageVector = manga.status.icon,
         )
 
         Spacer(modifier = Modifier.weight(1f))

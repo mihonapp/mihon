@@ -2,6 +2,8 @@
 
 package eu.kanade.tachiyomi.data.database.models
 
+import tachiyomi.domain.track.model.TrackDate
+
 class TrackImpl : Track {
 
     override var id: Long? = null
@@ -24,9 +26,9 @@ class TrackImpl : Track {
 
     override var status: Long = 0
 
-    override var started_reading_date: Long = 0
+    override var started_reading_date: TrackDate? = null
 
-    override var finished_reading_date: Long = 0
+    override var finished_reading_date: TrackDate? = null
 
     override var tracking_url: String = ""
 
