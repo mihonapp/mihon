@@ -204,6 +204,10 @@ class ReaderPreferences(
         false,
     )
 
+    val autoScroll: Preference<Boolean> = preferenceStore.getBoolean("pref_reader_auto_scroll", false)
+
+    val autoScrollInterval: Preference<Int> = preferenceStore.getInt("pref_reader_auto_scroll_interval", 8)
+
     // endregion
 
     // region WebGpu
@@ -401,6 +405,8 @@ class ReaderPreferences(
         const val WEBTOON_PADDING_MAX = 25
 
         const val MILLI_CONVERSION = 100
+
+        val AUTO_SCROLL_INTERVALS = 1..30
 
         val TapZones = listOf(
             MR.strings.label_default,

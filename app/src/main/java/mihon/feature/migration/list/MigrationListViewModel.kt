@@ -67,7 +67,7 @@ class MigrationListViewModel(
         fun create(mangaIds: Collection<Long>, extraSearchQuery: String?): MigrationListViewModel
     }
 
-    private val smartSearchEngine = SmartSourceSearchEngine(extraSearchQuery)
+    private val engine = SmartSourceSearchEngine(extraSearchQuery)
 
     val items
         inline get() = state.value.items
@@ -91,7 +91,7 @@ class MigrationListViewModel(
                             manga = manga,
                             chapterCount = chapterInfo.chapterCount,
                             latestChapter = chapterInfo.latestChapter,
-                            source = sourceManager.getOrStub(manga.source).getNameForMangaInfo(),
+                            source = sourceManager.getOrStub(manga.source).getNameForMangaInfo(preferences),
                             parentContext = viewModelScope.coroutineContext,
                         )
                     }
@@ -112,7 +112,7 @@ class MigrationListViewModel(
 
     private suspend fun Manga.toSuccessSearchResult(): SearchResult.Success {
         val chapterInfo = getChapterInfo(id)
-        val source = sourceManager.getOrStub(source).getNameForMangaInfo()
+        val source = sourceManager.getOrStub(source).getNameForMangaInfo(preferences)
         return SearchResult.Success(
             manga = this,
             chapterCount = chapterInfo.chapterCount,
@@ -164,7 +164,7 @@ class MigrationListViewModel(
 
             if (result != null && result.first.thumbnailUrl == null) {
                 try {
-                    updateMangaFromRemote(result.first, fetchDetails = true, manualFetch = true).getOrThrow().manga
+                    val _ = updateMangaFromRemote(result.first, updateDetails = true, manualFetch = true).getOrThrow()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
@@ -193,17 +193,13 @@ class MigrationListViewModel(
         deepSearchMode: Boolean,
     ): Pair<Manga, ChapterInfo>? {
         return try {
-            val searchResult = if (deepSearchMode) {
-                smartSearchEngine.deepSearch(source, manga.title)
-            } else {
-                smartSearchEngine.regularSearch(source, manga.title)
-            }
+            val searchResult = engine.search(source, manga, deepSearchMode)
 
             if (searchResult == null || (searchResult.url == manga.url && source.id == manga.source)) return null
 
             val localManga = networkToLocalManga(searchResult)
             try {
-                updateMangaFromRemote(localManga, fetchChapters = true).getOrThrow()
+                val _ = updateMangaFromRemote(localManga, updateChapters = true).getOrThrow()
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e)
             }
@@ -238,7 +234,7 @@ class MigrationListViewModel(
                 val manga = getManga.await(target) ?: return@async null
                 try {
                     val source = sourceManager.get(manga.source)!!
-                    updateMangaFromRemote(source = source, manga = manga, fetchChapters = true).getOrThrow().manga
+                    updateMangaFromRemote(source = source, manga = manga, updateChapters = true).getOrThrow().manga
                 } catch (_: Exception) {
                     null
                 }

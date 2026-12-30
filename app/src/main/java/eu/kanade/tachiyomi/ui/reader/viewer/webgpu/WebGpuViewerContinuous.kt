@@ -2,12 +2,15 @@ package eu.kanade.tachiyomi.ui.reader.viewer.webgpu
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import ca.mpreg.webgpuviewer.viewer.ImagePage
 import ca.mpreg.webgpuviewer.viewer.ImageViewerContinuous
 import ca.mpreg.webgpuviewer.viewer.ImageViewerContinuousState
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
-import eu.kanade.tachiyomi.ui.reader.viewer.mouseWheelPaging
+import eu.kanade.tachiyomi.ui.reader.viewer.mouseWheelInput
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.max
 
@@ -27,7 +30,39 @@ class WebGpuViewerContinuous(activity: ReaderActivity, val useGap: Boolean = fal
 
     @Composable
     override fun Content(modifier: Modifier) {
-        ImageViewerContinuous(modifier = modifier.mouseWheelPaging(this), state = state)
+        ImageViewerContinuous(modifier = modifier.mouseWheelInput(this), state = state)
+    }
+
+    // A step of the library's own pinch, which is private: it offsets x like the paged viewer does, but scrolls y
+    // from the top of the screen
+    override fun zoomBy(factor: Float, focus: Offset) {
+        if (state.width <= 0 || state.height <= 0) return
+        val scale = (state.scale * factor).coerceIn(state.minScale, state.maxScale)
+        val diff = 1 / scale - 1 / state.scale
+        val maxOffsetX = max(0f, (scale - 1) / (2 * scale))
+        val offsetX = state.offsetX + (focus.x / state.width - 0.5f) * diff
+        state.offsetX = offsetX.coerceIn(-maxOffsetX, maxOffsetX)
+        state.scale = scale
+        state.scrollBy(-focus.y * diff)
+        state.invalidate()
+    }
+
+    override val isScrollable = true
+
+    private var scrollEnd: Job? = null
+
+    override fun scrollBy(distance: Float) {
+        // The state reports progress and the ends of the chapters only while panning or flinging, so this passes for a
+        // drag until it stops
+        state.isPanning = true
+        state.scrollBy(distance)
+        state.invalidate()
+        scrollEnd?.cancel()
+        scrollEnd = scope.launch {
+            delay(SCROLL_END_DELAY_MS)
+            state.isPanning = false
+            state.invalidate()
+        }
     }
 
     init {
@@ -109,3 +144,6 @@ class WebGpuViewerContinuous(activity: ReaderActivity, val useGap: Boolean = fal
         state.animateSlideIn(direction)
     }
 }
+
+/** Long enough to bridge the frames between steps of a scroll. */
+private const val SCROLL_END_DELAY_MS = 100L

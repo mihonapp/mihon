@@ -45,6 +45,16 @@
         <item quantity="other">%1$s pages</item>
     </plurals>
 
+    <plurals name="auto_scroll_interval">
+        <item quantity="one">%1$d second a screen</item>
+        <item quantity="other">%1$d seconds a screen</item>
+    </plurals>
+
+    <plurals name="auto_flip_interval">
+        <item quantity="one">%1$d second a page</item>
+        <item quantity="other">%1$d seconds a page</item>
+    </plurals>
+
     <!-- Manga info -->
     <plurals name="missing_chapters">
         <item quantity="one">Missing %1$s chapter</item>
@@ -113,5 +123,20 @@
     <plurals name="notification_update_error">
         <item quantity="one">%1$d update failed</item>
         <item quantity="other">%1$d updates failed</item>
+    </plurals>
+
+    <plurals name="cache_deleted">
+        <item quantity="one">Cache cleared, %1$d file deleted</item>
+        <item quantity="other">Cache cleared, %1$d files deleted</item>
+    </plurals>
+
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="one">Chapter %1$s and %2$d more</item>
+        <item quantity="other">Chapter %1$s and %2$d more</item>
+    </plurals>
+
+    <plurals name="clear_database_source_item_count">
+        <item quantity="one">%1$d non-library entry in database</item>
+        <item quantity="other">%1$d non-library entries in database</item>
     </plurals>
 </resources>

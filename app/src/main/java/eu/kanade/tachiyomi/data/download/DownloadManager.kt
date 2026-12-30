@@ -1,12 +1,12 @@
 package eu.kanade.tachiyomi.data.download
 
 import android.content.Context
+import com.hippo.unifile.UniFile
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.Source
-import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -24,6 +24,7 @@ import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.storage.extension
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.core.metadata.comicinfo.COMIC_INFO_FILE
 import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.chapter.interactor.GetChapter
 import tachiyomi.domain.chapter.model.Chapter
@@ -160,14 +161,13 @@ class DownloadManager(
     }
 
     /**
-     * Builds the page list of a downloaded chapter.
+     * Returns the page images of a downloaded chapter, in reading order.
      *
      * @param source the source of the chapter.
      * @param manga the manga of the chapter.
      * @param chapter the downloaded chapter.
-     * @return the list of pages from the chapter.
      */
-    suspend fun buildPageList(source: Source, manga: Manga, chapter: Chapter): List<Page> {
+    suspend fun getPageFiles(source: Source, manga: Manga, chapter: Chapter): List<UniFile> {
         val chapterDir = provider.findChapterDir(chapter.name, chapter.scanlator, chapter.url, manga.title, source)
         val files = withContext(Dispatchers.IO) {
             chapterDir?.listFiles().orEmpty()
@@ -179,9 +179,6 @@ class DownloadManager(
         }
 
         return files.sortedBy { it.name }
-            .mapIndexed { i, file ->
-                Page(i, uri = file.uri).apply { status = Page.State.Ready }
-            }
     }
 
     /**
@@ -279,8 +276,8 @@ class DownloadManager(
             chapterDirs.forEach { it.delete() }
             cache.removeChapters(filteredChapters, manga)
 
-            // Delete manga directory if empty
-            if (mangaDir?.listFiles()?.isEmpty() == true) {
+            // Delete manga directory if no chapter is left
+            if (mangaDir?.listFiles()?.all { it.name == COMIC_INFO_FILE } == true) {
                 deleteManga(manga, source, removeQueued = false)
             }
         }

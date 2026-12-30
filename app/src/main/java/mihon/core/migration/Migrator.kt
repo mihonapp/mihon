@@ -37,6 +37,7 @@ object Migrator {
     val isRunning: Boolean
         get() = result?.isCompleted == false
 
+    @IgnorableReturnValue
     suspend fun awaitAndRelease(): Boolean {
         return await().also { release() }
     }

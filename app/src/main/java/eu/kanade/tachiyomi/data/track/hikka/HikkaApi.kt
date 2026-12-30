@@ -20,6 +20,7 @@ import eu.kanade.tachiyomi.network.jsonMime
 import eu.kanade.tachiyomi.network.parseAs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
@@ -29,13 +30,13 @@ import okhttp3.Headers
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import uy.kohesive.injekt.injectLazy
 import tachiyomi.domain.track.model.Track as DomainTrack
 
 class HikkaApi(
     private val trackerId: Long,
     private val client: OkHttpClient,
     interceptor: HikkaInterceptor,
+    private val json: Json,
 ) {
     suspend fun getCurrentUser(): HKUser {
         return withContext(Dispatchers.IO) {
@@ -174,20 +175,22 @@ class HikkaApi(
             val url = "$BASE_API_URL/read/manga/$slug".toUri().buildUpon()
                 .build()
 
-            var rereads = getRead(track)?.rereads ?: 0
+            val read = getRead(track)
+            var rereads = read?.rereads ?: 0
             if (track.status == Hikka.REREADING && rereads == 0) {
                 rereads = 1
             }
 
+            val timeZone = TimeZoneContext.System.currentTimeZone()
             val payload = buildJsonObject {
-                put("note", "")
+                put("note", read?.note.orEmpty())
                 put("chapters", track.last_chapter_read.toInt())
-                put("volumes", 0)
+                put("volumes", read?.volumes ?: 0)
                 put("rereads", rereads)
                 put("score", track.score.toInt())
                 put("status", track.toApiStatus())
-                put("start_date", if (track.started_reading_date > 0L) track.started_reading_date / 1000 else null)
-                put("end_date", if (track.finished_reading_date > 0L) track.finished_reading_date / 1000 else null)
+                put("start_date", track.started_reading_date?.toInstant(timeZone)?.epochSeconds)
+                put("end_date", track.finished_reading_date?.toInstant(timeZone)?.epochSeconds)
             }
 
             with(json) {
@@ -201,7 +204,6 @@ class HikkaApi(
 
     suspend fun updateUserManga(track: Track): Track = addUserManga(track)
 
-    private val json: Json by injectLazy()
     private val authClient = client.newBuilder().addInterceptor(interceptor).build()
 
     companion object {

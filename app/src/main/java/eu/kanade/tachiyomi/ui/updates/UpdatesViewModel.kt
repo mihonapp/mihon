@@ -44,7 +44,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.minus
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
@@ -166,7 +166,7 @@ class UpdatesViewModel(
             .distinctUntilChanged()
             .flatMapLatest {
                 getUpdates.subscribe(
-                    Clock.System.now().minus(3, DateTimeUnit.MONTH, TimeZone.currentSystemDefault()),
+                    Clock.System.now().minus(3, DateTimeUnit.MONTH, TimeZoneContext.System.currentTimeZone()),
                     unread = it.filterUnread.toBooleanOrNull(),
                     started = it.filterStarted.toBooleanOrNull(),
                     bookmarked = it.filterBookmarked.toBooleanOrNull(),
@@ -306,7 +306,7 @@ class UpdatesViewModel(
      */
     fun markUpdatesRead(updates: List<UpdatesItem>, read: Boolean) {
         appScope.launch {
-            setReadStatus.await(
+            val _ = setReadStatus.await(
                 read = read,
                 chapters = updates
                     .mapNotNull { getChapter.await(it.update.chapterId) }
@@ -341,7 +341,7 @@ class UpdatesViewModel(
                 val mangaId = updates.first().update.mangaId
                 val manga = getManga.await(mangaId) ?: continue
                 // Don't download if source isn't available
-                sourceManager.get(manga.source) ?: continue
+                if (sourceManager.get(manga.source) == null) continue
                 val chapters = updates.mapNotNull { getChapter.await(it.update.chapterId) }
                 downloadManager.downloadChapters(manga, chapters)
             }

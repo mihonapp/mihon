@@ -7,6 +7,7 @@ import eu.kanade.domain.track.model.toDomainTrack
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.network.NetworkHelper
+import eu.kanade.tachiyomi.util.lang.toLocalDate
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -18,27 +19,26 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
-import mihon.app.di.appGraph
 import okhttp3.OkHttpClient
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.track.interactor.UpsertTrack
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
+import tachiyomi.domain.track.model.TrackDate
+import kotlin.time.Clock
+import kotlin.time.Instant
 import tachiyomi.domain.track.model.Track as DomainTrack
 
 abstract class BaseTracker(
     override val id: Long,
     override val name: String,
+    dependencies: TrackerDependencies,
 ) : Tracker {
 
-    protected val appGraph get() = Injekt.get<Context>().appGraph
+    val trackPreferences: TrackPreferences = dependencies.trackPreferences
+    val networkService: NetworkHelper by dependencies.networkHelper
 
-    val trackPreferences: TrackPreferences by lazy { appGraph.trackPreferences }
-    val networkService: NetworkHelper by lazy { appGraph.networkHelper }
-
-    private val context: Context by lazy { appGraph.context }
-    private val addTracks: AddTracks by lazy { appGraph.addTracks }
-    private val upsertTrack: UpsertTrack by lazy { appGraph.upsertTrack }
+    private val context: Context = dependencies.context
+    private val addTracks: AddTracks by dependencies.addTracks
+    private val upsertTrack: UpsertTrack by dependencies.upsertTrack
 
     override val client: OkHttpClient
         get() = networkService.client
@@ -46,7 +46,18 @@ abstract class BaseTracker(
     // Application and remote support for reading dates
     override val supportsReadingDates: Boolean = false
 
+    override val keepsTimeOfReadingDates: Boolean = false
+
     override val supportsPrivateTracking: Boolean = false
+
+    override fun toTrackDate(instant: Instant): TrackDate {
+        return if (keepsTimeOfReadingDates) {
+            // Trackers don't keep more than milliseconds
+            TrackDate.Moment(Instant.fromEpochMilliseconds(instant.toEpochMilliseconds()))
+        } else {
+            TrackDate.Day(instant.toLocalDate())
+        }
+    }
 
     // TODO: Store all scores as 10 point in the future maybe?
     override fun get10PointScore(track: DomainTrack): Double {
@@ -123,8 +134,13 @@ abstract class BaseTracker(
 
     override suspend fun setRemoteStatus(track: Track, status: Long) {
         track.status = status
-        if (track.status == getCompletionStatus() && track.total_chapters != 0L) {
-            track.last_chapter_read = track.total_chapters.toDouble()
+        if (track.status == getCompletionStatus()) {
+            if (track.total_chapters != 0L) {
+                track.last_chapter_read = track.total_chapters.toDouble()
+            }
+            if (track.finished_reading_date == null) {
+                track.finished_reading_date = toTrackDate(Clock.System.now())
+            }
         }
         updateRemote(track)
     }
@@ -136,11 +152,14 @@ abstract class BaseTracker(
             track.status != getRereadingStatus()
         ) {
             track.status = getReadingStatus()
+            if (supportsReadingDates && track.started_reading_date == null) {
+                track.started_reading_date = toTrackDate(Clock.System.now())
+            }
         }
         track.last_chapter_read = chapterNumber.toDouble()
         if (track.total_chapters != 0L && track.last_chapter_read.toLong() == track.total_chapters) {
             track.status = getCompletionStatus()
-            track.finished_reading_date = System.currentTimeMillis()
+            track.finished_reading_date = toTrackDate(Clock.System.now())
         }
         updateRemote(track)
     }
@@ -150,13 +169,13 @@ abstract class BaseTracker(
         updateRemote(track)
     }
 
-    override suspend fun setRemoteStartDate(track: Track, epochMillis: Long) {
-        track.started_reading_date = epochMillis
+    override suspend fun setRemoteStartDate(track: Track, date: TrackDate?) {
+        track.started_reading_date = date
         updateRemote(track)
     }
 
-    override suspend fun setRemoteFinishDate(track: Track, epochMillis: Long) {
-        track.finished_reading_date = epochMillis
+    override suspend fun setRemoteFinishDate(track: Track, date: TrackDate?) {
+        track.finished_reading_date = date
         updateRemote(track)
     }
 
@@ -167,7 +186,7 @@ abstract class BaseTracker(
 
     private suspend fun updateRemote(track: Track): Unit = withContext(Dispatchers.IO) {
         try {
-            update(track)
+            val _ = update(track)
             track.toDomainTrack(idRequired = false)?.let {
                 upsertTrack.await(it)
             }

@@ -120,6 +120,7 @@ class ChapterCache(
     /**
      * Removes everything, returning how many entries there were.
      */
+    @IgnorableReturnValue
     suspend fun clear(): Int = pageLists.clear() + images.clear()
 
     private val Chapter.key: String

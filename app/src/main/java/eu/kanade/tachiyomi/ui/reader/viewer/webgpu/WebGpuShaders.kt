@@ -159,14 +159,27 @@ object WebGpuShaders {
     fun load(context: Context, shader: WebGpuShader): ImageFilterWgsl =
         ImageFilterWgsl(File(dir(context), shader.file).readText(), shader.name).also { applyValues(it, shader) }
 
+    /** At its defaults: see [applyValues]. */
     fun loadSampler(context: Context, shader: WebGpuShader): Sampler =
         Sampler(File(dir(context), shader.file).readText(), shader.name)
 
+    /** [sampler], at its defaults, with [shader]'s values. */
+    fun applyValues(sampler: Sampler, shader: WebGpuShader): Sampler {
+        val names = sampler.params.mapTo(HashSet()) { it.name }
+        return try {
+            sampler.with(shader.values.filterKeys { it in names })
+        } catch (e: IllegalArgumentException) {
+            logcat(LogPriority.WARN, e) { shader.name }
+            sampler
+        }
+    }
+
     // Touches no GPU state.
-    suspend fun params(context: Context, shader: WebGpuShader): List<ImageFilterWgsl.Param> =
+    suspend fun params(context: Context, shader: WebGpuShader, sampler: Boolean = false): List<ImageFilterWgsl.Param> =
         withContext(Dispatchers.IO) {
             try {
-                ImageFilterWgsl(File(dir(context), shader.file).readText(), shader.name).params
+                val source = File(dir(context), shader.file).readText()
+                if (sampler) Sampler(source, shader.name).params else ImageFilterWgsl(source, shader.name).params
             } catch (e: Exception) {
                 logcat(LogPriority.WARN, e) { shader.name }
                 emptyList()

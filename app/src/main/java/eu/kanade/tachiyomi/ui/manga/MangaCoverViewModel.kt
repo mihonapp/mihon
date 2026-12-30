@@ -23,6 +23,7 @@ import eu.kanade.tachiyomi.data.saver.ImageSaver
 import eu.kanade.tachiyomi.data.saver.Location
 import eu.kanade.tachiyomi.util.editCover
 import eu.kanade.tachiyomi.util.system.getBitmapOrNull
+import eu.kanade.tachiyomi.util.system.startActivityOrToast
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -63,12 +64,15 @@ class MangaCoverViewModel(
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
 
+    fun hasCustomCover(): Boolean = coverCache.hasCustomCover(mangaId)
+
     fun saveCover(context: Context) {
         viewModelScope.launch {
             try {
-                saveCoverInternal(context, temp = false)
+                val uri = saveCoverInternal(context, temp = false)
+                val message = if (uri != null) MR.strings.cover_saved else MR.strings.error_saving_cover
                 snackbarHostState.showSnackbar(
-                    context.stringResource(MR.strings.cover_saved),
+                    context.stringResource(message),
                     withDismissAction = true,
                 )
             } catch (e: Throwable) {
@@ -86,7 +90,7 @@ class MangaCoverViewModel(
             try {
                 val uri = saveCoverInternal(context, temp = true) ?: return@launch
                 withContext(Dispatchers.Main) {
-                    context.startActivity(uri.toShareIntent(context))
+                    context.startActivityOrToast(uri.toShareIntent(context))
                 }
             } catch (e: Throwable) {
                 logcat(LogPriority.ERROR, e)

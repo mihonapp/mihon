@@ -7,19 +7,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.fragment.app.FragmentActivity
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.more.settings.Preference
-import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.authenticate
+import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
+import mihon.core.navigation.ExtensionStoresRoute
+import mihon.core.navigation.LocalNavigator
 import mihon.domain.extension.model.ContentWarning
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.domain.manga.model.ContentRating
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 
-object SettingsBrowseScreen : SearchableSettings {
+@Serializable
+data object SettingsBrowseScreen : SearchableSettings {
 
     @ReadOnlyComposable
     @Composable
@@ -28,7 +30,7 @@ object SettingsBrowseScreen : SearchableSettings {
     @Composable
     override fun getPreferences(): List<Preference> {
         val context = LocalContext.current
-        val navigator = LocalNavigator.currentOrThrow
+        val navigator = LocalNavigator.current
 
         val sourcePreferences = remember { context.appGraph.sourcePreferences }
         val getExtensionStoreCountAsFlow = remember { context.appGraph.getExtensionStoreCountAsFlow }
@@ -47,7 +49,7 @@ object SettingsBrowseScreen : SearchableSettings {
                         title = stringResource(MR.strings.extensionStores),
                         subtitle = pluralStringResource(MR.plurals.num_repos, reposCount.toInt(), reposCount),
                         onClick = {
-                            navigator.push(ExtensionStoresScreen())
+                            navigator.push(ExtensionStoresRoute)
                         },
                     ),
                 ),
@@ -75,6 +77,25 @@ object SettingsBrowseScreen : SearchableSettings {
                             if (added.any { it != ContentWarning.SAFE }) {
                                 (context as FragmentActivity).authenticate(
                                     title = context.stringResource(MR.strings.pref_allowed_content_warnings),
+                                )
+                            } else {
+                                true
+                            }
+                        },
+                    ),
+                    Preference.PreferenceItem.ListPreference(
+                        preference = sourcePreferences.maxContentRating,
+                        entries = mapOf(
+                            ContentRating.Everyone to stringResource(MR.strings.content_rating_everyone),
+                            ContentRating.Teen to stringResource(MR.strings.content_rating_teen),
+                            ContentRating.Mature to stringResource(MR.strings.content_rating_mature),
+                            ContentRating.Adults to stringResource(MR.strings.content_rating_adults),
+                        ),
+                        title = stringResource(MR.strings.pref_max_content_rating),
+                        onValueChanged = { newValue ->
+                            if (newValue > sourcePreferences.maxContentRating.get()) {
+                                (context as FragmentActivity).authenticate(
+                                    title = context.stringResource(MR.strings.pref_max_content_rating),
                                 )
                             } else {
                                 true

@@ -1,6 +1,6 @@
 name: ⭐ Feature request
 description: Suggest a feature to improve Mihon
-labels: [feature request]
+type: Feature
 body:
   - type: textarea
     id: feature-description

@@ -122,6 +122,32 @@ open class ReaderPageImageView @JvmOverloads constructor(
         onViewClicked?.invoke()
     }
 
+    /** Zooms by [factor], keeping the image point at [x], [y] of this view in place. */
+    fun zoomBy(factor: Float, x: Float, y: Float) {
+        when (val view = pageView) {
+            is SubsamplingScaleImageView -> {
+                if (!view.isReady) return
+                val newScale = (view.scale * factor).coerceIn(view.minScale, view.maxScale)
+                // The image point under x, y has to stay there, so the new centre is that point less the offset
+                // from the view's centre to x, y, in image pixels at the new scale
+                val focus = view.viewToSourceCoord(x, y) ?: return
+                view.setScaleAndCenter(
+                    newScale,
+                    PointF(
+                        focus.x - (x - view.width / 2f) / newScale,
+                        focus.y - (y - view.height / 2f) / newScale,
+                    ),
+                )
+                onScaleChanged(newScale)
+            }
+            is PhotoView -> {
+                val newScale = (view.scale * factor).coerceIn(view.minimumScale, view.maximumScale)
+                view.setScale(newScale, x, y, false)
+                onScaleChanged(view.scale)
+            }
+        }
+    }
+
     open fun onPageSelected(forward: Boolean) {
         with(pageView as? SubsamplingScaleImageView) {
             if (this == null) return
@@ -161,7 +187,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
                 }
 
                 val targetScale = height.toFloat() / sHeight.toFloat()
-                animateScaleAndCenter(targetScale, point)!!
+                (animateScaleAndCenter(targetScale, point) ?: return@postDelayed)
                     .withDuration(500)
                     .withEasing(EASE_IN_OUT_QUAD)
                     .withInterruptible(true)
@@ -300,6 +326,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
         }
     }
 
+    @IgnorableReturnValue
     private fun setNonAnimatedImage(
         data: Any,
         config: Config,
@@ -423,6 +450,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
         applyPageColorFilter()
     }
 
+    @IgnorableReturnValue
     private fun setAnimatedImage(
         data: Any,
         config: Config,
