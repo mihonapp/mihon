@@ -150,6 +150,18 @@ tracker_dupes AS (
     ON T1.tracker_id = T2.tracker_id
     AND T1.remote_id = T2.remote_id
     WHERE T1.manga_id = :id
+),
+titles AS (
+    SELECT lower(T.value) AS title
+    FROM manga, json_each(json_insert(manga.remote_alt_titles, '$[#]', manga.remote_title)) T
+    WHERE manga.id = :id
+    AND trim(T.value) != ''
+),
+title_dupes AS (
+    SELECT manga.id AS manga_id
+    FROM manga, json_each(json_insert(manga.remote_alt_titles, '$[#]', manga.remote_title)) T
+    WHERE manga.user_favorite_at IS NOT NULL
+    AND lower(T.value) IN (SELECT title FROM titles)
 )
 SELECT
     M.id, M.source_id, M.remote_url, M.remote_title, M.remote_author, M.remote_artist,
@@ -178,6 +190,7 @@ AND M.id != :id
 -- A blank title would match every title
 AND (
     (trim(:remoteTitle) != '' AND lower(M.remote_title) LIKE '%' || lower(:remoteTitle) || '%')
+    OR M.id IN (SELECT manga_id FROM title_dupes)
     OR M.id IN (SELECT manga_id FROM tracker_dupes)
 );
 
