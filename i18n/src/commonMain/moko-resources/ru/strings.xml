@@ -731,6 +731,8 @@
     <string name="invalid_backup_file_json">Резервное копирование в формате JSON не поддерживается</string>
     <string name="action_copy_link">Копировать ссылку</string>
     <string name="pref_download_new_unread_chapters_only">Пропустить скачивание повторяющихся прочитанных глав</string>
+    <string name="pref_download_new_reading_window">Только читаемые</string>
+    <string name="pref_download_new_reading_window_info">Новая глава загружается, только если она входит в выбранное число непрочитанных глав после самой дальней прочитанной или начатой главы.</string>
     <string name="confirm_tracker_update">Обновить сервисы отслеживания для главы %d?</string>
     <string name="onboarding_permission_analytics">Разрешить аналитику</string>
     <string name="pref_firebase">Аналитика и Журнал сбоев</string>
