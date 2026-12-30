@@ -64,7 +64,7 @@ class PreferenceRestorer(
                 when (value) {
                     is IntPreferenceValue -> {
                         if (prefs[key] is Int?) {
-                            val newValue = if (key == LibraryPreferences.DEFAULT_CATEGORY_PREF_KEY) {
+                            val newValue = if (key in LibraryPreferences.categoryPreferenceKeys) {
                                 backupCategoriesById[value.value.toString()]
                                     ?.let { categoriesByName[it.name]?.id?.toInt() }
                             } else {

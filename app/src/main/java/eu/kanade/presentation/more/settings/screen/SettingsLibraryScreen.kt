@@ -91,6 +91,13 @@ data object SettingsLibraryScreen : SearchableSettings {
                     entries = ids.zip(labels).toMap(),
                     title = stringResource(MR.strings.default_category),
                 ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = libraryPreferences.startCategory,
+                    entries = mapOf(
+                        libraryPreferences.startCategory.defaultValue() to stringResource(MR.strings.last_used_source),
+                    ) + allCategories.associate { it.id.toInt() to it.visualName },
+                    title = stringResource(MR.strings.pref_start_category),
+                ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.categorizedDisplaySettings,
                     title = stringResource(MR.strings.categorized_display_settings),
