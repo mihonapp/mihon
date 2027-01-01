@@ -86,7 +86,7 @@ class AddTracksTest {
 
     @Test
     fun `the decimals of the last read chapter are kept`() = runTest {
-        val track = addTracker(readChapters = 5, extraChapter = "5.5")
+        val track = addTracker(readChapters = 5, extraChapter = "5.5", startDate = firstDay)
 
         track.lastReadChapter shouldBe 5.5
     }
@@ -117,6 +117,6 @@ class AddTracksTest {
             getHistory = mockk { coEvery { await(any()) } returns history },
         ).bind(tracker, item, mangaId = 1)
 
-        return tracker.sentTracks.last()
+        return tracker.sentTracks.single()
     }
 }
