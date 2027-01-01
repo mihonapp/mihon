@@ -28,6 +28,8 @@ data class MangaBakaItem(
     val type: String,
     val rating: Double?,
     val titles: List<MangaBakaItemTitle>?,
+    @SerialName("final_volume")
+    private val totalVolumes: String? = null,
     @SerialName("total_chapters")
     private val totalChapters: String? = null,
 ) {
@@ -52,8 +54,15 @@ data class MangaBakaItem(
             ?: "ID: $id - Could not find name! (report on the MangaBaka Discord)"
     }
 
+    val finalVolume: Long
+        get() = totalVolumes.ifCompleted()
+
     val finalChapter: Long
-        get() = if (status in COMPLETED_STATUSES) totalChapters?.toDoubleOrNull()?.toLong() ?: 0 else 0
+        get() = totalChapters.ifCompleted()
+
+    private fun String?.ifCompleted(): Long {
+        return if (status in COMPLETED_STATUSES) this?.toDoubleOrNull()?.toLong() ?: 0 else 0
+    }
 }
 
 @Serializable

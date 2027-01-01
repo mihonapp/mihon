@@ -1,6 +1,8 @@
 package eu.kanade.domain.track.interactor
 
 import dev.zacsweers.metro.Inject
+import eu.kanade.domain.track.model.hasNewChapter
+import eu.kanade.domain.track.model.hasNewVolume
 import eu.kanade.domain.track.model.toDbTrack
 import eu.kanade.domain.track.model.toDomainTrack
 import eu.kanade.tachiyomi.data.database.models.Track
@@ -13,6 +15,7 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
+import tachiyomi.domain.chapter.model.toReadingProgress
 import tachiyomi.domain.history.interactor.GetHistory
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.track.interactor.UpsertTrack
@@ -42,14 +45,10 @@ class AddTracks(
 
         if (!hasReadChapters) return@withContext
 
-        val latestLocalReadChapterNumber = allChapters
-            .sortedBy { it.number }
-            .takeWhile { it.read }
-            .lastOrNull()
-            ?.number
-            ?.value ?: -1.0
-
-        val hasNewChapter = latestLocalReadChapterNumber > track.lastReadChapter
+        val progress = allChapters.toReadingProgress()
+        val hasNewVolume = progress.hasNewVolume(track, tracker)
+        val hasNewChapter = progress.hasNewChapter(track, tracker)
+        val lastReadChapter = progress.number ?: 0.0
         val readDates = if (tracker.supportsReadingDates) {
             getHistory.await(mangaId).mapNotNull { it.readAt }
         } else {
@@ -62,7 +61,7 @@ class AddTracks(
         }
         val isCompleting = hasNewChapter &&
             track.totalChapters > 0 &&
-            latestLocalReadChapterNumber.toLong() == track.totalChapters
+            lastReadChapter.toLong() == track.totalChapters
         val finishDate = if (isCompleting && tracker.supportsReadingDates) {
             track.finishDate
                 ?: readDates.maxOrNull()?.let(tracker::toTrackDate)
@@ -71,11 +70,24 @@ class AddTracks(
             track.finishDate
         }
 
-        if (!hasNewChapter && startDate == track.startDate && finishDate == track.finishDate) return@withContext
+        if (!hasNewVolume && !hasNewChapter && startDate == track.startDate && finishDate == track.finishDate) {
+            return@withContext
+        }
 
+        val progressVolume = progress.volume?.takeIf { tracker.supportsVolumes } ?: 0.0
+        val completedVolume = if (isCompleting && tracker.supportsVolumes && track.totalVolumes > 0) {
+            track.totalVolumes.toDouble()
+        } else {
+            0.0
+        }
         val updatedTrack = track
             .copy(
-                lastReadChapter = maxOf(track.lastReadChapter, latestLocalReadChapterNumber),
+                lastReadVolume = maxOf(track.lastReadVolume, progressVolume, completedVolume),
+                lastReadChapter = if (hasNewChapter) {
+                    maxOf(track.lastReadChapter, lastReadChapter)
+                } else {
+                    track.lastReadChapter
+                },
                 status = if (isCompleting) tracker.getCompletionStatus() else track.status,
                 startDate = startDate,
                 finishDate = finishDate,

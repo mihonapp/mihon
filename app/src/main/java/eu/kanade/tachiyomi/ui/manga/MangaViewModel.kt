@@ -35,6 +35,8 @@ import eu.kanade.domain.track.interactor.AddTracks
 import eu.kanade.domain.track.interactor.RefreshTracks
 import eu.kanade.domain.track.interactor.TrackChapter
 import eu.kanade.domain.track.model.AutoTrackState
+import eu.kanade.domain.track.model.hasNewChapter
+import eu.kanade.domain.track.model.hasNewVolume
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.presentation.manga.DownloadAction
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
@@ -93,6 +95,7 @@ import tachiyomi.domain.chapter.interactor.UpdateChapter
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterUpdate
 import tachiyomi.domain.chapter.model.NoChaptersException
+import tachiyomi.domain.chapter.model.toReadingProgress
 import tachiyomi.domain.chapter.service.calculateChapterGap
 import tachiyomi.domain.chapter.service.getChapterSort
 import tachiyomi.domain.chapter.service.missingChaptersCount
@@ -794,25 +797,39 @@ class MangaViewModel(
             refreshTrackers()
 
             val tracks = getTracks.await(mangaId)
-            val maxChapterNumber = chapters.mapNotNull { it.number?.value }.maxOrNull() ?: 0.0
-            val shouldPromptTrackingUpdate = tracks.any { track -> maxChapterNumber > track.lastReadChapter }
+            val progress = chapters.map { it.copy(read = true) }.toReadingProgress()
+            val hasNewChapter = tracks.any { track ->
+                trackerManager.get(track.trackerId)?.let { service ->
+                    service.isLoggedIn && progress.hasNewChapter(track, service)
+                } == true
+            }
+            val hasNewVolume = tracks.any { track ->
+                trackerManager.get(track.trackerId)?.let { service ->
+                    service.isLoggedIn && progress.hasNewVolume(track, service)
+                } == true
+            }
+            if (!hasNewChapter && !hasNewVolume) return@launch
 
-            if (!shouldPromptTrackingUpdate) return@launch
+            val chapter = (progress.number ?: 0.0).toInt()
             if (autoTrackState == AutoTrackState.ALWAYS) {
-                trackChapter.await(context, mangaId, maxChapterNumber)
-                context.toast(context.stringResource(MR.strings.trackers_updated_summary, maxChapterNumber.toInt()))
+                trackChapter.await(context, mangaId, progress)
+                if (hasNewChapter) {
+                    context.toast(context.stringResource(MR.strings.trackers_updated_summary, chapter))
+                }
                 return@launch
             }
 
+            if (!hasNewChapter) return@launch
+
             val result = snackbarHostState.showSnackbar(
-                message = context.stringResource(MR.strings.confirm_tracker_update, maxChapterNumber.toInt()),
+                message = context.stringResource(MR.strings.confirm_tracker_update, chapter),
                 actionLabel = context.stringResource(MR.strings.action_ok),
                 duration = SnackbarDuration.Short,
                 withDismissAction = true,
             )
 
             if (result == SnackbarResult.ActionPerformed) {
-                trackChapter.await(context, mangaId, maxChapterNumber)
+                trackChapter.await(context, mangaId, progress)
             }
         }
     }

@@ -26,6 +26,7 @@ import org.junit.jupiter.api.util.DefaultTimeZone
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
+import tachiyomi.domain.chapter.model.ReadingProgress
 import tachiyomi.domain.track.model.TrackDate
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -139,6 +140,25 @@ class TrackChapterTest {
         track.finishDate shouldBe TrackDate.Day(LocalDate(2026, 12, 26))
     }
 
+    @Test
+    fun `a new volume is sent without a new chapter`() = runTest {
+        tracker.supportsVolumes = true
+
+        read(entry(READING, progress = 8.0), chapter = 8.0, volume = 2.0)
+
+        tracker.sentTracks.single().lastReadVolume shouldBe 2.0
+        tracker.sentDidReadChapter.single() shouldBe false
+    }
+
+    @Test
+    fun `a tracker without volumes gets only the chapter`() = runTest {
+        read(entry(READING, progress = 7.0), chapter = 8.0, volume = 2.0)
+
+        val track = tracker.sentTracks.single()
+        track.lastReadVolume shouldBe 0.0
+        track.lastReadChapter shouldBe 8.0
+    }
+
     private fun entry(status: Long, progress: Double = 0.0, startDate: TrackDate? = null): DbTrack {
         return trackedEntry(status, startDate).apply {
             id = TRACK_ID
@@ -147,13 +167,13 @@ class TrackChapterTest {
         }
     }
 
-    private suspend fun read(entry: DbTrack, chapter: Double) {
+    private suspend fun read(entry: DbTrack, chapter: Double, volume: Double? = null) {
         TrackChapter(
             getTracks = mockk { coEvery { await(any()) } returns listOf(entry.toDomainTrack()!!) },
             trackerManager = mockk { every { this@mockk.get(any()) } returns tracker },
             upsertTrack = mockk(relaxed = true),
             delayedTrackingStore = delayedTrackingStore,
-        ).await(mockk(), mangaId = 1, chapterNumber = chapter, setupJobOnFailure = false)
+        ).await(mockk(), mangaId = 1, progress = ReadingProgress(volume, chapter), setupJobOnFailure = false)
     }
 
     private companion object {

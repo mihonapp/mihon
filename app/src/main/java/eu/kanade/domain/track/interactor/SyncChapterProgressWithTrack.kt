@@ -10,9 +10,9 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.interactor.UpdateChapter
 import tachiyomi.domain.chapter.model.ChapterUpdate
+import tachiyomi.domain.chapter.model.toReadingProgress
 import tachiyomi.domain.track.interactor.UpsertTrack
 import tachiyomi.domain.track.model.Track
-import kotlin.math.max
 
 @Inject
 class SyncChapterProgressWithTrack(
@@ -42,13 +42,19 @@ class SyncChapterProgressWithTrack(
             .map { ChapterUpdate(it.id) { read = true } }
 
         // only take into account continuous reading
-        val localLastRead = sortedChapters.takeWhile { it.read }.lastOrNull()?.number?.value ?: 0.0
-        val lastRead = max(remoteTrack.lastReadChapter, localLastRead)
-        val updatedTrack = remoteTrack.copy(lastReadChapter = lastRead).toDbTrack()
+        val progress = sortedChapters.takeWhile { it.read }.toReadingProgress()
+        val lastReadVolume = progress.volume?.takeIf { tracker.supportsVolumes } ?: 0.0
+        val updatedTrack = remoteTrack
+            .copy(
+                lastReadVolume = maxOf(remoteTrack.lastReadVolume, lastReadVolume),
+                lastReadChapter = maxOf(remoteTrack.lastReadChapter, progress.number ?: 0.0),
+            )
+            .toDbTrack()
+        val didReadChapter = updatedTrack.last_chapter_read > remoteTrack.lastReadChapter
 
         try {
             // Trackers apply changes such as the status to this track; some return a search result
-            val _ = tracker.update(updatedTrack)
+            val _ = tracker.update(updatedTrack, didReadChapter)
             updateChapter.awaitAll(chapterUpdates)
             upsertTrack.await(updatedTrack.toDomainTrack(idRequired = false)!!)
         } catch (e: Throwable) {

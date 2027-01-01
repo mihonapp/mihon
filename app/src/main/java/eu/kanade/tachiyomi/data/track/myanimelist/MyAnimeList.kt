@@ -43,6 +43,8 @@ class MyAnimeList(
 
     override val supportsReadingDates: Boolean = true
 
+    override val supportsVolumes: Boolean = true
+
     override fun getLogo() = R.drawable.brand_myanimelist
 
     override fun getStatusList(): List<Long> {

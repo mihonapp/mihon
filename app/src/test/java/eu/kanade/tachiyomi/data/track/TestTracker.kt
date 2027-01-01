@@ -24,10 +24,15 @@ class TestTracker : BaseTracker(
 ) {
 
     val sentTracks = mutableListOf<DomainTrack>()
+    val sentDidReadChapter = mutableListOf<Boolean>()
 
     var isOffline = false
 
     override val supportsReadingDates = true
+
+    override var supportsVolumes = false
+
+    override val supportsFractionalChapters = true
 
     override val isLoggedIn = true
 
@@ -42,6 +47,7 @@ class TestTracker : BaseTracker(
     override suspend fun update(track: Track, didReadChapter: Boolean): Track {
         if (isOffline) throw IOException()
         sentTracks += track.toDomainTrack(idRequired = false)!!
+        sentDidReadChapter += didReadChapter
         return track
     }
 
