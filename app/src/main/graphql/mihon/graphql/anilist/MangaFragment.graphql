@@ -19,6 +19,7 @@ fragment MangaFragment on Media {
   format
   countryOfOrigin
   status
+  volumes
   chapters
   description
   startDate {

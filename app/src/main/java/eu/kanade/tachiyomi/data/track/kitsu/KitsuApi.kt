@@ -38,7 +38,6 @@ class KitsuApi(
     private val client: OkHttpClient,
     interceptor: KitsuInterceptor,
     private val json: Json,
-    private val timeZoneContext: TimeZoneContext,
 ) {
 
     private val authClient = client.newBuilder()
@@ -83,7 +82,7 @@ class KitsuApi(
     suspend fun updateLibManga(track: Track): Track {
         val libraryId = track.library_id
         requireNotNull(libraryId) { "Kitsu cannot update track with null library_id" }
-        val timeZone = timeZoneContext.currentTimeZone()
+        val timeZone = TimeZoneContext.System.currentTimeZone()
 
         return graphQlClient
             .mutation(

@@ -39,11 +39,11 @@ class MyAnimeList(
     }
 
     private val interceptor by lazy { MyAnimeListInterceptor(this, json) }
-    private val api by lazy {
-        MyAnimeListApi(id, client, interceptor, json, dependencies.timeZoneContext)
-    }
+    private val api by lazy { MyAnimeListApi(id, client, interceptor, json) }
 
     override val supportsReadingDates: Boolean = true
+
+    override val supportsVolumes: Boolean = true
 
     override fun getLogo() = R.drawable.brand_myanimelist
 

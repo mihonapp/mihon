@@ -1,10 +1,11 @@
 package mihon.feature.migration.list.search
 
 import com.aallam.similarity.NormalizedLevenshtein
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import java.util.Locale
+import kotlin.math.pow
 
 typealias SearchAction<T> = suspend (String) -> List<T>
 
@@ -14,56 +15,50 @@ abstract class BaseSmartSearchEngine<T>(
 ) {
     private val normalizedLevenshtein = NormalizedLevenshtein()
 
-    protected abstract fun getTitle(result: T): String
+    protected abstract fun getKey(result: T): String
 
-    protected suspend fun regularSearch(searchAction: SearchAction<T>, title: String): T? {
-        return baseSearch(searchAction, listOf(title)) {
-            normalizedLevenshtein.similarity(title, getTitle(it))
-        }
+    protected abstract fun getTitles(result: T): List<String>
+
+    protected suspend fun regularSearch(searchAction: SearchAction<T>, titles: List<String>): T? {
+        return baseSearch(searchAction, titles.take(1), titles)
     }
 
-    protected suspend fun deepSearch(searchAction: SearchAction<T>, title: String): T? {
-        val cleanedTitle = cleanDeepSearchTitle(title)
-
-        val queries = getDeepSearchQueries(cleanedTitle)
-
-        return baseSearch(searchAction, queries) {
-            val cleanedMangaTitle = cleanDeepSearchTitle(getTitle(it))
-            normalizedLevenshtein.similarity(cleanedTitle, cleanedMangaTitle)
+    protected suspend fun deepSearch(searchAction: SearchAction<T>, titles: List<String>): T? {
+        if (titles.size > 1) {
+            baseSearch(searchAction, titles.take(MAX_TITLE_SEARCHES), titles)?.let { return it }
         }
+
+        val queries = getDeepSearchQueries(cleanDeepSearchTitle(titles.first()))
+        return baseSearch(searchAction, queries, titles)
     }
 
     private suspend fun baseSearch(
         searchAction: SearchAction<T>,
         queries: List<String>,
-        calculateDistance: (T) -> Double,
+        titles: List<String>,
     ): T? {
-        val eligibleManga = supervisorScope {
-            queries.map { query ->
-                async(Dispatchers.IO) {
-                    val builtQuery = if (!extraSearchParams.isNullOrBlank()) {
-                        "$query $extraSearchParams"
-                    } else {
-                        query
-                    }
-
-                    val candidates = searchAction(builtQuery)
-                    candidates
-                        .map {
-                            val distance = if (queries.size > 1 || candidates.size > 1) {
-                                calculateDistance(it)
-                            } else {
-                                1.0
-                            }
-                            SearchEntry(it, distance)
-                        }
-                        .filter { it.distance >= eligibleThreshold }
-                }
-            }
-                .flatMap { it.await() }
+        val results = coroutineScope {
+            queries
+                .map { async { runCatching { searchAction("$it ${extraSearchParams.orEmpty()}".trim()) } } }
+                .awaitAll()
+                .flatMap { it.getOrDefault(emptyList()) }
         }
+        if (queries.size == 1 && results.size == 1) return results.first()
 
-        return eligibleManga.maxByOrNull { it.distance }?.entry
+        return results
+            .groupBy { getKey(it) }
+            .values
+            .map { matches -> matches to getSimilarity(matches.first(), titles) }
+            .filter { (_, similarity) -> similarity >= eligibleThreshold }
+            .maxByOrNull { (matches, similarity) -> 1 - (1 - similarity).pow(matches.size) }
+            ?.let { (matches, _) -> matches.first() }
+    }
+
+    private fun getSimilarity(result: T, titles: List<String>): Double {
+        val resultTitles = getTitles(result).map { it.lowercase() }
+        return titles.maxOf { title ->
+            resultTitles.maxOf { normalizedLevenshtein.similarity(title.lowercase(), it) }
+        }
     }
 
     private fun cleanDeepSearchTitle(title: String): String {
@@ -82,7 +77,7 @@ abstract class BaseSmartSearchEngine<T>(
         val cleanedTitleEng = cleanedTitle.replace(titleRegex, " ")
 
         // Do not strip foreign language letters if cleanedTitle is too short
-        cleanedTitle = if (cleanedTitleEng.length <= 5) {
+        cleanedTitle = if (cleanedTitleEng.count { it.isLetterOrDigit() } <= 5) {
             cleanedTitle.replace(titleCyrillicRegex, " ")
         } else {
             cleanedTitleEng
@@ -91,7 +86,7 @@ abstract class BaseSmartSearchEngine<T>(
         // Strip splitters and consecutive spaces
         cleanedTitle = cleanedTitle.trim().replace(" - ", " ").replace(consecutiveSpacesRegex, " ").trim()
 
-        return cleanedTitle
+        return cleanedTitle.ifEmpty { title }
     }
 
     private fun removeTextInBrackets(text: String, readForward: Boolean): String {
@@ -140,7 +135,8 @@ abstract class BaseSmartSearchEngine<T>(
     }
 
     companion object {
-        const val MIN_ELIGIBLE_THRESHOLD = 0.4
+        const val MIN_ELIGIBLE_THRESHOLD = 0.5
+        private const val MAX_TITLE_SEARCHES = 10
 
         private val titleRegex = Regex("[^a-zA-Z0-9- ]")
         private val titleCyrillicRegex = Regex("[^\\p{L}0-9- ]")
@@ -148,5 +144,3 @@ abstract class BaseSmartSearchEngine<T>(
         private val chapterRefCyrillicRegexp = Regex("""((- часть|- глава) \d*)""")
     }
 }
-
-data class SearchEntry<T>(val entry: T, val distance: Double)

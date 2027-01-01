@@ -2,7 +2,6 @@ package eu.kanade.tachiyomi.data.track.anilist
 
 import eu.kanade.tachiyomi.KIRITIMATI
 import eu.kanade.tachiyomi.data.track.FakeTrackerServer
-import eu.kanade.tachiyomi.data.track.timeZoneContext
 import eu.kanade.tachiyomi.data.track.trackedEntry
 import eu.kanade.tachiyomi.data.track.trackerJson
 import io.kotest.matchers.shouldBe
@@ -11,8 +10,10 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.util.DefaultTimeZone
 import tachiyomi.domain.track.model.TrackDate
 
+@DefaultTimeZone(KIRITIMATI)
 class AnilistApiTest {
 
     private val startDate = TrackDate.Day(LocalDate(2026, 12, 20))
@@ -51,7 +52,7 @@ class AnilistApiTest {
     }
 
     private fun api(server: FakeTrackerServer): AnilistApi {
-        return AnilistApi(2, server.client, mockk(), timeZoneContext(KIRITIMATI))
+        return AnilistApi(2, server.client, mockk())
     }
 
     private fun entry(startDate: TrackDate? = null, finishDate: TrackDate? = null) =

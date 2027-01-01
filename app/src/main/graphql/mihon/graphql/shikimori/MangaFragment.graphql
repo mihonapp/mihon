@@ -1,6 +1,7 @@
 fragment MangaFragment on Manga {
   id
   name
+  volumes
   chapters
   kind
   poster {

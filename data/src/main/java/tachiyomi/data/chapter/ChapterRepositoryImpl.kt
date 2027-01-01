@@ -10,6 +10,7 @@ import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonObject
+import mihon.core.common.MangaOrdinal
 import tachiyomi.core.common.util.lang.toLong
 import tachiyomi.data.Database
 import tachiyomi.data.subscribeToList
@@ -48,20 +49,7 @@ class ChapterRepositoryImpl(
             if (removedIds.isNotEmpty()) {
                 database.chapterQueries.removeChaptersWithIds(removedIds)
             }
-            val existing = added.map { it.mangaId }
-                .distinct()
-                .flatMap { mangaId ->
-                    database.chapterQueries
-                        .getChaptersByMangaId(
-                            mangaId = mangaId,
-                            applyScanlatorFilter = false.toLong(),
-                            mapper = ::mapChapter,
-                        )
-                        .awaitAsList()
-                        .map { mangaId to it.url }
-                }
-                .toMutableSet()
-            val stored = added.filter { existing.add(it.mangaId to it.url) }.map { chapter ->
+            val stored = added.mapNotNull { chapter ->
                 val chapterId = database.chapterQueries.insertReturningId(
                     mangaId = chapter.mangaId,
                     remoteUrl = chapter.url,
@@ -84,8 +72,8 @@ class ChapterRepositoryImpl(
                     remoteDateUpload = chapter.dateUpload,
                     remoteMemo = chapter.memo,
                 )
-                    .awaitAsOne()
-                chapter.copy(id = chapterId)
+                    .awaitAsOneOrNull()
+                chapterId?.let { chapter.copy(id = it) }
             }
             updated.forEach { chapterUpdate ->
                 database.chapterQueries.updateRemote(
@@ -199,8 +187,8 @@ class ChapterRepositoryImpl(
         remoteUrl: String,
         remoteName: String,
         remoteScanlators: List<String>,
-        remoteVolume: String?,
-        remoteNumber: String?,
+        remoteVolume: MangaOrdinal?,
+        remoteNumber: MangaOrdinal?,
         remoteDateUpload: Instant?,
         remoteOrder: Long,
         remoteMemo: JsonObject,

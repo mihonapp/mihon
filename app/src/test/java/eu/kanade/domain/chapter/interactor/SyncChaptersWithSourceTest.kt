@@ -9,7 +9,7 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.TimeZoneContext
+import mihon.core.common.MangaOrdinal
 import org.junit.jupiter.api.Test
 import tachiyomi.core.common.preference.InMemoryPreferenceStore
 import tachiyomi.domain.chapter.interactor.ShouldUpdateDbChapter
@@ -187,7 +187,6 @@ class SyncChaptersWithSourceTest {
             updateManga = mockk(relaxed = true),
             getExcludedScanlators = mockk { coEvery { await(any()) } returns emptySet() },
             libraryPreferences = LibraryPreferences(InMemoryPreferenceStore()),
-            timeZoneContext = TimeZoneContext.System,
         )
 
         val newChapters = sync.await(remote, manga, source)
@@ -215,8 +214,8 @@ class SyncChaptersWithSourceTest {
         mangaId = manga.id,
         url = url,
         name = name,
-        number = number,
-        volume = volume,
+        number = number?.let(MangaOrdinal::parse),
+        volume = volume?.let(MangaOrdinal::parse),
         scanlators = listOf(scanlator),
         language = language,
         sourceOrder = sourceOrder,

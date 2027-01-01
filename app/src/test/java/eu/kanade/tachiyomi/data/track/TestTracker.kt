@@ -3,7 +3,6 @@ package eu.kanade.tachiyomi.data.track
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.track.model.toDomainTrack
 import eu.kanade.domain.track.service.TrackPreferences
-import eu.kanade.tachiyomi.KIRITIMATI
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import io.mockk.mockk
@@ -12,7 +11,7 @@ import java.io.IOException
 import tachiyomi.domain.track.model.Track as DomainTrack
 
 /** Remembers what it's sent, since it has no server. */
-class TestTracker(timeZone: String = KIRITIMATI) : BaseTracker(
+class TestTracker : BaseTracker(
     id = 1,
     name = "Test",
     dependencies = TrackerDependencies(
@@ -21,15 +20,19 @@ class TestTracker(timeZone: String = KIRITIMATI) : BaseTracker(
         networkHelper = lazyOf(mockk()),
         addTracks = lazyOf(mockk()),
         upsertTrack = lazyOf(mockk(relaxed = true)),
-        timeZoneContext = timeZoneContext(timeZone),
     ),
 ) {
 
     val sentTracks = mutableListOf<DomainTrack>()
+    val sentDidReadChapter = mutableListOf<Boolean>()
 
     var isOffline = false
 
     override val supportsReadingDates = true
+
+    override var supportsVolumes = false
+
+    override val supportsFractionalChapters = true
 
     override val isLoggedIn = true
 
@@ -44,6 +47,7 @@ class TestTracker(timeZone: String = KIRITIMATI) : BaseTracker(
     override suspend fun update(track: Track, didReadChapter: Boolean): Track {
         if (isOffline) throw IOException()
         sentTracks += track.toDomainTrack(idRequired = false)!!
+        sentDidReadChapter += didReadChapter
         return track
     }
 

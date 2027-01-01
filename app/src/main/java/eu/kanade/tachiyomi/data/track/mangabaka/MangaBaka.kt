@@ -26,11 +26,12 @@ class MangaBaka(
     DeletableTracker {
 
     private val interceptor by lazy { MangaBakaInterceptor(this, json) }
-    private val api by lazy {
-        MangaBakaApi(id, client, interceptor, json, dependencies.timeZoneContext)
-    }
+    private val api by lazy { MangaBakaApi(id, client, interceptor, json) }
 
     override val supportsReadingDates: Boolean = true
+    override val supportsVolumes: Boolean = true
+    override val supportsFractionalVolumes: Boolean = true
+    override val supportsFractionalChapters: Boolean = true
     override val supportsPrivateTracking: Boolean = true
 
     private val defaultStatusPreference = trackPreferences.mangabakaDefaultStatus
@@ -123,6 +124,7 @@ class MangaBaka(
         track.copyPersonalFrom(remoteTrack)
         track.remote_id = remoteTrack.remote_id
         track.title = remoteTrack.title
+        track.total_volumes = remoteTrack.total_volumes
         track.total_chapters = remoteTrack.total_chapters
         return track
     }

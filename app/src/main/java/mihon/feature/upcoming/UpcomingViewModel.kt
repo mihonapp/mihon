@@ -46,7 +46,6 @@ class UpcomingViewModel(
     private val getUpcomingManga: GetUpcomingManga,
     val getCategories: GetCategories,
     val upcomingPreferences: UpcomingPreferences,
-    private val timeZoneContext: TimeZoneContext,
 ) : ViewModel() {
 
     private val subscriberGate = SubscriberGate()
@@ -56,7 +55,7 @@ class UpcomingViewModel(
 
     private val selectedYearMonth = MutableStateFlow(
         value = Clock.System.now()
-            .toLocalDateTime(timeZoneContext.currentTimeZone())
+            .toLocalDateTime(TimeZoneContext.System.currentTimeZone())
             .date
             .yearMonth,
     )

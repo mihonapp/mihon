@@ -26,6 +26,8 @@ class Comick(
     private val interceptor by lazy { ComickInterceptor(this, json) }
     private val api by lazy { ComickApi(id, client, interceptor, json) }
 
+    override val supportsFractionalChapters: Boolean = true
+
     override fun getLogo() = R.drawable.brand_comick
 
     override fun getStatusList(): List<Long> {

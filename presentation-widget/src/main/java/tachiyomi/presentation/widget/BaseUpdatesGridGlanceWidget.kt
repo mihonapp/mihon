@@ -37,7 +37,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.minus
 import mihon.core.metro.metroGraph
@@ -60,8 +59,6 @@ abstract class BaseUpdatesGridGlanceWidget : GlanceAppWidget() {
     @Inject private lateinit var getUpdates: GetUpdates
 
     @Inject private lateinit var preferences: SecurityPreferences
-
-    @Inject private lateinit var timeZoneContext: TimeZoneContext
 
     override val sizeMode = SizeMode.Exact
 
@@ -99,7 +96,7 @@ abstract class BaseUpdatesGridGlanceWidget : GlanceAppWidget() {
 
             val flow = remember {
                 getUpdates
-                    .subscribe(false, dateLimit(timeZoneContext.currentTimeZone()))
+                    .subscribe(false, DateLimit)
                     .map { rawData ->
                         rawData.prepareData(context, rowCount, columnCount)
                     }
@@ -162,8 +159,7 @@ abstract class BaseUpdatesGridGlanceWidget : GlanceAppWidget() {
     }
 
     companion object {
-        fun dateLimit(timeZone: TimeZone): Instant {
-            return Clock.System.now().minus(3, DateTimeUnit.MONTH, timeZone)
-        }
+        val DateLimit: Instant
+            get() = Clock.System.now().minus(3, DateTimeUnit.MONTH, TimeZoneContext.System.currentTimeZone())
     }
 }

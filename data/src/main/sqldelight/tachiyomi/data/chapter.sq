@@ -6,6 +6,7 @@ import kotlin.String;
 import kotlin.collections.List;
 import kotlin.time.Instant;
 import kotlinx.serialization.json.JsonObject;
+import mihon.core.common.MangaOrdinal;
 
 CREATE TABLE chapter(
     id INTEGER NOT NULL PRIMARY KEY,
@@ -13,8 +14,8 @@ CREATE TABLE chapter(
     remote_url TEXT NOT NULL,
     remote_name TEXT NOT NULL,
     remote_scanlators TEXT AS List<String> NOT NULL,
-    remote_volume TEXT,
-    remote_number TEXT,
+    remote_volume TEXT AS MangaOrdinal,
+    remote_number TEXT AS MangaOrdinal,
     remote_date_upload INTEGER AS Instant,
     remote_order INTEGER NOT NULL,
     remote_memo BLOB AS JsonObject NOT NULL,
@@ -54,6 +55,7 @@ FROM chapter C
 WHERE C.manga_id = :mangaId
 AND (
     :applyScanlatorFilter = 0
+    OR NOT EXISTS (SELECT 1 FROM excluded_scanlator WHERE manga_id = :mangaId)
     -- A chapter without scanlators is excluded through the empty name
     OR EXISTS (
         SELECT 1

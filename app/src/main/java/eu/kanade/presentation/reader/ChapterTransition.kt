@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
+import mihon.core.common.MangaOrdinal
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Info
 import mihon.icons.materialsymbols.roundedfilled.CheckCircle
@@ -279,7 +280,7 @@ private fun previewChapter(name: String, scanlator: String, number: String) = Ch
     url = "",
     name = name,
     scanlators = listOf(scanlator),
-    number = number,
+    number = MangaOrdinal.parse(number),
 )
 private val FakeChapter = previewChapter(
     name = "Vol.1, Ch.1 - Fake Chapter Title",

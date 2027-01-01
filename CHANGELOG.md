@@ -41,6 +41,14 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Add a setting for the highest content rating extensions should show (Settings → Browse → Highest content rating for extensions) ([@AntsyLich](https://github.com/AntsyLich))
 - Show a thumbnail next to each chapter when the source provides one, which can be turned on per entry in the chapter settings' Display tab ([@AntsyLich](https://github.com/AntsyLich), [@Secozzi](https://github.com/Secozzi)) ([#4260](https://github.com/mihonapp/mihon/pull/4260))
 - Allow picking the time of start and finish dates on supported trackers ([@AntsyLich](https://github.com/AntsyLich))
+- Save more details from the source in ComicInfo.xml when downloading, and read them in local source ([@AntsyLich](https://github.com/AntsyLich))
+- Add entry level ComicInfo.xml for downloads, which local source can read ([@AntsyLich](https://github.com/AntsyLich))
+- Look up an entry on a tracker by the ID its source gives instead of its title, and find duplicates by that ID ([@AntsyLich](https://github.com/AntsyLich))
+- Use the other titles of an entry in the duplicate check ([@AntsyLich](https://github.com/AntsyLich))
+- Use the other titles of an entry in migration ([@AntsyLich](https://github.com/AntsyLich))
+- Use the other titles of an entry in library and history search ([@AntsyLich](https://github.com/AntsyLich))
+- Show and search an entry's own language in the library instead of the source's ([@AntsyLich](https://github.com/AntsyLich))
+- Update the read volumes on supported trackers ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Changed
 - Use a new decoder for images Android can't decode itself, like AVIF, JPEG XL and HEIF, and support JPEG 2000 images ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3786](https://github.com/mihonapp/mihon/pull/3786))
@@ -50,6 +58,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Match Komga, Kavita and Suwayomi enhanced trackers to their sources by source ID instead of class name ([@AwkwardPeak7](https://github.com/AwkwardPeak7)) ([#4419](https://github.com/mihonapp/mihon/pull/4419))
 - Use Material3 ModalBottomSheet instead of a vendored one for phones in AdaptiveSheet ([@AntsyLich](https://github.com/AntsyLich))
   - Fix delay when opening the tracker sheet ([@AntsyLich](https://github.com/AntsyLich))
+- Sort chapters by volume before chapter number, and order chapter numbers like versions so 1.10 comes after 1.9 ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Improved
 - Keep reading progress, bookmarks and downloads when a source only changes chapter links
@@ -58,6 +67,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Scroll smoothly with the mouse wheel in long strip, instead of jumping with each notch ([@AntsyLich](https://github.com/AntsyLich))
 - Scroll smoothly with the volume and arrow keys in long strip, and keep scrolling while one is held ([@AntsyLich](https://github.com/AntsyLich))
 - Use less CPU while a page loads in the reader ([@jaebaek](https://github.com/jaebaek)) ([#4450](https://github.com/mihonapp/mihon/pull/4450))
+- Find entries in migration even if their title is in capitals ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Removed
 - Remove "Custom hardware bitmap threshold" and "Custom display profile" advanced settings ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3786](https://github.com/mihonapp/mihon/pull/3786))
@@ -120,6 +130,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix the days until the next expected update being one too low ([@AntsyLich](https://github.com/AntsyLich))
 - Fix entries expected the next day being left out of library updates on the day clocks go back ([@AntsyLich](https://github.com/AntsyLich))
 - Fix the next expected update showing as a day earlier after the time zone changes, or when restoring a backup in another one ([@AntsyLich](https://github.com/AntsyLich))
+- Fix updates to Hikka removing the read volumes and the note set there ([@AntsyLich](https://github.com/AntsyLich))
+- Fix chapters without a number and chapters in different volumes being treated as duplicates of each other ([@AntsyLich](https://github.com/AntsyLich))
 
 ## [v0.21.3] - 2026-10-26
 ### Added

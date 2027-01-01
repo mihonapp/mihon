@@ -28,6 +28,12 @@ interface Tracker {
 
     fun toTrackDate(instant: Instant): TrackDate
 
+    val supportsVolumes: Boolean
+
+    val supportsFractionalVolumes: Boolean
+
+    val supportsFractionalChapters: Boolean
+
     val supportsPrivateTracking: Boolean
 
     @DrawableRes

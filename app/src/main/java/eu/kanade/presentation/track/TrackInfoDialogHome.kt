@@ -54,8 +54,8 @@ import eu.kanade.presentation.track.components.TrackLogoIcon
 import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.ui.manga.track.TrackItem
 import eu.kanade.tachiyomi.util.system.copyToClipboard
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toJavaLocalDate
-import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.MoreVert
 import mihon.icons.materialsymbols.roundedfilled.VisibilityOff
@@ -79,7 +79,7 @@ fun TrackInfoDialogHome(
     onCopyLink: (TrackItem) -> Unit,
     onTogglePrivate: (TrackItem) -> Unit,
 ) {
-    val timeZone = LocalContext.current.appGraph.timeZoneContext.currentTimeZone()
+    val timeZone = TimeZoneContext.System.currentTimeZone()
     Column(
         modifier = Modifier
             .then(if (LocalSheetOpened.current) Modifier.animateContentSize() else Modifier)
@@ -99,7 +99,7 @@ fun TrackInfoDialogHome(
                     tracker = item.tracker,
                     status = item.tracker.getStatus(item.track.status),
                     onStatusClick = { onStatusClick(item) },
-                    chapters = "${item.track.lastChapterRead.toInt()}".let {
+                    chapters = "${item.track.lastReadChapter.toInt()}".let {
                         val totalChapters = item.track.totalChapters
                         if (totalChapters > 0) {
                             // Add known total chapter count

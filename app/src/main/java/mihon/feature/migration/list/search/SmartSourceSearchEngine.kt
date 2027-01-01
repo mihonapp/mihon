@@ -9,18 +9,19 @@ import tachiyomi.domain.manga.model.Manga
 
 class SmartSourceSearchEngine(extraSearchParams: String?) : BaseSmartSearchEngine<SManga>(extraSearchParams) {
 
-    override fun getTitle(result: SManga) = result.title
+    override fun getKey(result: SManga) = result.url
 
-    suspend fun regularSearch(source: Source, title: String): Manga? {
-        return regularSearch(makeSearchAction(source), title).let {
-            it?.toDomainManga(source.id)
-        }
-    }
+    override fun getTitles(result: SManga) = listOf(result.title) + result.altTitles
 
-    suspend fun deepSearch(source: Source, title: String): Manga? {
-        return deepSearch(makeSearchAction(source), title).let {
-            it?.toDomainManga(source.id)
+    suspend fun search(source: Source, manga: Manga, deepSearchMode: Boolean): Manga? {
+        val searchAction = makeSearchAction(source)
+        val titles = listOf(manga.title) + manga.altTitles
+        val result = if (deepSearchMode) {
+            deepSearch(searchAction, titles)
+        } else {
+            regularSearch(searchAction, titles)
         }
+        return result?.toDomainManga(source.id)
     }
 
     // Sources aren't main-safe: their default implementations block on the network

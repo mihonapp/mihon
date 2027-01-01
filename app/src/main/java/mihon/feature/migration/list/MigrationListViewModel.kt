@@ -67,7 +67,7 @@ class MigrationListViewModel(
         fun create(mangaIds: Collection<Long>, extraSearchQuery: String?): MigrationListViewModel
     }
 
-    private val smartSearchEngine = SmartSourceSearchEngine(extraSearchQuery)
+    private val engine = SmartSourceSearchEngine(extraSearchQuery)
 
     val items
         inline get() = state.value.items
@@ -193,11 +193,7 @@ class MigrationListViewModel(
         deepSearchMode: Boolean,
     ): Pair<Manga, ChapterInfo>? {
         return try {
-            val searchResult = if (deepSearchMode) {
-                smartSearchEngine.deepSearch(source, manga.title)
-            } else {
-                smartSearchEngine.regularSearch(source, manga.title)
-            }
+            val searchResult = engine.search(source, manga, deepSearchMode)
 
             if (searchResult == null || (searchResult.url == manga.url && source.id == manga.source)) return null
 
