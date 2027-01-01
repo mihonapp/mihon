@@ -1,6 +1,7 @@
 package tachiyomi.domain.chapter.service
 
 import io.kotest.matchers.shouldBe
+import mihon.core.common.MangaOrdinal
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
@@ -419,8 +420,8 @@ class ChapterRecognitionTest {
     @Test
     fun `Numbers from the source are kept`() {
         val chapters = listOf(
-            Chapter.create().copy(name = "Vol.1 Chapter 3", number = "7"),
-            Chapter.create().copy(name = "Chapter 2", number = Chapter.NAN),
+            Chapter.create().copy(name = "Vol.1 Chapter 3", number = MangaOrdinal("7")),
+            Chapter.create().copy(name = "Chapter 2", number = MangaOrdinal.Unknown),
         )
 
         ChapterRecognition.parseChapterNumbers("", chapters) shouldBe
@@ -433,7 +434,7 @@ class ChapterRecognitionTest {
      * Asserts the numbers recognized for chapters with the given names, listed from the most to the least recent.
      */
     private fun assertNumbers(mangaTitle: String, vararg expected: Pair<String, ChapterNumbering>) {
-        val chapters = expected.map { (name, _) -> Chapter.create().copy(name = name, number = Chapter.NAN) }
+        val chapters = expected.map { (name, _) -> Chapter.create().copy(name = name, number = MangaOrdinal.Unknown) }
         ChapterRecognition.parseChapterNumbers(mangaTitle, chapters) shouldBe expected.map { it.second }
     }
 }

@@ -1065,10 +1065,11 @@ class ReaderViewModel(
         if (!trackPreferences.autoUpdateTrack.get()) return
 
         val manga = manga ?: return
+        val number = readerChapter.chapter.number?.value ?: 0.0
 
         // Reading the last page and leaving right away is common, so it outlives the reader
         appScope.launch {
-            trackChapter.await(context, manga.id, readerChapter.chapter.chapterNumber)
+            trackChapter.await(context, manga.id, number)
         }
     }
 

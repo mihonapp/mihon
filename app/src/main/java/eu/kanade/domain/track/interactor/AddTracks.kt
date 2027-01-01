@@ -40,10 +40,11 @@ class AddTracks(
         // Update chapter progress if newer chapters marked read locally
         if (hasReadChapters) {
             val latestLocalReadChapterNumber = allChapters
-                .sortedBy { it.chapterNumber }
+                .sortedBy { it.number }
                 .takeWhile { it.read }
                 .lastOrNull()
-                ?.chapterNumber ?: -1.0
+                ?.number
+                ?.value ?: -1.0
 
             val readDates = getHistory.await(mangaId).mapNotNull { it.readAt }
             val startDate = track.startDate ?: readDates.minOrNull()?.let(tracker::toTrackDate)

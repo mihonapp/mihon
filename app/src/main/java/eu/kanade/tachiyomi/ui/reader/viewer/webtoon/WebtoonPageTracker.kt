@@ -91,7 +91,7 @@ class WebtoonPageTracker(
             logcat { "Request preload next chapter because we're at page ${page.number} of ${pages.size}" }
             val transitionChapter = lastChapter()
             if (transitionChapter != null) {
-                logcat { "Requesting to preload chapter ${transitionChapter.chapter.chapterNumber}" }
+                logcat { "Requesting to preload chapter ${transitionChapter.chapter.number}" }
                 activity.requestPreloadChapter(transitionChapter)
             }
         }

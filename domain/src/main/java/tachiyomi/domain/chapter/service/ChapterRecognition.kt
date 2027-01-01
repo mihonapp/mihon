@@ -1,7 +1,7 @@
 package tachiyomi.domain.chapter.service
 
+import mihon.core.common.MangaOrdinal
 import tachiyomi.domain.chapter.model.Chapter
-import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
@@ -106,10 +106,10 @@ object ChapterRecognition {
         // Taken out before reading the names, so a number like the 2 in "Group 2 Chapter 386" can't be picked
         val sharedNumbers = findSharedNumbers(names, chapters)
         val chapterNumbers = Array(chapters.size) { index ->
-            chapters[index].takeIf { it.chapterNumber.isKnown() }?.number?.toRecognizedNumber()
+            chapters[index].number?.takeIf { it.isKnown }?.toString()?.toRecognizedNumber()
                 ?: parseName(names[index].removeRanges(sharedNumbers[index]))
         }
-        val sourceVolumes = chapters.map { chapter -> chapter.volume?.takeIf(Chapter.numberPattern::matches) }
+        val sourceVolumes = chapters.map { chapter -> chapter.volume?.takeIf { it.isKnown }?.toString() }
         // Only from the name: newer chapters may not be in a volume yet, so neighbours don't tell
         val volumes = Array(chapters.size) {
             sourceVolumes[it]?.let(::toDouble) ?: volume.find(names[it])?.groupValues?.get(1)?.toDouble()
@@ -135,11 +135,8 @@ object ChapterRecognition {
         return if (tenths != null && tenths < 10 && '.' !in number) value + tenths / 10.0 else value
     }
 
-    /** Reverse of [toDouble] save for letters, `null` for an unknown number. */
-    fun fromDouble(chapterNumber: Double): String? {
-        if (!chapterNumber.isFinite() || !chapterNumber.isKnown()) return null
-        // BigDecimal over the shared formatter, which isn't thread-safe, rounded alike to drop float noise
-        return chapterNumber.toBigDecimal().setScale(3, RoundingMode.HALF_EVEN).stripTrailingZeros().toPlainString()
+    fun fromDouble(chapterNumber: Double): MangaOrdinal? {
+        return chapterNumber.takeIf { it.isFinite() && it > -1 }?.let(MangaOrdinal::of)
     }
 
     private fun String.toRecognizedNumber(): RecognizedNumber {

@@ -78,11 +78,12 @@ fun Manga.getComicInfo(urls: List<String>, categories: List<String>?, sourceName
 
 fun ComicInfo.forChapter(chapter: Chapter, urls: List<String>, pageCount: Int): ComicInfo {
     val date = chapter.dateUpload?.toLocalDateTime(TimeZoneContext.System.currentTimeZone())
+    val volume = chapter.volume?.toString()
 
     return copy(
         title = ComicInfo.Title(chapter.name),
-        number = chapter.number?.let { ComicInfo.Number(it) },
-        volume = chapter.volume?.takeIf { it.toIntOrNull() != null }?.let { ComicInfo.Volume(it) },
+        number = chapter.number?.let { ComicInfo.Number(it.toString()) },
+        volume = volume?.takeIf { it.toIntOrNull() != null }?.let { ComicInfo.Volume(it) },
         notes = chapter.note?.let { ComicInfo.Notes(it) },
         year = date?.year?.let { ComicInfo.Year(it) },
         month = date?.month?.number?.let { ComicInfo.Month(it) },
@@ -91,7 +92,7 @@ fun ComicInfo.forChapter(chapter: Chapter, urls: List<String>, pageCount: Int): 
         web = urls.toComicInfoWeb(),
         pageCount = ComicInfo.PageCount(pageCount),
         languageISO = chapter.language?.let { ComicInfo.LanguageISO(it) } ?: languageISO,
-        exactVolume = chapter.volume?.takeIf { it.toIntOrNull() == null }?.let { ComicInfo.VolumeMihon(it) },
+        exactVolume = volume?.takeIf { it.toIntOrNull() == null }?.let { ComicInfo.VolumeMihon(it) },
         note = chapter.note?.let { ComicInfo.NoteMihon(it) },
         chapterThumbnail = chapter.thumbnail?.let { ComicInfo.ChapterThumbnailMihon(it.aspectRatio, it.url) },
         chapterStats = chapter.stats.takeIf { it != ChapterStats() }

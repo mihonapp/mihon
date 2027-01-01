@@ -14,6 +14,7 @@ import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import mihon.core.common.MangaOrdinal
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -101,10 +102,10 @@ class AddTracksTest {
         val tracker = TestTracker()
         val item = trackedEntry(PLAN_TO_READ, startDate, finishDate).apply { total_chapters = 9 }
         val chapters = (1..9).map {
-            Chapter.create().copy(number = "$it", read = it <= readChapters)
+            Chapter.create().copy(number = MangaOrdinal.parse("$it"), read = it <= readChapters)
         }
         val extraChapters = listOfNotNull(extraChapter).map {
-            Chapter.create().copy(number = it, read = true)
+            Chapter.create().copy(number = MangaOrdinal.parse(it), read = true)
         }
         val history = readDates.map { History.create().copy(readAt = it) }
 

@@ -31,16 +31,19 @@ class SyncChapterProgressWithTrack(
         }
 
         val sortedChapters = getChaptersByMangaId.await(mangaId)
-            .sortedBy { it.chapterNumber }
-            .filter { it.isRecognizedNumber }
+            .filter { it.number != null }
+            .sortedBy { it.number }
 
         val chapterUpdates = sortedChapters
-            .filter { chapter -> chapter.chapterNumber <= remoteTrack.lastChapterRead && !chapter.read }
+            .filter { chapter ->
+                val number = chapter.number?.value
+                number != null && number <= remoteTrack.lastChapterRead && !chapter.read
+            }
             .map { ChapterUpdate(it.id) { read = true } }
 
         // only take into account continuous reading
-        val localLastRead = sortedChapters.takeWhile { it.read }.lastOrNull()?.chapterNumber ?: 0F
-        val lastRead = max(remoteTrack.lastChapterRead, localLastRead.toDouble())
+        val localLastRead = sortedChapters.takeWhile { it.read }.lastOrNull()?.number?.value ?: 0.0
+        val lastRead = max(remoteTrack.lastChapterRead, localLastRead)
         val updatedTrack = remoteTrack.copy(lastChapterRead = lastRead).toDbTrack()
 
         try {

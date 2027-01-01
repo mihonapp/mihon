@@ -14,6 +14,7 @@ import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
+import mihon.core.common.MangaOrdinal
 import tachiyomi.data.chapter.ChapterSanitizer
 import tachiyomi.domain.chapter.interactor.ShouldUpdateDbChapter
 import tachiyomi.domain.chapter.model.Chapter
@@ -106,8 +107,8 @@ class SyncChaptersWithSource(
             .zip(ChapterRecognition.parseChapterNumbers(manga.title, preparedChapters)) { chapter, numbering ->
                 // Only "nan" is recognized; a null number or volume stays unnumbered
                 chapter.copy(
-                    volume = chapter.volume?.let { numbering.volume },
-                    number = chapter.number?.let { numbering.chapter },
+                    volume = chapter.volume?.let { numbering.volume?.let(MangaOrdinal::parse) },
+                    number = chapter.number?.let { numbering.chapter?.let(MangaOrdinal::parse) },
                 )
             }
 

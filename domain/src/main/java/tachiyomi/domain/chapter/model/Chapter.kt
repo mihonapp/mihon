@@ -1,8 +1,8 @@
 package tachiyomi.domain.chapter.model
 
 import kotlinx.serialization.json.JsonObject
+import mihon.core.common.MangaOrdinal
 import mihon.core.common.extensions.EMPTY
-import tachiyomi.domain.chapter.service.ChapterRecognition
 import kotlin.time.Instant
 
 data class Chapter(
@@ -16,8 +16,8 @@ data class Chapter(
     val url: String,
     val name: String,
     val dateUpload: Instant?,
-    val volume: String?,
-    val number: String?,
+    val volume: MangaOrdinal?,
+    val number: MangaOrdinal?,
     val scanlators: List<String>,
     val language: String?,
     val contentAccess: ContentAccess,
@@ -27,8 +27,8 @@ data class Chapter(
     val hasMusic: Boolean,
     val memo: JsonObject,
 ) {
-    /** [number] as a double, -1 when unknown, for code that doesn't handle [number] yet. */
-    val chapterNumber: Double = number.toChapterNumber()
+    val chapterNumber: Double
+        get() = number?.value ?: -1.0
 
     val scanlator: String?
         get() = scanlators.toScanlator()
@@ -37,9 +37,8 @@ data class Chapter(
         get() = chapterNumber >= 0f
 
     companion object {
-        const val NAN = "nan"
-
-        val numberPattern = Regex("""-?[0-9]+(?:\.[0-9]+)?[a-z]?""")
+        /** Volume, then number. Chapters without a volume are last, because newer ones often have none yet. */
+        val naturalSort: Comparator<Chapter> = compareBy(nullsLast(), Chapter::volume).thenBy(Chapter::number)
 
         fun create() = Chapter(
             id = -1,
@@ -52,8 +51,8 @@ data class Chapter(
             url = "",
             name = "",
             dateUpload = null,
-            volume = NAN,
-            number = NAN,
+            volume = null,
+            number = null,
             scanlators = emptyList(),
             language = null,
             contentAccess = ContentAccess.Open,
@@ -64,10 +63,6 @@ data class Chapter(
             memo = JsonObject.EMPTY,
         )
     }
-}
-
-fun String?.toChapterNumber(): Double {
-    return this?.takeIf(Chapter.numberPattern::matches)?.let(ChapterRecognition::toDouble) ?: -1.0
 }
 
 fun List<String>.toScanlator(): String? = joinToString().ifEmpty { null }
