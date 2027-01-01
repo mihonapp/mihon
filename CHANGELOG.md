@@ -47,6 +47,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Use the other titles of an entry in the duplicate check ([@AntsyLich](https://github.com/AntsyLich))
 - Use the other titles of an entry in migration ([@AntsyLich](https://github.com/AntsyLich))
 - Use the other titles of an entry in library and history search ([@AntsyLich](https://github.com/AntsyLich))
+- Show and search an entry's own language in the library instead of the source's ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Changed
 - Use a new decoder for images Android can't decode itself, like AVIF, JPEG XL and HEIF, and support JPEG 2000 images ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3786](https://github.com/mihonapp/mihon/pull/3786))

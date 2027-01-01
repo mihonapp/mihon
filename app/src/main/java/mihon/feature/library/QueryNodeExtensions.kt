@@ -102,7 +102,7 @@ private fun FieldQueryNode.matches(item: LibraryItem): Boolean {
 
         MangaField.NOTES -> manga.notes.matchesValue()
 
-        MangaField.LANGUAGE -> item.sourceLanguage.matchesValue()
+        MangaField.LANGUAGE -> item.language.matchesValue()
 
         MangaField.SOURCE_ID -> {
             value.toLongOrNull()?.let { it == manga.source } ?: false
