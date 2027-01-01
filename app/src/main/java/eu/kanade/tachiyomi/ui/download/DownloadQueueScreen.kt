@@ -36,6 +36,7 @@ import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.components.NestedMenuItem
 import eu.kanade.presentation.download.DownloadQueueList
 import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.MangaRoute
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Sort
 import mihon.icons.materialsymbols.roundedfilled.Pause
@@ -55,6 +56,7 @@ fun DownloadQueueScreen() {
     val downloadCount by remember {
         derivedStateOf { downloadList.sumOf { it.downloads.size } }
     }
+    val showDownloadErrors by viewModel.showDownloadErrors.collectAsStateWithLifecycle()
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
     var fabExpanded by remember { mutableStateOf(true) }
@@ -172,6 +174,11 @@ fun DownloadQueueScreen() {
                                     onClick = { sortExpanded = true },
                                 ),
                                 AppBar.OverflowAction(
+                                    title = stringResource(MR.strings.action_show_download_errors),
+                                    checked = showDownloadErrors,
+                                    onClick = viewModel::toggleShowDownloadErrors,
+                                ),
+                                AppBar.OverflowAction(
                                     title = stringResource(MR.strings.action_cancel_all),
                                     onClick = { viewModel.clearQueue() },
                                 ),
@@ -233,6 +240,9 @@ fun DownloadQueueScreen() {
             onMoveSeries = viewModel::moveSeries,
             onCancel = { viewModel.cancel(listOf(it)) },
             onCancelSeries = viewModel::cancelSeries,
+            showDownloadErrors = showDownloadErrors,
+            onForce = viewModel::force,
+            onOpenManga = { navigator.push(MangaRoute(it.manga.id)) },
             modifier = Modifier.nestedScroll(nestedScrollConnection),
         )
     }
