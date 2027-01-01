@@ -149,6 +149,9 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
             if (old?.dualPageSplit != new.dualPageSplit && !new.dualPageSplit) {
                 cleanupPageSplit()
             }
+            if (old?.doubleTapZoom != new.doubleTapZoom) {
+                pager.setDoubleTapGestureEnabled(new.doubleTapZoom)
+            }
         }
         settingsViewModel.paged.collectChanges(scope) { old, new ->
             if (old != null && old.page != new.page) {
