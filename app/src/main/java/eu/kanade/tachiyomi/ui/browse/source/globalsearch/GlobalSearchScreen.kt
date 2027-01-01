@@ -57,6 +57,7 @@ fun GlobalSearchScreen(
             getManga = { viewModel.getManga(it) },
             onChangeSearchFilter = viewModel::setSourceFilter,
             onToggleResults = viewModel::toggleFilterResults,
+            onToggleChapterCountSort = viewModel::toggleChapterCountSort,
             onClickSource = {
                 navigator.push(BrowseSourceRoute(it.id, state.searchQuery))
             },

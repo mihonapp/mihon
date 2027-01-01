@@ -646,6 +646,7 @@
     <string name="action_ok">ОК</string>
     <string name="delete_downloaded">Удалить загруженное</string>
     <string name="has_results">Имеет результаты</string>
+    <string name="search_sort_by_chapter_count">По количеству глав</string>
     <string name="library_sync_complete">Синхронизация библиотеки завершена</string>
     <string name="syncing_library">Синхронизация библиотеки</string>
     <string name="information_cloudflare_help">Нажмите здесь, чтобы получить помощь с Cloudflare</string>
