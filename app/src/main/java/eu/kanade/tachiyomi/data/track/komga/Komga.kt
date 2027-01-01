@@ -37,6 +37,8 @@ class Komga(
 
     val api by lazy { KomgaApi(id, json) }
 
+    override val supportsFractionalChapters: Boolean = true
+
     override fun getLogo() = R.drawable.brand_komga
 
     override fun getStatusList(): List<Long> = listOf(UNREAD, READING, COMPLETED)

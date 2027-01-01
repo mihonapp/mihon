@@ -3,8 +3,8 @@
 package eu.kanade.tachiyomi.source.model
 
 import kotlinx.serialization.json.JsonObject
+import mihon.core.common.MangaOrdinal
 import mihon.core.common.extensions.EMPTY
-import java.math.RoundingMode
 
 class SChapterImpl : SChapter {
 
@@ -18,18 +18,14 @@ class SChapterImpl : SChapter {
     @Deprecated("Provide SChapter.number instead")
     override var chapter_number: Float
         get() {
-            val numberString = number?.ifEmpty { null } ?: return -1f
-            val letter = numberString.last().takeIf { it.isLetter() }
-            val value = numberString.removeSuffix(letter?.toString().orEmpty()).toFloatOrNull() ?: return -1f
-            val tenths = letter?.let { it - 'a' + 1 }
-            return if (tenths != null && tenths < 10 && '.' !in numberString) value + tenths / 10f else value
+            val number = MangaOrdinal.parse(number ?: return -2f)
+            return if (number.isKnown) number.value.toFloat() else -1f
         }
         set(value) {
-            val isKnown = value.isFinite() && (value > -1f || value == -2f)
-            number = if (isKnown) {
-                value.toBigDecimal().setScale(3, RoundingMode.HALF_EVEN).stripTrailingZeros().toPlainString()
-            } else {
-                "nan"
+            number = when {
+                value == -2f -> null
+                value.isFinite() && value > -1f -> MangaOrdinal.of(value.toDouble()).toString()
+                else -> "nan"
             }
         }
 

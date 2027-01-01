@@ -46,6 +46,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Look up an entry on a tracker by the ID its source gives instead of its title, and find duplicates by that ID ([@AntsyLich](https://github.com/AntsyLich))
 - Use the other titles of an entry in the duplicate check ([@AntsyLich](https://github.com/AntsyLich))
 - Use the other titles of an entry in migration ([@AntsyLich](https://github.com/AntsyLich))
+- Use the other titles of an entry in library and history search ([@AntsyLich](https://github.com/AntsyLich))
+- Show and search an entry's own language in the library instead of the source's ([@AntsyLich](https://github.com/AntsyLich))
+- Update the read volumes on supported trackers ([@AntsyLich](https://github.com/AntsyLich))
 - Let extensions sync your reading progress with their server, which can be turned on per extension (Settings → Tracking → Enhanced trackers) ([@stany24](https://github.com/stany24))
 
 ### Changed
@@ -56,6 +59,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Match Komga, Kavita and Suwayomi enhanced trackers to their sources by source ID instead of class name ([@AwkwardPeak7](https://github.com/AwkwardPeak7)) ([#4419](https://github.com/mihonapp/mihon/pull/4419))
 - Use Material3 ModalBottomSheet instead of a vendored one for phones in AdaptiveSheet ([@AntsyLich](https://github.com/AntsyLich))
   - Fix delay when opening the tracker sheet ([@AntsyLich](https://github.com/AntsyLich))
+- Sort chapters by volume before chapter number, and order chapter numbers like versions so 1.10 comes after 1.9 ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Improved
 - Download the page being read first in online chapters ([@wwww-wwww](https://github.com/wwww-wwww), [@AntsyLich](https://github.com/AntsyLich))
@@ -127,6 +131,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix entries expected the next day being left out of library updates on the day clocks go back ([@AntsyLich](https://github.com/AntsyLich))
 - Fix the next expected update showing as a day earlier after the time zone changes, or when restoring a backup in another one ([@AntsyLich](https://github.com/AntsyLich))
 - Fix updates to Hikka removing the read volumes and the note set there ([@AntsyLich](https://github.com/AntsyLich))
+- Fix chapters without a number and chapters in different volumes being treated as duplicates of each other ([@AntsyLich](https://github.com/AntsyLich))
 
 ## [v0.21.3] - 2026-10-26
 ### Added

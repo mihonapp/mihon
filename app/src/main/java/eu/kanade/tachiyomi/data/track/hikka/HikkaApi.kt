@@ -185,7 +185,7 @@ class HikkaApi(
             val payload = buildJsonObject {
                 put("note", read?.note.orEmpty())
                 put("chapters", track.last_chapter_read.toInt())
-                put("volumes", read?.volumes ?: 0)
+                put("volumes", maxOf(read?.volumes ?: 0, track.last_volume_read.toInt()))
                 put("rereads", rereads)
                 put("score", track.score.toInt())
                 put("status", track.toApiStatus())

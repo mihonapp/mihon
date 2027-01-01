@@ -101,7 +101,7 @@ fun TrackInfoDialogHome(
                     sourceId = sourceId,
                     status = item.tracker.getStatus(item.track.status),
                     onStatusClick = { onStatusClick(item) },
-                    chapters = "${item.track.lastChapterRead.toInt()}".let {
+                    chapters = "${item.track.lastReadChapter.toInt()}".let {
                         val totalChapters = item.track.totalChapters
                         if (totalChapters > 0) {
                             // Add known total chapter count

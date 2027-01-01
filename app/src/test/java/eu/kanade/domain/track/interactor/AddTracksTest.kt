@@ -14,6 +14,7 @@ import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import mihon.core.common.MangaOrdinal
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -47,7 +48,7 @@ class AddTracksTest {
         val track = addTracker(readChapters = 9)
 
         track.status shouldBe COMPLETED
-        track.lastChapterRead shouldBe 9.0
+        track.lastReadChapter shouldBe 9.0
         track.startDate shouldBe firstDay
         track.finishDate shouldBe lastDay
     }
@@ -78,16 +79,16 @@ class AddTracksTest {
         val track = addTracker(readChapters = 5)
 
         track.status shouldBe READING
-        track.lastChapterRead shouldBe 5.0
+        track.lastReadChapter shouldBe 5.0
         track.startDate shouldBe firstDay
         track.finishDate shouldBe null
     }
 
     @Test
     fun `the decimals of the last read chapter are kept`() = runTest {
-        val track = addTracker(readChapters = 5, extraChapter = "5.5")
+        val track = addTracker(readChapters = 5, extraChapter = "5.5", startDate = firstDay)
 
-        track.lastChapterRead shouldBe 5.5
+        track.lastReadChapter shouldBe 5.5
     }
 
     /** Returns the track as the tracker has it in the end. */
@@ -101,10 +102,10 @@ class AddTracksTest {
         val tracker = TestTracker()
         val item = trackedEntry(PLAN_TO_READ, startDate, finishDate).apply { total_chapters = 9 }
         val chapters = (1..9).map {
-            Chapter.create().copy(number = "$it", read = it <= readChapters)
+            Chapter.create().copy(number = MangaOrdinal.parse("$it"), read = it <= readChapters)
         }
         val extraChapters = listOfNotNull(extraChapter).map {
-            Chapter.create().copy(number = it, read = true)
+            Chapter.create().copy(number = MangaOrdinal.parse(it), read = true)
         }
         val history = readDates.map { History.create().copy(readAt = it) }
 
@@ -117,6 +118,6 @@ class AddTracksTest {
             getTracks = mockk(),
         ).bind(tracker, item, mangaId = 1)
 
-        return tracker.sentTracks.last()
+        return tracker.sentTracks.single()
     }
 }

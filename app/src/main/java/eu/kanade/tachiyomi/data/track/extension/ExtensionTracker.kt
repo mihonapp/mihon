@@ -51,6 +51,8 @@ class ExtensionTracker(
 
     override val isLoggedInFlow: Flow<Boolean> = trackPreferences.syncedExtensions.changes().map { it.isNotEmpty() }
 
+    override val supportsFractionalChapters: Boolean = true
+
     override fun getLogo(): Int? = null
 
     override fun getStatusList(): List<Long> = listOf(UNREAD, READING, COMPLETED)

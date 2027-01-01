@@ -48,6 +48,12 @@ abstract class BaseTracker(
 
     override val keepsTimeOfReadingDates: Boolean = false
 
+    override val supportsVolumes: Boolean = false
+
+    override val supportsFractionalVolumes: Boolean = false
+
+    override val supportsFractionalChapters: Boolean = false
+
     override val supportsPrivateTracking: Boolean = false
 
     override fun toTrackDate(instant: Instant): TrackDate {
@@ -135,6 +141,9 @@ abstract class BaseTracker(
     override suspend fun setRemoteStatus(track: Track, status: Long) {
         track.status = status
         if (track.status == getCompletionStatus()) {
+            if (track.total_volumes != 0L) {
+                track.last_volume_read = maxOf(track.last_volume_read, track.total_volumes.toDouble())
+            }
             if (track.total_chapters != 0L) {
                 track.last_chapter_read = track.total_chapters.toDouble()
             }
@@ -159,6 +168,9 @@ abstract class BaseTracker(
         track.last_chapter_read = chapterNumber.toDouble()
         if (track.total_chapters != 0L && track.last_chapter_read.toLong() == track.total_chapters) {
             track.status = getCompletionStatus()
+            if (track.total_volumes != 0L) {
+                track.last_volume_read = maxOf(track.last_volume_read, track.total_volumes.toDouble())
+            }
             track.finished_reading_date = toTrackDate(Clock.System.now())
         }
         updateRemote(track)
