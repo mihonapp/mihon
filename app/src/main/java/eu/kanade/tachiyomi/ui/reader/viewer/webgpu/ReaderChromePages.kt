@@ -113,6 +113,13 @@ class ErrorPage internal constructor(
 
 /** A page still downloading: the reader's progress ring. */
 class ProgressPage(viewer: WebGpuViewer) : ReaderComposePage(viewer) {
+    /**
+     * As high as the screen in a long strip, also before the renderer has measured it. Without a height the first
+     * frame would reach far into the chapter and load all of that.
+     */
+    override val height: Int
+        get() = super.height.takeIf { it > 0 || viewer !is WebGpuViewerContinuous } ?: viewer.viewerState.height
+
     init {
         isPlaceholder = true
     }
