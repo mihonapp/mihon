@@ -37,14 +37,14 @@ class SyncChapterProgressWithTrack(
         val chapterUpdates = sortedChapters
             .filter { chapter ->
                 val number = chapter.number?.value
-                number != null && number <= remoteTrack.lastChapterRead && !chapter.read
+                number != null && number <= remoteTrack.lastReadChapter && !chapter.read
             }
             .map { ChapterUpdate(it.id) { read = true } }
 
         // only take into account continuous reading
         val localLastRead = sortedChapters.takeWhile { it.read }.lastOrNull()?.number?.value ?: 0.0
-        val lastRead = max(remoteTrack.lastChapterRead, localLastRead)
-        val updatedTrack = remoteTrack.copy(lastChapterRead = lastRead).toDbTrack()
+        val lastRead = max(remoteTrack.lastReadChapter, localLastRead)
+        val updatedTrack = remoteTrack.copy(lastReadChapter = lastRead).toDbTrack()
 
         try {
             // Trackers apply changes such as the status to this track; some return a search result

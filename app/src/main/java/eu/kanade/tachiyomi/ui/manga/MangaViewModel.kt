@@ -795,7 +795,7 @@ class MangaViewModel(
 
             val tracks = getTracks.await(mangaId)
             val maxChapterNumber = chapters.mapNotNull { it.number?.value }.maxOrNull() ?: 0.0
-            val shouldPromptTrackingUpdate = tracks.any { track -> maxChapterNumber > track.lastChapterRead }
+            val shouldPromptTrackingUpdate = tracks.any { track -> maxChapterNumber > track.lastReadChapter }
 
             if (!shouldPromptTrackingUpdate) return@launch
             if (autoTrackState == AutoTrackState.ALWAYS) {

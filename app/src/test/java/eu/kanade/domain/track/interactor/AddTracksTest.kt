@@ -48,7 +48,7 @@ class AddTracksTest {
         val track = addTracker(readChapters = 9)
 
         track.status shouldBe COMPLETED
-        track.lastChapterRead shouldBe 9.0
+        track.lastReadChapter shouldBe 9.0
         track.startDate shouldBe firstDay
         track.finishDate shouldBe lastDay
     }
@@ -79,7 +79,7 @@ class AddTracksTest {
         val track = addTracker(readChapters = 5)
 
         track.status shouldBe READING
-        track.lastChapterRead shouldBe 5.0
+        track.lastReadChapter shouldBe 5.0
         track.startDate shouldBe firstDay
         track.finishDate shouldBe null
     }
@@ -88,7 +88,7 @@ class AddTracksTest {
     fun `the decimals of the last read chapter are kept`() = runTest {
         val track = addTracker(readChapters = 5, extraChapter = "5.5")
 
-        track.lastChapterRead shouldBe 5.5
+        track.lastReadChapter shouldBe 5.5
     }
 
     /** Returns the track as the tracker has it in the end. */

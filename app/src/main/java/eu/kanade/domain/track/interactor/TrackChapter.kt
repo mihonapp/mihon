@@ -34,7 +34,7 @@ class TrackChapter(
 
             tracks.mapNotNull { track ->
                 val service = trackerManager.get(track.trackerId)
-                if (service == null || !service.isLoggedIn || chapterNumber <= track.lastChapterRead) {
+                if (service == null || !service.isLoggedIn || chapterNumber <= track.lastReadChapter) {
                     return@mapNotNull null
                 }
 
@@ -59,7 +59,7 @@ class TrackChapter(
                             )
                             val updatedTrack = refreshedTrack
                                 .toDomainTrack(idRequired = true)!!
-                                .copy(lastChapterRead = chapterNumber)
+                                .copy(lastReadChapter = chapterNumber)
                                 .toDbTrack()
                             // Trackers apply changes such as the status to this track; some return a search result
                             val _ = service.update(updatedTrack, true)

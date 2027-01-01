@@ -50,14 +50,14 @@ class AddTracks(
             val startDate = track.startDate ?: readDates.minOrNull()?.let(tracker::toTrackDate)
             var finishDate = track.finishDate
 
-            if (latestLocalReadChapterNumber > track.lastChapterRead) {
-                val updatedTrack = track.copy(lastChapterRead = latestLocalReadChapterNumber).toDbTrack()
+            if (latestLocalReadChapterNumber > track.lastReadChapter) {
+                val updatedTrack = track.copy(lastReadChapter = latestLocalReadChapterNumber).toDbTrack()
                 // Completes the track with today as its finish date when this was the last chapter
                 tracker.setRemoteLastChapterRead(updatedTrack, latestLocalReadChapterNumber.toInt())
                 // The call above only takes whole chapters
                 track = updatedTrack
                     .toDomainTrack(idRequired = false)!!
-                    .copy(lastChapterRead = latestLocalReadChapterNumber)
+                    .copy(lastReadChapter = latestLocalReadChapterNumber)
                 if (track.finishDate != finishDate) {
                     finishDate = finishDate ?: readDates.maxOrNull()?.let(tracker::toTrackDate) ?: track.finishDate
                 }

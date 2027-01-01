@@ -431,7 +431,7 @@ class TrackChapterSelectorViewModel(
 ) : ViewModel() {
 
     val state: StateFlow<TrackChapterSelectorViewModel.State>
-        field = MutableStateFlow<TrackChapterSelectorViewModel.State>(State(track.lastChapterRead.toInt()))
+        field = MutableStateFlow<TrackChapterSelectorViewModel.State>(State(track.lastReadChapter.toInt()))
 
     @AssistedFactory
     @ManualViewModelAssistedFactoryKey

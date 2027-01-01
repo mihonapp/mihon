@@ -46,13 +46,13 @@ class DelayedTrackingUpdateWorker(private val context: Context, workerParams: Wo
                     if (track == null) {
                         delayedTrackingStore.remove(it.trackId)
                     }
-                    track?.copy(lastChapterRead = it.lastChapterRead.toDouble())
+                    track?.copy(lastReadChapter = it.lastChapterRead.toDouble())
                 }
                 .forEach { track ->
                     logcat(LogPriority.DEBUG) {
-                        "Updating delayed track item: ${track.mangaId}, last chapter read: ${track.lastChapterRead}"
+                        "Updating delayed track item: ${track.mangaId}, last chapter read: ${track.lastReadChapter}"
                     }
-                    trackChapter.await(context, track.mangaId, track.lastChapterRead, setupJobOnFailure = false)
+                    trackChapter.await(context, track.mangaId, track.lastReadChapter, setupJobOnFailure = false)
                 }
         }
 
