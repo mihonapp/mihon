@@ -27,14 +27,13 @@ data class Chapter(
     val hasMusic: Boolean,
     val memo: JsonObject,
 ) {
-    val chapterNumber: Double
-        get() = number?.value ?: -1.0
+    fun isDuplicateOf(other: Chapter): Boolean {
+        if (number == null || number != other.number) return false
+        return volume == null || other.volume == null || volume == other.volume
+    }
 
     val scanlator: String?
         get() = scanlators.toScanlator()
-
-    val isRecognizedNumber: Boolean
-        get() = chapterNumber >= 0f
 
     companion object {
         /** Volume, then number. Chapters without a volume are last, because newer ones often have none yet. */
