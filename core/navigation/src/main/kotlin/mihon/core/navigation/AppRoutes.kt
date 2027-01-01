@@ -10,6 +10,14 @@ data object HomeRoute : NavKey
 data class DeepLinkRoute(val query: String) : NavKey
 
 @Serializable
+data class MangaShareLinkRoute(
+    val sourceId: Long,
+    val url: String,
+    val title: String,
+    val sourceName: String,
+) : NavKey
+
+@Serializable
 data class WebViewRoute(
     val url: String,
     val initialTitle: String? = null,

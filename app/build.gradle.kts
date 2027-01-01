@@ -310,6 +310,7 @@ dependencies {
     implementation(libs.reorderable)
     implementation(libs.bundles.markdown)
     implementation(libs.materialKolor)
+    implementation(libs.qrose)
 
     // Logging
     implementation(libs.logcat)
