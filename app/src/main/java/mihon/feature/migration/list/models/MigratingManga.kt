@@ -12,6 +12,7 @@ class MigratingManga(
     val chapterCount: Int,
     val latestChapter: Double?,
     val source: String,
+    val language: String,
     parentContext: CoroutineContext,
 ) {
     val migrationScope = CoroutineScope(parentContext + SupervisorJob() + Dispatchers.Default)
@@ -26,6 +27,7 @@ class MigratingManga(
             val chapterCount: Int,
             val latestChapter: Double?,
             val source: String,
+            val language: String,
         ) : SearchResult
     }
 }

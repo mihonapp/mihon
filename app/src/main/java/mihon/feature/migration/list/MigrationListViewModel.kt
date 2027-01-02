@@ -87,11 +87,13 @@ class MigrationListViewModel(
                     async {
                         val manga = getManga.await(it) ?: return@async null
                         val chapterInfo = getChapterInfo(it)
+                        val source = sourceManager.getOrStub(manga.source)
                         MigratingManga(
                             manga = manga,
                             chapterCount = chapterInfo.chapterCount,
                             latestChapter = chapterInfo.latestChapter,
-                            source = sourceManager.getOrStub(manga.source).getNameForMangaInfo(preferences),
+                            source = source.getNameForMangaInfo(preferences),
+                            language = manga.language ?: source.language,
                             parentContext = viewModelScope.coroutineContext,
                         )
                     }
@@ -112,12 +114,14 @@ class MigrationListViewModel(
 
     private suspend fun Manga.toSuccessSearchResult(): SearchResult.Success {
         val chapterInfo = getChapterInfo(id)
-        val source = sourceManager.getOrStub(source).getNameForMangaInfo(preferences)
+        val fetchedManga = getManga.await(id) ?: this
+        val source = sourceManager.getOrStub(source)
         return SearchResult.Success(
-            manga = this,
+            manga = fetchedManga,
             chapterCount = chapterInfo.chapterCount,
             latestChapter = chapterInfo.latestChapter,
-            source = source,
+            source = source.getNameForMangaInfo(preferences),
+            language = fetchedManga.language ?: source.language,
         )
     }
 

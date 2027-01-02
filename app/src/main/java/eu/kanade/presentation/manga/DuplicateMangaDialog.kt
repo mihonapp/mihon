@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastMaxOfOrNull
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import eu.kanade.presentation.browse.components.OtherLanguageBadge
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.presentation.manga.components.MangaCover
@@ -73,6 +74,7 @@ import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 @Composable
 fun DuplicateMangaDialog(
+    manga: Manga,
     duplicates: List<MangaWithChapterCount>,
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit,
@@ -82,6 +84,9 @@ fun DuplicateMangaDialog(
 ) {
     val context = LocalContext.current
     val sourceManager = remember { context.appGraph.sourceManager }
+    val expectedLanguage by produceState(initialValue = manga.language, manga) {
+        if (value == null) value = sourceManager.getOrStub(manga.source).language
+    }
     val minHeight = LocalPreferenceMinHeight.current
     val horizontalPadding = PaddingValues(horizontal = TabbedDialogPaddings.Horizontal)
     val horizontalPaddingModifier = Modifier.padding(horizontalPadding)
@@ -122,6 +127,7 @@ fun DuplicateMangaDialog(
                 ) {
                     DuplicateMangaListItem(
                         duplicate = it,
+                        expectedLanguage = expectedLanguage,
                         getSource = { sourceManager.getOrStub(it.manga.source) },
                         onMigrate = { onMigrate(it.manga) },
                         onDismissRequest = onDismissRequest,
@@ -166,6 +172,7 @@ fun DuplicateMangaDialog(
 @Composable
 private fun DuplicateMangaListItem(
     duplicate: MangaWithChapterCount,
+    expectedLanguage: String?,
     getSource: suspend () -> Source,
     onDismissRequest: () -> Unit,
     onOpenManga: () -> Unit,
@@ -208,6 +215,16 @@ private fun DuplicateMangaListItem(
                         duplicate.chapterCount.toInt(),
                         duplicate.chapterCount,
                     ),
+                )
+            }
+            BadgeGroup(
+                modifier = Modifier
+                    .padding(4.dp)
+                    .align(Alignment.TopEnd),
+            ) {
+                OtherLanguageBadge(
+                    language = manga.language ?: source?.language,
+                    expected = expectedLanguage,
                 )
             }
         }

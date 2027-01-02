@@ -126,6 +126,7 @@
     <string name="action_display_unread_badge">Unread chapters</string>
     <string name="action_display_local_badge">Local source</string>
     <string name="action_display_language_badge">Language</string>
+    <string name="action_display_content_rating_badge">Content rating</string>
     <string name="action_display_show_tabs">Show category tabs</string>
     <string name="action_display_show_number_of_items">Show number of items</string>
     <string name="action_display_show_continue_reading_button">Continue reading button</string>
@@ -619,6 +620,7 @@
 
       <!-- Browse section -->
     <string name="pref_hide_in_library_items">Hide entries already in library</string>
+    <string name="pref_show_content_rating">Show content rating on covers</string>
 
       <!-- Data and storage section -->
     <string name="pref_storage_location">Storage location</string>

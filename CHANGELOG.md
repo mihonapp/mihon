@@ -54,6 +54,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Add support for locked and scheduled chapters ([@AntsyLich](https://github.com/AntsyLich))
 - Add a chapter details sheet ([@AntsyLich](https://github.com/AntsyLich))
 - Add volume support across the app ([@AntsyLich](https://github.com/AntsyLich))
+- Show language and content rating badges on covers ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Changed
 - Use a new decoder for images Android can't decode itself, like AVIF, JPEG XL and HEIF, and support JPEG 2000 images ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3786](https://github.com/mihonapp/mihon/pull/3786))
