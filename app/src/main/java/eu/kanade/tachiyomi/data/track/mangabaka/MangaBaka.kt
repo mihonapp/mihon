@@ -39,6 +39,8 @@ class MangaBaka(
 
     override fun getLogo(): Int = R.drawable.brand_mangabaka
 
+    override fun mangaUrl(remoteId: String): String = "https://mangabaka.org/$remoteId"
+
     override fun getStatusList(): List<Long> {
         return listOf(READING, COMPLETED, PAUSED, DROPPED, PLAN_TO_READ, REREADING, CONSIDERING)
     }
@@ -69,18 +71,7 @@ class MangaBaka(
 
     override fun displayScore(track: DomainTrack): String = track.score.toInt().toString()
 
-    override suspend fun update(
-        track: Track,
-        didReadChapter: Boolean,
-    ): Track {
-        if (track.status != COMPLETED && didReadChapter) {
-            if (track.total_chapters > 0 && track.last_chapter_read.toLong() == track.total_chapters) {
-                track.status = COMPLETED
-            } else if (track.status != REREADING) {
-                track.status = READING
-            }
-        }
-
+    override suspend fun update(track: Track): Track {
         return api.updateLibManga(track)
     }
 

@@ -24,7 +24,6 @@ class TestTracker : BaseTracker(
 ) {
 
     val sentTracks = mutableListOf<DomainTrack>()
-    val sentDidReadChapter = mutableListOf<Boolean>()
 
     var isOffline = false
 
@@ -44,10 +43,9 @@ class TestTracker : BaseTracker(
 
     override fun getRereadingStatus() = REREADING
 
-    override suspend fun update(track: Track, didReadChapter: Boolean): Track {
+    override suspend fun update(track: Track): Track {
         if (isOffline) throw IOException()
         sentTracks += track.toDomainTrack(idRequired = false)!!
-        sentDidReadChapter += didReadChapter
         return track
     }
 

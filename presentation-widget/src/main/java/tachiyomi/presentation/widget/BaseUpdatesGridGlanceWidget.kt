@@ -97,9 +97,7 @@ abstract class BaseUpdatesGridGlanceWidget : GlanceAppWidget() {
             val flow = remember {
                 getUpdates
                     .subscribe(false, DateLimit)
-                    .map { rawData ->
-                        rawData.prepareData(context, rowCount, columnCount)
-                    }
+                    .map { it.prepareData(context, rowCount, columnCount) }
             }
             val data by flow.collectAsState(initial = null)
             UpdatesWidget(

@@ -56,6 +56,7 @@ class MangaRestorer(
                 },
                 tracks = backupManga.tracking.map { it.getTrackImpl(timeZone) },
                 excludedScanlators = backupManga.excludedScanlators,
+                includedLanguages = backupManga.includedLanguages,
             )
         }
 

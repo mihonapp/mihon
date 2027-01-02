@@ -91,6 +91,34 @@ class AddTracksTest {
         track.lastReadChapter shouldBe 5.5
     }
 
+    @Test
+    fun `a volume-only entry read to the end is completed`() = runTest {
+        val tracker = TestTracker().apply { supportsVolumes = true }
+        val item = trackedEntry(PLAN_TO_READ).apply {
+            total_volumes = 5
+            total_chapters = 9
+        }
+        val chapters = (1..5).map {
+            Chapter.create().copy(volume = MangaOrdinal.parse("$it"), read = true)
+        }
+        val history = listOf(lastRead, firstRead).map { History.create().copy(readAt = it) }
+
+        AddTracks(
+            upsertTrack = mockk(relaxed = true),
+            syncChapterProgressWithTrack = mockk(relaxed = true),
+            getChaptersByMangaId = mockk { coEvery { await(any()) } returns chapters },
+            trackerManager = mockk(),
+            getHistory = mockk { coEvery { await(any()) } returns history },
+        ).bind(tracker, item, mangaId = 1)
+
+        val track = tracker.sentTracks.single()
+        track.status shouldBe COMPLETED
+        track.lastReadVolume shouldBe 5.0
+        track.lastReadChapter shouldBe 9.0
+        track.startDate shouldBe firstDay
+        track.finishDate shouldBe lastDay
+    }
+
     /** Returns the track as the tracker has it in the end. */
     private suspend fun addTracker(
         readChapters: Int,
