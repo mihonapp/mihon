@@ -40,6 +40,8 @@ import com.github.chrisbanes.photoview.PhotoView
 import eu.kanade.tachiyomi.data.coil.ImageDecoder
 import eu.kanade.tachiyomi.data.coil.cropBorders
 import eu.kanade.tachiyomi.data.coil.webtoonStrips
+import eu.kanade.tachiyomi.ui.reader.viewer.bubble.BubbleImageView
+import eu.kanade.tachiyomi.ui.reader.viewer.bubble.PageBubbles
 import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonStripImageView
 import eu.kanade.tachiyomi.util.system.animatorDurationScale
 import eu.kanade.tachiyomi.util.view.isVisibleOnScreen
@@ -147,6 +149,14 @@ open class ReaderPageImageView @JvmOverloads constructor(
             }
         }
     }
+
+    protected fun setBubbles(bubbles: PageBubbles?) {
+        (pageView as? BubbleImageView)?.bubbles = bubbles
+    }
+
+    /** Shows or hides the speech bubble at [x], [y] of this view, and returns whether there is one. */
+    fun toggleBubbleAt(x: Float, y: Float): Boolean =
+        (pageView as? BubbleImageView)?.toggleBubbleAt(x, y) ?: false
 
     open fun onPageSelected(forward: Boolean) {
         with(pageView as? SubsamplingScaleImageView) {
@@ -292,7 +302,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
         if (pageView is SubsamplingScaleImageView) return
         removeView(pageView)
 
-        pageView = SubsamplingScaleImageView(context).apply {
+        pageView = BubbleImageView(context).apply {
             setDoubleTapZoomStyle(SubsamplingScaleImageView.ZOOM_FOCUS_CENTER)
             setPanLimit(SubsamplingScaleImageView.PAN_LIMIT_INSIDE)
             setMinimumTileDpi(180)

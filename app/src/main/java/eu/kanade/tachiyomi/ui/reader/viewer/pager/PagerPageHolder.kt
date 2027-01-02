@@ -7,8 +7,10 @@ import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageErrorView
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderProgressIndicator
+import eu.kanade.tachiyomi.ui.reader.viewer.bubble.loadPageBubbles
 import eu.kanade.tachiyomi.ui.reader.viewer.processPagedImage
 import eu.kanade.tachiyomi.widget.ViewPagerAdapter
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -157,14 +159,18 @@ class PagerPageHolder(
                 }
                 Triple(source, isAnimated, background)
             }
+            // The image view reads the source on its own thread, so the bubbles need their own
+            val bubbleSource = if (isAnimated) null else Buffer().apply { writeAll(source.peek()) }
+            val cropBorders = viewer.paged.page.cropBorders
             withContext(Dispatchers.Main) {
+                setBubbles(null)
                 setImage(
                     source,
                     isAnimated,
                     Config(
                         zoomDuration = viewer.general.doubleTapAnimDuration,
                         minimumScaleType = viewer.paged.page.imageScaleType.value,
-                        cropBorders = viewer.paged.page.cropBorders,
+                        cropBorders = cropBorders,
                         zoomStartPosition = viewer.imageZoomType,
                         landscapeZoom = viewer.paged.page.landscapeZoom,
                     ),
@@ -174,12 +180,26 @@ class PagerPageHolder(
                 }
                 removeErrorLayout()
             }
+            bubbleSource?.let { loadBubbles(it, cropBorders) }
         } catch (e: Throwable) {
             logcat(LogPriority.ERROR, e)
             withContext(Dispatchers.Main) {
                 setError(e)
             }
         }
+    }
+
+    private suspend fun loadBubbles(source: Buffer, cropBorders: Boolean) {
+        val bubbles = try {
+            withContext(Dispatchers.Default) { loadPageBubbles(source.inputStream(), cropBorders) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The page itself can still be read
+            logcat(LogPriority.ERROR, e)
+            return
+        }
+        setBubbles(bubbles)
     }
 
     /**
