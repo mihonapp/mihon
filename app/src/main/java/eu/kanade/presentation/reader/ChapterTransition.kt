@@ -40,7 +40,8 @@ import mihon.icons.materialsymbols.rounded.Info
 import mihon.icons.materialsymbols.roundedfilled.CheckCircle
 import mihon.icons.materialsymbols.roundedfilled.Warning
 import tachiyomi.domain.chapter.model.Chapter
-import tachiyomi.domain.chapter.service.calculateChapterGap
+import tachiyomi.domain.chapter.service.ChapterGap
+import tachiyomi.domain.chapter.service.calculateChapterGapInfo
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
@@ -66,7 +67,7 @@ fun ChapterTransition(
                     bottomChapter = currChapter,
                     bottomChapterDownloaded = currChapterDownloaded,
                     fallbackLabel = stringResource(MR.strings.transition_no_previous),
-                    chapterGap = calculateChapterGap(currChapter, goingToChapter),
+                    chapterGap = calculateChapterGapInfo(currChapter, goingToChapter),
                 )
             }
             is ChapterTransition.Next -> {
@@ -81,7 +82,7 @@ fun ChapterTransition(
                     bottomChapter = goingToChapter,
                     bottomChapterDownloaded = goingToChapterDownloaded,
                     fallbackLabel = stringResource(MR.strings.transition_no_next),
-                    chapterGap = calculateChapterGap(goingToChapter, currChapter),
+                    chapterGap = calculateChapterGapInfo(goingToChapter, currChapter),
                 )
             }
         }
@@ -97,7 +98,7 @@ private fun TransitionText(
     bottomChapter: Chapter?,
     bottomChapterDownloaded: Boolean,
     fallbackLabel: String,
-    chapterGap: Int,
+    chapterGap: ChapterGap,
 ) {
     Column(
         modifier = Modifier
@@ -121,9 +122,9 @@ private fun TransitionText(
         }
 
         if (bottomChapter != null) {
-            if (chapterGap > 0) {
+            if (chapterGap.count > 0) {
                 ChapterGapWarning(
-                    gapCount = chapterGap,
+                    chapterGap = chapterGap,
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                 )
             }
@@ -176,7 +177,7 @@ private fun NoChapterNotification(
 
 @Composable
 private fun ChapterGapWarning(
-    gapCount: Int,
+    chapterGap: ChapterGap,
     modifier: Modifier = Modifier,
 ) {
     OutlinedCard(
@@ -194,8 +195,13 @@ private fun ChapterGapWarning(
                 contentDescription = null,
             )
 
+            val plural = if (chapterGap.isVolume) {
+                MR.plurals.missing_volumes_warning
+            } else {
+                MR.plurals.missing_chapters_warning
+            }
             Text(
-                text = pluralStringResource(MR.plurals.missing_chapters_warning, count = gapCount, gapCount),
+                text = pluralStringResource(plural, count = chapterGap.count, chapterGap.count),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

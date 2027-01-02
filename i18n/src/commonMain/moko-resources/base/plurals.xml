@@ -61,6 +61,11 @@
         <item quantity="other">Missing %1$s chapters</item>
     </plurals>
 
+    <plurals name="missing_volumes">
+        <item quantity="one">Missing %1$s volume</item>
+        <item quantity="other">Missing %1$s volumes</item>
+    </plurals>
+
     <plurals name="manga_num_chapters">
         <item quantity="one">%1$s chapter</item>
         <item quantity="other">%1$s chapters</item>
@@ -104,6 +109,11 @@
     <plurals name="missing_chapters_warning">
         <item quantity="one">Skipping %d chapter, either the source is missing it or it has been filtered out</item>
         <item quantity="other">Skipping %d chapters, either the source is missing them or they have been filtered out</item>
+    </plurals>
+
+    <plurals name="missing_volumes_warning">
+        <item quantity="one">Skipping %d volume, either the source is missing it or it has been filtered out</item>
+        <item quantity="other">Skipping %d volumes, either the source is missing them or they have been filtered out</item>
     </plurals>
 
     <plurals name="notification_new_chapters_summary">
