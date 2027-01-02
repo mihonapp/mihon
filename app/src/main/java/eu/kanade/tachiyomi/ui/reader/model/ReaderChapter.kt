@@ -29,6 +29,8 @@ data class ReaderChapter(private val loadedChapter: Chapter) {
 
     var requestedPage: Int = 0
 
+    var isLockIgnored = false
+
     private var references = 0
 
     fun update(transform: (Chapter) -> Chapter) {
@@ -52,6 +54,9 @@ data class ReaderChapter(private val loadedChapter: Chapter) {
     }
 
     sealed interface State {
+        val isLocked: Boolean
+            get() = this is Loaded && pages.first() is LockedPage
+
         data object Wait : State
         data object Loading : State
         data class Error(val error: Throwable) : State

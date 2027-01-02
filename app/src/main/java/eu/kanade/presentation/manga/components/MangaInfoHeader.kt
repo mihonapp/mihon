@@ -1,5 +1,6 @@
 package eu.kanade.presentation.manga.components
 
+import android.graphics.Bitmap
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -16,11 +17,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.appendInlineContent
@@ -36,10 +39,12 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,14 +52,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -62,10 +72,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.get
+import coil3.BitmapImage
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import coil3.request.crossfade
 import com.mikepenz.markdown.model.markdownAnnotator
 import com.mikepenz.markdown.model.markdownAnnotatorConfig
@@ -74,13 +88,17 @@ import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.util.icon
 import eu.kanade.presentation.util.labelRes
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.coil.SourceImage
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.util.lang.toLocalDate
 import eu.kanade.tachiyomi.util.system.copyToClipboard
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.automirroredrounded.KeyboardArrowRight
 import mihon.icons.materialsymbols.rounded.Check
 import mihon.icons.materialsymbols.rounded.Favorite
 import mihon.icons.materialsymbols.rounded.HourglassEmpty
@@ -97,7 +115,6 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaStatus
 import tachiyomi.domain.source.model.legacyLang
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.TextButton
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
@@ -108,41 +125,139 @@ import kotlin.math.roundToInt
 import kotlin.time.Clock
 
 @Composable
+fun MangaBanner(
+    image: SourceImage,
+    onLoad: (statusBarColor: Color) -> Unit,
+    onError: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val backgroundColor = MaterialTheme.colorScheme.background
+    val statusBarHeight = WindowInsets.statusBars.getTop(LocalDensity.current)
+    val currentOnLoad by rememberUpdatedState(onLoad)
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    var bitmap by remember(image) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(bitmap, size, statusBarHeight) {
+        val loadedBitmap = bitmap ?: return@LaunchedEffect
+        if (size == IntSize.Zero) return@LaunchedEffect
+        val color = withContext(Dispatchers.Default) {
+            loadedBitmap.averageTopColor(size, statusBarHeight)
+        }
+        currentOnLoad(color)
+    }
+    val request = remember(context, image) {
+        ImageRequest.Builder(context)
+            .data(image)
+            .crossfade(true)
+            .allowHardware(false)
+            .build()
+    }
+    AsyncImage(
+        model = request,
+        placeholder = PlaceholderPainter,
+        contentDescription = null,
+        onSuccess = { bitmap = (it.result.image as? BitmapImage)?.bitmap },
+        onError = { onError() },
+        contentScale = ContentScale.Crop,
+        modifier = modifier
+            .fillMaxWidth()
+            .onSizeChanged { size = it }
+            .drawWithCache {
+                val gradient = Brush.verticalGradient(
+                    0f to backgroundColor.copy(alpha = 0f),
+                    0.35f to backgroundColor.copy(alpha = 0.12f),
+                    0.65f to backgroundColor.copy(alpha = 0.62f),
+                    1f to backgroundColor,
+                )
+                onDrawWithContent {
+                    drawContent()
+                    drawRect(brush = gradient)
+                }
+            },
+    )
+}
+
+private fun Bitmap.averageTopColor(size: IntSize, height: Int): Color {
+    val scale = maxOf(size.width.toFloat() / this.width, size.height.toFloat() / this.height)
+    val visibleWidth = size.width / scale
+    val left = (this.width - visibleWidth) / 2
+    val top = (this.height - size.height / scale) / 2
+
+    val rows = 4
+    val columns = 32
+    val samples = rows * columns
+    var redSum = 0f
+    var greenSum = 0f
+    var blueSum = 0f
+    for (row in 0 until rows) {
+        val y = (top + height / scale * (row + 0.5f) / rows).toInt().coerceIn(0, this.height - 1)
+        for (column in 0 until columns) {
+            val x = (left + visibleWidth * (column + 0.5f) / columns).toInt().coerceIn(0, width - 1)
+            val color = Color(this[x, y])
+            redSum += color.red
+            greenSum += color.green
+            blueSum += color.blue
+        }
+    }
+    return Color(
+        red = redSum / samples,
+        green = greenSum / samples,
+        blue = blueSum / samples,
+    )
+}
+
+internal val PlaceholderPainter = ColorPainter(Color(0x1F888888))
+
+@Composable
 fun MangaInfoBox(
     isTabletUi: Boolean,
     appBarPadding: Dp,
     manga: Manga,
+    banner: String?,
+    onBannerError: () -> Unit,
     source: Source,
     sourceName: String,
     isStubSource: Boolean,
     onCoverClick: () -> Unit,
+    onDetailsClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    onTitlePlaced: (distanceToAppBar: Float) -> Unit = {},
+    onBannerLoad: (statusBarColor: Color) -> Unit = {},
 ) {
     Box(modifier = modifier) {
         // Backdrop
-        val backdropGradientColors = listOf(
-            Color.Transparent,
-            MaterialTheme.colorScheme.background,
-        )
-        AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(manga)
-                .crossfade(true)
-                .build(),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .matchParentSize()
-                .drawWithContent {
-                    drawContent()
-                    drawRect(
-                        brush = Brush.verticalGradient(colors = backdropGradientColors),
-                    )
-                }
-                .blur(4.dp)
-                .alpha(0.2f),
-        )
+        if (banner == null) {
+            val backdropGradientColors = listOf(
+                Color.Transparent,
+                MaterialTheme.colorScheme.background,
+            )
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(manga)
+                    .crossfade(true)
+                    .build(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .matchParentSize()
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(
+                            brush = Brush.verticalGradient(colors = backdropGradientColors),
+                        )
+                    }
+                    .blur(4.dp)
+                    .alpha(0.2f),
+            )
+        } else if (!isTabletUi) {
+            MangaBanner(
+                image = SourceImage(manga.source, banner),
+                onLoad = onBannerLoad,
+                onError = onBannerError,
+                modifier = Modifier.height(appBarPadding + 100.dp),
+            )
+        }
 
         // Manga & source info
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
@@ -154,7 +269,9 @@ fun MangaInfoBox(
                     sourceName = sourceName,
                     isStubSource = isStubSource,
                     onCoverClick = onCoverClick,
+                    onDetailsClick = onDetailsClick,
                     doSearch = doSearch,
+                    onTitlePlaced = onTitlePlaced,
                 )
             } else {
                 MangaAndSourceTitlesLarge(
@@ -164,6 +281,7 @@ fun MangaInfoBox(
                     sourceName = sourceName,
                     isStubSource = isStubSource,
                     onCoverClick = onCoverClick,
+                    onDetailsClick = onDetailsClick,
                     doSearch = doSearch,
                 )
             }
@@ -185,7 +303,7 @@ fun MangaActionRow(
     onEditCategory: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val defaultActionButtonColor = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
+    val defaultActionButtonColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     // TODO: show something better when using custom interval
     val nextUpdateDays = remember(nextUpdate) {
@@ -349,6 +467,7 @@ private fun MangaAndSourceTitlesLarge(
     sourceName: String,
     isStubSource: Boolean,
     onCoverClick: () -> Unit,
+    onDetailsClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
 ) {
     Column(
@@ -369,6 +488,8 @@ private fun MangaAndSourceTitlesLarge(
         Spacer(modifier = Modifier.height(16.dp))
         MangaContentInfo(
             title = manga.title,
+            altTitles = manga.altTitles,
+            onAltTitlesClick = onDetailsClick,
             author = manga.author,
             artist = manga.artist,
             status = manga.status,
@@ -389,12 +510,16 @@ private fun MangaAndSourceTitlesSmall(
     sourceName: String,
     isStubSource: Boolean,
     onCoverClick: () -> Unit,
+    onDetailsClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
+    onTitlePlaced: (distanceToAppBar: Float) -> Unit,
 ) {
+    val topPadding = 16.dp
+    val topPaddingPx = with(LocalDensity.current) { topPadding.toPx() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, top = appBarPadding + 16.dp, end = 16.dp),
+            .padding(start = 16.dp, top = appBarPadding + topPadding, end = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -410,10 +535,13 @@ private fun MangaAndSourceTitlesSmall(
             onClick = onCoverClick,
         )
         Column(
+            modifier = Modifier.onPlaced { onTitlePlaced(topPaddingPx + it.positionInParent().y) },
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             MangaContentInfo(
                 title = manga.title,
+                altTitles = manga.altTitles,
+                onAltTitlesClick = onDetailsClick,
                 author = manga.author,
                 artist = manga.artist,
                 status = manga.status,
@@ -429,6 +557,8 @@ private fun MangaAndSourceTitlesSmall(
 @Composable
 private fun ColumnScope.MangaContentInfo(
     title: String,
+    altTitles: List<String>,
+    onAltTitlesClick: () -> Unit,
     author: String?,
     artist: String?,
     status: MangaStatus,
@@ -457,6 +587,28 @@ private fun ColumnScope.MangaContentInfo(
     )
 
     Spacer(modifier = Modifier.height(2.dp))
+
+    if (altTitles.isNotEmpty()) {
+        Row(
+            modifier = Modifier
+                .secondaryItemAlpha()
+                .clickableNoIndication(onClick = onAltTitlesClick),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = altTitles.joinToString(" · "),
+                style = MaterialTheme.typography.titleSmall,
+                overflow = TextOverflow.Ellipsis,
+                maxLines = 1,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Icon(
+                imageVector = MaterialSymbols.AutoMirroredRounded.KeyboardArrowRight,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+    }
 
     Row(
         modifier = Modifier.secondaryItemAlpha(),

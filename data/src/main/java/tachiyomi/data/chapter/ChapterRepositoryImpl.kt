@@ -1,7 +1,6 @@
 package tachiyomi.data.chapter
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
-import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -17,7 +16,6 @@ import tachiyomi.data.subscribeToList
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterRemoteUpdate
 import tachiyomi.domain.chapter.model.ChapterStats
-import tachiyomi.domain.chapter.model.ChapterSummary
 import tachiyomi.domain.chapter.model.ChapterThumbnail
 import tachiyomi.domain.chapter.model.ChapterUpdate
 import tachiyomi.domain.chapter.model.ContentAccess
@@ -59,7 +57,7 @@ class ChapterRepositoryImpl(
                     remoteNumber = chapter.number,
                     remoteLanguage = chapter.language,
                     remoteContentAccess = chapter.contentAccess.code.toLong(),
-                    remoteUnlockAt = (chapter.contentAccess as? ContentAccess.Scheduled)?.unlockAt,
+                    remoteUnlockAt = chapter.contentAccess.unlockAt,
                     remoteNote = chapter.note,
                     remoteThumbnail = chapter.thumbnail,
                     remoteStats = chapter.stats,
@@ -83,7 +81,7 @@ class ChapterRepositoryImpl(
                     remoteNumber = chapterUpdate.number,
                     remoteLanguage = chapterUpdate.language,
                     remoteContentAccess = chapterUpdate.contentAccess.code.toLong(),
-                    remoteUnlockAt = (chapterUpdate.contentAccess as? ContentAccess.Scheduled)?.unlockAt,
+                    remoteUnlockAt = chapterUpdate.contentAccess.unlockAt,
                     remoteNote = chapterUpdate.note,
                     remoteThumbnail = chapterUpdate.thumbnail,
                     remoteStats = chapterUpdate.stats,
@@ -92,6 +90,7 @@ class ChapterRepositoryImpl(
                     remoteDateUpload = chapterUpdate.dateUpload,
                     id = chapterUpdate.id,
                     remoteMemo = chapterUpdate.memo,
+                    stateDateFetch = chapterUpdate.dateFetch,
                 )
             }
             stored
@@ -112,11 +111,11 @@ class ChapterRepositoryImpl(
         }
     }
 
-    override suspend fun getChapterByMangaId(mangaId: Long, applyScanlatorFilter: Boolean): List<Chapter> {
+    override suspend fun getChapterByMangaId(mangaId: Long, applyChapterFilters: Boolean): List<Chapter> {
         return database.chapterQueries
             .getChaptersByMangaId(
                 mangaId = mangaId,
-                applyScanlatorFilter = applyScanlatorFilter.toLong(),
+                applyChapterFilters = applyChapterFilters.toLong(),
                 mapper = ::mapChapter,
             )
             .awaitAsList()
@@ -127,14 +126,6 @@ class ChapterRepositoryImpl(
             .getChaptersByMangaIds(mangaIds, ::mapChapter)
             .awaitAsList()
             .groupBy { it.mangaId }
-    }
-
-    override suspend fun getChapterSummaryByMangaId(mangaId: Long): ChapterSummary {
-        return database.chapterQueries
-            .getChapterSummaryByMangaId(mangaId) { total, latestChapterNumber ->
-                ChapterSummary(chapterCount = total, latestChapterNumber = latestChapterNumber)
-            }
-            .awaitAsOne()
     }
 
     override suspend fun getScanlatorsByMangaId(mangaId: Long): List<String> {
@@ -152,10 +143,22 @@ class ChapterRepositoryImpl(
             .map { scanlators -> scanlators.flatMap { it.ifEmpty { listOf("") } }.distinct() }
     }
 
+    override fun getLanguagesByMangaIdAsFlow(mangaId: Long): Flow<List<String>> {
+        return database.chapterQueries
+            .getLanguagesByMangaId(mangaId)
+            .subscribeToList()
+    }
+
     override suspend fun getBookmarkedChaptersByMangaId(mangaId: Long): List<Chapter> {
         return database.chapterQueries
             .getBookmarkedChaptersByMangaId(mangaId, ::mapChapter)
             .awaitAsList()
+    }
+
+    override fun getLockedUnreadLibraryChaptersAsFlow(): Flow<List<Chapter>> {
+        return database.chapterQueries
+            .getLockedUnreadLibraryChapters(::mapChapter)
+            .subscribeToList()
     }
 
     override suspend fun getChapterById(id: Long): Chapter? {
@@ -164,11 +167,11 @@ class ChapterRepositoryImpl(
             .awaitAsOneOrNull()
     }
 
-    override suspend fun getChapterByMangaIdAsFlow(mangaId: Long, applyScanlatorFilter: Boolean): Flow<List<Chapter>> {
+    override suspend fun getChapterByMangaIdAsFlow(mangaId: Long, applyChapterFilters: Boolean): Flow<List<Chapter>> {
         return database.chapterQueries
             .getChaptersByMangaId(
                 mangaId = mangaId,
-                applyScanlatorFilter = applyScanlatorFilter.toLong(),
+                applyChapterFilters = applyChapterFilters.toLong(),
                 mapper = ::mapChapter,
             )
             .subscribeToList()

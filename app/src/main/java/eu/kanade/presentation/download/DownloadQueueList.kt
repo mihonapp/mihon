@@ -44,6 +44,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.DropdownMenu
+import eu.kanade.presentation.manga.components.ChapterLanguageLabel
+import eu.kanade.presentation.manga.components.languageIfOther
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.download.DownloadQueueSection
@@ -347,12 +349,17 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
                         )
                     }
                 }
-                Text(
-                    text = download.chapter.name,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    download.chapter.languageIfOther(download.manga)?.let {
+                        ChapterLanguageLabel(language = it, modifier = Modifier.padding(end = 4.dp))
+                    }
+                    Text(
+                        text = download.chapter.name,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 LinearProgressIndicator(
                     progress = { animatedProgress },
                     modifier = Modifier

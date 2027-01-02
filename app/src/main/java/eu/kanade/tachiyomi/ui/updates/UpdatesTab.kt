@@ -9,12 +9,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.result.LocalResultEventBus
 import androidx.navigation3.runtime.result.ResultEffect
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import eu.kanade.presentation.manga.components.ChapterInfoSheet
 import eu.kanade.presentation.updates.UpdateScreen
 import eu.kanade.presentation.updates.UpdatesDeleteConfirmationDialog
 import eu.kanade.presentation.updates.UpdatesFilterDialog
 import eu.kanade.tachiyomi.ui.home.ShowBottomNavEvent
 import eu.kanade.tachiyomi.ui.home.TopLevelRoute
 import eu.kanade.tachiyomi.ui.main.MainActivity
+import eu.kanade.tachiyomi.ui.manga.openChapterInWebView
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.updates.UpdatesViewModel.Event
 import kotlinx.coroutines.flow.collectLatest
@@ -51,6 +53,7 @@ fun UpdatesTab() {
             val intent = ReaderActivity.newIntent(context, it.update.mangaId, it.update.chapterId)
             context.startActivity(intent)
         },
+        onShowChapterInfo = viewModel::showChapterInfo,
         onCalendarClicked = { navigator.push(UpcomingRoute) },
         onFilterClicked = viewModel::showFilterDialog,
         hasActiveFilters = state.hasActiveFilters,
@@ -68,6 +71,30 @@ fun UpdatesTab() {
             UpdatesFilterDialog(
                 onDismissRequest = onDismissDialog,
                 viewModel = settingsViewModel,
+            )
+        }
+        is UpdatesViewModel.Dialog.ChapterInfo -> {
+            ChapterInfoSheet(
+                chapter = dialog.chapter,
+                manga = dialog.manga,
+                isDownloaded = false,
+                onLoad = {
+                    onDismissDialog()
+                    val intent = ReaderActivity.newIntent(
+                        context,
+                        dialog.manga.id,
+                        dialog.chapter.id,
+                        loadLocked = true,
+                    )
+                    context.startActivity(intent)
+                },
+                onOpenInWebView = dialog.source?.let { source ->
+                    {
+                        onDismissDialog()
+                        openChapterInWebView(navigator, dialog.chapter, source)
+                    }
+                },
+                onDismissRequest = onDismissDialog,
             )
         }
         null -> {}

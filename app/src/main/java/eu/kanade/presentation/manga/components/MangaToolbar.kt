@@ -1,21 +1,26 @@
 package eu.kanade.presentation.manga.components
 
-import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.AppBarTitle
 import eu.kanade.presentation.components.DownloadDropdownMenu
 import eu.kanade.presentation.manga.DownloadAction
+import eu.kanade.presentation.util.LocalStatusBarBackground
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.FilterList
@@ -46,21 +51,37 @@ fun MangaToolbar(
 
     titleAlphaProvider: () -> Float,
     backgroundAlphaProvider: () -> Float,
+    hasBanner: Boolean,
+    statusBarColor: Color?,
     modifier: Modifier = Modifier,
 ) {
     val isActionMode = actionModeCounter > 0
+    val backgroundColor = MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp)
+    val backgroundAlpha = { if (isActionMode) 1f else backgroundAlphaProvider() }
+    val currentBackgroundAlpha by rememberUpdatedState(backgroundAlpha)
+    val isMostlyTransparent by remember { computedStateOf { currentBackgroundAlpha() < 0.5f } }
+    LocalStatusBarBackground.current.Provide(statusBarColor.takeIf { isMostlyTransparent })
+    val buttonBackgroundColor = if (hasBanner && !isActionMode) {
+        backgroundColor.copy(alpha = 0.6f)
+    } else {
+        Color.Transparent
+    }
     AppBar(
         titleContent = {
             if (isActionMode) {
                 AppBarTitle(actionModeCounter.toString())
             } else {
-                AppBarTitle(title, modifier = Modifier.alpha(titleAlphaProvider()))
+                AppBarTitle(
+                    title = title,
+                    modifier = Modifier.graphicsLayer { alpha = titleAlphaProvider() },
+                )
             }
         },
-        modifier = modifier,
-        backgroundColor = MaterialTheme.colorScheme
-            .surfaceColorAtElevation(3.dp)
-            .copy(alpha = if (isActionMode) 1f else backgroundAlphaProvider()),
+        modifier = modifier.drawBehind {
+            drawRect(backgroundColor.copy(alpha = backgroundAlpha()))
+        },
+        backgroundColor = Color.Transparent,
+        buttonBackgroundColor = buttonBackgroundColor,
         navigateUp = navigateUp,
         actions = {
             var downloadExpanded by remember { mutableStateOf(false) }
@@ -73,7 +94,7 @@ fun MangaToolbar(
                 )
             }
 
-            val filterTint = if (hasFilters) MaterialTheme.colorScheme.active else LocalContentColor.current
+            val filterTint = MaterialTheme.colorScheme.active.takeIf { hasFilters }
             AppBarActions(
                 actions = buildList {
                     if (isActionMode) {
@@ -147,6 +168,10 @@ fun MangaToolbar(
                         ),
                     )
                 },
+                buttonColors = IconButtonDefaults.iconButtonColors(
+                    containerColor = buttonBackgroundColor,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ),
             )
         },
         isActionMode = isActionMode,
