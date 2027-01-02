@@ -175,7 +175,8 @@ WHERE id = :id;
 
 updateRemote:
 UPDATE chapter
-SET remote_name = :remoteName,
+SET remote_url = :remoteUrl,
+    remote_name = :remoteName,
     remote_scanlators = :remoteScanlators,
     remote_volume = :remoteVolume,
     remote_number = :remoteNumber,

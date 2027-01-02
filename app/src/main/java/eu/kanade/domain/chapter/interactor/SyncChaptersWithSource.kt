@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
+import mihon.core.common.MangaOrdinal
 import tachiyomi.data.chapter.ChapterSanitizer
 import tachiyomi.domain.chapter.interactor.ShouldUpdateDbChapter
 import tachiyomi.domain.chapter.model.Chapter
@@ -85,7 +86,6 @@ class SyncChaptersWithSource(
         val newChapters = mutableListOf<Chapter>()
         val updatedChapters = mutableListOf<ChapterRemoteUpdate>()
         val openedChapters = mutableListOf<Chapter>()
-        val sourceUrls = mutableSetOf<String>()
 
         // Used to not set upload date of older chapters
         // to a higher value than newer chapters
@@ -107,10 +107,15 @@ class SyncChaptersWithSource(
         // Recognize chapter numbers, from the whole list since names alone don't always tell.
         val recognizedChapters = ChapterRecognition.parseChapterNumbers(manga.title, preparedChapters)
 
-        for (chapter in recognizedChapters) {
-            if (!sourceUrls.add(chapter.url)) continue
+        val incoming = recognizedChapters.distinctBy { it.url }
+        val sourceUrls = incoming.mapTo(mutableSetOf()) { it.url }
+        val missing = dbChapters.filter { it.url !in sourceUrls }
+        val replacements = matchChangedUrls(missing, incoming, dbChaptersByUrl)
+        val replacedIds = replacements.values.mapTo(mutableSetOf()) { it.id }
+        val removedChapters = missing.filterNot { it.id in replacedIds }
 
-            val dbChapter = dbChaptersByUrl[chapter.url]
+        for (chapter in incoming) {
+            val dbChapter = dbChaptersByUrl[chapter.url] ?: replacements[chapter.url]
 
             if (dbChapter == null) {
                 val toAddChapter = if (chapter.dateUpload == null) {
@@ -151,6 +156,7 @@ class SyncChaptersWithSource(
                     updatedChapters.add(
                         ChapterRemoteUpdate(
                             id = dbChapter.id,
+                            url = chapter.url,
                             name = chapter.name,
                             volume = chapter.volume,
                             number = chapter.number,
@@ -170,8 +176,6 @@ class SyncChaptersWithSource(
                 }
             }
         }
-
-        val removedChapters = dbChapters.filterNot { it.url in sourceUrls }
 
         // The source no longer lists these, so their queued downloads could only fail
         removedChapters.mapNotNull { downloadManager.getQueuedDownloadOrNull(it.id) }
@@ -265,4 +269,36 @@ class SyncChaptersWithSource(
             it.url in changedOrDuplicateReadUrls || it.isExcluded()
         } + openedReleases
     }
+
+    private fun matchChangedUrls(
+        missing: List<Chapter>,
+        incoming: List<Chapter>,
+        dbChaptersByUrl: Map<String, Chapter>,
+    ): Map<String, Chapter> {
+        if (missing.isEmpty()) return emptyMap()
+
+        val unmatchedIncoming = incoming.filterNot { it.url in dbChaptersByUrl }
+        if (unmatchedIncoming.isEmpty()) return emptyMap()
+
+        val uniqueMissing = missing.uniqueByRelease()
+        val uniqueIncoming = unmatchedIncoming.uniqueByRelease()
+        return uniqueIncoming.mapNotNull { (release, replacement) ->
+            uniqueMissing[release]?.let { original -> replacement.url to original }
+        }.toMap()
+    }
+
+    private fun List<Chapter>.uniqueByRelease(): Map<Release, Chapter> =
+        groupBy { it.release() }
+            .mapNotNull { (release, chapters) -> chapters.singleOrNull()?.let { release to it } }
+            .toMap()
+
+    private fun Chapter.release() = Release(name, number, volume, scanlators, language)
+
+    private data class Release(
+        val name: String,
+        val number: MangaOrdinal?,
+        val volume: MangaOrdinal?,
+        val scanlators: List<String>,
+        val language: String?,
+    )
 }
