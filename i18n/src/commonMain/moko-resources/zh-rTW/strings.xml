@@ -952,4 +952,9 @@
     <string name="content_rating_adults">僅限成人</string>
     <string name="upcoming">即將推出</string>
     <string name="show_chapter_thumbnail">章節縮圖</string>
+    <string name="pref_time_format">時間格式</string>
+    <string name="follow_system">跟隨系統</string>
+    <string name="follow_language">跟隨語言</string>
+    <string name="time_24_hours">24 小時制</string>
+    <string name="time_12_hours">12 小時制</string>
 </resources>

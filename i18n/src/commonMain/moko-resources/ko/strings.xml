@@ -89,7 +89,7 @@
     <string name="ext_untrusted">신뢰되지않음</string>
     <string name="ext_uninstall">삭제</string>
     <string name="untrusted_extension">신뢰할 수 없는 확장 앱</string>
-    <string name="untrusted_extension_message">일부 악의적인 확장 앱은 Mihon에 저장된 로그인 정보를 읽거나 임의의 코드를 실행할 수도 있습니다. \n \n이 확장 앱을 신뢰하면 이러한 위험에 노출될 수 있습니다.</string>
+    <string name="untrusted_extension_message">일부 악의적인 확장 앱은 저장된 로그인 정보를 읽거나 임의의 코드를 실행할 수도 있습니다.\n\n이 확장 앱을 신뢰하면 이러한 위험에 노출될 수 있습니다.</string>
     <string name="pref_fullscreen">전체화면</string>
     <string name="pref_double_tap_anim_speed">더블 탭 애니메이션 속도</string>
     <string name="pref_show_page_number">페이지 번호 표시</string>
@@ -754,7 +754,7 @@
     <string name="pref_update_library_manga_titles">라이브러리 만화 타이틀을 원본과 일치하도록 업데이트</string>
     <string name="pref_update_library_manga_titles_summary">경고: 만화의 이름이 변경될 경우 다운로드 대기열에서 (존재할 경우) 제거됩니다.</string>
     <string name="pref_incognito_mode_extension_summary">확장 앱 읽기 기록 중지</string>
-    <string name="logging_in">로그 기록 중…</string>
+    <string name="logging_in">로그인 중…</string>
     <string name="author">저자</string>
     <string name="artist">아티스트</string>
     <string name="possible_duplicates_title">중복 가능</string>
