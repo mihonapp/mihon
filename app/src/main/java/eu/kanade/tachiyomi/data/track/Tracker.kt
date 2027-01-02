@@ -39,6 +39,8 @@ interface Tracker {
     @DrawableRes
     fun getLogo(): Int
 
+    fun mangaUrl(remoteId: String): String? = null
+
     fun getStatusList(): List<Long>
 
     fun getStatus(status: Long): StringResource?

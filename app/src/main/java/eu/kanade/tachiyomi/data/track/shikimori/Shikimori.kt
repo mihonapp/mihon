@@ -104,6 +104,8 @@ class Shikimori(
 
     override fun getLogo() = R.drawable.brand_shikimori
 
+    override fun mangaUrl(remoteId: String): String = "https://shikimori.io/mangas/$remoteId"
+
     override fun getStatusList(): List<Long> {
         return listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ, REREADING)
     }

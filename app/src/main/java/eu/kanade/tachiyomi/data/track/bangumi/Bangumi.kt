@@ -81,6 +81,8 @@ class Bangumi(
 
     override fun getLogo() = R.drawable.brand_bangumi
 
+    override fun mangaUrl(remoteId: String): String = "https://bangumi.tv/subject/$remoteId"
+
     override fun getStatusList(): List<Long> {
         return listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ)
     }
