@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.data.backup.models.StringPreferenceValue
 import eu.kanade.tachiyomi.data.backup.models.StringSetPreferenceValue
 import eu.kanade.tachiyomi.data.library.LibraryUpdateWorker
 import eu.kanade.tachiyomi.source.sourcePreferences
+import mihon.domain.translate.service.TapToTranslatePreferences
 import tachiyomi.core.common.preference.AndroidPreferenceStore
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.plusAssign
@@ -120,7 +121,9 @@ class PreferenceRestorer(
         backupCategoriesById: Map<String, BackupCategory>,
         categoriesByName: Map<String, Category>,
     ): Boolean {
-        val categoryPreferences = LibraryPreferences.categoryPreferenceKeys + DownloadPreferences.categoryPreferenceKeys
+        val categoryPreferences = LibraryPreferences.categoryPreferenceKeys +
+            DownloadPreferences.categoryPreferenceKeys +
+            TapToTranslatePreferences.categoryPreferenceKeys
         if (key !in categoryPreferences) return false
 
         val ids = value.mapNotNull {

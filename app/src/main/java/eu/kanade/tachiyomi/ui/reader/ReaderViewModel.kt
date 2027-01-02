@@ -77,6 +77,8 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.data.cache.ChapterCache
+import mihon.domain.translate.interactor.FindEnglishChapters
+import mihon.domain.translate.interactor.GetTapToTranslate
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
@@ -130,6 +132,8 @@ class ReaderViewModel(
     private val coverCache: CoverCache,
     private val chapterCache: ChapterCache,
     private val downloadCache: DownloadCache,
+    private val getTapToTranslate: GetTapToTranslate,
+    private val findEnglishChapters: FindEnglishChapters,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -378,6 +382,9 @@ class ReaderViewModel(
                     { it === activeChapter },
                     manga,
                     source,
+                    sourceManager,
+                    getTapToTranslate,
+                    findEnglishChapters,
                 )
 
                 chapterList = loadChapterList()

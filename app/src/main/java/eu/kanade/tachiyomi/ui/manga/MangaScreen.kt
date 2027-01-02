@@ -35,6 +35,7 @@ import eu.kanade.presentation.manga.components.MangaCoverDialog
 import eu.kanade.presentation.manga.components.MangaDetailsSheet
 import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
 import eu.kanade.presentation.manga.components.SetIntervalDialog
+import eu.kanade.presentation.manga.components.TapToTranslateDialog
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import eu.kanade.presentation.more.settings.screen.openSettings
 import eu.kanade.presentation.util.LEGACY_STORAGE_PERMISSION
@@ -56,6 +57,7 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.navigation.BrowseSourceRoute
 import mihon.core.navigation.CategoryRoute
+import mihon.core.navigation.EnglishSearchRoute
 import mihon.core.navigation.GlobalSearchRoute
 import mihon.core.navigation.HomeRoute
 import mihon.core.navigation.LocalAssistUrl
@@ -159,6 +161,7 @@ fun MangaScreen(
                 )
             }
         },
+        onTapToTranslateClicked = viewModel::showTapToTranslateDialog,
         onTagSearch = { performGenreSearch(navigator, resultEventBus, it, viewModel.source!!) },
         onFilterButtonClicked = viewModel::showSettingsDialog,
         onRefresh = viewModel::fetchAllFromSource,
@@ -282,6 +285,13 @@ fun MangaScreen(
                 openChapterInWebView(navigator, dialog.item.chapter, successState.source)
             }.takeIf { isHttpSource },
             onDismissRequest = onDismissRequest,
+        )
+        MangaViewModel.Dialog.TapToTranslate -> TapToTranslateDialog(
+            isEnabled = successState.isTapToTranslateEnabled,
+            englishTitle = successState.englishVersion,
+            onDismissRequest = onDismissRequest,
+            onEnabledChange = viewModel::setTapToTranslate,
+            onChooseEnglishVersion = { navigator.push(EnglishSearchRoute(successState.manga.id)) },
         )
         MangaViewModel.Dialog.DetailsSheet -> MangaDetailsSheet(
             manga = successState.manga,

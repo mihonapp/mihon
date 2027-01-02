@@ -13,14 +13,17 @@ import eu.kanade.tachiyomi.ui.reader.viewer.bubble.EnglishChapter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import logcat.LogPriority
 import mihon.core.archive.archiveReader
 import mihon.core.archive.epubReader
 import mihon.data.cache.ChapterCache
+import mihon.domain.translate.interactor.FindEnglishChapters
+import mihon.domain.translate.interactor.GetTapToTranslate
+import mihon.domain.translate.model.TapToTranslateScope
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.model.StubSource
+import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.source.local.LocalSource
 import tachiyomi.source.local.io.Format
@@ -38,6 +41,9 @@ class ChapterLoader(
     private val isBeingRead: (ReaderChapter) -> Boolean,
     private val manga: Manga,
     private val source: Source,
+    private val sourceManager: SourceManager,
+    private val getTapToTranslate: GetTapToTranslate,
+    private val findEnglishChapters: FindEnglishChapters,
 ) {
 
     /**
@@ -70,7 +76,7 @@ class ChapterLoader(
 
     private suspend fun loadPages(chapter: ReaderChapter): List<ReaderPage> {
         logcat { "Loading pages for ${chapter.chapter.name}" }
-        val loader = getPageLoader(chapter)
+        val loader = getPageLoader(chapter, manga, source)
         chapter.pageLoader = loader
 
         // If the chapter is partially read, set the starting page to the last the user read
@@ -85,7 +91,7 @@ class ChapterLoader(
         if (pages.isEmpty()) {
             throw Exception(context.stringResource(MR.strings.page_list_empty_error))
         }
-        chapter.englishChapter = findEnglishChapter(chapter)
+        chapter.englishChapter = getEnglishChapter(chapter)
         return pages
     }
 
@@ -99,10 +105,10 @@ class ChapterLoader(
     private suspend fun isLocked(chapter: ReaderChapter): Boolean {
         return !chapter.isLockIgnored &&
             chapter.chapter.contentAccess.isLockedAt() &&
-            !isDownloaded(chapter)
+            !isDownloaded(chapter, manga, source)
     }
 
-    private suspend fun isDownloaded(chapter: ReaderChapter): Boolean {
+    private suspend fun isDownloaded(chapter: ReaderChapter, manga: Manga, source: Source): Boolean {
         val dbChapter = chapter.chapter
         return downloadManager.isChapterDownloadedOnDisk(
             dbChapter.name,
@@ -114,11 +120,11 @@ class ChapterLoader(
     }
 
     /**
-     * Returns the page loader to use for this [chapter].
+     * Returns the page loader to use for this [chapter] of [manga].
      */
-    private suspend fun getPageLoader(chapter: ReaderChapter): PageLoader {
+    private suspend fun getPageLoader(chapter: ReaderChapter, manga: Manga, source: Source): PageLoader {
         return when {
-            isDownloaded(chapter) -> DownloadPageLoader(
+            isDownloaded(chapter, manga, source) -> DownloadPageLoader(
                 context,
                 chapter,
                 manga,
@@ -143,23 +149,21 @@ class ChapterLoader(
         }
     }
 
-    /**
-     * For a chapter of the local source, the file with the same name in the folder of the manga that ends in
-     * [ENGLISH_FOLDER_SUFFIX].
-     */
-    private fun findEnglishChapter(chapter: ReaderChapter): EnglishChapter? {
-        if (source !is LocalSource) return null
-        val englishChapter = chapter.chapter.toSChapter().apply {
-            val (folder, file) = url.split('/', limit = 2)
-            url = "$folder$ENGLISH_FOLDER_SUFFIX/$file"
+    private suspend fun getEnglishChapter(chapter: ReaderChapter): EnglishChapter? {
+        val isTranslated = when (getTapToTranslate.await(manga).scope) {
+            TapToTranslateScope.Off -> false
+            TapToTranslateScope.DownloadedChapters -> chapter.pageLoader?.isLocal == true
+            TapToTranslateScope.AllChapters -> true
         }
-        return try {
-            EnglishChapter(getLocalPageLoader(source.getFormat(englishChapter)))
-        } catch (e: Exception) {
-            logcat(LogPriority.DEBUG, e) { "No English version of ${chapter.chapter.name}" }
-            null
+        if (!isTranslated) return null
+        return EnglishChapter {
+            findEnglishChapters.await(manga, listOf(chapter.chapter))?.let { english ->
+                getPageLoader(
+                    chapter = ReaderChapter(english.chapters.first()),
+                    manga = english.manga,
+                    source = sourceManager.getOrStub(english.manga.source),
+                )
+            }
         }
     }
 }
-
-private const val ENGLISH_FOLDER_SUFFIX = " (EN)"

@@ -67,6 +67,9 @@ data class MigrateSourceSearchRoute(
 ) : NavKey
 
 @Serializable
+data class EnglishSearchRoute(val mangaId: Long) : NavKey
+
+@Serializable
 data class MigrationConfigRoute(val mangaIds: List<Long>) : NavKey {
     constructor(mangaId: Long) : this(listOf(mangaId))
 }

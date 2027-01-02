@@ -46,6 +46,7 @@ import eu.kanade.tachiyomi.ui.webview.WebViewScreen
 import mihon.feature.migration.config.MigrationConfigScreen
 import mihon.feature.migration.list.MigrationListScreen
 import mihon.feature.support.SupportUsScreen
+import mihon.feature.translate.EnglishSearchScreen
 import mihon.feature.upcoming.UpcomingScreen
 
 fun EntryProviderScope<NavKey>.appEntries() {
@@ -107,6 +108,9 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<MigrateSourceSearchRoute> { route ->
         MigrateSourceSearchScreen(route.currentMangaId, route.sourceId, route.query)
+    }
+    entry<EnglishSearchRoute> { route ->
+        EnglishSearchScreen(route.mangaId)
     }
     entry<MigrationConfigRoute> { route ->
         MigrationConfigScreen(route.mangaIds)

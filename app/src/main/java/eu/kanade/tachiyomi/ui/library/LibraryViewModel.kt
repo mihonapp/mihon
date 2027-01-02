@@ -48,6 +48,8 @@ import kotlinx.coroutines.withContext
 import mihon.core.common.utils.mutate
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.library.model.search.QueryNode
+import mihon.domain.translate.interactor.GetEnglishLibraryManga
+import mihon.domain.translate.service.TapToTranslatePreferences
 import mihon.feature.library.matches
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.TriState
@@ -100,6 +102,8 @@ class LibraryViewModel(
     private val sourceManager: SourceManager,
     private val downloadManager: DownloadManager,
     private val downloadCache: DownloadCache,
+    private val tapToTranslatePreferences: TapToTranslatePreferences,
+    private val getEnglishLibraryManga: GetEnglishLibraryManga,
     private val trackerManager: TrackerManager,
 ) : ViewModel() {
 
@@ -156,6 +160,9 @@ class LibraryViewModel(
         getLibraryItemPreferencesFlow(),
     ) { searchQuery, categories, favorites, (tracksMap, trackingFilters), itemPreferences ->
         val showSystemCategory = favorites.any { it.libraryManga.categories.contains(0) }
+        val showTapToTranslateCategory = favorites.any {
+            Category.TAP_TO_TRANSLATE_ID in it.libraryManga.categories
+        }
         val filteredFavorites = favorites
             .applyFilters(tracksMap, trackingFilters, itemPreferences)
             .let { libraryItems ->
@@ -170,7 +177,7 @@ class LibraryViewModel(
         LibraryData(
             isInitialized = true,
             showSystemCategory = showSystemCategory,
-            categories = categories,
+            categories = if (showTapToTranslateCategory) categories + Category.TAP_TO_TRANSLATE else categories,
             favorites = filteredFavorites,
             tracksMap = tracksMap,
             loggedInTrackerIds = trackingFilters.keys,
@@ -419,9 +426,14 @@ class LibraryViewModel(
         }
     }
 
+    private fun getEnglishMangaFlow(): Flow<List<LibraryManga>> {
+        return tapToTranslatePreferences.showInLibrary.changes()
+            .flatMapLatest { isShown -> if (isShown) getEnglishLibraryManga.subscribe() else flowOf(emptyList()) }
+    }
+
     private fun getFavoritesFlow(): Flow<List<LibraryItem>> {
         return combine(
-            getLibraryManga.subscribe(),
+            combine(getLibraryManga.subscribe(), getEnglishMangaFlow()) { library, english -> library + english },
             getLibraryItemPreferencesFlow(),
             excludeLockedChapters.subscribe(),
             downloadCache.changes.pausedWhileUnsubscribed(),
@@ -732,7 +744,7 @@ class LibraryViewModel(
             val mangaList = selectedManga
 
             // Hide the default category because it has a different behavior than the ones from db.
-            val categories = state.value.displayedCategories.filter { it.id != 0L }
+            val categories = state.value.displayedCategories.filter { it.id > 0L }
 
             val mangaCategoryIds = mangaList.map { getCategoryIds(it) }
             val common = mangaCategoryIds.reduceOrNull { set1, set2 -> set1 intersect set2 }.orEmpty()

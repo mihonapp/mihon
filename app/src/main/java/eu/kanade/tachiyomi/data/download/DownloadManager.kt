@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
+import mihon.domain.translate.model.findSameChapter
+import mihon.domain.translate.repository.TapToTranslateRepository
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.storage.extension
 import tachiyomi.core.common.util.system.ImageUtil
@@ -27,6 +29,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.core.metadata.comicinfo.COMIC_INFO_FILE
 import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.chapter.interactor.GetChapter
+import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.manga.interactor.GetManga
@@ -48,6 +51,8 @@ class DownloadManager(
     private val getCategories: GetCategories,
     private val getManga: GetManga,
     private val getChapter: GetChapter,
+    private val getChaptersByMangaId: GetChaptersByMangaId,
+    private val tapToTranslateRepository: TapToTranslateRepository,
     private val sourceManager: SourceManager,
     private val downloadPreferences: DownloadPreferences,
     private val downloader: Downloader,
@@ -262,7 +267,7 @@ class DownloadManager(
     }
 
     /**
-     * Deletes the directories of a list of downloaded chapters.
+     * Deletes the directories of a list of downloaded chapters, and those of their English versions.
      *
      * @param chapters the list of chapters to delete.
      * @param manga the manga of the chapters.
@@ -275,40 +280,73 @@ class DownloadManager(
                 return@withContext
             }
 
-            downloader.dequeue(filteredChapters)
-
-            val (mangaDir, chapterDirs) = provider.findChapterDirs(filteredChapters, manga, source)
-            chapterDirs.forEach { it.delete() }
-            cache.removeChapters(filteredChapters, manga)
-
-            // Delete manga directory if no chapter is left
-            if (mangaDir?.listFiles()?.all { it.name == COMIC_INFO_FILE } == true) {
-                deleteManga(manga, source, removeQueued = false)
-            }
+            deleteChapterFiles(filteredChapters, manga, source)
+            deleteEnglishChapters(filteredChapters, manga)
         }
     }
 
+    private suspend fun deleteChapterFiles(chapters: List<Chapter>, manga: Manga, source: Source) {
+        downloader.dequeue(chapters)
+
+        val (mangaDir, chapterDirs) = provider.findChapterDirs(chapters, manga, source)
+        chapterDirs.forEach { it.delete() }
+        cache.removeChapters(chapters, manga)
+
+        // Delete manga directory if no chapter is left
+        if (mangaDir?.listFiles()?.all { it.name == COMIC_INFO_FILE } == true) {
+            deleteMangaFiles(manga, source)
+        }
+    }
+
+    private suspend fun deleteEnglishChapters(originals: List<Chapter>, manga: Manga) {
+        val englishManga = getEnglishMangaOutsideLibrary(manga) ?: return
+        val englishSource = sourceManager.get(englishManga.source) ?: return
+        val englishChapters = getChaptersByMangaId.await(englishManga.id)
+
+        // Another version of the same chapter can still be downloaded
+        val allOriginals = getChaptersByMangaId.await(manga.id)
+        val downloadedIds = getDownloadedChapterIds(allOriginals, manga)
+        val neededChapters = allOriginals
+            .filter { it.id in downloadedIds }
+            .mapNotNullTo(HashSet(), englishChapters::findSameChapter)
+
+        val chaptersToDelete = originals.mapNotNull(englishChapters::findSameChapter).distinct() - neededChapters
+        if (chaptersToDelete.isNotEmpty()) deleteChapterFiles(chaptersToDelete, englishManga, englishSource)
+    }
+
+    /** An English version in the library is read on its own too, so its downloads are left alone. */
+    private suspend fun getEnglishMangaOutsideLibrary(manga: Manga): Manga? {
+        val englishMangaId = tapToTranslateRepository.getChoice(manga.id).englishMangaId ?: return null
+        return getManga.await(englishMangaId)?.takeUnless { it.favorite }
+    }
+
     /**
-     * Deletes the directory of a downloaded manga.
+     * Deletes the directory of a downloaded manga, and that of its English version.
      *
      * @param manga the manga to delete.
      * @param source the source of the manga.
-     * @param removeQueued whether to also remove queued downloads.
      */
-    suspend fun deleteManga(manga: Manga, source: Source, removeQueued: Boolean = true) {
+    suspend fun deleteManga(manga: Manga, source: Source) {
         withContext(Dispatchers.IO) {
-            if (removeQueued) {
-                downloader.removeFromQueue(manga)
-            }
-            provider.findMangaDir(manga.title, source)?.delete()
-            cache.removeManga(manga)
+            downloader.removeFromQueue(manga)
+            deleteMangaFiles(manga, source)
 
-            // Delete source directory if empty
-            val sourceDir = provider.findSourceDir(source)
-            if (sourceDir?.listFiles()?.isEmpty() == true) {
-                sourceDir.delete()
-                cache.removeSource(source)
-            }
+            val englishManga = getEnglishMangaOutsideLibrary(manga) ?: return@withContext
+            val englishSource = sourceManager.get(englishManga.source) ?: return@withContext
+            downloader.removeFromQueue(englishManga)
+            deleteMangaFiles(englishManga, englishSource)
+        }
+    }
+
+    private suspend fun deleteMangaFiles(manga: Manga, source: Source) {
+        provider.findMangaDir(manga.title, source)?.delete()
+        cache.removeManga(manga)
+
+        // Delete source directory if empty
+        val sourceDir = provider.findSourceDir(source)
+        if (sourceDir?.listFiles()?.isEmpty() == true) {
+            sourceDir.delete()
+            cache.removeSource(source)
         }
     }
 

@@ -105,6 +105,7 @@ import mihon.icons.materialsymbols.rounded.HourglassEmpty
 import mihon.icons.materialsymbols.rounded.Person
 import mihon.icons.materialsymbols.rounded.Public
 import mihon.icons.materialsymbols.rounded.Sync
+import mihon.icons.materialsymbols.rounded.Translate
 import mihon.icons.materialsymbols.roundedfilled.Brush
 import mihon.icons.materialsymbols.roundedfilled.Favorite
 import mihon.icons.materialsymbols.roundedfilled.Warning
@@ -295,10 +296,12 @@ fun MangaActionRow(
     trackingCount: Int,
     nextUpdate: LocalDate?,
     isUserIntervalMode: Boolean,
+    isTapToTranslateEnabled: Boolean,
     onAddToLibraryClicked: () -> Unit,
     onWebViewClicked: (() -> Unit)?,
     onWebViewLongClicked: (() -> Unit)?,
     onTrackingClicked: () -> Unit,
+    onTapToTranslateClicked: () -> Unit,
     onEditIntervalClicked: (() -> Unit)?,
     onEditCategory: (() -> Unit)?,
     modifier: Modifier = Modifier,
@@ -350,6 +353,12 @@ fun MangaActionRow(
             icon = if (trackingCount == 0) MaterialSymbols.Rounded.Sync else MaterialSymbols.Rounded.Check,
             color = if (trackingCount == 0) defaultActionButtonColor else MaterialTheme.colorScheme.primary,
             onClick = onTrackingClicked,
+        )
+        MangaActionButton(
+            title = stringResource(MR.strings.tap_to_translate),
+            icon = MaterialSymbols.Rounded.Translate,
+            color = if (isTapToTranslateEnabled) MaterialTheme.colorScheme.primary else defaultActionButtonColor,
+            onClick = onTapToTranslateClicked,
         )
         if (onWebViewClicked != null) {
             MangaActionButton(

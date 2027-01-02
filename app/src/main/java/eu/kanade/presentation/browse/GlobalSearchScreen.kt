@@ -71,7 +71,7 @@ internal fun GlobalSearchContent(
     items: Map<Source, SearchItemResult>,
     contentPadding: PaddingValues,
     getManga: @Composable (Manga) -> State<Manga>,
-    onClickSource: (Source) -> Unit,
+    onClickSource: ((Source) -> Unit)?,
     onClickItem: (Manga) -> Unit,
     onLongClickItem: (Manga) -> Unit,
     fromSourceId: Long? = null,
@@ -90,7 +90,7 @@ internal fun GlobalSearchContent(
                         "▶ ${source.name}".takeIf { source.id == fromSourceId }
                     } ?: source.name,
                     subtitle = LocaleHelper.getLocalizedDisplayName(source.legacyLang),
-                    onClick = { onClickSource(source) },
+                    onClick = onClickSource?.let { { it(source) } },
                     modifier = Modifier.animateItem(),
                 ) {
                     when (result) {

@@ -11,11 +11,13 @@ val Category.visualName: String
     @Composable
     get() = when {
         isSystemCategory -> stringResource(MR.strings.label_default)
+        id == Category.TAP_TO_TRANSLATE_ID -> stringResource(MR.strings.tap_to_translate_category)
         else -> name
     }
 
 fun Category.visualName(context: Context): String =
     when {
         isSystemCategory -> context.stringResource(MR.strings.label_default)
+        id == Category.TAP_TO_TRANSLATE_ID -> context.stringResource(MR.strings.tap_to_translate_category)
         else -> name
     }

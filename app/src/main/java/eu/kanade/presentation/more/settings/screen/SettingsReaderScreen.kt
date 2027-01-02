@@ -2,10 +2,12 @@ package eu.kanade.presentation.more.settings.screen
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -13,6 +15,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import eu.kanade.tachiyomi.util.system.hasDisplayCutout
 import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
+import mihon.domain.translate.model.TapToTranslateDefault
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
@@ -70,6 +73,7 @@ data object SettingsReaderScreen : SearchableSettings {
             getEInkGroup(readerPreferences = readerPref),
             getReadingGroup(readerPreferences = readerPref),
             getAutoScrollGroup(readerPreferences = readerPref),
+            getTapToTranslateGroup(),
             getPagedGroup(readerPreferences = readerPref),
             getWebtoonGroup(readerPreferences = readerPref),
             getNavigationGroup(readerPreferences = readerPref),
@@ -199,6 +203,45 @@ data object SettingsReaderScreen : SearchableSettings {
                     subtitle = stringResource(MR.strings.pref_auto_scroll_controls_summary),
                 ),
 
+            ),
+        )
+    }
+
+    @Composable
+    private fun getTapToTranslateGroup(): Preference.PreferenceGroup {
+        val context = LocalContext.current
+        val preferences = remember { context.appGraph.tapToTranslatePreferences }
+        val getCategories = remember { context.appGraph.getCategories }
+        val categories by getCategories.subscribe().collectAsState(initial = emptyList())
+        val enabledByDefault by preferences.enabledByDefault.collectAsState()
+
+        return Preference.PreferenceGroup(
+            title = stringResource(MR.strings.tap_to_translate),
+            preferenceItems = listOf(
+                Preference.PreferenceItem.ListPreference(
+                    preference = preferences.enabledByDefault,
+                    entries = mapOf(
+                        TapToTranslateDefault.All to stringResource(MR.strings.all),
+                        TapToTranslateDefault.Categories to
+                            stringResource(MR.strings.tap_to_translate_default_categories),
+                        TapToTranslateDefault.DownloadedChapters
+                            to stringResource(MR.strings.tap_to_translate_default_downloaded),
+                        TapToTranslateDefault.None to stringResource(MR.strings.none),
+                    ),
+                    title = stringResource(MR.strings.pref_tap_to_translate_default),
+                ),
+                Preference.PreferenceItem.MultiSelectListPreference(
+                    preference = preferences.categories,
+                    entries = categories.associate { it.id.toString() to it.visualName },
+                    title = stringResource(MR.strings.categories),
+                    visible = enabledByDefault == TapToTranslateDefault.Categories,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = preferences.showInLibrary,
+                    title = stringResource(MR.strings.pref_tap_to_translate_show_in_library),
+                    subtitle = stringResource(MR.strings.tap_to_translate_category),
+                ),
+                Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.tap_to_translate_info)),
             ),
         )
     }
