@@ -435,7 +435,7 @@ class DownloadManager(
 
         val categoriesForManga = getCategories.await(manga.id)
             .map { it.id }
-            .ifEmpty { listOf(0) }
+            .ifEmpty { listOf(0L) }
         val filteredCategoryManga = if (categoriesForManga.intersect(categoriesToExclude).isNotEmpty()) {
             chapters.filterNot { it.read }
         } else {
