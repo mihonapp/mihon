@@ -1,6 +1,8 @@
 package mihon.domain.migration.usecases
 
 import dev.zacsweers.metro.Inject
+import eu.kanade.domain.manga.interactor.GetIncludedLanguages
+import eu.kanade.domain.manga.interactor.SetIncludedLanguages
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.manga.model.hasCustomCover
 import eu.kanade.domain.source.service.SourcePreferences
@@ -42,6 +44,8 @@ class MigrateMangaUseCase(
     private val upsertTrack: UpsertTrack,
     private val coverCache: CoverCache,
     private val updateMangaFromRemote: UpdateMangaFromRemote,
+    private val getIncludedLanguages: GetIncludedLanguages,
+    private val setIncludedLanguages: SetIncludedLanguages,
 ) {
     private val enhancedServices by lazy { trackerManager.trackers.filterIsInstance<EnhancedTracker>() }
 
@@ -130,6 +134,16 @@ class MigrateMangaUseCase(
             }
 
             updateManga.awaitAll(listOfNotNull(currentMangaUpdate, targetMangaUpdate))
+
+            val includedLanguages = getIncludedLanguages.await(current.id)
+            if (includedLanguages.isNotEmpty()) {
+                val targetLanguages = getChaptersByMangaId.await(target.id)
+                    .mapNotNullTo(mutableSetOf()) { it.language }
+                val matchingLanguages = includedLanguages.intersect(targetLanguages)
+                if (matchingLanguages.isNotEmpty()) {
+                    setIncludedLanguages.await(target.id, matchingLanguages)
+                }
+            }
         } catch (e: Throwable) {
             if (e is CancellationException) {
                 throw e
