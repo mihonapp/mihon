@@ -26,7 +26,7 @@ class MissingChaptersTest {
 
     @Test
     fun `missingChaptersCount returns number of missing chapters`() {
-        listOf(-1.0, 1.0, 2.0, 2.2, 4.0, 6.0, 10.0, 11.0).missingChaptersCount() shouldBe 5
+        listOf(-2.0, -1.0, 1.0, 2.0, 2.2, 4.0, 6.0, 10.0, 11.0).missingChaptersCount() shouldBe 5
     }
 
     @Test

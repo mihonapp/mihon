@@ -5,6 +5,7 @@ import eu.kanade.tachiyomi.source.model.UpdateStrategy
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import mihon.core.common.MangaOrdinal
 import mihon.core.common.extensions.toByteArray
 import mihon.core.common.extensions.toJsonObject
 import tachiyomi.domain.chapter.model.ChapterStats
@@ -86,6 +87,11 @@ object MangaTrackersColumnAdapter : ColumnAdapter<Map<MangaTracker, String>, Str
 object MangaStatsColumnAdapter : ColumnAdapter<MangaStats, String> {
     override fun decode(databaseValue: String): MangaStats = json.decodeFromString(databaseValue)
     override fun encode(value: MangaStats): String = json.encodeToString(value)
+}
+
+object MangaOrdinalColumnAdapter : ColumnAdapter<MangaOrdinal, String> {
+    override fun decode(databaseValue: String): MangaOrdinal = MangaOrdinal.parse(databaseValue)
+    override fun encode(value: MangaOrdinal): String = value.toString()
 }
 
 object ChapterStatsColumnAdapter : ColumnAdapter<ChapterStats, String> {

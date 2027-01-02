@@ -25,6 +25,8 @@ class Bangumi(
 
     private val api by lazy { BangumiApi(id, client, interceptor, json) }
 
+    override val supportsVolumes: Boolean = true
+
     override val supportsPrivateTracking: Boolean = true
 
     override fun getScoreList(): List<String> = SCORE_LIST
@@ -56,8 +58,7 @@ class Bangumi(
         return if (statusTrack != null) {
             track.copyPersonalFrom(statusTrack, copyRemotePrivate = false)
             track.library_id = statusTrack.library_id
-            track.score = statusTrack.score
-            track.last_chapter_read = statusTrack.last_chapter_read
+            track.total_volumes = statusTrack.total_volumes
             track.total_chapters = statusTrack.total_chapters
             if (track.status != COMPLETED) {
                 track.status = if (hasReadChapters) READING else statusTrack.status

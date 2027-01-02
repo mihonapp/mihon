@@ -35,6 +35,8 @@ data class BackupTracking(
     // Kept next to the reading dates above, which older versions read
     @ProtoNumber(101) var startDate: TrackDate? = null,
     @ProtoNumber(102) var finishDate: TrackDate? = null,
+    @ProtoNumber(103) var lastVolumeRead: Double = 0.0,
+    @ProtoNumber(104) var totalVolumes: Long = 0,
 ) {
 
     private fun Long.toTrackDate(timeZone: TimeZone): TrackDate? {
@@ -59,7 +61,9 @@ data class BackupTracking(
             },
             libraryId = this@BackupTracking.libraryId,
             title = this@BackupTracking.title,
-            lastChapterRead = this@BackupTracking.lastChapterRead.toDouble(),
+            lastReadVolume = this@BackupTracking.lastVolumeRead,
+            lastReadChapter = this@BackupTracking.lastChapterRead.toDouble(),
+            totalVolumes = this@BackupTracking.totalVolumes,
             totalChapters = this@BackupTracking.totalChapters.toLong(),
             score = this@BackupTracking.score.toDouble(),
             status = this@BackupTracking.status.toLong(),
@@ -77,7 +81,9 @@ fun Track.toBackupTracking(timeZone: TimeZone) = BackupTracking(
     // forced not null so its compatible with 1.x backup system
     libraryId = libraryId ?: 0,
     title = title,
-    lastChapterRead = lastChapterRead.toFloat(),
+    lastVolumeRead = lastReadVolume,
+    lastChapterRead = lastReadChapter.toFloat(),
+    totalVolumes = totalVolumes,
     totalChapters = totalChapters.toInt(),
     score = score.toFloat(),
     status = status.toInt(),

@@ -38,6 +38,7 @@ data class BGMSubject(
         }
         score = rating?.score ?: -1.0
         tracking_url = "https://bangumi.tv/subject/${this@BGMSubject.id}"
+        total_volumes = volumes
         total_chapters = eps
         start_date = date ?: ""
     }

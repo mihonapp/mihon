@@ -10,6 +10,7 @@ import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonObject
+import mihon.core.common.MangaOrdinal
 import tachiyomi.core.common.util.lang.toLong
 import tachiyomi.data.Database
 import tachiyomi.data.subscribeToList
@@ -185,8 +186,8 @@ class ChapterRepositoryImpl(
         remoteUrl: String,
         remoteName: String,
         remoteScanlators: List<String>,
-        remoteVolume: String?,
-        remoteNumber: String?,
+        remoteVolume: MangaOrdinal?,
+        remoteNumber: MangaOrdinal?,
         remoteDateUpload: Instant?,
         remoteOrder: Long,
         remoteMemo: JsonObject,

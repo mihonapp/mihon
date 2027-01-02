@@ -43,6 +43,8 @@ class Shikimori(
 
     private val api by lazy { ShikimoriApi(id, client, interceptor, json) }
 
+    override val supportsVolumes: Boolean = true
+
     override fun getScoreList(): List<String> = SCORE_LIST
 
     override fun displayScore(track: DomainTrack): String {
@@ -105,6 +107,7 @@ class Shikimori(
         val remoteTrack = api.findLibManga(track) ?: throw Exception("Could not find manga")
         track.library_id = remoteTrack.library_id
         track.copyPersonalFrom(remoteTrack)
+        track.total_volumes = remoteTrack.total_volumes
         track.total_chapters = remoteTrack.total_chapters
         return track
     }
