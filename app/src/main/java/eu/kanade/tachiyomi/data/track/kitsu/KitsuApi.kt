@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.data.track.kitsu
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.apollographql.apollo.network.okHttpClient
+import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.kitsu.dto.KitsuOAuth
 import eu.kanade.tachiyomi.data.track.kitsu.dto.KitsuUser
@@ -11,6 +12,7 @@ import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.POST
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.network.dataOrElse
+import eu.kanade.tachiyomi.network.interceptor.UserAgentInterceptor
 import eu.kanade.tachiyomi.network.interceptor.rateLimit
 import eu.kanade.tachiyomi.network.parseAs
 import kotlinx.coroutines.Dispatchers
@@ -35,13 +37,19 @@ import tachiyomi.domain.track.model.Track as DomainTrack
 
 class KitsuApi(
     private val trackerId: Long,
-    private val client: OkHttpClient,
-    interceptor: KitsuInterceptor,
+    baseClient: OkHttpClient,
+    kitsuInterceptor: KitsuInterceptor,
     private val json: Json,
 ) {
 
+    private val client = baseClient.newBuilder()
+        .addInterceptor(
+            UserAgentInterceptor(force = true) { "Mihon v${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})" },
+        )
+        .build()
+
     private val authClient = client.newBuilder()
-        .addInterceptor(interceptor)
+        .addInterceptor(kitsuInterceptor)
         .rateLimit(permits = 8, period = 15.seconds)
         .build()
 
