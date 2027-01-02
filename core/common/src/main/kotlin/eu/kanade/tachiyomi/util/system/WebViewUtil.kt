@@ -191,11 +191,7 @@ private fun UserAgentMetadata.Builder.setFormFactor(userAgent: String): UserAgen
     return setFormFactors(listOf(formFactor))
 }
 
-/**
- * The client hint brands and full version for [userAgent], or null to leave the WebView's own. A Chrome user agent gets
- * Chrome's brands; any other gets only a GREASE brand, the closest a WebView can get to sending no hints, since an
- * empty list falls back to the WebView's brands.
- */
+// An empty brand list falls back to the WebView's brands, so only a GREASE brand is the closest to sending no hints
 internal fun brandVersionsFor(
     userAgent: String,
     webViewFullVersion: String?,
