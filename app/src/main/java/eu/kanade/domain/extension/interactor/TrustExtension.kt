@@ -20,9 +20,6 @@ class TrustExtension(
     private val preferences: SourcePreferences,
 ) {
 
-    /**
-     * Trusted when the user trusted this exact apk, or when it's signed with a store's key and isn't obsolete.
-     */
     fun isTrusted(pkgInfo: PackageInfo, fingerprints: List<String>, stores: List<ExtensionStore>): Boolean {
         val key = "${pkgInfo.packageName}:${PackageInfoCompat.getLongVersionCode(pkgInfo)}:${fingerprints.last()}"
         if (key in preferences.trustedExtensions.get()) return true
@@ -32,9 +29,6 @@ class TrustExtension(
         return trustedFingerprints.any { fingerprints.contains(it) }
     }
 
-    /**
-     * Whether the extension was last seen signed with a store's key but listed by no such store.
-     */
     fun isObsolete(pkgName: String, fingerprints: List<String>): Boolean {
         return obsoleteKey(pkgName, fingerprints) in preferences.obsoleteExtensions.get()
     }
@@ -52,12 +46,6 @@ class TrustExtension(
         preferences.trustedExtensions.delete()
     }
 
-    /**
-     * Marks the [obsolete] extensions and unmarks the [listed] ones. An extension that becomes obsolete
-     * also loses the trust the user gave it, so it has to be trusted again.
-     *
-     * @return whether anything changed.
-     */
     fun updateObsolete(
         obsolete: Collection<Extension.Installed>,
         listed: Collection<Extension.Installed>,

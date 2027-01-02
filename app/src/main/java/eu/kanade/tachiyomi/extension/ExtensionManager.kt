@@ -418,10 +418,6 @@ class ExtensionManager(
         updatePendingUpdatesCount()
     }
 
-    /**
-     * An extension signed with a store's key that no such store lists is obsolete and only loads once the
-     * user trusts it. Changing which extensions are obsolete reloads them.
-     */
     private fun updateObsolete(available: List<Extension.Available>, failedKeys: Set<String>) {
         val (obsolete, listed) = (loadedExtensionMapFlow.value.values + notLoadedExtensionMapFlow.value.values)
             .filter { it.store != null && it.signatures.none { key -> key in failedKeys } }
