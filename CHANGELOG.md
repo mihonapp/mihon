@@ -141,6 +141,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix updates to Hikka removing the read volumes and the note set there ([@AntsyLich](https://github.com/AntsyLich))
 - Fix chapters without a number and chapters in different volumes being treated as duplicates of each other ([@AntsyLich](https://github.com/AntsyLich))
 - Fix status bar icons being hard to read over bright backgrounds and banners ([@AntsyLich](https://github.com/AntsyLich))
+- Fix deleted categories being left behind in Updates/Upcoming category filters ([@MajorTanya](https://github.com/MajorTanya)) ([#4113](https://github.com/mihonapp/mihon/pull/4113))
 
 ## [v0.21.3] - 2026-10-26
 ### Added
