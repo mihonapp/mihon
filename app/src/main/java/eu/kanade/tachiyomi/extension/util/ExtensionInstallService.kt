@@ -24,9 +24,14 @@ class ExtensionInstallService : Service() {
     private var installer: Installer? = null
 
     override fun onCreate() {
+        restartTimeLimit()
+    }
+
+    fun restartTimeLimit() {
         val notification = notificationBuilder(Notifications.CHANNEL_EXTENSIONS_UPDATE) {
             setSmallIcon(R.drawable.ic_mihon)
             setAutoCancel(false)
+            setOnlyAlertOnce(true)
             setOngoing(true)
             setShowWhen(false)
             setContentTitle(stringResource(MR.strings.ext_install_service_notif))
@@ -55,8 +60,12 @@ class ExtensionInstallService : Service() {
                 }
             }
         }
-        installer!!.addToQueue(id, uri)
+        installer!!.addToQueue(id, uri, startId)
         return START_NOT_STICKY
+    }
+
+    override fun onTimeout(startId: Int) {
+        stopSelf()
     }
 
     override fun onDestroy() {
