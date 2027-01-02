@@ -2,8 +2,6 @@ package eu.kanade.tachiyomi.extension.installer
 
 import android.annotation.SuppressLint
 import android.app.PendingIntent
-import android.app.Service
-import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -13,6 +11,9 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentSanitizer
 import eu.kanade.tachiyomi.extension.model.InstallStep
+import eu.kanade.tachiyomi.extension.util.ExtensionInstallConfirmActivity
+import eu.kanade.tachiyomi.extension.util.ExtensionInstallService
+import eu.kanade.tachiyomi.extension.util.openInstallPrompt
 import eu.kanade.tachiyomi.util.lang.use
 import eu.kanade.tachiyomi.util.system.getParcelableExtraCompat
 import eu.kanade.tachiyomi.util.system.getUriSize
@@ -24,7 +25,7 @@ import kotlinx.coroutines.launch
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 
-class PackageInstallerInstaller(private val service: Service) : Installer(service) {
+class PackageInstallerInstaller(private val service: ExtensionInstallService) : Installer(service) {
 
     private val packageInstaller = service.packageManager.packageInstaller
 
@@ -56,23 +57,18 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
                         logcat(LogPriority.INFO) {
                             "The system installer asked for an action it didn't provide: $intent"
                         }
-                        activeSession?.let { (_, sessionId) ->
-                            val _ = runCatching { packageInstaller.abandonSession(sessionId) }
-                        }
+                        abandonActiveSession()
                         continueQueue(InstallStep.Error)
                         return
                     }
-                    userAction.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    try {
-                        service.startActivity(userAction)
-                    } catch (e: ActivityNotFoundException) {
+                    if (userAction.resolveActivity(service.packageManager) == null) {
                         // Some devices have the system installer's confirmation screen disabled or removed
-                        logcat(LogPriority.WARN, e) { "Nothing can confirm the install" }
-                        activeSession?.let { (_, sessionId) ->
-                            val _ = runCatching { packageInstaller.abandonSession(sessionId) }
-                        }
+                        logcat(LogPriority.WARN) { "Nothing can confirm the install" }
+                        abandonActiveSession()
                         continueQueue(InstallStep.Error)
+                        return
                     }
+                    askForConfirmation(userAction)
                 }
                 PackageInstaller.STATUS_FAILURE_ABORTED -> {
                     continueQueue(InstallStep.Idle)
@@ -97,8 +93,8 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
     override var ready = true
 
     override fun processEntry(entry: Entry) {
-        super.processEntry(entry)
         activeSession = null
+        super.processEntry(entry)
         scope.launch {
             try {
                 val installParams = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
@@ -130,12 +126,27 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
                 }
             } catch (e: Exception) {
                 logcat(LogPriority.INFO, e) { "Failed to install extension ${entry.downloadId} ${entry.uri}" }
-                activeSession?.let { (_, sessionId) ->
-                    // Already abandoned when the entry was cancelled mid-copy
-                    val _ = runCatching { packageInstaller.abandonSession(sessionId) }
-                }
+                abandonActiveSession()
                 if (getActiveEntry() == entry) continueQueue(InstallStep.Error)
             }
+        }
+    }
+
+    private fun askForConfirmation(userAction: Intent) {
+        val session = activeSession ?: return
+        scope.launch {
+            openInstallPrompt {
+                if (activeSession != session) return@openInstallPrompt
+                val (_, sessionId) = session
+                val sessionInfo = packageInstaller.getSessionInfo(sessionId) ?: return@openInstallPrompt
+                service.startActivity(ExtensionInstallConfirmActivity.getIntent(service, sessionInfo, userAction))
+            }
+        }
+    }
+
+    private fun abandonActiveSession() {
+        activeSession?.let { (_, sessionId) ->
+            val _ = runCatching { packageInstaller.abandonSession(sessionId) }
         }
     }
 
@@ -157,6 +168,7 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
     override fun onDestroy() {
         service.unregisterReceiver(packageActionReceiver)
         scope.cancel()
+        abandonActiveSession()
         super.onDestroy()
     }
 

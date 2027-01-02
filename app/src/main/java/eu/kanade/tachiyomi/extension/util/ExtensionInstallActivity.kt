@@ -23,6 +23,9 @@ class ExtensionInstallActivity : Activity() {
 
     @Inject private lateinit var extensionManager: ExtensionManager
 
+    private val downloadId by lazy { intent.getLongExtra(ExtensionInstaller.EXTRA_DOWNLOAD_ID, -1) }
+    private var hasResult = false
+
     // MIUI package installer bug workaround
     private var ignoreUntil: TimeMark? = null
     private var ignoreResult = false
@@ -31,6 +34,10 @@ class ExtensionInstallActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         appGraph.inject(this)
+        if (savedInstanceState != null) {
+            hasIgnoredResult = savedInstanceState.getBoolean(STATE_IGNORED_RESULT)
+            return
+        }
 
         @Suppress("DEPRECATION")
         val installIntent = Intent(Intent.ACTION_INSTALL_PACKAGE)
@@ -49,6 +56,8 @@ class ExtensionInstallActivity : Activity() {
             // Either install package can't be found (probably bots) or there's a security exception
             // with the download manager. Nothing we can workaround.
             toast(error.message)
+            updateInstallStep(InstallStep.Error)
+            finish()
         }
     }
 
@@ -63,6 +72,11 @@ class ExtensionInstallActivity : Activity() {
         finish()
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_IGNORED_RESULT, hasIgnoredResult)
+    }
+
     override fun onStart() {
         super.onStart()
         if (hasIgnoredResult) {
@@ -73,11 +87,12 @@ class ExtensionInstallActivity : Activity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        if (!isFinishing) return
+        updateInstallStep(InstallStep.Idle)
         intent.data?.let { contentResolver.delete(it, null, null) }
     }
 
     private fun checkInstallationResult(resultCode: Int) {
-        val downloadId = intent.extras!!.getLong(ExtensionInstaller.EXTRA_DOWNLOAD_ID)
         val newStep = when (resultCode) {
             RESULT_OK -> InstallStep.Installed
             RESULT_CANCELED -> InstallStep.Idle
@@ -86,8 +101,16 @@ class ExtensionInstallActivity : Activity() {
                 InstallStep.Error
             }
         }
-        extensionManager.updateInstallStep(downloadId, newStep)
+        updateInstallStep(newStep)
+    }
+
+    private fun updateInstallStep(step: InstallStep) {
+        // A failed launch is followed by a cancelled result
+        if (hasResult) return
+        hasResult = true
+        extensionManager.updateInstallStep(downloadId, step)
     }
 }
 
 private const val INSTALL_REQUEST_CODE = 500
+private const val STATE_IGNORED_RESULT = "ignored_result"

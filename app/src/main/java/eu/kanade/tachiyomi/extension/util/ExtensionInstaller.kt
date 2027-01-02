@@ -123,7 +123,7 @@ class ExtensionInstaller(
      * @param packageInfo The package info already read from [tempFile].
      * @param isUpdateForPrivatelyInstalled If this install is an update for a privately installed extension
      */
-    private fun installApk(
+    private suspend fun installApk(
         downloadId: Long,
         tempFile: File,
         packageInfo: PackageInfo,
@@ -141,7 +141,7 @@ class ExtensionInstaller(
                     .putExtra(EXTRA_DOWNLOAD_ID, downloadId)
                     .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
-                context.startActivity(intent)
+                openInstallPrompt { context.startActivity(intent) }
             }
 
             BasePreferences.ExtensionInstaller.PRIVATE -> {
