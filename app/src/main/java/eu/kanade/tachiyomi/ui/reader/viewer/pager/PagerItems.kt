@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.InsertPage
+import eu.kanade.tachiyomi.ui.reader.model.LockedPage
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
@@ -60,6 +61,7 @@ class PagerItems(private val isReversed: Boolean) {
         nextTransition = ChapterTransition.Next(chapters.currChapter, chapters.nextChapter)
 
         val currentItem = items.getOrNull(currentPosition)
+            .let { if (it is LockedPage) it.current else it }
 
         if (isReversed) {
             newItems.reverse()
