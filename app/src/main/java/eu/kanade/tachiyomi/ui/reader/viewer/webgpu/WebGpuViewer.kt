@@ -6,6 +6,7 @@ import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.util.fastCoerceIn
 import ca.mpreg.imagedecoder.ImageDecoder
 import ca.mpreg.webgpuviewer.closeTo
 import ca.mpreg.webgpuviewer.renderer.GainmapInput
@@ -1436,6 +1437,8 @@ open class WebGpuViewer(
         }
 
         var preview: ImagePage.ImageSingle? = null
+        // Not its home when that is at the other side of a wide page.
+        var previewStart: Triple<Float, Float, Float>? = null
 
         // Replaces the placeholder, then updates its texture in place.
         suspend fun showPartial(f: ImageDecoder.Frame) {
@@ -1464,6 +1467,7 @@ open class WebGpuViewer(
                         cleanupImage(old)
                         if (old.isOnScreen) single.fadeIn()
                         if (!isDualPageMode() && !applyWideZoomIfNeeded(single)) applyFitModeAnchor(single)
+                        previewStart = Triple(single.x, single.y, single.scale)
                         viewerState.invalidate()
                     }
                 }
@@ -1532,8 +1536,10 @@ open class WebGpuViewer(
             // The preview's textures become the image, or frame 0; one since replaced or freed
             // (a settings reset) leaves a fresh image to install instead.
             val shown = preview?.takeIf { synchronized(lock) { page.imagePage === it && !it.destroyed } }
-            // Only a page the reader hasn't moved re-homes for its trim, unless a crop resizes it.
-            val wasHome = shown?.atHome == true
+            // Only a page the reader hasn't zoomed re-homes for its trim, unless a crop resizes it.
+            val placed = shown?.let { Triple(it.x, it.y, it.scale) }
+            val wasHome = shown?.atHome == true || (placed != null && placed == previewStart)
+            val wasHomeScale = shown?.atHomeScale == true
             val firstImage = shown?.image?.also {
                 it.update(firstFrame.image)
                 if (mipMaps) it.createMipMaps(firstFrame.image)
@@ -1570,7 +1576,11 @@ open class WebGpuViewer(
                         // Tiles for a still; an animation swaps images every frame.
                         it.highQuality = !animated
                         // Else a crop's new size would keep the old size's home and limits.
-                        if ((wasHome || crop) && firstImage.trim != null && !isDualPageMode()) rehome(it)
+                        val unzoomed = (wasHome || wasHomeScale) && it.scale == placed?.third
+                        if ((unzoomed || crop) && firstImage.trim != null && !isDualPageMode()) {
+                            val untouched = wasHome && placed == Triple(it.x, it.y, it.scale)
+                            rehome(it, keepPan = !untouched && !crop)
+                        }
                         // Bumps frameVersion, so a transition's cached render of the preview is stale.
                         it.invalidate()
                     }
@@ -1639,8 +1649,12 @@ open class WebGpuViewer(
         }
     }
 
-    /** Animates [page] to where a fresh install would place it, e.g. once its trim is known. */
-    private fun rehome(page: ImagePage.ImageSingle) {
+    /** Moves [page] to where a fresh install would place it, e.g. once its trim is known. */
+    private fun rehome(page: ImagePage.ImageSingle, keepPan: Boolean) {
+        if (page.parent == null) {
+            if (viewerState.width <= 0 || viewerState.viewportHeight <= 0) return
+            page.parent = viewerState
+        }
         val fromX = page.x
         val fromY = page.y
         val fromScale = page.scale
@@ -1654,6 +1668,15 @@ open class WebGpuViewer(
         page.y = page.homeY
         page.scale = page.homeScale
         if (!applyWideZoomIfNeeded(page)) applyFitModeAnchor(page)
+        if (keepPan) {
+            page.x = fromX.fastCoerceIn(page.minX(page.scale), page.maxX(page.scale))
+            page.y = fromY.fastCoerceIn(page.minY(page.scale), page.maxY(page.scale))
+        }
+        // Off screen it has no scope to animate in, and under a finger the two would pull at it.
+        if (!page.isOnScreen || viewerState.isPanning) {
+            page.animationJob?.cancel()
+            return
+        }
         val toX = page.x
         val toY = page.y
         val toScale = page.scale
