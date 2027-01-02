@@ -27,9 +27,6 @@ class ExtensionInstallService : Service() {
         restartTimeLimit()
     }
 
-    /**
-     * Going to the foreground again restarts the time Android 14+ gives the service, while the app is on screen.
-     */
     fun restartTimeLimit() {
         val notification = notificationBuilder(Notifications.CHANNEL_EXTENSIONS_UPDATE) {
             setSmallIcon(R.drawable.ic_mihon)
@@ -67,7 +64,6 @@ class ExtensionInstallService : Service() {
         return START_NOT_STICKY
     }
 
-    // Android 14+ reports the app as not responding if the service doesn't stop here
     override fun onTimeout(startId: Int) {
         stopSelf()
     }

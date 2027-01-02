@@ -26,17 +26,20 @@ class MangaBaka(
     DeletableTracker {
 
     private val interceptor by lazy { MangaBakaInterceptor(this, json) }
-    private val api by lazy {
-        MangaBakaApi(id, client, interceptor, json, dependencies.timeZoneContext)
-    }
+    private val api by lazy { MangaBakaApi(id, client, interceptor, json) }
 
     override val supportsReadingDates: Boolean = true
+    override val supportsVolumes: Boolean = true
+    override val supportsFractionalVolumes: Boolean = true
+    override val supportsFractionalChapters: Boolean = true
     override val supportsPrivateTracking: Boolean = true
 
     private val defaultStatusPreference = trackPreferences.mangabakaDefaultStatus
     private val scorePreference = trackPreferences.mangabakaScoreType
 
     override fun getLogo(): Int = R.drawable.brand_mangabaka
+
+    override fun mangaUrl(remoteId: String): String = "https://mangabaka.org/$remoteId"
 
     override fun getStatusList(): List<Long> {
         return listOf(READING, COMPLETED, PAUSED, DROPPED, PLAN_TO_READ, REREADING, CONSIDERING)
@@ -68,18 +71,7 @@ class MangaBaka(
 
     override fun displayScore(track: DomainTrack): String = track.score.toInt().toString()
 
-    override suspend fun update(
-        track: Track,
-        didReadChapter: Boolean,
-    ): Track {
-        if (track.status != COMPLETED && didReadChapter) {
-            if (track.total_chapters > 0 && track.last_chapter_read.toLong() == track.total_chapters) {
-                track.status = COMPLETED
-            } else if (track.status != REREADING) {
-                track.status = READING
-            }
-        }
-
+    override suspend fun update(track: Track): Track {
         return api.updateLibManga(track)
     }
 
@@ -123,6 +115,7 @@ class MangaBaka(
         track.copyPersonalFrom(remoteTrack)
         track.remote_id = remoteTrack.remote_id
         track.title = remoteTrack.title
+        track.total_volumes = remoteTrack.total_volumes
         track.total_chapters = remoteTrack.total_chapters
         return track
     }

@@ -15,7 +15,6 @@ import tachiyomi.domain.backup.model.RestoredHistory
 import tachiyomi.domain.backup.model.RestoredManga
 import tachiyomi.domain.backup.repository.RestoreRepository
 import tachiyomi.domain.chapter.model.Chapter
-import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.chapter.repository.ChapterRepository
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
@@ -60,6 +59,7 @@ class RestoreRepositoryImpl(
         restoreTracking(manga, entry.tracks)
         restoreHistory(manga, entry.history)
         restoreExcludedScanlators(manga, entry.excludedScanlators)
+        restoreIncludedLanguages(manga, entry.includedLanguages)
         return manga
     }
 
@@ -198,18 +198,13 @@ class RestoreRepositoryImpl(
                     return@mapNotNull null
                 }
 
-                chapter
-                    .copyFrom(dbChapter)
-                    .copy(
-                        id = dbChapter.id,
-                        read = chapter.read || dbChapter.read,
-                        bookmark = chapter.bookmark || dbChapter.bookmark,
-                        lastPageRead = max(chapter.lastPageRead, dbChapter.lastPageRead),
-                        dateFetch = dbChapter.dateFetch,
-                        sourceOrder = dbChapter.sourceOrder,
-                        // Merge both backup and local data with local winning
-                        memo = JsonObject(chapter.memo + dbChapter.memo),
-                    )
+                dbChapter.copy(
+                    read = chapter.read || dbChapter.read,
+                    bookmark = chapter.bookmark || dbChapter.bookmark,
+                    lastPageRead = max(chapter.lastPageRead, dbChapter.lastPageRead),
+                    // Merge both backup and local data with local winning
+                    memo = JsonObject(chapter.memo + dbChapter.memo),
+                )
             }
             .partition { it.id > 0 }
 
@@ -223,7 +218,7 @@ class RestoreRepositoryImpl(
                 remoteNumber = chapter.number,
                 remoteLanguage = chapter.language,
                 remoteContentAccess = chapter.contentAccess.code.toLong(),
-                remoteUnlockAt = (chapter.contentAccess as? ContentAccess.Scheduled)?.unlockAt,
+                remoteUnlockAt = chapter.contentAccess.unlockAt,
                 remoteNote = chapter.note,
                 remoteThumbnail = chapter.thumbnail,
                 remoteStats = chapter.stats,
@@ -298,10 +293,15 @@ class RestoreRepositoryImpl(
                         mangaId = manga.id,
                     )
 
-                if (track.lastChapterRead <= dbTrack.lastChapterRead) return@mapNotNull null
+                val hasNewVolume = track.lastReadVolume > dbTrack.lastReadVolume
+                val hasNewChapter = track.lastReadChapter > dbTrack.lastReadChapter
+                if (!hasNewVolume && !hasNewChapter) return@mapNotNull null
 
                 // Update to an existing track
-                dbTrack.copy(lastChapterRead = track.lastChapterRead)
+                dbTrack.copy(
+                    lastReadVolume = maxOf(track.lastReadVolume, dbTrack.lastReadVolume),
+                    lastReadChapter = maxOf(track.lastReadChapter, dbTrack.lastReadChapter),
+                )
             }
             .partition { it.id > 0 }
 
@@ -316,7 +316,9 @@ class RestoreRepositoryImpl(
                 remoteId = track.remoteId,
                 libraryId = track.libraryId,
                 title = track.title,
-                lastChapterRead = track.lastChapterRead,
+                lastReadVolume = track.lastReadVolume,
+                lastReadChapter = track.lastReadChapter,
+                totalVolumes = track.totalVolumes,
                 totalChapters = track.totalChapters,
                 status = track.status,
                 score = track.score,
@@ -331,5 +333,9 @@ class RestoreRepositoryImpl(
 
     private suspend fun restoreExcludedScanlators(manga: Manga, excludedScanlators: List<String>) {
         excludedScanlators.forEach { database.excluded_scanlatorQueries.insert(manga.id, it) }
+    }
+
+    private suspend fun restoreIncludedLanguages(manga: Manga, includedLanguages: List<String>) {
+        includedLanguages.forEach { database.included_languageQueries.insert(manga.id, it) }
     }
 }

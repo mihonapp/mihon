@@ -28,10 +28,18 @@ interface Tracker {
 
     fun toTrackDate(instant: Instant): TrackDate
 
+    val supportsVolumes: Boolean
+
+    val supportsFractionalVolumes: Boolean
+
+    val supportsFractionalChapters: Boolean
+
     val supportsPrivateTracking: Boolean
 
     @DrawableRes
     fun getLogo(): Int
+
+    fun mangaUrl(remoteId: String): String? = null
 
     fun getStatusList(): List<Long>
 
@@ -52,7 +60,7 @@ interface Tracker {
 
     fun displayScore(track: DomainTrack): String
 
-    suspend fun update(track: Track, didReadChapter: Boolean = false): Track
+    suspend fun update(track: Track): Track
 
     suspend fun bind(track: Track, hasReadChapters: Boolean = false): Track
 
@@ -90,7 +98,11 @@ interface Tracker {
 
     suspend fun setRemoteStatus(track: Track, status: Long)
 
-    suspend fun setRemoteLastChapterRead(track: Track, chapterNumber: Int)
+    suspend fun setRemoteProgress(
+        track: Track,
+        volumeNumber: Int? = null,
+        chapterNumber: Int? = null,
+    )
 
     suspend fun setRemoteScore(track: Track, scoreString: String)
 

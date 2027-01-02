@@ -28,7 +28,6 @@ abstract class Installer(private val service: ExtensionInstallService) {
     // Guarded by itself: cancellation comes from any thread, not only main
     private val queue = Collections.synchronizedList(mutableListOf<Entry>())
 
-    // Stopping with it keeps the service alive when another start is already on its way
     private var lastStartId = 0
 
     private val cancelListener: (Long) -> Unit = { downloadId -> cancelQueue(downloadId) }
@@ -64,7 +63,7 @@ abstract class Installer(private val service: ExtensionInstallService) {
      */
     @CallSuper
     open fun processEntry(entry: Entry) {
-        // From the background this doesn't extend the time, and makes Android refuse the installs still downloading
+        // From the background this makes Android refuse the installs still downloading
         if (ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
             service.restartTimeLimit()
         }

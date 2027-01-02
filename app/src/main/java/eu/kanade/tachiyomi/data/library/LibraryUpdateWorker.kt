@@ -20,6 +20,7 @@ import androidx.work.WorkQuery
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dev.zacsweers.metro.Inject
+import eu.kanade.domain.chapter.interactor.ExcludeLockedChapters
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.source.model.UpdateStrategy
@@ -94,6 +95,8 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
 
     @Inject private lateinit var getLibraryManga: GetLibraryManga
 
+    @Inject private lateinit var excludeLockedChapters: ExcludeLockedChapters
+
     @Inject private lateinit var getManga: GetManga
 
     @Inject private lateinit var fetchInterval: FetchInterval
@@ -103,8 +106,6 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
     @Inject private lateinit var updateMangaFromRemote: UpdateMangaFromRemote
 
     @Inject private lateinit var notifier: LibraryUpdateNotifier
-
-    @Inject private lateinit var timeZoneContext: TimeZoneContext
 
     private var mangaToUpdate: List<LibraryManga> = mutableListOf()
 
@@ -168,7 +169,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
      * @param categoryId the ID of the category to update, or -1 if no category specified.
      */
     private suspend fun addMangaToQueue(categoryId: Long) {
-        val libraryManga = getLibraryManga.await()
+        val libraryManga = excludeLockedChapters.await(getLibraryManga.await())
 
         val listToUpdate = if (categoryId != -1L) {
             libraryManga.filter { categoryId in it.categories }
@@ -185,7 +186,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
 
         val restrictions = libraryPreferences.autoUpdateMangaRestrictions.get()
         val skippedUpdates = mutableListOf<Pair<Manga, String?>>()
-        val today = Clock.System.now().toLocalDateTime(timeZoneContext.currentTimeZone()).date
+        val today = Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
         val fetchWindowUpperBound = fetchInterval.getWindow(today).endInclusive
 
         mangaToUpdate = listToUpdate
@@ -254,7 +255,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
         val newUpdates = CopyOnWriteArrayList<Pair<Manga, Array<Chapter>>>()
         val failedUpdates = CopyOnWriteArrayList<Pair<Manga, String?>>()
         val hasDownloads = AtomicBoolean(false)
-        val today = Clock.System.now().toLocalDateTime(timeZoneContext.currentTimeZone()).date
+        val today = Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
         val fetchWindow = fetchInterval.getWindow(today)
         val updateDetails = libraryPreferences.autoUpdateMetadata.get()
 

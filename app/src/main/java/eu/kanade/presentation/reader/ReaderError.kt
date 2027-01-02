@@ -59,7 +59,10 @@ internal fun Modifier.reportPress(onPressChange: (Boolean) -> Unit) = pointerInp
     awaitEachGesture {
         awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         onPressChange(true)
-        waitForUpOrCancellation(pass = PointerEventPass.Initial)
-        onPressChange(false)
+        try {
+            waitForUpOrCancellation(pass = PointerEventPass.Initial)
+        } finally {
+            onPressChange(false)
+        }
     }
 }

@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.domain.ui.model.ChapterThumbnailMode
 import eu.kanade.domain.ui.model.TabletUiMode
 import eu.kanade.domain.ui.model.ThemeMode
 import eu.kanade.domain.ui.model.TimeFormat
@@ -16,6 +17,7 @@ import eu.kanade.presentation.more.settings.widget.AppThemeModePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.AppThemePreferenceWidget
 import eu.kanade.presentation.util.rememberIs24HourSystem
 import eu.kanade.tachiyomi.util.system.toast
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toJavaLocalDateTime
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
@@ -97,7 +99,7 @@ data object SettingsAppearanceScreen : SearchableSettings {
 
         val now = remember {
             Clock.System.now()
-                .toLocalDateTime(context.appGraph.timeZoneContext.currentTimeZone())
+                .toLocalDateTime(TimeZoneContext.System.currentTimeZone())
                 .toJavaLocalDateTime()
         }
 
@@ -157,6 +159,12 @@ data object SettingsAppearanceScreen : SearchableSettings {
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.imagesInDescription,
                     title = stringResource(MR.strings.pref_display_images_description),
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.chapterThumbnails,
+                    entries = ChapterThumbnailMode.entries
+                        .associateWith { stringResource(it.titleRes) },
+                    title = stringResource(MR.strings.show_chapter_thumbnail),
                 ),
             ),
         )

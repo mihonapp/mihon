@@ -128,15 +128,40 @@ AND source_id = :sourceId;
 
 getDuplicateLibraryManga:
 WITH
-track_dupes AS (
-    SELECT DISTINCT T2.manga_id
-    FROM manga_track T1
-    JOIN manga_track T2
+-- Trackers whose stored id is the one sources give
+trackers(id, name) AS (
+    VALUES (1, 'myanimelist'), (2, 'anilist'), (3, 'kitsu'), (4, 'shikimori'), (5, 'bangumi'), (7, 'mangaupdates'),
+        (11, 'mangabaka')
+),
+tracker_ids AS (
+    SELECT manga_id, tracker_id, CAST(remote_id AS TEXT) AS remote_id
+    FROM manga_track
+    WHERE remote_id != 0
+    UNION ALL
+    SELECT manga.id, coalesce(trackers.id, T.key), T.value
+    FROM manga, json_each(manga.remote_trackers) T
+    LEFT JOIN trackers ON trackers.name = T.key
+    WHERE manga.user_favorite_at IS NOT NULL OR manga.id = :id
+),
+tracker_dupes AS (
+    SELECT T2.manga_id
+    FROM tracker_ids T1
+    JOIN tracker_ids T2
     ON T1.tracker_id = T2.tracker_id
     AND T1.remote_id = T2.remote_id
-    AND T1.remote_id != 0
-    AND T1.manga_id != T2.manga_id
     WHERE T1.manga_id = :id
+),
+titles AS (
+    SELECT lower(T.value) AS title
+    FROM manga, json_each(json_insert(manga.remote_alt_titles, '$[#]', manga.remote_title)) T
+    WHERE manga.id = :id
+    AND trim(T.value) != ''
+),
+title_dupes AS (
+    SELECT manga.id AS manga_id
+    FROM manga, json_each(json_insert(manga.remote_alt_titles, '$[#]', manga.remote_title)) T
+    WHERE manga.user_favorite_at IS NOT NULL
+    AND lower(T.value) IN (SELECT title FROM titles)
 )
 SELECT
     M.id, M.source_id, M.remote_url, M.remote_title, M.remote_author, M.remote_artist,
@@ -158,6 +183,11 @@ SELECT
             WHERE EC.id = C.id
             AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
         )
+        AND (
+            C.remote_language IS NULL
+            OR C.manga_id NOT IN (SELECT manga_id FROM included_language)
+            OR C.remote_language IN (SELECT language FROM included_language IL WHERE IL.manga_id = C.manga_id)
+        )
     ) AS chapter_count
 FROM manga M
 WHERE M.user_favorite_at IS NOT NULL
@@ -165,7 +195,8 @@ AND M.id != :id
 -- A blank title would match every title
 AND (
     (trim(:remoteTitle) != '' AND lower(M.remote_title) LIKE '%' || lower(:remoteTitle) || '%')
-    OR M.id IN (SELECT manga_id FROM track_dupes)
+    OR M.id IN (SELECT manga_id FROM title_dupes)
+    OR M.id IN (SELECT manga_id FROM tracker_dupes)
 );
 
 getUpcomingManga:

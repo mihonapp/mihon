@@ -43,9 +43,11 @@ class Anilist(
 
     private val interceptor by lazy { AnilistInterceptor(this, getPassword()) }
 
-    private val api by lazy { AnilistApi(id, client, interceptor, dependencies.timeZoneContext) }
+    private val api by lazy { AnilistApi(id, client, interceptor) }
 
     override val supportsReadingDates: Boolean = true
+
+    override val supportsVolumes: Boolean = true
 
     override val supportsPrivateTracking: Boolean = true
 
@@ -62,6 +64,8 @@ class Anilist(
     }
 
     override fun getLogo() = R.drawable.brand_anilist
+
+    override fun mangaUrl(remoteId: String): String = "https://anilist.co/manga/$remoteId"
 
     override fun getStatusList(): List<Long> {
         return listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ, REREADING)
@@ -150,22 +154,12 @@ class Anilist(
         return api.addLibManga(track)
     }
 
-    override suspend fun update(track: Track, didReadChapter: Boolean): Track {
+    override suspend fun update(track: Track): Track {
         // If user was using API v1 fetch library_id
         if (track.library_id == null || track.library_id!! == 0L) {
             val libManga = api.findLibManga(track, getUsername().toInt())
                 ?: throw Exception("$track not found on user library")
             track.library_id = libManga.library_id
-        }
-
-        if (track.status != COMPLETED) {
-            if (didReadChapter) {
-                if (track.last_chapter_read.toLong() == track.total_chapters && track.total_chapters > 0) {
-                    track.status = COMPLETED
-                } else if (track.status != REREADING) {
-                    track.status = READING
-                }
-            }
         }
 
         return api.updateLibManga(track)
@@ -214,6 +208,7 @@ class Anilist(
         val remoteTrack = api.findLibManga(track, getUsername().toInt()) ?: throw Exception("Could not find manga")
         track.copyPersonalFrom(remoteTrack)
         track.title = remoteTrack.title
+        track.total_volumes = remoteTrack.total_volumes
         track.total_chapters = remoteTrack.total_chapters
         return track
     }

@@ -49,7 +49,12 @@ class MangaUpdates(
 
     private val api by lazy { MangaUpdatesApi(client, interceptor, json) }
 
+    override val supportsVolumes: Boolean = true
+
     override fun getLogo(): Int = R.drawable.brand_mangaupdates
+
+    override fun mangaUrl(remoteId: String): String =
+        "https://www.mangaupdates.com/series/${remoteId.toLongOrNull()?.toString(36) ?: remoteId}"
 
     override fun getStatusList(): List<Long> {
         return listOf(READING_LIST, COMPLETE_LIST, ON_HOLD_LIST, UNFINISHED_LIST, WISH_LIST)
@@ -76,10 +81,7 @@ class MangaUpdates(
 
     override fun displayScore(track: DomainTrack): String = track.score.toString()
 
-    override suspend fun update(track: Track, didReadChapter: Boolean): Track {
-        if (track.status != COMPLETE_LIST && didReadChapter) {
-            track.status = READING_LIST
-        }
+    override suspend fun update(track: Track): Track {
         api.updateSeriesListItem(track)
         return track
     }

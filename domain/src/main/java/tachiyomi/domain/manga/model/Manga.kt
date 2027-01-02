@@ -63,9 +63,6 @@ data class Manga(
     val displayMode: Long
         get() = chapterFlags and CHAPTER_DISPLAY_MASK
 
-    val showChapterThumbnail: Boolean
-        get() = chapterFlags and CHAPTER_THUMBNAIL_MASK != 0L
-
     val unreadFilterRaw: Long
         get() = chapterFlags and CHAPTER_UNREAD_MASK
 
@@ -74,6 +71,9 @@ data class Manga(
 
     val bookmarkedFilterRaw: Long
         get() = chapterFlags and CHAPTER_BOOKMARKED_MASK
+
+    val lockedFilterRaw: Long
+        get() = chapterFlags and CHAPTER_LOCKED_MASK
 
     val unreadFilter: TriState
         get() = when (unreadFilterRaw) {
@@ -86,6 +86,13 @@ data class Manga(
         get() = when (bookmarkedFilterRaw) {
             CHAPTER_SHOW_BOOKMARKED -> TriState.ENABLED_IS
             CHAPTER_SHOW_NOT_BOOKMARKED -> TriState.ENABLED_NOT
+            else -> TriState.DISABLED
+        }
+
+    val lockedFilter: TriState
+        get() = when (lockedFilterRaw) {
+            CHAPTER_SHOW_LOCKED -> TriState.ENABLED_IS
+            CHAPTER_SHOW_NOT_LOCKED -> TriState.ENABLED_NOT
             else -> TriState.DISABLED
         }
 
@@ -123,7 +130,9 @@ data class Manga(
         const val CHAPTER_DISPLAY_NUMBER = 0x00100000L
         const val CHAPTER_DISPLAY_MASK = 0x00100000L
 
-        const val CHAPTER_THUMBNAIL_MASK = 0x00200000L
+        const val CHAPTER_SHOW_LOCKED = 0x00400000L
+        const val CHAPTER_SHOW_NOT_LOCKED = 0x00800000L
+        const val CHAPTER_LOCKED_MASK = 0x00C00000L
 
         /**
          * [favoriteAt] of an entry added to the library before the time it was added was recorded.

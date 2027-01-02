@@ -77,13 +77,13 @@ class Kitsu(
 
     private val interceptor by lazy { KitsuInterceptor(this, json) }
 
-    private val api by lazy {
-        KitsuApi(id, client, interceptor, json, dependencies.timeZoneContext)
-    }
+    private val api by lazy { KitsuApi(id, client, interceptor, json) }
 
     private val scorePreference by lazy { trackPreferences.kitsuScoreType }
 
     override fun getLogo() = R.drawable.brand_kitsu
+
+    override fun mangaUrl(remoteId: String): String = "https://kitsu.app/manga/$remoteId"
 
     override fun getStatusList(): List<Long> {
         return listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ)
@@ -133,17 +133,7 @@ class Kitsu(
         return api.addLibManga(track)
     }
 
-    override suspend fun update(track: Track, didReadChapter: Boolean): Track {
-        if (track.status != COMPLETED) {
-            if (didReadChapter) {
-                if (track.last_chapter_read.toLong() == track.total_chapters && track.total_chapters > 0) {
-                    track.status = COMPLETED
-                } else {
-                    track.status = READING
-                }
-            }
-        }
-
+    override suspend fun update(track: Track): Track {
         return api.updateLibManga(track)
     }
 

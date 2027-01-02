@@ -5,7 +5,6 @@ import eu.kanade.tachiyomi.data.database.models.Track
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
-import kotlinx.datetime.TimeZoneContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -47,10 +46,6 @@ class FakeTrackerServer(answer: (Request) -> String) {
                 .build()
         }
         .build()
-}
-
-fun timeZoneContext(id: String): TimeZoneContext = mockk {
-    every { currentTimeZone() } returns TimeZoneContext.System.get(id)
 }
 
 fun trackedEntry(status: Long, startDate: TrackDate? = null, finishDate: TrackDate? = null): Track {

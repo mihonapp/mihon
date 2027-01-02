@@ -4,7 +4,6 @@ import android.net.Uri
 import eu.kanade.tachiyomi.KIRITIMATI
 import eu.kanade.tachiyomi.data.track.FakeTrackerServer
 import eu.kanade.tachiyomi.data.track.mockUri
-import eu.kanade.tachiyomi.data.track.timeZoneContext
 import eu.kanade.tachiyomi.data.track.trackedEntry
 import eu.kanade.tachiyomi.data.track.trackerJson
 import io.kotest.matchers.shouldBe
@@ -16,9 +15,11 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.util.DefaultTimeZone
 import tachiyomi.domain.track.model.TrackDate
 import kotlin.time.Instant
 
+@DefaultTimeZone(KIRITIMATI)
 class HikkaApiTest {
 
     private val startDate = TrackDate.Moment(Instant.parse("2026-12-20T20:43:07Z"))
@@ -63,7 +64,7 @@ class HikkaApiTest {
     }
 
     private fun api(server: FakeTrackerServer): HikkaApi {
-        return HikkaApi(10, server.client, mockk(), trackerJson, timeZoneContext(KIRITIMATI))
+        return HikkaApi(10, server.client, mockk(), trackerJson)
     }
 
     private fun entry(startDate: TrackDate? = null, finishDate: TrackDate? = null) =

@@ -2,6 +2,7 @@ package eu.kanade.domain.chapter.interactor
 
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.download.interactor.DeleteDownload
+import eu.kanade.tachiyomi.data.download.DownloadManager
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
@@ -15,6 +16,7 @@ import tachiyomi.domain.manga.repository.MangaRepository
 class SetReadStatus(
     private val downloadPreferences: DownloadPreferences,
     private val deleteDownload: DeleteDownload,
+    private val downloadManager: DownloadManager,
     private val mangaRepository: MangaRepository,
     private val chapterRepository: ChapterRepository,
 ) {
@@ -63,16 +65,15 @@ class SetReadStatus(
         return Result.Success
     }
 
-    suspend fun await(mangaId: Long, read: Boolean): Result =
-        await(
+    suspend fun await(manga: Manga, read: Boolean): Result {
+        return await(
             read = read,
             chapters = chapterRepository
-                .getChapterByMangaId(mangaId)
+                .getChapterByMangaId(manga.id)
+                .filter { !read || downloadManager.isChapterReadable(it, manga) }
                 .toTypedArray(),
         )
-
-    suspend fun await(manga: Manga, read: Boolean) =
-        await(manga.id, read)
+    }
 
     sealed interface Result {
         data object Success : Result

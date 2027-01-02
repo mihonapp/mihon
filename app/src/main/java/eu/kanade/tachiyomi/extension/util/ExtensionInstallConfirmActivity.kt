@@ -14,8 +14,7 @@ import tachiyomi.core.common.util.system.logcat
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Opens the system's install confirmation in the app's task, and cancels the install when it's closed without an
- * answer. The service can only open it in a separate task, which is easily lost when leaving the app.
+ * Keeps the system's install confirmation in the app's task, as the service can only open it in a separate one.
  */
 class ExtensionInstallConfirmActivity : Activity() {
 
@@ -51,8 +50,8 @@ class ExtensionInstallConfirmActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        // Android 12 to 14 lose the result when installing apps gets allowed from the confirmation. Posted because
-        // rotating resumes this for an instant with the confirmation still open.
+        // Android 12 to 14 lose the result when installing apps gets allowed from the confirmation.
+        // Posted because rotating also resumes this for an instant.
         val _ = handler.post(closedWithoutResult)
     }
 
@@ -71,10 +70,7 @@ class ExtensionInstallConfirmActivity : Activity() {
         if (isFinishing && !hasResult) cancelInstall()
     }
 
-    /**
-     * Before Android 14, tapping outside the confirmation closes it without an answer and with the same result as
-     * accepting it. Only accepting it moves the session's progress.
-     */
+    // Before Android 14, tapping outside gives the same result as accepting, but only accepting moves the progress
     private fun cancelUnlessAccepted() {
         val unansweredProgress = intent.getFloatExtra(EXTRA_PROGRESS, -1f)
         val _ = handler.postDelayed(
@@ -84,7 +80,6 @@ class ExtensionInstallConfirmActivity : Activity() {
     }
 
     private fun cancelInstall() {
-        // Fails when the session is already finished
         val _ = runCatching { packageInstaller.abandonSession(sessionId) }
     }
 

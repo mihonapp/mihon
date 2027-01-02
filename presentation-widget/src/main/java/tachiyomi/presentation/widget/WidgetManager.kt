@@ -20,16 +20,17 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZoneContext
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.chapter.model.reemitOnUnlock
+import tachiyomi.domain.chapter.repository.ChapterRepository
 import tachiyomi.domain.updates.interactor.GetUpdates
 
 @Inject
 class WidgetManager(
     private val getUpdates: GetUpdates,
+    private val chapterRepository: ChapterRepository,
     private val securityPreferences: SecurityPreferences,
-    private val timeZoneContext: TimeZoneContext,
 ) {
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -47,11 +48,14 @@ class WidgetManager(
             .distinctUntilChanged()
             .flatMapLatest { hasWidgets ->
                 if (hasWidgets) {
+                    val unlockTicks = chapterRepository.getLockedUnreadLibraryChaptersAsFlow().reemitOnUnlock()
                     combine(
-                        getUpdates.subscribe(
-                            read = false,
-                            after = BaseUpdatesGridGlanceWidget.dateLimit(timeZoneContext.currentTimeZone()),
-                        ),
+                        unlockTicks.flatMapLatest {
+                            getUpdates.subscribe(
+                                read = false,
+                                after = BaseUpdatesGridGlanceWidget.DateLimit,
+                            )
+                        },
                         securityPreferences.useAuthenticator.changes(),
                         transform = { a, b -> a to b },
                     )

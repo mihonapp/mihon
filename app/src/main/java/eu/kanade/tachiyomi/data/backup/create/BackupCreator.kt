@@ -25,7 +25,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.format
 import kotlinx.datetime.format.char
@@ -59,7 +58,6 @@ class BackupCreator(
     private val extensionStoresBackupCreator: ExtensionStoresBackupCreator,
     private val sourcesBackupCreator: SourcesBackupCreator,
     private val backupFileValidator: BackupFileValidator,
-    private val timeZoneContext: TimeZoneContext,
 ) {
     @AssistedFactory
     fun interface Factory {
@@ -81,7 +79,7 @@ class BackupCreator(
                     .forEach { it.delete() }
 
                 // Create new file to place backup
-                dir?.createFile(getFilename(timeZoneContext.currentTimeZone()))
+                dir?.createFile(getFilename())
             } else {
                 UniFile.fromUri(context, uri)
             }
@@ -185,8 +183,10 @@ class BackupCreator(
             second()
         }
 
-        fun getFilename(timeZone: TimeZone): String {
-            val date = Clock.System.now().toLocalDateTime(timeZone).format(FILENAME_DATE_FORMAT)
+        fun getFilename(): String {
+            val date = Clock.System.now()
+                .toLocalDateTime(TimeZoneContext.System.currentTimeZone())
+                .format(FILENAME_DATE_FORMAT)
             return "${BuildConfig.APPLICATION_ID}_$date.tachibk"
         }
     }

@@ -26,7 +26,7 @@ class MissingChaptersTest {
 
     @Test
     fun `missingChaptersCount returns number of missing chapters`() {
-        listOf(-1.0, 1.0, 2.0, 2.2, 4.0, 6.0, 10.0, 11.0).missingChaptersCount() shouldBe 5
+        listOf(-2.0, -1.0, 1.0, 2.0, 2.2, 4.0, 6.0, 10.0, 11.0).missingChaptersCount() shouldBe 5
     }
 
     @Test
@@ -51,7 +51,30 @@ class MissingChaptersTest {
         calculateChapterGap(99.0, -1.0) shouldBe 0
     }
 
-    private fun chapter(number: Double) = Chapter.create().copy(
-        number = ChapterRecognition.fromDouble(number),
+    @Test
+    fun `missingCounts and gaps work for volume-only chapters`() {
+        val chapters = listOf(chapter(volume = 1.0), chapter(volume = 3.0), chapter(volume = 5.0))
+        chapters.missingCounts() shouldBe MissingCounts(volumes = 2)
+        calculateChapterGapInfo(chapter(volume = 3.0), chapter(volume = 1.0)) shouldBe ChapterGap(1, isVolume = true)
+        calculateChapterGapInfo(chapter(volume = 2.0), chapter(volume = 1.0)) shouldBe ChapterGap(0, isVolume = true)
+    }
+
+    @Test
+    fun `mixed volume and chapter transitions report only missing volumes`() {
+        val withVolumeGap = listOf(chapter(volume = 1.0), chapter(volume = 3.0, number = 10.0))
+        withVolumeGap.missingCounts() shouldBe MissingCounts(volumes = 1)
+        calculateChapterGapInfo(chapter(volume = 3.0, number = 10.0), chapter(volume = 1.0)) shouldBe
+            ChapterGap(1, isVolume = true)
+
+        val chapterToVolume = listOf(chapter(volume = 1.0, number = 1.0), chapter(volume = 3.0))
+        chapterToVolume.missingCounts() shouldBe MissingCounts(volumes = 1)
+
+        val noVolumeOnChapter = listOf(chapter(volume = 1.0), chapter(number = 10.0), chapter(number = 11.0))
+        noVolumeOnChapter.missingCounts() shouldBe MissingCounts()
+    }
+
+    private fun chapter(number: Double? = null, volume: Double? = null) = Chapter.create().copy(
+        volume = volume?.let(ChapterRecognition::fromDouble),
+        number = number?.let(ChapterRecognition::fromDouble),
     )
 }

@@ -43,7 +43,6 @@ class MangaBakaApi(
     baseClient: OkHttpClient,
     interceptor: MangaBakaInterceptor,
     private val json: Json,
-    private val timeZoneContext: TimeZoneContext,
 ) {
 
     private val client = baseClient.newBuilder().addInterceptor {
@@ -65,10 +64,13 @@ class MangaBakaApi(
     suspend fun addLibManga(track: Track): Track {
         return withContext(Dispatchers.IO) {
             val url = "$LIBRARY_API_URL/${track.remote_id}"
-            val timeZone = timeZoneContext.currentTimeZone()
+            val timeZone = TimeZoneContext.System.currentTimeZone()
             val body = buildJsonObject {
                 put("is_private", track.private)
                 put("state", track.toApiStatus())
+                if (track.last_volume_read > 0.0) {
+                    put("progress_volume", track.last_volume_read)
+                }
                 if (track.last_chapter_read > 0.0) {
                     put("progress_chapter", track.last_chapter_read)
                 }
@@ -123,10 +125,12 @@ class MangaBakaApi(
                         remote_id = track.remote_id
                         title = additionalData.chooseBestTitle()
                         status = userData.getStatus()
+                        total_volumes = additionalData.finalVolume
                         total_chapters = additionalData.finalChapter
                         score = userData.rating?.toDouble() ?: 0.0
                         started_reading_date = parseDate(userData.startDate)
                         finished_reading_date = parseDate(userData.finishDate)
+                        last_volume_read = userData.progressVolume ?: 0.0
                         last_chapter_read = userData.progressChapter ?: 0.0
                         private = userData.isPrivate
                     }
@@ -144,10 +148,15 @@ class MangaBakaApi(
     suspend fun updateLibManga(track: Track): Track {
         return withContext(Dispatchers.IO) {
             val url = "$LIBRARY_API_URL/${track.remote_id}"
-            val timeZone = timeZoneContext.currentTimeZone()
+            val timeZone = TimeZoneContext.System.currentTimeZone()
             val body = buildJsonObject {
                 put("state", track.toApiStatus())
                 put("is_private", track.private)
+                if (track.last_volume_read > 0.0) {
+                    put("progress_volume", track.last_volume_read)
+                } else {
+                    put("progress_volume", null)
+                }
                 if (track.last_chapter_read > 0.0) {
                     put("progress_chapter", track.last_chapter_read)
                 } else {
@@ -203,6 +212,7 @@ class MangaBakaApi(
             }
             authors = item.authors.orEmpty()
             artists = item.artists.orEmpty()
+            total_volumes = item.finalVolume
             total_chapters = item.finalChapter
         }
     }

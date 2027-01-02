@@ -19,10 +19,9 @@ class MangaRestorer(
     private val getCategories: GetCategories,
     private val fetchInterval: FetchInterval,
     private val sourceManager: SourceManager,
-    timeZoneContext: TimeZoneContext,
 ) {
 
-    private val timeZone = timeZoneContext.currentTimeZone()
+    private val timeZone = TimeZoneContext.System.currentTimeZone()
     private val now = Clock.System.now().toLocalDateTime(timeZone)
     private val currentFetchWindow = fetchInterval.getWindow(now.date)
 
@@ -57,6 +56,7 @@ class MangaRestorer(
                 },
                 tracks = backupManga.tracking.map { it.getTrackImpl(timeZone) },
                 excludedScanlators = backupManga.excludedScanlators,
+                includedLanguages = backupManga.includedLanguages,
             )
         }
 
