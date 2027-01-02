@@ -164,6 +164,7 @@ class SyncChaptersWithSource(
             .takeIf { it.isNotEmpty() }
             ?.let { downloadManager.cancelQueuedDownloads(it) }
 
+        // Return if there's nothing to add, delete, or update to avoid unnecessary db transactions.
         if (newChapters.isEmpty() && removedChapters.isEmpty() && updatedChapters.isEmpty()) {
             val isNextUpdateBeforeWindow = fetchWindow != null &&
                 manga.nextUpdate.let { it == null || it < fetchWindow.start }
