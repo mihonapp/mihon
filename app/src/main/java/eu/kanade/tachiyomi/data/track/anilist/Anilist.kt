@@ -47,6 +47,8 @@ class Anilist(
 
     override val supportsReadingDates: Boolean = true
 
+    override val supportsVolumes: Boolean = true
+
     override val supportsPrivateTracking: Boolean = true
 
     private val scorePreference by lazy { trackPreferences.anilistScoreType }
@@ -214,6 +216,7 @@ class Anilist(
         val remoteTrack = api.findLibManga(track, getUsername().toInt()) ?: throw Exception("Could not find manga")
         track.copyPersonalFrom(remoteTrack)
         track.title = remoteTrack.title
+        track.total_volumes = remoteTrack.total_volumes
         track.total_chapters = remoteTrack.total_chapters
         return track
     }

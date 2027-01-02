@@ -44,6 +44,7 @@ class BangumiApi(
             val body = buildJsonObject {
                 put("type", track.toApiStatus())
                 put("rate", track.score.toInt().coerceIn(0, 10))
+                put("vol_status", track.last_volume_read.toInt())
                 put("ep_status", track.last_chapter_read.toInt())
                 put("private", track.private)
             }
@@ -62,6 +63,7 @@ class BangumiApi(
             val body = buildJsonObject {
                 put("type", track.toApiStatus())
                 put("rate", track.score.toInt().coerceIn(0, 10))
+                put("vol_status", track.last_volume_read.toInt())
                 put("ep_status", track.last_chapter_read.toInt())
                 put("private", track.private)
             }
@@ -134,8 +136,10 @@ class BangumiApi(
                         .parseAs<BGMCollectionResponse>()
                         .let {
                             track.status = it.getStatus()
+                            track.last_volume_read = it.volStatus?.toDouble() ?: 0.0
                             track.last_chapter_read = it.epStatus?.toDouble() ?: 0.0
                             track.score = it.rate?.toDouble() ?: 0.0
+                            track.total_volumes = it.subject?.volumes?.toLong() ?: 0L
                             track.total_chapters = it.subject?.eps?.toLong() ?: 0L
                             track
                         }

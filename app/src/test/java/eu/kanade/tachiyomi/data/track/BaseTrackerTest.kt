@@ -101,12 +101,16 @@ class BaseTrackerTest {
 
     @Test
     fun `setting the last chapter by hand starts and completes the entry`() = runTest {
-        val track = trackedEntry(PLAN_TO_READ).apply { total_chapters = 9 }
+        val track = trackedEntry(PLAN_TO_READ).apply {
+            total_volumes = 2
+            total_chapters = 9
+        }
 
         tracker.setRemoteLastChapterRead(track, 9)
 
         val sentTrack = tracker.sentTracks.single()
         sentTrack.status shouldBe COMPLETED
+        sentTrack.lastReadVolume shouldBe 2.0
         sentTrack.startDate shouldBe today
         sentTrack.finishDate shouldBe today
     }

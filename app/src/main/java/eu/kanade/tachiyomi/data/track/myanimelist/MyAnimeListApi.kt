@@ -112,6 +112,7 @@ class MyAnimeListApi(
                 .add("status", track.toMyAnimeListStatus() ?: "reading")
                 .add("is_rereading", (track.status == MyAnimeList.REREADING).toString())
                 .add("score", track.score.toString())
+                .add("num_volumes_read", track.last_volume_read.toInt().toString())
                 .add("num_chapters_read", track.last_chapter_read.toInt().toString())
                 .add("start_date", convertToIsoDate(track.started_reading_date))
                 .add("finish_date", convertToIsoDate(track.finished_reading_date))
@@ -156,13 +157,14 @@ class MyAnimeListApi(
         return withContext(Dispatchers.IO) {
             val uri = "$BASE_API_URL/manga".toUri().buildUpon()
                 .appendPath(track.remote_id.toString())
-                .appendQueryParameter("fields", "num_chapters,my_list_status{start_date,finish_date}")
+                .appendQueryParameter("fields", "num_volumes,num_chapters,my_list_status{start_date,finish_date}")
                 .build()
             with(json) {
                 authClient.newCall(GET(uri.toString()))
                     .awaitSuccess()
                     .parseAs<MALListItem>()
                     .let { item ->
+                        track.total_volumes = item.numVolumes
                         track.total_chapters = item.numChapters
                         item.myListStatus?.let {
                             // This request asks for the dates, so one that's missing isn't set on the list
@@ -217,6 +219,7 @@ class MyAnimeListApi(
         return track.apply {
             val isRereading = listStatus.isRereading
             status = if (isRereading) MyAnimeList.REREADING else getStatus(listStatus.status)
+            last_volume_read = listStatus.numVolumesRead
             last_chapter_read = listStatus.numChaptersRead
             score = listStatus.score.toDouble()
             listStatus.startDate?.let { started_reading_date = parseDate(it) }
@@ -229,6 +232,7 @@ class MyAnimeListApi(
             remote_id = searchItem.id
             title = searchItem.title
             summary = searchItem.synopsis
+            total_volumes = searchItem.numVolumes
             total_chapters = searchItem.numChapters
             score = searchItem.mean
             cover_url = (searchItem.covers?.large ?: searchItem.covers?.medium).orEmpty()
@@ -267,7 +271,8 @@ class MyAnimeListApi(
         private const val BASE_API_URL = "https://api.myanimelist.net/v2"
 
         private const val SEARCH_FIELDS =
-            "id,title,synopsis,num_chapters,mean,main_picture,status,media_type,start_date,authors{first_name,last_name}"
+            "id,title,synopsis,num_volumes,num_chapters,mean,main_picture,status,media_type,start_date," +
+                "authors{first_name,last_name}"
 
         private const val LIST_PAGINATION_AMOUNT = 250
 

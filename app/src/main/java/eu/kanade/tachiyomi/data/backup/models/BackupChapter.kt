@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.backup.models
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.protobuf.ProtoNumber
+import mihon.core.common.MangaOrdinal
 import mihon.core.common.extensions.JsonObjectEmptyBytes
 import mihon.core.common.extensions.toByteArray
 import mihon.core.common.extensions.toEpochMillisOrZero
@@ -50,8 +51,8 @@ class BackupChapter(
         return Chapter.create().copy(
             url = this@BackupChapter.url,
             name = this@BackupChapter.name,
-            volume = this@BackupChapter.volume?.takeIf(Chapter.numberPattern::matches),
-            number = this@BackupChapter.number?.takeIf(Chapter.numberPattern::matches)
+            volume = this@BackupChapter.volume?.let(MangaOrdinal::parse)?.takeIf { it.isKnown },
+            number = this@BackupChapter.number?.let(MangaOrdinal::parse)?.takeIf { it.isKnown }
                 ?: ChapterRecognition.fromDouble(this@BackupChapter.chapterNumber.toDouble()),
             scanlators = this@BackupChapter.scanlators.ifEmpty { listOfNotNull(this@BackupChapter.scanlator) }
                 .map { it.trim() }
@@ -84,10 +85,10 @@ class BackupChapter(
 fun Chapter.toBackupChapter() = BackupChapter(
     url = url,
     name = name,
-    chapterNumber = chapterNumber.toFloat(),
+    chapterNumber = number?.value?.toFloat() ?: -2f,
     scanlator = scanlator,
-    volume = volume,
-    number = number,
+    volume = volume?.toString(),
+    number = number?.toString(),
     scanlators = scanlators,
     language = language,
     contentAccess = contentAccess.code,

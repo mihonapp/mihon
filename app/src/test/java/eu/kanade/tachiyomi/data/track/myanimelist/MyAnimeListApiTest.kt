@@ -69,9 +69,9 @@ class MyAnimeListApiTest {
         "2026, 2026-01-01",
     )
     fun `reads reading dates, also incomplete ones`(date: String, expected: String) = runTest {
-        val status = """{"is_rereading": false, "status": "reading", "num_chapters_read": 1, "score": 0,
-            "start_date": "$date", "finish_date": "$date"}"""
-        val server = FakeTrackerServer { """{"num_chapters": 9, "my_list_status": $status}""" }
+        val status = """{"is_rereading": false, "status": "reading", "num_volumes_read": 0,
+            "num_chapters_read": 1, "score": 0, "start_date": "$date", "finish_date": "$date"}"""
+        val server = FakeTrackerServer { """{"num_volumes": 3, "num_chapters": 9, "my_list_status": $status}""" }
 
         val track = api(server).findListItem(entry())!!
 
@@ -83,7 +83,7 @@ class MyAnimeListApiTest {
     @Test
     fun `drops reading dates that were removed on the site`() = runTest {
         val server = FakeTrackerServer {
-            """{"num_chapters": 9, "my_list_status": $STATUS_WITHOUT_DATES}"""
+            """{"num_volumes": 3, "num_chapters": 9, "my_list_status": $STATUS_WITHOUT_DATES}"""
         }
 
         val track = api(server).findListItem(entry(startDate, finishDate))!!
@@ -106,6 +106,7 @@ class MyAnimeListApiTest {
 
     private companion object {
         const val STATUS_WITHOUT_DATES =
-            """{"is_rereading": false, "status": "reading", "num_chapters_read": 1, "score": 0}"""
+            """{"is_rereading": false, "status": "reading", "num_volumes_read": 0,
+                "num_chapters_read": 1, "score": 0}"""
     }
 }
