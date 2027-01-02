@@ -65,14 +65,10 @@ class WebGpuViewerContinuous(activity: ReaderActivity, val useGap: Boolean = fal
         }
     }
 
-    // What the last frame reached, as preloadAhead and preloadBehind have it
     private var reachedAhead = preloadAhead
     private var reachedBehind = preloadBehind
 
-    /**
-     * Asks for the pages a frame reaches past those of the one before. Pages can come in shorter than they were while
-     * loading, and zooming out shows more, both without a turn of the page.
-     */
+    // Pages coming in shorter than they were while loading, or zooming out, show more without a turn of the page
     private fun preloadReached() {
         val ahead = preloadAhead
         val behind = preloadBehind
