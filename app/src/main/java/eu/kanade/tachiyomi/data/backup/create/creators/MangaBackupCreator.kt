@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.data.backup.models.toBackupTracking
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.datetime.TimeZoneContext
 import mihon.core.common.extensions.toByteArray
 import mihon.core.common.extensions.toEpochMillisOrZero
 import tachiyomi.domain.category.repository.CategoryRepository
@@ -42,6 +43,7 @@ class MangaBackupCreator(
         val mangaIds = mangas.map { it.id }
 
         val excludedScanlatorsByMangaId = mangaRepository.getExcludedScanlatorsByMangaIds(mangaIds)
+        val includedLanguagesByMangaId = mangaRepository.getIncludedLanguagesByMangaIds(mangaIds)
         // History is backed up by chapter URL, so it needs the chapters too
         val chaptersByMangaId = if (options.chapters || options.history) {
             chapterRepository.getChaptersByMangaIds(mangaIds)
@@ -61,6 +63,7 @@ class MangaBackupCreator(
             val chapters = chaptersByMangaId[manga.id].orEmpty()
 
             mangaObject.excludedScanlators = excludedScanlatorsByMangaId[manga.id].orEmpty()
+            mangaObject.includedLanguages = includedLanguagesByMangaId[manga.id].orEmpty()
 
             if (options.chapters) {
                 mangaObject.chapters = chapters.map { it.toBackupChapter() }
@@ -71,7 +74,10 @@ class MangaBackupCreator(
             }
 
             if (options.tracking) {
-                mangaObject.tracking = tracksByMangaId[manga.id].orEmpty().map { it.toBackupTracking() }
+                val timeZone = TimeZoneContext.System.currentTimeZone()
+                mangaObject.tracking = tracksByMangaId[manga.id]
+                    .orEmpty()
+                    .map { it.toBackupTracking(timeZone) }
             }
 
             if (options.history) {
@@ -112,7 +118,7 @@ private fun Manga.toBackupManga() =
         notes = this.notes,
         initialized = this.initialized,
         memo = this.memo.toByteArray(),
-        nextUpdate = this.nextUpdate.toEpochMillisOrZero(),
+        nextUpdate = this.nextUpdate,
         altTitles = this.altTitles,
         banner = this.banner,
         language = this.language,

@@ -20,6 +20,8 @@ data class MangaBakaListEntry(
     val isPrivate: Boolean,
     @SerialName("progress_chapter")
     val progressChapter: Double?,
+    @SerialName("progress_volume")
+    val progressVolume: Double?,
     val rating: Long?,
 ) {
     fun getStatus(): Long = when (state) {

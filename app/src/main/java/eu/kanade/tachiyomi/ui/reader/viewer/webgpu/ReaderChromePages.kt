@@ -28,7 +28,9 @@ import eu.kanade.presentation.reader.ChapterTransition
 import eu.kanade.presentation.reader.ReaderError
 import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
+import eu.kanade.tachiyomi.ui.reader.model.LockedPage
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
+import eu.kanade.tachiyomi.ui.reader.viewer.ReaderLockedPage
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderThemedContent
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import kotlinx.coroutines.Dispatchers
@@ -147,6 +149,14 @@ class ProgressPage(viewer: WebGpuViewer) : ReaderComposePage(viewer) {
                 CombinedCircularProgressIndicator(progress = { progress })
             }
         }
+    }
+}
+
+class LockedChapterPage(viewer: WebGpuViewer, private val page: LockedPage) : ReaderComposePage(viewer) {
+
+    @Composable
+    override fun PageContent() {
+        ReaderLockedPage(page, viewer.activity)
     }
 }
 

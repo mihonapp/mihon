@@ -1,13 +1,14 @@
 package tachiyomi.domain.chapter.model
 
 import kotlinx.serialization.json.JsonObject
+import mihon.core.common.MangaOrdinal
 import kotlin.time.Instant
 
 data class ChapterRemoteUpdate(
     val id: Long,
     val name: String,
-    val volume: String?,
-    val number: String?,
+    val volume: MangaOrdinal?,
+    val number: MangaOrdinal?,
     val scanlators: List<String>,
     val language: String?,
     val contentAccess: ContentAccess,
@@ -18,4 +19,5 @@ data class ChapterRemoteUpdate(
     val dateUpload: Instant?,
     val sourceOrder: Long,
     val memo: JsonObject,
+    val dateFetch: Instant?,
 )

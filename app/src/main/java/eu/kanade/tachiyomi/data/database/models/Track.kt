@@ -2,6 +2,7 @@
 
 package eu.kanade.tachiyomi.data.database.models
 
+import tachiyomi.domain.track.model.TrackDate
 import java.io.Serializable
 
 interface Track : Serializable {
@@ -18,7 +19,11 @@ interface Track : Serializable {
 
     var title: String
 
+    var last_volume_read: Double
+
     var last_chapter_read: Double
+
+    var total_volumes: Long
 
     var total_chapters: Long
 
@@ -26,15 +31,16 @@ interface Track : Serializable {
 
     var status: Long
 
-    var started_reading_date: Long
+    var started_reading_date: TrackDate?
 
-    var finished_reading_date: Long
+    var finished_reading_date: TrackDate?
 
     var tracking_url: String
 
     var private: Boolean
 
     fun copyPersonalFrom(other: Track, copyRemotePrivate: Boolean = true) {
+        last_volume_read = other.last_volume_read
         last_chapter_read = other.last_chapter_read
         score = other.score
         status = other.status

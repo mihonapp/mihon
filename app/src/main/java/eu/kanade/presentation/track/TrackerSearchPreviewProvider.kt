@@ -17,6 +17,7 @@ internal class TrackerSearchPreviewProvider : PreviewParameterProvider<@Composab
             state = TextFieldState(initialText = "search text"),
             onDispatchQuery = {},
             queryResult = Result.success(items),
+            altTitles = emptyList(),
             selected = items[1],
             onSelectedChange = {},
             onConfirmSelection = {},
@@ -29,6 +30,7 @@ internal class TrackerSearchPreviewProvider : PreviewParameterProvider<@Composab
             state = TextFieldState(),
             onDispatchQuery = {},
             queryResult = Result.success(someTrackSearches().take(30).toList()),
+            altTitles = emptyList(),
             selected = null,
             onSelectedChange = {},
             onConfirmSelection = {},
@@ -41,6 +43,7 @@ internal class TrackerSearchPreviewProvider : PreviewParameterProvider<@Composab
             state = TextFieldState(),
             onDispatchQuery = {},
             queryResult = null,
+            altTitles = emptyList(),
             selected = null,
             onSelectedChange = {},
             onConfirmSelection = {},
@@ -54,6 +57,7 @@ internal class TrackerSearchPreviewProvider : PreviewParameterProvider<@Composab
             state = TextFieldState(initialText = "search text"),
             onDispatchQuery = {},
             queryResult = Result.success(items),
+            altTitles = emptyList(),
             selected = items[1],
             onSelectedChange = {},
             onConfirmSelection = {},
@@ -85,11 +89,14 @@ internal class TrackerSearchPreviewProvider : PreviewParameterProvider<@Composab
         it.total_chapters = (100L..1000L).random()
         it.score = (0..10).random().toDouble()
         it.status = Random.nextLong()
-        it.started_reading_date = 0L
-        it.finished_reading_date = 0L
+        it.started_reading_date = null
+        it.finished_reading_date = null
         it.tracking_url = "https://example.com/tracker-example"
         it.cover_url = "https://example.com/cover.png"
-        it.start_date = Clock.System.now().minus((1L..365).random().days).toLocalDate().toString()
+        it.start_date = Clock.System.now()
+            .minus((1L..365).random().days)
+            .toLocalDate()
+            .toString()
         it.summary = lorem((0..40).random()).joinToString()
         it.publishing_status = if (Random.nextBoolean()) "Finished" else ""
         it.publishing_type = if (Random.nextBoolean()) "Oneshot" else ""

@@ -14,6 +14,7 @@
     <string name="name">Name</string>
     <string name="categories">Categories</string>
     <string name="manga">Library entries</string>
+    <string name="volumes">Volumes</string>
     <string name="chapters">Chapters</string>
     <string name="track">Tracking</string>
     <string name="delete_downloaded">Delete downloaded</string>
@@ -126,6 +127,7 @@
     <string name="action_display_unread_badge">Unread chapters</string>
     <string name="action_display_local_badge">Local source</string>
     <string name="action_display_language_badge">Language</string>
+    <string name="action_display_content_rating_badge">Content rating</string>
     <string name="action_display_show_tabs">Show category tabs</string>
     <string name="action_display_show_number_of_items">Show number of items</string>
     <string name="action_display_show_continue_reading_button">Continue reading button</string>
@@ -166,6 +168,7 @@
     <string name="action_start_downloading_now">Start downloading now</string>
     <string name="action_not_now">Not now</string>
     <string name="action_add_anyway">Add anyway</string>
+    <string name="action_load_anyway">Attempt to load anyway</string>
 
     <!-- Operations -->
     <string name="loading">Loading…</string>
@@ -278,6 +281,10 @@
     <string name="content_rating_teen">Teen</string>
     <string name="content_rating_mature">Mature</string>
     <string name="content_rating_adults">Adults only</string>
+    <string name="content_rating_everyone_symbol">E</string>
+    <string name="content_rating_teen_symbol">T</string>
+    <string name="content_rating_mature_symbol">M</string>
+    <string name="content_rating_adults_symbol">18+</string>
     <string name="pref_apply_content_warnings_to_installed">Also apply to installed extensions</string>
     <string name="pref_apply_content_warnings_to_installed_summary">When off, extensions you already installed keep loading and updating regardless of their warning</string>
     <string name="content_warnings_info">Installed extensions that aren\'t loaded stay listed without their sources; ones you haven\'t installed are hidden. This does not prevent unofficial or potentially incorrectly flagged extensions from surfacing 18+ content within the app.</string>
@@ -490,6 +497,7 @@
     <string name="vertical_viewer">Paged (vertical)</string>
     <string name="webtoon_viewer">Long strip</string>
     <string name="vertical_plus_viewer">Long strip with gaps</string>
+    <string name="auto_reading_mode">Auto: %1$s</string>
     <string name="pager_viewer">Paged</string>
     <string name="pref_viewer_nav">Tap zones</string>
     <string name="pref_image_scale_type">Scale type</string>
@@ -615,6 +623,7 @@
 
       <!-- Browse section -->
     <string name="pref_hide_in_library_items">Hide entries already in library</string>
+    <string name="pref_show_content_rating">Show content rating on covers</string>
 
       <!-- Data and storage section -->
     <string name="pref_storage_location">Storage location</string>
@@ -787,6 +796,18 @@
     <string name="possible_duplicates_summary">You have entries in your library with a similar name.\n\nSelect an entry to migrate or add anyway.</string>
     <string name="manga_info_expand">More</string>
     <string name="manga_info_collapse">Less</string>
+    <string name="manga_details_title">Details</string>
+    <string name="manga_details_alt_titles">Also known as</string>
+    <string name="manga_details_show_all">Show all %1$d</string>
+    <string name="manga_details_extra_info">Extra info</string>
+    <string name="manga_details_links">Links</string>
+    <string name="manga_details_translated">%1$s, translated from %2$s</string>
+    <string name="manga_details_translated_from">Translated from %1$s</string>
+    <string name="manga_details_original_language">%1$s, original language</string>
+    <string name="manga_details_originally">Originally %1$s</string>
+    <string name="manga_details_views">Views</string>
+    <string name="manga_details_likes">Likes</string>
+    <string name="manga_details_followers">Followers</string>
     <string name="delete_downloads_for_manga">Delete downloaded chapters?</string>
     <string name="copied_to_clipboard">Copied to clipboard:\n%1$s</string>
     <string name="clipboard_copy_error">Failed to copy to clipboard</string>
@@ -806,7 +827,17 @@
     <string name="chapter_paused">Paused</string>
     <string name="show_title">Source title</string>
     <string name="show_chapter_number">Chapter number</string>
-    <string name="show_chapter_thumbnail">Chapter thumbnail</string>
+    <string name="show_chapter_thumbnail">Chapter thumbnails</string>
+    <string name="chapter_thumbnail_always">Always</string>
+    <string name="chapter_thumbnail_when_available">When available</string>
+    <string name="chapter_thumbnail_never">Never</string>
+    <string name="chapter_locked">Locked</string>
+    <string name="chapter_unlocked">Unlocked</string>
+    <string name="chapter_free_in">Free in %1$s</string>
+    <string name="chapter_info">Info</string>
+    <string name="chapter_info_note">Note</string>
+    <string name="chapter_info_scanlators">Scanlators</string>
+    <string name="chapter_info_uploaded">Uploaded</string>
     <string name="sort_by_source">By source</string>
     <string name="sort_by_number">By chapter number</string>
     <string name="sort_by_upload_date">By upload date</string>
@@ -818,6 +849,9 @@
     <string name="cover_saved">Cover saved</string>
     <string name="error_saving_cover">Error saving cover</string>
     <string name="error_sharing_cover">Error sharing cover</string>
+    <string name="action_leave_out">Leave out</string>
+    <string name="action_include">Include</string>
+    <string name="action_download_anyway">Attempt to download anyway</string>
     <string name="confirm_delete_chapters">Are you sure you want to delete the selected chapters?</string>
     <string name="chapter_settings">Chapter settings</string>
     <string name="confirm_set_chapter_settings">Are you sure you want to save these settings as default?</string>
@@ -828,8 +862,12 @@
     <string name="exclude_scanlators">Exclude scanlators</string>
     <string name="no_scanlators_found">No scanlators found</string>
     <string name="scanlator_unknown_summary">Chapters with no scanlator listed</string>
+    <string name="show_languages">Show languages</string>
+    <string name="show_languages_summary">Every language shows when none is selected</string>
     <string name="confirm_tracker_update">Update trackers to chapter %d?</string>
     <string name="trackers_updated_summary">Trackers updated to chapter %d</string>
+    <string name="confirm_tracker_update_progress">Update trackers to %1$s?</string>
+    <string name="trackers_updated_progress">Trackers updated to %1$s</string>
 
     <!-- Tracking Screen -->
     <string name="manga_tracking_tab">Tracking</string>
@@ -853,6 +891,8 @@
     <string name="title">Title</string>
     <string name="status">Status</string>
     <string name="track_status">Status</string>
+    <string name="track_volume">Vol.</string>
+    <string name="track_chapter">Ch.</string>
     <string name="track_started_reading_date">Start date</string>
     <string name="track_finished_reading_date">Finish date</string>
     <string name="tracked_privately">Tracked privately</string>
@@ -892,6 +932,7 @@
     <string name="pref_category_for_this_series">For this series</string>
     <string name="viewer">Reading mode</string>
     <string name="transition_finished">Finished:</string>
+    <string name="transition_locked">Locked:</string>
     <string name="transition_current">Current:</string>
     <string name="transition_next">Next:</string>
     <string name="transition_previous">Previous:</string>
@@ -910,7 +951,7 @@
     <string name="updates_last_update_info_just_now">Just now</string>
     <string name="relative_time_span_never">Never</string>
     <string name="action_view_upcoming">View Upcoming Updates</string>
-    <string name="action_filter_excluded_scanlators">Filter excluded scanlators</string>
+    <string name="action_filter_excluded_scanlators">Filter scanlators and languages</string>
     <string name="pref_filter_update_categories_details">Updates in excluded categories will not be shown even if they are also in any included categories.</string>
 
     <!-- Upcoming -->
@@ -921,6 +962,10 @@
 
     <!-- History -->
     <string name="recent_manga_time">Ch. %1$s - %2$s</string>
+    <string name="recent_manga_volume_time">%1$s - %2$s</string>
+    <string name="volume_short">Vol. %1$s</string>
+    <string name="chapter_short">Ch. %1$s</string>
+    <string name="volume_chapter_short">Vol. %1$s Ch. %2$s</string>
     <string name="pref_clear_history">Clear history</string>
     <string name="clear_history_completed">History deleted</string>
     <string name="clear_history_confirmation">Are you sure? All history will be lost.</string>

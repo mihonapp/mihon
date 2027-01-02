@@ -40,6 +40,7 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Sort
 import mihon.icons.materialsymbols.roundedfilled.Pause
 import mihon.icons.materialsymbols.roundedfilled.PlayArrow
+import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -118,7 +119,7 @@ fun DownloadQueueScreen() {
                                         text = { Text(text = stringResource(MR.strings.action_newest)) },
                                         onClick = {
                                             viewModel.reorderQueue(
-                                                { it.chapter.dateUpload },
+                                                compareBy { it.chapter.dateUpload },
                                                 true,
                                             )
                                             closeMenu()
@@ -128,7 +129,7 @@ fun DownloadQueueScreen() {
                                         text = { Text(text = stringResource(MR.strings.action_oldest)) },
                                         onClick = {
                                             viewModel.reorderQueue(
-                                                { it.chapter.dateUpload },
+                                                compareBy { it.chapter.dateUpload },
                                                 false,
                                             )
                                             closeMenu()
@@ -143,7 +144,7 @@ fun DownloadQueueScreen() {
                                         text = { Text(text = stringResource(MR.strings.action_asc)) },
                                         onClick = {
                                             viewModel.reorderQueue(
-                                                { it.chapter.chapterNumber },
+                                                compareBy(Chapter.naturalSort) { it.chapter },
                                                 false,
                                             )
                                             closeMenu()
@@ -153,7 +154,7 @@ fun DownloadQueueScreen() {
                                         text = { Text(text = stringResource(MR.strings.action_desc)) },
                                         onClick = {
                                             viewModel.reorderQueue(
-                                                { it.chapter.chapterNumber },
+                                                compareBy(Chapter.naturalSort) { it.chapter },
                                                 true,
                                             )
                                             closeMenu()

@@ -15,6 +15,7 @@ internal fun ShikimoriGetLibMangaQuery.Manga.toTrack(trackId: Long): Track {
     return Track.create(trackId).apply {
         remote_id = sManga.id.toLong()
         title = sManga.name
+        total_volumes = sManga.volumes.toLong()
         total_chapters = sManga.chapters.toLong()
         tracking_url = sManga.url
 
@@ -22,6 +23,7 @@ internal fun ShikimoriGetLibMangaQuery.Manga.toTrack(trackId: Long): Track {
             // null if not in user's list, must not throw here because it'd break adding titles
             // throws in the findLibManga method of ShikimoriApi if null and shouldn't be
             library_id = sManga.userRate.id.toLong()
+            last_volume_read = sManga.userRate.volumes.toDouble()
             last_chapter_read = sManga.userRate.chapters.toDouble()
             score = sManga.userRate.score.toDouble()
             status = sManga.userRate.status.toLocalStatus()
@@ -42,6 +44,7 @@ private fun MangaFragment.toTrackSearch(trackId: Long): TrackSearch {
     return TrackSearch.create(trackId).apply {
         remote_id = sManga.id.toLong()
         title = sManga.name
+        total_volumes = sManga.volumes.toLong()
         total_chapters = sManga.chapters.toLong()
         cover_url = sManga.poster?.mainUrl.orEmpty()
         summary = sManga.description.orEmpty()

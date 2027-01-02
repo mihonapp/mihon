@@ -20,6 +20,7 @@ import tachiyomi.presentation.core.util.secondaryItemAlpha
 @Composable
 fun MissingChapterCountListItem(
     count: Int,
+    isVolume: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -33,8 +34,9 @@ fun MissingChapterCountListItem(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
     ) {
         HorizontalDivider(modifier = Modifier.weight(1f))
+        val plural = if (isVolume) MR.plurals.missing_volumes else MR.plurals.missing_chapters
         Text(
-            text = pluralStringResource(MR.plurals.missing_chapters, count = count, count),
+            text = pluralStringResource(plural, count = count, count),
             style = MaterialTheme.typography.labelMedium,
         )
         HorizontalDivider(modifier = Modifier.weight(1f))
@@ -46,7 +48,7 @@ fun MissingChapterCountListItem(
 private fun Preview() {
     TachiyomiPreviewTheme {
         Surface {
-            MissingChapterCountListItem(count = 42)
+            MissingChapterCountListItem(count = 42, isVolume = false)
         }
     }
 }

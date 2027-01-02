@@ -8,7 +8,12 @@ SELECT
     manga.source_id AS sourceId,
     manga.user_favorite_at IS NOT NULL AS favorite,
     manga.state_cover_last_modified AS coverLastModified,
+    chapter.remote_volume AS chapterVolume,
     chapter.remote_number AS chapterNumber,
+    chapter.remote_language AS chapterLanguage,
+    manga.remote_language AS mangaLanguage,
+    chapter.remote_content_access AS contentAccess,
+    chapter.remote_unlock_at AS unlockAt,
     history.read_at AS readAt,
     history.read_duration AS readDuration,
     max_read.read_at AS maxReadAt,
@@ -35,13 +40,26 @@ thumbnailUrl,
 sourceId,
 favorite,
 coverLastModified,
+chapterVolume,
 chapterNumber,
+chapterLanguage,
+mangaLanguage,
+contentAccess,
+unlockAt,
 readAt,
 readDuration
 FROM historyView
 WHERE historyView.readAt IS NOT NULL
 AND maxReadAtChapterId = historyView.chapterId
-AND lower(historyView.title) LIKE ('%' || :query || '%')
+AND (
+    lower(historyView.title) LIKE ('%' || :query || '%')
+    OR EXISTS (
+        SELECT 1
+        FROM manga, json_each(manga.remote_alt_titles) T
+        WHERE manga.id = historyView.mangaId
+        AND lower(T.value) LIKE ('%' || :query || '%')
+    )
+)
 ORDER BY readAt DESC;
 
 getLatestHistory:
@@ -54,7 +72,12 @@ manga.remote_cover AS thumbnailUrl,
 manga.source_id AS sourceId,
 manga.user_favorite_at IS NOT NULL AS favorite,
 manga.state_cover_last_modified AS coverLastModified,
+chapter.remote_volume AS chapterVolume,
 chapter.remote_number AS chapterNumber,
+chapter.remote_language AS chapterLanguage,
+manga.remote_language AS mangaLanguage,
+chapter.remote_content_access AS contentAccess,
+chapter.remote_unlock_at AS unlockAt,
 history.read_at AS readAt,
 history.read_duration AS readDuration
 FROM history

@@ -16,7 +16,6 @@ import coil3.request.ImageRequest
 import coil3.request.transformations
 import coil3.transform.CircleCropTransformation
 import dev.zacsweers.metro.Inject
-import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.data.download.Downloader
@@ -312,11 +311,38 @@ class LibraryUpdateNotifier(
         return drawable?.getBitmapOrNull()
     }
 
+    private fun getNewVolumesDescription(chapters: Array<Chapter>): String {
+        val (known, unknown) = chapters.partition { it.volume != null || it.number != null }
+        val positions = known
+            .sortedWith(Chapter.naturalSort)
+            .distinctBy { it.volume to it.number }
+        val shown = positions.take(NOTIF_MAX_CHAPTERS)
+        val description = shown.groupBy { it.volume }.values.joinToString { inVolume ->
+            val volume = inVolume.first().volume?.toString()
+            val numbers = inVolume.mapNotNull { it.number?.toString() }
+            val joinedNumbers = numbers.joinToString()
+            when {
+                volume == null -> context.stringResource(MR.strings.chapter_short, joinedNumbers)
+                numbers.isEmpty() -> context.stringResource(MR.strings.volume_short, volume)
+                else -> context.stringResource(MR.strings.volume_chapter_short, volume, joinedNumbers)
+            }
+        }
+        val remaining = positions.size - shown.size + unknown.size
+        if (remaining == 0) return description
+        return context.pluralStringResource(
+            MR.plurals.notification_volumes_and_more,
+            remaining,
+            description,
+            remaining,
+        )
+    }
+
     private fun getNewChaptersDescription(chapters: Array<Chapter>): String {
+        if (chapters.any { it.volume != null }) return getNewVolumesDescription(chapters)
+
         val displayableChapterNumbers = chapters
-            .filter { it.isRecognizedNumber }
-            .sortedBy { it.chapterNumber }
-            .map { formatChapterNumber(it.chapterNumber) }
+            .sortedWith(Chapter.naturalSort)
+            .mapNotNull { it.number }
             .toSet()
 
         return when (displayableChapterNumbers.size) {
