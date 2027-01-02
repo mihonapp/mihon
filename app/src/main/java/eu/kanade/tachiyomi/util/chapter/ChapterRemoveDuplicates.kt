@@ -6,7 +6,10 @@ import tachiyomi.domain.chapter.model.Chapter
 /**
  * Returns a copy of the list with duplicate chapters removed
  */
-fun List<Chapter>.removeDuplicates(currentChapter: Chapter): List<Chapter> {
+fun List<Chapter>.removeDuplicates(
+    currentChapter: Chapter,
+    isReadable: (Chapter) -> Boolean,
+): List<Chapter> {
     val groups = mutableListOf<MutableList<Chapter>>()
     val groupsByNumber = mutableMapOf<MangaOrdinal, MutableList<MutableList<Chapter>>>()
     forEach { chapter ->
@@ -26,8 +29,9 @@ fun List<Chapter>.removeDuplicates(currentChapter: Chapter): List<Chapter> {
         }
     }
     return groups.map { chapters ->
+        val readable = chapters.filter(isReadable).ifEmpty { chapters }
         chapters.find { it.id == currentChapter.id }
-            ?: chapters.find { it.scanlator == currentChapter.scanlator }
-            ?: chapters.first()
+            ?: readable.find { it.scanlator == currentChapter.scanlator }
+            ?: readable.first()
     }
 }

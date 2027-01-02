@@ -12,6 +12,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,6 +31,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
@@ -37,6 +39,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -92,6 +95,7 @@ fun TrackerSearch(
     state: TextFieldState,
     onDispatchQuery: () -> Unit,
     queryResult: Result<List<TrackSearch>>?,
+    altTitles: List<String>,
     selected: TrackSearch?,
     onSelectedChange: (TrackSearch) -> Unit,
     onConfirmSelection: (private: Boolean) -> Unit,
@@ -205,9 +209,17 @@ fun TrackerSearch(
             if (availableTracks != null) {
                 if (availableTracks.isEmpty()) {
                     EmptyScreen(
+                        message = stringResource(MR.strings.no_results_found),
                         modifier = Modifier.padding(innerPadding),
-                        stringRes = MR.strings.no_results_found,
-                    )
+                    ) {
+                        AltTitleSuggestions(
+                            altTitles = altTitles.filter { it != state.text.toString() },
+                            onClick = {
+                                state.setTextAndPlaceCursorAtEnd(it)
+                                dispatchQueryAndClearFocus()
+                            },
+                        )
+                    }
                 } else {
                     ScrollbarLazyColumn(
                         contentPadding = innerPadding + PaddingValues(vertical = 12.dp),
@@ -232,6 +244,26 @@ fun TrackerSearch(
                         ?: stringResource(MR.strings.unknown_error),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun AltTitleSuggestions(
+    altTitles: List<String>,
+    onClick: (String) -> Unit,
+) {
+    if (altTitles.isEmpty()) return
+
+    FlowRow(
+        modifier = Modifier.padding(top = MaterialTheme.padding.medium),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small, Alignment.CenterHorizontally),
+    ) {
+        altTitles.forEach { title ->
+            SuggestionChip(
+                onClick = { onClick(title) },
+                label = { Text(text = title, overflow = TextOverflow.Ellipsis, maxLines = 1) },
+            )
         }
     }
 }

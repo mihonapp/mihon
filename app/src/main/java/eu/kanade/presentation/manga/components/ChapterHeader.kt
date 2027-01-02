@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import tachiyomi.domain.chapter.service.MissingCounts
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.components.material.padding
@@ -21,7 +22,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 fun ChapterHeader(
     enabled: Boolean,
     chapterCount: Int?,
-    missingChapterCount: Int,
+    missingCounts: MissingCounts,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -45,18 +46,26 @@ fun ChapterHeader(
             color = MaterialTheme.colorScheme.onBackground,
         )
 
-        MissingChaptersWarning(missingChapterCount)
+        MissingChaptersWarning(missingCounts)
     }
 }
 
 @Composable
-private fun MissingChaptersWarning(count: Int) {
-    if (count == 0) {
+private fun MissingChaptersWarning(missingCounts: MissingCounts) {
+    if (missingCounts.volumes == 0 && missingCounts.chapters == 0) {
         return
     }
 
+    val text = listOfNotNull(
+        missingCounts.volumes.takeIf { it > 0 }?.let {
+            pluralStringResource(MR.plurals.missing_volumes, count = it, it)
+        },
+        missingCounts.chapters.takeIf { it > 0 }?.let {
+            pluralStringResource(MR.plurals.missing_chapters, count = it, it)
+        },
+    ).joinToString(" · ")
     Text(
-        text = pluralStringResource(MR.plurals.missing_chapters, count = count, count),
+        text = text,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         style = MaterialTheme.typography.bodySmall,

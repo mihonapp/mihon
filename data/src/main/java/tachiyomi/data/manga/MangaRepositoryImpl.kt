@@ -174,6 +174,36 @@ class MangaRepositoryImpl(
         }
     }
 
+    override suspend fun getIncludedLanguages(mangaId: Long): Set<String> {
+        return database.included_languageQueries
+            .getIncludedLanguagesByMangaId(mangaId)
+            .awaitAsList()
+            .toSet()
+    }
+
+    override suspend fun getIncludedLanguagesByMangaIds(mangaIds: List<Long>): Map<Long, List<String>> {
+        return database.included_languageQueries
+            .getIncludedLanguagesByMangaIds(mangaIds)
+            .awaitAsList()
+            .groupBy({ it.manga_id }, { it.language })
+    }
+
+    override fun getIncludedLanguagesAsFlow(mangaId: Long): Flow<Set<String>> {
+        return database.included_languageQueries
+            .getIncludedLanguagesByMangaId(mangaId)
+            .subscribeToList()
+            .map { it.toSet() }
+    }
+
+    override suspend fun setIncludedLanguages(mangaId: Long, includedLanguages: Set<String>) {
+        database.transaction {
+            database.included_languageQueries.deleteByMangaId(mangaId)
+            includedLanguages.forEach { language ->
+                database.included_languageQueries.insert(mangaId, language)
+            }
+        }
+    }
+
     override suspend fun update(update: MangaUpdate): Boolean {
         return try {
             partialUpdate(update)

@@ -183,6 +183,11 @@ SELECT
             WHERE EC.id = C.id
             AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
         )
+        AND (
+            C.remote_language IS NULL
+            OR C.manga_id NOT IN (SELECT manga_id FROM included_language)
+            OR C.remote_language IN (SELECT language FROM included_language IL WHERE IL.manga_id = C.manga_id)
+        )
     ) AS chapter_count
 FROM manga M
 WHERE M.user_favorite_at IS NOT NULL

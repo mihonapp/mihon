@@ -15,7 +15,6 @@ import tachiyomi.domain.backup.model.RestoredHistory
 import tachiyomi.domain.backup.model.RestoredManga
 import tachiyomi.domain.backup.repository.RestoreRepository
 import tachiyomi.domain.chapter.model.Chapter
-import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.chapter.repository.ChapterRepository
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
@@ -60,6 +59,7 @@ class RestoreRepositoryImpl(
         restoreTracking(manga, entry.tracks)
         restoreHistory(manga, entry.history)
         restoreExcludedScanlators(manga, entry.excludedScanlators)
+        restoreIncludedLanguages(manga, entry.includedLanguages)
         return manga
     }
 
@@ -218,7 +218,7 @@ class RestoreRepositoryImpl(
                 remoteNumber = chapter.number,
                 remoteLanguage = chapter.language,
                 remoteContentAccess = chapter.contentAccess.code.toLong(),
-                remoteUnlockAt = (chapter.contentAccess as? ContentAccess.Scheduled)?.unlockAt,
+                remoteUnlockAt = chapter.contentAccess.unlockAt,
                 remoteNote = chapter.note,
                 remoteThumbnail = chapter.thumbnail,
                 remoteStats = chapter.stats,
@@ -333,5 +333,9 @@ class RestoreRepositoryImpl(
 
     private suspend fun restoreExcludedScanlators(manga: Manga, excludedScanlators: List<String>) {
         excludedScanlators.forEach { database.excluded_scanlatorQueries.insert(manga.id, it) }
+    }
+
+    private suspend fun restoreIncludedLanguages(manga: Manga, includedLanguages: List<String>) {
+        includedLanguages.forEach { database.included_languageQueries.insert(manga.id, it) }
     }
 }

@@ -6,7 +6,9 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.DownloadProvider
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.ui.reader.model.LockedPage
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
+import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -38,7 +40,7 @@ class ChapterLoader(
 
     /**
      * Assigns the chapter's page loader and loads the its pages. Returns immediately if the chapter
-     * is already loaded.
+     * is already loaded. A locked chapter gets a [LockedPage] instead.
      */
     suspend fun loadChapter(chapter: ReaderChapter) {
         if (chapterIsReady(chapter)) {
@@ -47,24 +49,8 @@ class ChapterLoader(
 
         chapter.state = ReaderChapter.State.Loading
         withContext(Dispatchers.IO) {
-            logcat { "Loading pages for ${chapter.chapter.name}" }
             try {
-                val loader = getPageLoader(chapter)
-                chapter.pageLoader = loader
-
-                // If the chapter is partially read, set the starting page to the last the user read
-                // otherwise use the requested page. Before getPages, which starts loading from it.
-                if (!chapter.chapter.read) {
-                    chapter.requestedPage = chapter.chapter.lastPageRead
-                }
-
-                val pages = loader.getPages()
-                    .onEach { it.chapter = chapter }
-
-                if (pages.isEmpty()) {
-                    throw Exception(context.stringResource(MR.strings.page_list_empty_error))
-                }
-
+                val pages = if (isLocked(chapter)) listOf(LockedPage(chapter)) else loadPages(chapter)
                 chapter.state = ReaderChapter.State.Loaded(pages)
             } catch (e: Throwable) {
                 chapter.state = ReaderChapter.State.Error(e)
@@ -73,27 +59,63 @@ class ChapterLoader(
         }
     }
 
+    suspend fun loadLockedChapter(page: LockedPage) {
+        val chapter = page.chapter
+        val pages = withContext(Dispatchers.IO) { loadPages(chapter) }
+        chapter.isLockIgnored = true
+        chapter.state = ReaderChapter.State.Loaded(pages)
+    }
+
+    private suspend fun loadPages(chapter: ReaderChapter): List<ReaderPage> {
+        logcat { "Loading pages for ${chapter.chapter.name}" }
+        val loader = getPageLoader(chapter)
+        chapter.pageLoader = loader
+
+        // If the chapter is partially read, set the starting page to the last the user read
+        // otherwise use the requested page. Before getPages, which starts loading from it.
+        if (!chapter.chapter.read) {
+            chapter.requestedPage = chapter.chapter.lastPageRead
+        }
+
+        val pages = loader.getPages()
+            .onEach { it.chapter = chapter }
+
+        if (pages.isEmpty()) {
+            throw Exception(context.stringResource(MR.strings.page_list_empty_error))
+        }
+        return pages
+    }
+
     /**
      * Checks [chapter] to be loaded based on present pages and loader in addition to state.
      */
     private fun chapterIsReady(chapter: ReaderChapter): Boolean {
-        return chapter.state is ReaderChapter.State.Loaded && chapter.pageLoader != null
+        return chapter.state is ReaderChapter.State.Loaded && (chapter.pageLoader != null || chapter.state.isLocked)
     }
 
-    /**
-     * Returns the page loader to use for this [chapter].
-     */
-    private suspend fun getPageLoader(chapter: ReaderChapter): PageLoader {
+    private suspend fun isLocked(chapter: ReaderChapter): Boolean {
+        return !chapter.isLockIgnored &&
+            chapter.chapter.contentAccess.isLockedAt() &&
+            !isDownloaded(chapter)
+    }
+
+    private suspend fun isDownloaded(chapter: ReaderChapter): Boolean {
         val dbChapter = chapter.chapter
-        val isDownloaded = downloadManager.isChapterDownloadedOnDisk(
+        return downloadManager.isChapterDownloadedOnDisk(
             dbChapter.name,
             dbChapter.scanlator,
             dbChapter.url,
             manga.title,
             source,
         )
+    }
+
+    /**
+     * Returns the page loader to use for this [chapter].
+     */
+    private suspend fun getPageLoader(chapter: ReaderChapter): PageLoader {
         return when {
-            isDownloaded -> DownloadPageLoader(
+            isDownloaded(chapter) -> DownloadPageLoader(
                 context,
                 chapter,
                 manga,
