@@ -9,7 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.util.fastFilter
-import androidx.compose.ui.util.fastMapNotNull
+import androidx.compose.ui.util.fastMap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.AppScope
@@ -101,9 +101,11 @@ import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterUpdate
 import tachiyomi.domain.chapter.model.NoChaptersException
 import tachiyomi.domain.chapter.model.toReadingProgress
-import tachiyomi.domain.chapter.service.calculateChapterGap
+import tachiyomi.domain.chapter.service.ChapterGap
+import tachiyomi.domain.chapter.service.MissingCounts
+import tachiyomi.domain.chapter.service.calculateChapterGapInfo
 import tachiyomi.domain.chapter.service.getChapterSort
-import tachiyomi.domain.chapter.service.missingChaptersCount
+import tachiyomi.domain.chapter.service.missingCounts
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetDuplicateLibraryManga
 import tachiyomi.domain.manga.interactor.GetMangaWithChapters
@@ -320,7 +322,7 @@ class MangaViewModel(
             val _ = it.selectedChapters
             val _ = it.hasUnreadChapters
             val _ = it.hasReadChapters
-            val _ = it.missingChapterCount
+            val _ = it.missingCounts
         }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope + subscriberGate, subscriberGate.whileSubscribed(5.seconds), State.Loading)
@@ -1253,9 +1255,9 @@ class MangaViewModel(
                 chapters.fastAny { it.chapter.read }
             }
 
-            val missingChapterCount by lazy {
-                if (hideMissingChapters) return@lazy 0
-                processedChapters.fastMapNotNull { it.chapter.number?.value }.missingChaptersCount()
+            val missingCounts by lazy {
+                if (hideMissingChapters) return@lazy MissingCounts()
+                processedChapters.fastMap { it.chapter }.missingCounts()
             }
 
             val chapterListItems by lazy {
@@ -1271,21 +1273,24 @@ class MangaViewModel(
                     }
                     if (higherChapter == null) return@insertSeparators null
 
-                    if (lowerChapter == null) {
-                        floor(higherChapter.chapter.number?.value ?: 0.0)
+                    val gap = if (lowerChapter == null) {
+                        val higher = higherChapter.chapter
+                        val firstOrdinal = higher.number ?: higher.volume
+                        val count = floor(firstOrdinal?.value ?: 0.0)
                             .toInt()
                             .minus(1)
                             .coerceAtLeast(0)
+                        ChapterGap(count = count, isVolume = higher.number == null && higher.volume != null)
                     } else {
-                        calculateChapterGap(higherChapter.chapter, lowerChapter.chapter)
+                        calculateChapterGapInfo(higherChapter.chapter, lowerChapter.chapter)
                     }
-                        .takeIf { it > 0 }
-                        ?.let { missingCount ->
-                            ChapterList.MissingCount(
-                                id = "${lowerChapter?.id}-${higherChapter.id}",
-                                count = missingCount,
-                            )
-                        }
+                    gap.takeIf { it.count > 0 }?.let {
+                        ChapterList.MissingCount(
+                            id = "${lowerChapter?.id}-${higherChapter.id}",
+                            count = it.count,
+                            isVolume = it.isVolume,
+                        )
+                    }
                 }
             }
 
@@ -1314,6 +1319,7 @@ sealed class ChapterList {
     data class MissingCount(
         val id: String,
         val count: Int,
+        val isVolume: Boolean,
     ) : ChapterList()
 
     @Immutable

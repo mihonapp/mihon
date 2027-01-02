@@ -464,7 +464,7 @@ private fun MangaScreenSmallImpl(
                         ChapterHeader(
                             enabled = !isAnySelected,
                             chapterCount = chapters.size,
-                            missingChapterCount = state.missingChapterCount,
+                            missingCounts = state.missingCounts,
                             onClick = onFilterClicked,
                         )
                     }
@@ -728,7 +728,7 @@ fun MangaScreenLargeImpl(
                                 ChapterHeader(
                                     enabled = !isAnySelected,
                                     chapterCount = chapters.size,
-                                    missingChapterCount = state.missingChapterCount,
+                                    missingCounts = state.missingCounts,
                                     onClick = onFilterButtonClicked,
                                 )
                             }
@@ -834,7 +834,7 @@ private fun LazyListScope.sharedChapterItems(
 
         when (item) {
             is ChapterList.MissingCount -> {
-                MissingChapterCountListItem(count = item.count)
+                MissingChapterCountListItem(count = item.count, isVolume = item.isVolume)
             }
             is ChapterList.Item -> {
                 val now = nowProvider()
