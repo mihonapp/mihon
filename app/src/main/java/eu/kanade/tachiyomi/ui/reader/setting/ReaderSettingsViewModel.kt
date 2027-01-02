@@ -3,7 +3,6 @@ package eu.kanade.tachiyomi.ui.reader.setting
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.kanade.domain.base.BasePreferences
-import eu.kanade.domain.manga.model.readingMode
 import eu.kanade.tachiyomi.ui.reader.ReaderViewModel
 import eu.kanade.tachiyomi.ui.reader.viewer.LongStripSettings
 import eu.kanade.tachiyomi.ui.reader.viewer.NavigationSettings
@@ -48,12 +47,10 @@ class ReaderSettingsViewModel(
         .stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     /**
-     * The reading mode the viewer is made for, with the default resolved.
+     * The reading mode the viewer is made for, with the default and auto resolved.
      */
     val readingMode = combine(mangaFlow, preferences.defaultReadingMode.changes()) { manga, default ->
-        ReadingMode.fromPreference(manga?.readingMode?.toInt())
-            .takeIf { it != ReadingMode.DEFAULT }
-            ?: ReadingMode.fromPreference(default)
+        ReadingMode.resolve(manga, default)
     }
         .stateIn(
             viewModelScope,

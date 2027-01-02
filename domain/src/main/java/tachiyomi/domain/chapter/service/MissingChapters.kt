@@ -37,10 +37,60 @@ fun List<Double>.missingChaptersCount(): Int {
     return missingChaptersCount
 }
 
+data class MissingCounts(
+    val volumes: Int = 0,
+    val chapters: Int = 0,
+)
+
+data class ChapterGap(
+    val count: Int,
+    val isVolume: Boolean = false,
+)
+
+fun List<Chapter>.missingCounts(): MissingCounts {
+    if (isEmpty()) return MissingCounts()
+    val hasVolumeOnly = any { it.number == null && it.volume != null }
+    val hasNumbered = any { it.number != null }
+    if (!hasVolumeOnly) {
+        return MissingCounts(chapters = mapNotNull { it.number?.value }.missingChaptersCount())
+    }
+    if (!hasNumbered) {
+        return MissingCounts(volumes = mapNotNull { it.volume?.value }.missingChaptersCount())
+    }
+
+    val sorted = filter { it.volume != null || it.number != null }.sortedWith(Chapter.naturalSort)
+    if (sorted.isEmpty()) return MissingCounts()
+    var volumes = 0
+    var chapters = 0
+    val first = sorted.first()
+    val firstOrdinal = first.number ?: first.volume
+    if (firstOrdinal != null) {
+        val leading = (floor(firstOrdinal.value).toInt() - 1).coerceAtLeast(0)
+        if (first.number == null) volumes += leading else chapters += leading
+    }
+    for (i in 1 until sorted.size) {
+        val gap = calculateChapterGapInfo(sorted[i], sorted[i - 1])
+        if (gap.count > 0) {
+            if (gap.isVolume) volumes += gap.count else chapters += gap.count
+        }
+    }
+    return MissingCounts(volumes = volumes, chapters = chapters)
+}
+
+fun calculateChapterGapInfo(higherChapter: Chapter?, lowerChapter: Chapter?): ChapterGap {
+    if (higherChapter == null || lowerChapter == null) return ChapterGap(0)
+    val higherNumber = higherChapter.number
+    val lowerNumber = lowerChapter.number
+    if (higherNumber != null && lowerNumber != null) {
+        return ChapterGap(calculateChapterGap(higherNumber.value, lowerNumber.value))
+    }
+    val higherVolume = higherChapter.volume ?: return ChapterGap(0)
+    val lowerVolume = lowerChapter.volume ?: return ChapterGap(0)
+    return ChapterGap(calculateChapterGap(higherVolume.value, lowerVolume.value), isVolume = true)
+}
+
 fun calculateChapterGap(higherChapter: Chapter?, lowerChapter: Chapter?): Int {
-    val higherNumber = higherChapter?.number ?: return 0
-    val lowerNumber = lowerChapter?.number ?: return 0
-    return calculateChapterGap(higherNumber.value, lowerNumber.value)
+    return calculateChapterGapInfo(higherChapter, lowerChapter).count
 }
 
 fun calculateChapterGap(higherChapterNumber: Double, lowerChapterNumber: Double): Int {

@@ -1,6 +1,7 @@
 package eu.kanade.domain.track.interactor
 
 import dev.zacsweers.metro.Inject
+import eu.kanade.domain.track.model.applyProgress
 import eu.kanade.domain.track.model.toDbTrack
 import eu.kanade.domain.track.model.toDomainTrack
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
@@ -43,18 +44,10 @@ class SyncChapterProgressWithTrack(
 
         // only take into account continuous reading
         val progress = sortedChapters.takeWhile { it.read }.toReadingProgress()
-        val lastReadVolume = progress.volume?.takeIf { tracker.supportsVolumes } ?: 0.0
-        val updatedTrack = remoteTrack
-            .copy(
-                lastReadVolume = maxOf(remoteTrack.lastReadVolume, lastReadVolume),
-                lastReadChapter = maxOf(remoteTrack.lastReadChapter, progress.number ?: 0.0),
-            )
-            .toDbTrack()
-        val didReadChapter = updatedTrack.last_chapter_read > remoteTrack.lastReadChapter
+        val updatedTrack = remoteTrack.applyProgress(progress, tracker).track.toDbTrack()
 
         try {
-            // Trackers apply changes such as the status to this track; some return a search result
-            val _ = tracker.update(updatedTrack, didReadChapter)
+            val _ = tracker.update(updatedTrack)
             updateChapter.awaitAll(chapterUpdates)
             upsertTrack.await(updatedTrack.toDomainTrack(idRequired = false)!!)
         } catch (e: Throwable) {

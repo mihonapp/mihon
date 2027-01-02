@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
@@ -23,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -30,23 +32,30 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.relativeDateText
+import eu.kanade.presentation.manga.components.ChapterAccessLabel
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
 import eu.kanade.presentation.manga.components.ChapterDownloadIndicator
+import eu.kanade.presentation.manga.components.ChapterLanguageLabel
 import eu.kanade.presentation.manga.components.DotSeparatorText
+import eu.kanade.presentation.manga.components.LOCKED_ALPHA
+import eu.kanade.presentation.manga.components.LockedImageFilter
 import eu.kanade.presentation.manga.components.MangaCover
+import eu.kanade.presentation.manga.components.READ_IMAGE_ALPHA
+import eu.kanade.presentation.manga.components.UnreadDot
 import eu.kanade.presentation.util.relativeTimeSpanString
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.ui.updates.UpdatesItem
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.roundedfilled.Bookmark
-import mihon.icons.materialsymbols.roundedfilled.Circle
 import tachiyomi.domain.updates.model.UpdatesWithRelations
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ListGroupHeader
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
+import tachiyomi.presentation.core.components.material.IconButtonTokens
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.selectedBackground
+import kotlin.time.Instant
 
 internal fun LazyListScope.updatesLastUpdatedItem(
     lastUpdated: Long,
@@ -77,10 +86,12 @@ internal fun UpdatesLastUpdatedHeader(
 
 internal fun LazyListScope.updatesUiItems(
     uiModels: List<UpdatesUiModel>,
+    now: Instant,
     selectionMode: Boolean,
     onUpdateSelected: (UpdatesItem, Boolean, Boolean) -> Unit,
     onClickCover: (UpdatesItem) -> Unit,
     onClickUpdate: (UpdatesItem) -> Unit,
+    onShowChapterInfo: (UpdatesItem) -> Unit,
     onDownloadChapter: (List<UpdatesItem>, ChapterDownloadAction) -> Unit,
 ) {
     items(
@@ -110,6 +121,8 @@ internal fun LazyListScope.updatesUiItems(
                 UpdatesUiItem(
                     modifier = Modifier.animateItem(),
                     update = updatesItem.update,
+                    now = now,
+                    readable = updatesItem.isReadableAt(now),
                     selected = updatesItem.selected,
                     readProgress = updatesItem.update.lastPageRead
                         .takeIf { !updatesItem.update.read && it > 0L }
@@ -125,7 +138,8 @@ internal fun LazyListScope.updatesUiItems(
                     onClick = {
                         when {
                             selectionMode -> onUpdateSelected(updatesItem, !updatesItem.selected, false)
-                            else -> onClickUpdate(updatesItem)
+                            updatesItem.isReadableAt() -> onClickUpdate(updatesItem)
+                            else -> onShowChapterInfo(updatesItem)
                         }
                     },
                     onClickCover = { onClickCover(updatesItem) }.takeIf { !selectionMode },
@@ -143,6 +157,8 @@ internal fun LazyListScope.updatesUiItems(
 @Composable
 private fun UpdatesUiItem(
     update: UpdatesWithRelations,
+    now: Instant,
+    readable: Boolean,
     selected: Boolean,
     readProgress: String?,
     onClick: () -> Unit,
@@ -155,7 +171,11 @@ private fun UpdatesUiItem(
     modifier: Modifier = Modifier,
 ) {
     val haptic = LocalHapticFeedback.current
-    val textAlpha = if (update.read) DISABLED_ALPHA else 1f
+    val textAlpha = when {
+        update.read -> DISABLED_ALPHA
+        !readable -> LOCKED_ALPHA
+        else -> 1f
+    }
 
     Row(
         modifier = modifier
@@ -176,6 +196,8 @@ private fun UpdatesUiItem(
                 .padding(vertical = 6.dp)
                 .fillMaxHeight(),
             data = update.coverData,
+            alpha = if (update.read) READ_IMAGE_ALPHA else 1f,
+            colorFilter = LockedImageFilter.takeIf { !update.read && !readable },
             onClick = onClickCover,
         )
 
@@ -194,16 +216,7 @@ private fun UpdatesUiItem(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 var textHeight by remember { mutableIntStateOf(0) }
-                if (!update.read) {
-                    Icon(
-                        imageVector = MaterialSymbols.RoundedFilled.Circle,
-                        contentDescription = stringResource(MR.strings.unread),
-                        modifier = Modifier
-                            .height(8.dp)
-                            .padding(end = 4.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
+                if (!update.read) UnreadDot(readable = readable)
                 if (update.bookmark) {
                     Icon(
                         imageVector = MaterialSymbols.RoundedFilled.Bookmark,
@@ -213,6 +226,18 @@ private fun UpdatesUiItem(
                         tint = MaterialTheme.colorScheme.primary,
                     )
                     Spacer(modifier = Modifier.width(2.dp))
+                }
+                val labelModifier = Modifier
+                    .padding(end = 4.dp)
+                    .then(if (update.read) Modifier.alpha(DISABLED_ALPHA) else Modifier)
+                ChapterAccessLabel(
+                    contentAccess = update.contentAccess,
+                    now = now,
+                    isShort = true,
+                    modifier = labelModifier,
+                )
+                update.chapterLanguage?.let {
+                    ChapterLanguageLabel(language = it, modifier = labelModifier)
                 }
                 Text(
                     text = update.chapterName,
@@ -236,12 +261,20 @@ private fun UpdatesUiItem(
             }
         }
 
-        ChapterDownloadIndicator(
-            enabled = onDownloadChapter != null,
-            modifier = Modifier.padding(start = 4.dp),
-            downloadStateProvider = downloadStateProvider,
-            downloadProgressProvider = downloadProgressProvider,
-            onClick = { onDownloadChapter?.invoke(it) },
-        )
+        if (readable || downloadStateProvider() != Download.State.NOT_DOWNLOADED) {
+            ChapterDownloadIndicator(
+                enabled = onDownloadChapter != null,
+                modifier = Modifier.padding(start = 4.dp),
+                downloadStateProvider = downloadStateProvider,
+                downloadProgressProvider = downloadProgressProvider,
+                onClick = { onDownloadChapter?.invoke(it) },
+            )
+        } else {
+            Spacer(
+                modifier = Modifier
+                    .padding(start = 4.dp)
+                    .size(IconButtonTokens.StateLayerSize),
+            )
+        }
     }
 }

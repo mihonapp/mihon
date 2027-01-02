@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.WebtoonLayoutManager
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
+import eu.kanade.tachiyomi.ui.reader.model.LockedPage
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
 import eu.kanade.tachiyomi.ui.reader.setting.GeneralSettings
@@ -227,7 +228,13 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
      */
     override fun setChapters(chapters: ViewerChapters) {
         val forceTransition = general.alwaysShowChapterTransition || tracker.currentPage is ChapterTransition
+        val lockedPage = adapter.items.getOrNull(layoutManager.findFirstVisibleItemPosition()) as? LockedPage
         adapter.setChapters(chapters, forceTransition)
+
+        lockedPage?.current?.takeIf { it != lockedPage }?.let { page ->
+            moveToPage(page)
+            onScrolled(pos = adapter.items.indexOf(page))
+        }
 
         if (recycler.isGone) {
             logcat { "Recycler first layout" }
