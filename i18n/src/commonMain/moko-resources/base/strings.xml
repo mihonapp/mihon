@@ -1164,6 +1164,9 @@
     <string name="tap_to_translate_english_version">English version: %s</string>
     <string name="tap_to_translate_choose_version">Choose English version</string>
     <string name="tap_to_translate_change_version">Change English version</string>
+    <string name="tap_to_translate_state_missing">No translation</string>
+    <string name="tap_to_translate_state_loading">Translation loading</string>
+    <string name="tap_to_translate_state_ready">Translation ready</string>
     <string name="pref_tap_to_translate_default">Enable by default for</string>
     <string name="tap_to_translate_default_categories">Selected categories</string>
     <string name="tap_to_translate_default_downloaded">Downloaded chapters only</string>
