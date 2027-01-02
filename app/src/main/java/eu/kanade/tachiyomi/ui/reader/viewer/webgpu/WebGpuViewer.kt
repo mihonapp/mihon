@@ -1428,7 +1428,7 @@ open class WebGpuViewer(
         }
 
         var preview: ImagePage.ImageSingle? = null
-        // Where the preview started, which isn't its home when that is at the other side of a wide page.
+        // Not its home when that is at the other side of a wide page.
         var previewStart: Triple<Float, Float, Float>? = null
 
         // Replaces the placeholder, then updates its texture in place.
@@ -1567,7 +1567,6 @@ open class WebGpuViewer(
                         // Tiles for a still; an animation swaps images every frame.
                         it.highQuality = !animated
                         // Else a crop's new size would keep the old size's home and limits.
-                        // The reader may have moved it since.
                         val unzoomed = (wasHome || wasHomeScale) && it.scale == placed?.third
                         if ((unzoomed || crop) && firstImage.trim != null && !isDualPageMode()) {
                             val untouched = wasHome && placed == Triple(it.x, it.y, it.scale)
@@ -1641,13 +1640,9 @@ open class WebGpuViewer(
         }
     }
 
-    /**
-     * Moves [page] to where a fresh install would place it, e.g. once its trim is known. [keepPan] leaves it as
-     * far along as the reader has panned it.
-     */
+    /** Moves [page] to where a fresh install would place it, e.g. once its trim is known. */
     private fun rehome(page: ImagePage.ImageSingle, keepPan: Boolean) {
         if (page.parent == null) {
-            // Without a size it's placed when the viewer first takes it.
             if (viewerState.width <= 0 || viewerState.viewportHeight <= 0) return
             page.parent = viewerState
         }
