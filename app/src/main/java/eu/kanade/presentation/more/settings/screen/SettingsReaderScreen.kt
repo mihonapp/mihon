@@ -413,7 +413,7 @@ data object SettingsReaderScreen : SearchableSettings {
                 ),
                 Preference.PreferenceItem.MultiSelectListPreference(
                     preference = readerPreferences.verticalNavigator,
-                    entries = ReadingMode.entries.filter { it != ReadingMode.DEFAULT }
+                    entries = ReadingMode.entries.filter { it.type != null }
                         .associate { it to stringResource(it.stringRes) },
                     title = stringResource(MR.strings.pref_vertical_navigator),
                 ),

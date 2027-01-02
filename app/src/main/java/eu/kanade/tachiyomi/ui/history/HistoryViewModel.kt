@@ -13,6 +13,7 @@ import eu.kanade.core.util.insertSeparators
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.track.interactor.AddTracks
 import eu.kanade.presentation.history.HistoryUiModel
+import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.util.lang.toLocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +33,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
-import kotlinx.datetime.TimeZoneContext
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import tachiyomi.core.common.preference.CheckboxState
@@ -61,6 +61,7 @@ import kotlin.time.Duration.Companion.seconds
 class HistoryViewModel(
     @AppCoroutineScope private val appScope: CoroutineScope,
     private val addTracks: AddTracks,
+    private val downloadManager: DownloadManager,
     private val getCategories: GetCategories,
     private val getDuplicateLibraryManga: GetDuplicateLibraryManga,
     private val getHistory: GetHistory,
@@ -71,7 +72,6 @@ class HistoryViewModel(
     private val setMangaCategories: SetMangaCategories,
     private val updateManga: UpdateManga,
     private val sourceManager: SourceManager,
-    private val timeZoneContext: TimeZoneContext,
 ) : ViewModel() {
 
     private val subscriberGate = SubscriberGate()
@@ -108,11 +108,10 @@ class HistoryViewModel(
         .stateIn(viewModelScope + subscriberGate, subscriberGate.whileSubscribed(5.seconds), State())
 
     private fun List<HistoryWithRelations>.toHistoryUiModels(): List<HistoryUiModel> {
-        val timeZone = timeZoneContext.currentTimeZone()
         return map { HistoryUiModel.Item(it) }
             .insertSeparators { before, after ->
-                val beforeDate = before?.item?.readAt?.toLocalDate(timeZone)
-                val afterDate = after?.item?.readAt?.toLocalDate(timeZone)
+                val beforeDate = before?.item?.readAt?.toLocalDate()
+                val afterDate = after?.item?.readAt?.toLocalDate()
                 when {
                     beforeDate != afterDate && afterDate != null -> HistoryUiModel.Header(afterDate)
                     // Return null to avoid adding a separator between two items.
@@ -122,18 +121,19 @@ class HistoryViewModel(
     }
 
     suspend fun getNextChapter(): Chapter? {
-        return getNextChapters.await(onlyUnread = false).firstOrNull()
+        return getNextChapters.await(onlyUnread = false).firstReadable()
     }
 
     fun getNextChapterForManga(mangaId: Long, chapterId: Long) {
         viewModelScope.launch {
-            sendNextChapterEvent(getNextChapters.await(mangaId, chapterId, onlyUnread = false))
+            val nextChapters = getNextChapters.await(mangaId, chapterId, onlyUnread = false)
+            _events.send(Event.OpenChapter(nextChapters.firstReadable()))
         }
     }
 
-    private suspend fun sendNextChapterEvent(chapters: List<Chapter>) {
-        val chapter = chapters.firstOrNull()
-        _events.send(Event.OpenChapter(chapter))
+    private suspend fun List<Chapter>.firstReadable(): Chapter? {
+        val manga = firstOrNull()?.let { getManga.await(it.mangaId) } ?: return null
+        return find { downloadManager.isChapterReadable(it, manga) }
     }
 
     fun removeFromHistory(history: HistoryWithRelations) {

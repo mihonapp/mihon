@@ -6,7 +6,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.tooling.preview.datasource.LoremIpsum
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.util.lang.toLocalDate
-import kotlinx.datetime.TimeZoneContext
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -18,6 +17,7 @@ internal class TrackerSearchPreviewProvider : PreviewParameterProvider<@Composab
             state = TextFieldState(initialText = "search text"),
             onDispatchQuery = {},
             queryResult = Result.success(items),
+            altTitles = emptyList(),
             selected = items[1],
             onSelectedChange = {},
             onConfirmSelection = {},
@@ -30,6 +30,7 @@ internal class TrackerSearchPreviewProvider : PreviewParameterProvider<@Composab
             state = TextFieldState(),
             onDispatchQuery = {},
             queryResult = Result.success(someTrackSearches().take(30).toList()),
+            altTitles = emptyList(),
             selected = null,
             onSelectedChange = {},
             onConfirmSelection = {},
@@ -42,6 +43,7 @@ internal class TrackerSearchPreviewProvider : PreviewParameterProvider<@Composab
             state = TextFieldState(),
             onDispatchQuery = {},
             queryResult = null,
+            altTitles = emptyList(),
             selected = null,
             onSelectedChange = {},
             onConfirmSelection = {},
@@ -55,6 +57,7 @@ internal class TrackerSearchPreviewProvider : PreviewParameterProvider<@Composab
             state = TextFieldState(initialText = "search text"),
             onDispatchQuery = {},
             queryResult = Result.success(items),
+            altTitles = emptyList(),
             selected = items[1],
             onSelectedChange = {},
             onConfirmSelection = {},
@@ -92,7 +95,7 @@ internal class TrackerSearchPreviewProvider : PreviewParameterProvider<@Composab
         it.cover_url = "https://example.com/cover.png"
         it.start_date = Clock.System.now()
             .minus((1L..365).random().days)
-            .toLocalDate(TimeZoneContext.System.currentTimeZone())
+            .toLocalDate()
             .toString()
         it.summary = lorem((0..40).random()).joinToString()
         it.publishing_status = if (Random.nextBoolean()) "Finished" else ""

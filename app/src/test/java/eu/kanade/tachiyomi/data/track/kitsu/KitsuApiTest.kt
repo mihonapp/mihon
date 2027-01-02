@@ -2,7 +2,6 @@ package eu.kanade.tachiyomi.data.track.kitsu
 
 import eu.kanade.tachiyomi.KIRITIMATI
 import eu.kanade.tachiyomi.data.track.FakeTrackerServer
-import eu.kanade.tachiyomi.data.track.timeZoneContext
 import eu.kanade.tachiyomi.data.track.trackedEntry
 import eu.kanade.tachiyomi.data.track.trackerJson
 import io.kotest.matchers.shouldBe
@@ -12,9 +11,11 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.util.DefaultTimeZone
 import tachiyomi.domain.track.model.TrackDate
 import kotlin.time.Instant
 
+@DefaultTimeZone(KIRITIMATI)
 class KitsuApiTest {
 
     private val startDate = TrackDate.Moment(Instant.parse("2026-12-20T20:43:07.123Z"))
@@ -53,7 +54,7 @@ class KitsuApiTest {
     }
 
     private fun api(server: FakeTrackerServer): KitsuApi {
-        return KitsuApi(3, server.client, mockk(), trackerJson, timeZoneContext(KIRITIMATI))
+        return KitsuApi(3, server.client, mockk(), trackerJson)
     }
 
     private fun entry(startDate: TrackDate? = null, finishDate: TrackDate? = null) =

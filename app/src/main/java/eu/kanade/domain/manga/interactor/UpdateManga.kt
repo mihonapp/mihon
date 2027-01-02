@@ -16,7 +16,6 @@ import kotlin.time.Clock
 class UpdateManga(
     private val mangaRepository: MangaRepository,
     private val fetchInterval: FetchInterval,
-    private val timeZoneContext: TimeZoneContext,
 ) {
 
     @IgnorableReturnValue
@@ -32,7 +31,7 @@ class UpdateManga(
     @IgnorableReturnValue
     suspend fun awaitUpdateFetchInterval(
         manga: Manga,
-        timeZone: TimeZone = timeZoneContext.currentTimeZone(),
+        timeZone: TimeZone = TimeZoneContext.System.currentTimeZone(),
         dateTime: LocalDateTime = Clock.System.now().toLocalDateTime(timeZone),
         window: ClosedRange<LocalDate>? = fetchInterval.getWindow(dateTime.date),
     ): Boolean {

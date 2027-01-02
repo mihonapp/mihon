@@ -17,8 +17,8 @@ fun getChapterSort(
             false -> { c1, c2 -> c2.sourceOrder.compareTo(c1.sourceOrder) }
         }
         Manga.CHAPTER_SORTING_NUMBER -> when (sortDescending) {
-            true -> { c1, c2 -> c2.chapterNumber.compareTo(c1.chapterNumber) }
-            false -> { c1, c2 -> c1.chapterNumber.compareTo(c2.chapterNumber) }
+            true -> { c1, c2 -> Chapter.naturalSort.compare(c2, c1) }
+            false -> { c1, c2 -> Chapter.naturalSort.compare(c1, c2) }
         }
         Manga.CHAPTER_SORTING_UPLOAD_DATE -> when (sortDescending) {
             true -> { c1, c2 -> compareValues(c2.dateUpload, c1.dateUpload) }

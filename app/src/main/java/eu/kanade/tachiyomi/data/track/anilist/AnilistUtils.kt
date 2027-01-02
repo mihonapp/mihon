@@ -42,6 +42,7 @@ internal fun AniListGetLibMangaQuery.MediaList.toTrack(trackId: Long): Track {
                 else -> throw NotImplementedError("Unknown status: ${mediaList.status?.rawValue}")
             }
             score = mediaList.scoreRaw ?: 0.0
+            last_volume_read = mediaList.progressVolumes?.toDouble() ?: 0.0
             last_chapter_read = mediaList.progress?.toDouble() ?: 0.0
 
             started_reading_date = mediaList.startedAt.let {
@@ -77,6 +78,7 @@ private fun MangaFragment.toTrackSearch(trackId: Long): TrackSearch {
     return TrackSearch.create(trackId).apply {
         remote_id = alManga.id.toLong()
         title = alManga.title?.userPreferred ?: "(no title)"
+        total_volumes = alManga.volumes?.toLong() ?: 0
         total_chapters = alManga.chapters?.toLong() ?: 0
         cover_url = alManga.coverImage?.large ?: ""
         summary = alManga.description?.htmlDecode() ?: ""

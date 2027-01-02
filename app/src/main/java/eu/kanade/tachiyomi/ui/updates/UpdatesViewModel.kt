@@ -23,6 +23,7 @@ import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.library.LibraryUpdateWorker
+import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.util.lang.toLocalDate
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.CoroutineScope
@@ -44,7 +45,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.minus
 import logcat.LogPriority
@@ -55,9 +55,11 @@ import tachiyomi.core.common.util.lang.pausedWhileUnsubscribed
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChapter
 import tachiyomi.domain.chapter.interactor.UpdateChapter
+import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterUpdate
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetManga
+import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.applyFilter
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.updates.interactor.GetUpdates
@@ -65,6 +67,7 @@ import tachiyomi.domain.updates.model.UpdatesWithRelations
 import tachiyomi.domain.updates.service.UpdatesPreferences
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 @Inject
 @ViewModelKey
@@ -82,7 +85,6 @@ class UpdatesViewModel(
     private val getChapter: GetChapter,
     private val libraryPreferences: LibraryPreferences,
     private val updatesPreferences: UpdatesPreferences,
-    private val timeZoneContext: TimeZoneContext,
 ) : ViewModel() {
 
     private val subscriberGate = SubscriberGate()
@@ -168,7 +170,7 @@ class UpdatesViewModel(
             .distinctUntilChanged()
             .flatMapLatest {
                 getUpdates.subscribe(
-                    Clock.System.now().minus(3, DateTimeUnit.MONTH, timeZoneContext.currentTimeZone()),
+                    Clock.System.now().minus(3, DateTimeUnit.MONTH, TimeZoneContext.System.currentTimeZone()),
                     unread = it.filterUnread.toBooleanOrNull(),
                     started = it.filterStarted.toBooleanOrNull(),
                     bookmarked = it.filterBookmarked.toBooleanOrNull(),
@@ -333,12 +335,15 @@ class UpdatesViewModel(
     }
 
     /**
-     * Downloads the given list of chapters with the manager.
+     * Downloads the given list of chapters with the manager, without those that can't be read yet.
      * @param updatesItem the list of chapters to download.
      */
     private fun downloadChapters(updatesItem: List<UpdatesItem>) {
         appScope.launch {
-            val groupedUpdates = updatesItem.groupBy { it.update.mangaId }.values
+            val groupedUpdates = updatesItem
+                .filter { it.isReadableAt() }
+                .groupBy { it.update.mangaId }
+                .values
             for (updates in groupedUpdates) {
                 val mangaId = updates.first().update.mangaId
                 val manga = getManga.await(mangaId) ?: continue
@@ -482,6 +487,14 @@ class UpdatesViewModel(
         }
     }
 
+    fun showChapterInfo(item: UpdatesItem) {
+        viewModelScope.launch {
+            val manga = getManga.await(item.update.mangaId) ?: return@launch
+            val chapter = getChapter.await(item.update.chapterId) ?: return@launch
+            setDialog(Dialog.ChapterInfo(chapter, manga, sourceManager.get(manga.source) as? HttpSource))
+        }
+    }
+
     fun showFilterDialog() {
         dialog.update { Dialog.FilterSheet }
     }
@@ -507,12 +520,12 @@ class UpdatesViewModel(
         val selected = items.filter { it.selected }
         val selectionMode = selected.isNotEmpty()
 
-        fun getUiModel(timeZone: TimeZone): List<UpdatesUiModel> {
+        fun getUiModel(): List<UpdatesUiModel> {
             return items
                 .map { UpdatesUiModel.Item(it) }
                 .insertSeparators { before, after ->
-                    val beforeDate = before?.item?.update?.dateFetch?.toLocalDate(timeZone)
-                    val afterDate = after?.item?.update?.dateFetch?.toLocalDate(timeZone)
+                    val beforeDate = before?.item?.update?.dateFetch?.toLocalDate()
+                    val afterDate = after?.item?.update?.dateFetch?.toLocalDate()
                     when {
                         beforeDate != afterDate && afterDate != null -> UpdatesUiModel.Header(afterDate)
                         // Return null to avoid adding a separator between two items.
@@ -525,6 +538,7 @@ class UpdatesViewModel(
     sealed interface Dialog {
         data class DeleteConfirmation(val toDelete: List<UpdatesItem>) : Dialog
         data object FilterSheet : Dialog
+        data class ChapterInfo(val chapter: Chapter, val manga: Manga, val source: HttpSource?) : Dialog
     }
 
     sealed interface Event {
@@ -547,4 +561,8 @@ data class UpdatesItem(
     val downloadStateProvider: () -> Download.State,
     val downloadProgressProvider: () -> Int,
     val selected: Boolean = false,
-)
+) {
+    fun isReadableAt(now: Instant = Clock.System.now()): Boolean {
+        return downloadStateProvider() == Download.State.DOWNLOADED || !update.contentAccess.isLockedAt(now)
+    }
+}

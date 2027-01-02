@@ -4,7 +4,6 @@ import android.net.Uri
 import eu.kanade.tachiyomi.KIRITIMATI
 import eu.kanade.tachiyomi.data.track.FakeTrackerServer
 import eu.kanade.tachiyomi.data.track.mockUri
-import eu.kanade.tachiyomi.data.track.timeZoneContext
 import eu.kanade.tachiyomi.data.track.trackedEntry
 import eu.kanade.tachiyomi.data.track.trackerJson
 import io.kotest.matchers.shouldBe
@@ -16,10 +15,12 @@ import okhttp3.FormBody
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.util.DefaultTimeZone
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import tachiyomi.domain.track.model.TrackDate
 
+@DefaultTimeZone(KIRITIMATI)
 class MyAnimeListApiTest {
 
     private val startDate = TrackDate.Day(LocalDate(2026, 12, 20))
@@ -68,9 +69,9 @@ class MyAnimeListApiTest {
         "2026, 2026-01-01",
     )
     fun `reads reading dates, also incomplete ones`(date: String, expected: String) = runTest {
-        val status = """{"is_rereading": false, "status": "reading", "num_chapters_read": 1, "score": 0,
-            "start_date": "$date", "finish_date": "$date"}"""
-        val server = FakeTrackerServer { """{"num_chapters": 9, "my_list_status": $status}""" }
+        val status = """{"is_rereading": false, "status": "reading", "num_volumes_read": 0,
+            "num_chapters_read": 1, "score": 0, "start_date": "$date", "finish_date": "$date"}"""
+        val server = FakeTrackerServer { """{"num_volumes": 3, "num_chapters": 9, "my_list_status": $status}""" }
 
         val track = api(server).findListItem(entry())!!
 
@@ -82,7 +83,7 @@ class MyAnimeListApiTest {
     @Test
     fun `drops reading dates that were removed on the site`() = runTest {
         val server = FakeTrackerServer {
-            """{"num_chapters": 9, "my_list_status": $STATUS_WITHOUT_DATES}"""
+            """{"num_volumes": 3, "num_chapters": 9, "my_list_status": $STATUS_WITHOUT_DATES}"""
         }
 
         val track = api(server).findListItem(entry(startDate, finishDate))!!
@@ -92,7 +93,7 @@ class MyAnimeListApiTest {
     }
 
     private fun api(server: FakeTrackerServer): MyAnimeListApi {
-        return MyAnimeListApi(1, server.client, mockk(), trackerJson, timeZoneContext(KIRITIMATI))
+        return MyAnimeListApi(1, server.client, mockk(), trackerJson)
     }
 
     private fun entry(startDate: TrackDate? = null, finishDate: TrackDate? = null) =
@@ -105,6 +106,7 @@ class MyAnimeListApiTest {
 
     private companion object {
         const val STATUS_WITHOUT_DATES =
-            """{"is_rereading": false, "status": "reading", "num_chapters_read": 1, "score": 0}"""
+            """{"is_rereading": false, "status": "reading", "num_volumes_read": 0,
+                "num_chapters_read": 1, "score": 0}"""
     }
 }

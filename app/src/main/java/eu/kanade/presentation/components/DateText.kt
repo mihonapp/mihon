@@ -17,9 +17,8 @@ import kotlin.time.Instant
 fun relativeDateText(
     date: Instant?,
 ): String {
-    val context = LocalContext.current
     return relativeDateText(
-        localDate = date?.toLocalDate(context.appGraph.timeZoneContext.currentTimeZone()),
+        localDate = date?.toLocalDate(),
     )
 }
 
@@ -38,7 +37,6 @@ fun relativeDateText(
         context = context,
         relative = relativeTime,
         dateFormat = dateFormat,
-        timeZone = context.appGraph.timeZoneContext.currentTimeZone(),
     )
         ?: stringResource(MR.strings.not_applicable)
 }

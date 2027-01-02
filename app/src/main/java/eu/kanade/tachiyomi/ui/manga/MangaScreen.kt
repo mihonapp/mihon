@@ -19,6 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.result.LocalResultEventBus
 import androidx.navigation3.runtime.result.ResultEventBus
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+import eu.kanade.domain.chapter.model.toSChapter
 import eu.kanade.domain.manga.model.toSManga
 import eu.kanade.presentation.browse.components.RemoveMangaDialog
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
@@ -26,8 +27,12 @@ import eu.kanade.presentation.manga.ChapterSettingsDialog
 import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.presentation.manga.EditCoverAction
 import eu.kanade.presentation.manga.MangaScreen
+import eu.kanade.presentation.manga.components.ChapterInfoSheet
 import eu.kanade.presentation.manga.components.DeleteChaptersDialog
+import eu.kanade.presentation.manga.components.LanguageFilterDialog
+import eu.kanade.presentation.manga.components.LockedChaptersDialog
 import eu.kanade.presentation.manga.components.MangaCoverDialog
+import eu.kanade.presentation.manga.components.MangaDetailsSheet
 import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
 import eu.kanade.presentation.manga.components.SetIntervalDialog
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
@@ -116,6 +121,7 @@ fun MangaScreen(
         chapterSwipeEndAction = viewModel.chapterSwipeEndAction,
         navigateUp = navigator::pop,
         onChapterClicked = { openChapter(context, it) },
+        onChapterInfoClicked = viewModel::showChapterInfo,
         onDownloadChapter = viewModel::runChapterDownloadActions.takeIf { !successState.source.isLocalOrStub() },
         downloadProgressProvider = viewModel::getDownloadProgress,
         onAddToLibraryClicked = {
@@ -159,6 +165,7 @@ fun MangaScreen(
         onContinueReading = { continueReading(context, viewModel.getNextUnreadChapter()) },
         onSearch = { query, global -> performSearch(navigator, resultEventBus, query, global) },
         onCoverClicked = viewModel::showCoverDialog,
+        onDetailsClicked = viewModel::showDetailsSheet,
         onShareClicked = { shareManga(context, viewModel.manga, viewModel.source) }.takeIf { isHttpSource },
         onDownloadActionClicked = viewModel::runDownloadAction.takeIf { !successState.source.isLocalOrStub() },
         onEditCategoryClicked = viewModel::showChangeCategoryDialog.takeIf { successState.manga.favorite },
@@ -180,6 +187,7 @@ fun MangaScreen(
     )
 
     var showScanlatorsDialog by remember { mutableStateOf(false) }
+    var showLanguagesDialog by remember { mutableStateOf(false) }
 
     val onDismissRequest = { viewModel.dismissDialog() }
     when (val dialog = successState.dialog) {
@@ -212,9 +220,19 @@ fun MangaScreen(
                 },
             )
         }
+        is MangaViewModel.Dialog.LockedChapters -> {
+            LockedChaptersDialog(
+                lockedCount = dialog.lockedCount,
+                totalCount = dialog.chapters.size,
+                onDismissRequest = onDismissRequest,
+                onInclude = { viewModel.startDownload(dialog.chapters, startNow = false) },
+                onLeaveOut = { viewModel.startDownload(dialog.readableChapters, startNow = false) },
+            )
+        }
 
         is MangaViewModel.Dialog.DuplicateManga -> {
             DuplicateMangaDialog(
+                manga = successState.manga,
                 duplicates = dialog.duplicates,
                 onDismissRequest = onDismissRequest,
                 onConfirm = { viewModel.toggleFavorite(onRemoved = {}, checkDuplicate = false) },
@@ -239,13 +257,35 @@ fun MangaScreen(
             onDownloadFilterChanged = viewModel::setDownloadedFilter,
             onUnreadFilterChanged = viewModel::setUnreadFilter,
             onBookmarkedFilterChanged = viewModel::setBookmarkedFilter,
+            onLockedFilterChanged = viewModel::setLockedFilter
+                .takeIf { successState.canFilterLocked },
             onSortModeChanged = viewModel::setSorting,
             onDisplayModeChanged = viewModel::setDisplayMode,
-            onChapterThumbnailChanged = viewModel::setChapterThumbnail,
             onSetAsDefault = viewModel::setCurrentSettingsAsDefault,
             onResetToDefault = viewModel::resetToDefaultSettings,
             scanlatorFilterActive = successState.scanlatorFilterActive,
             onScanlatorFilterClicked = { showScanlatorsDialog = true },
+            languageFilterActive = successState.languageFilterActive,
+            onLanguageFilterClicked = { showLanguagesDialog = true }
+                .takeIf { successState.canFilterLanguages },
+        )
+        is MangaViewModel.Dialog.ChapterInfo -> ChapterInfoSheet(
+            chapter = dialog.item.chapter,
+            manga = successState.manga,
+            isDownloaded = dialog.item.isDownloaded,
+            onLoad = {
+                onDismissRequest()
+                openChapter(context, dialog.item.chapter, loadLocked = true)
+            },
+            onOpenInWebView = {
+                onDismissRequest()
+                openChapterInWebView(navigator, dialog.item.chapter, successState.source)
+            }.takeIf { isHttpSource },
+            onDismissRequest = onDismissRequest,
+        )
+        MangaViewModel.Dialog.DetailsSheet -> MangaDetailsSheet(
+            manga = successState.manga,
+            onDismissRequest = onDismissRequest,
         )
         MangaViewModel.Dialog.FullCover -> {
             val vm =
@@ -310,14 +350,23 @@ fun MangaScreen(
             onConfirm = viewModel::setExcludedScanlators,
         )
     }
+
+    if (showLanguagesDialog) {
+        LanguageFilterDialog(
+            availableLanguages = successState.availableLanguages,
+            includedLanguages = successState.includedLanguages,
+            onDismissRequest = { showLanguagesDialog = false },
+            onConfirm = viewModel::setIncludedLanguages,
+        )
+    }
 }
 
 private fun continueReading(context: Context, unreadChapter: Chapter?) {
     if (unreadChapter != null) openChapter(context, unreadChapter)
 }
 
-private fun openChapter(context: Context, chapter: Chapter) {
-    context.startActivity(ReaderActivity.newIntent(context, chapter.mangaId, chapter.id))
+private fun openChapter(context: Context, chapter: Chapter, loadLocked: Boolean = false) {
+    context.startActivity(ReaderActivity.newIntent(context, chapter.mangaId, chapter.id, loadLocked))
 }
 
 private fun getMangaUrl(manga_: Manga?, source_: Source?): String? {
@@ -341,6 +390,22 @@ private fun openMangaInWebView(navigator: Navigator, manga_: Manga?, source_: So
             ),
         )
     }
+}
+
+internal fun openChapterInWebView(navigator: Navigator, chapter: Chapter, source: Source) {
+    val url = try {
+        (source as HttpSource).getChapterUrl(chapter.toSChapter())
+    } catch (e: Exception) {
+        source.logcat(LogPriority.ERROR, e) { "Failed to get chapter URL" }
+        return
+    }
+    navigator.push(
+        WebViewRoute(
+            url = url,
+            initialTitle = chapter.name,
+            sourceId = source.id,
+        ),
+    )
 }
 
 private fun shareManga(context: Context, manga_: Manga?, source_: Source?) {

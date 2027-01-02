@@ -7,31 +7,35 @@ import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
 
 /**
- * Gets next unread chapter with filters and sorting applied
+ * Gets next unread chapter that can be read, with filters and sorting applied
  */
 fun List<Chapter>.getNextUnread(
     manga: Manga,
     downloadedOnly: Boolean,
     downloadManager: DownloadManager,
 ): Chapter? {
+    val isNext = { chapter: Chapter ->
+        !chapter.read && downloadManager.isChapterReadable(chapter, manga)
+    }
     return applyFilters(manga, downloadedOnly, downloadManager).let { chapters ->
         if (manga.sortDescending()) {
-            chapters.findLast { !it.read }
+            chapters.findLast(isNext)
         } else {
-            chapters.find { !it.read }
+            chapters.find(isNext)
         }
     }
 }
 
 /**
- * Gets next unread chapter with filters and sorting applied
+ * Gets next unread chapter that can be read, with filters and sorting applied
  */
 fun List<ChapterList.Item>.getNextUnread(manga: Manga, downloadedOnly: Boolean): Chapter? {
+    val isNext = { item: ChapterList.Item -> !item.chapter.read && item.isReadableAt() }
     return applyFilters(manga, downloadedOnly).let { chapters ->
         if (manga.sortDescending()) {
-            chapters.findLast { !it.chapter.read }
+            chapters.findLast(isNext)
         } else {
-            chapters.find { !it.chapter.read }
+            chapters.find(isNext)
         }
     }?.chapter
 }

@@ -2,7 +2,6 @@ package eu.kanade.tachiyomi.data.track.mangabaka
 
 import eu.kanade.tachiyomi.PAGO_PAGO
 import eu.kanade.tachiyomi.data.track.FakeTrackerServer
-import eu.kanade.tachiyomi.data.track.timeZoneContext
 import eu.kanade.tachiyomi.data.track.trackedEntry
 import eu.kanade.tachiyomi.data.track.trackerJson
 import io.kotest.matchers.shouldBe
@@ -12,8 +11,10 @@ import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.util.DefaultTimeZone
 import tachiyomi.domain.track.model.TrackDate
 
+@DefaultTimeZone(PAGO_PAGO)
 class MangaBakaApiTest {
 
     private val startDate = TrackDate.Day(LocalDate(2026, 12, 20))
@@ -50,7 +51,7 @@ class MangaBakaApiTest {
     }
 
     private fun api(server: FakeTrackerServer): MangaBakaApi {
-        return MangaBakaApi(11, server.client, mockk(), trackerJson, timeZoneContext(PAGO_PAGO))
+        return MangaBakaApi(11, server.client, mockk(), trackerJson)
     }
 
     private fun entry(startDate: TrackDate? = null, finishDate: TrackDate? = null) =

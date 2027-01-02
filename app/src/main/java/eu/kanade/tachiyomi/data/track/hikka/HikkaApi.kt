@@ -37,7 +37,6 @@ class HikkaApi(
     private val client: OkHttpClient,
     interceptor: HikkaInterceptor,
     private val json: Json,
-    private val timeZoneContext: TimeZoneContext,
 ) {
     suspend fun getCurrentUser(): HKUser {
         return withContext(Dispatchers.IO) {
@@ -176,16 +175,17 @@ class HikkaApi(
             val url = "$BASE_API_URL/read/manga/$slug".toUri().buildUpon()
                 .build()
 
-            var rereads = getRead(track)?.rereads ?: 0
+            val read = getRead(track)
+            var rereads = read?.rereads ?: 0
             if (track.status == Hikka.REREADING && rereads == 0) {
                 rereads = 1
             }
 
-            val timeZone = timeZoneContext.currentTimeZone()
+            val timeZone = TimeZoneContext.System.currentTimeZone()
             val payload = buildJsonObject {
-                put("note", "")
+                put("note", read?.note.orEmpty())
                 put("chapters", track.last_chapter_read.toInt())
-                put("volumes", 0)
+                put("volumes", track.last_volume_read.toInt())
                 put("rereads", rereads)
                 put("score", track.score.toInt())
                 put("status", track.toApiStatus())

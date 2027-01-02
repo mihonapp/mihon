@@ -130,7 +130,6 @@ private fun SectionText(text: String) {
 @ContributesIntoMap(AppScope::class)
 class WorkerInfoViewModel(
     context: Context,
-    private val timeZoneContext: TimeZoneContext,
 ) : ViewModel() {
 
     private val workManager = context.workManager
@@ -189,7 +188,7 @@ class WorkerInfoViewModel(
                 appendLine("State: ${workInfo.state}")
                 if (workInfo.state == WorkInfo.State.ENQUEUED) {
                     val timestamp = Instant.fromEpochMilliseconds(workInfo.nextScheduleTimeMillis)
-                        .toLocalDateTime(timeZoneContext.currentTimeZone())
+                        .toLocalDateTime(TimeZoneContext.System.currentTimeZone())
                         .toDateTimestampString(dateTimeFormatter)
                     appendLine("Next scheduled run: $timestamp")
                     appendLine("Attempt #${workInfo.runAttemptCount + 1}")
