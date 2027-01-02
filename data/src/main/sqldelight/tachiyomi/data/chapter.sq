@@ -108,11 +108,6 @@ FROM chapter
 WHERE manga_id IN :mangaIds
 ORDER BY manga_id, remote_url;
 
-getChapterSummaryByMangaId:
-SELECT count(*) AS total, max(CAST(remote_number AS REAL)) AS latestChapterNumber
-FROM chapter
-WHERE manga_id = :mangaId;
-
 getScanlatorsByMangaId:
 SELECT DISTINCT remote_scanlators
 FROM chapter

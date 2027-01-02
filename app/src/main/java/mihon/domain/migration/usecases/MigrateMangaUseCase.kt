@@ -20,6 +20,7 @@ import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.category.interactor.SetMangaCategories
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.interactor.UpdateChapter
+import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterUpdate
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
@@ -61,29 +62,7 @@ class MigrateMangaUseCase(
             if (MigrationFlag.CHAPTER in flags) {
                 val prevMangaChapters = getChaptersByMangaId.await(current.id)
                 val mangaChapters = getChaptersByMangaId.await(target.id)
-
-                val maxChapterRead = prevMangaChapters
-                    .filter { it.read }
-                    .mapNotNull { it.number }
-                    .maxOrNull()
-
-                val chapterUpdates = mangaChapters
-                    .mapNotNull { mangaChapter ->
-                        val number = mangaChapter.number ?: return@mapNotNull null
-                        val prevChapter = prevMangaChapters
-                            .find { it.isDuplicateOf(mangaChapter) }
-
-                        ChapterUpdate(mangaChapter.id) {
-                            if (prevChapter != null) {
-                                dateFetch = prevChapter.dateFetch
-                                bookmark = prevChapter.bookmark
-                            }
-
-                            if (maxChapterRead != null && number <= maxChapterRead) {
-                                read = true
-                            }
-                        }
-                    }
+                val chapterUpdates = migrateChapters(prevMangaChapters, mangaChapters)
                 updateChapter.awaitAll(chapterUpdates)
             }
 
@@ -147,6 +126,55 @@ class MigrateMangaUseCase(
         } catch (e: Throwable) {
             if (e is CancellationException) {
                 throw e
+            }
+        }
+    }
+}
+
+internal fun migrateChapters(
+    prevChapters: List<Chapter>,
+    targetChapters: List<Chapter>,
+): List<ChapterUpdate> {
+    val readChapters = prevChapters.filter { it.read }
+    val maxVolumeRead = readChapters
+        .mapNotNull { it.volume }
+        .maxOrNull()
+    val maxChapterRead = readChapters
+        .mapNotNull { it.number }
+        .maxOrNull()
+    val numberedVolumes = targetChapters
+        .filter { it.number != null }
+        .mapNotNullTo(mutableSetOf()) { it.volume }
+
+    return targetChapters.mapNotNull { targetChapter ->
+        val volume = targetChapter.volume
+        val number = targetChapter.number
+        if (number == null && (volume == null || volume in numberedVolumes)) return@mapNotNull null
+
+        val prevChapter = if (number != null) {
+            prevChapters.find { it.isDuplicateOf(targetChapter) }
+        } else {
+            prevChapters.find { it.number == null && it.volume == volume }
+        }
+
+        val isRead = when {
+            number != null && maxChapterRead != null -> number <= maxChapterRead
+            volume != null && maxVolumeRead != null -> {
+                volume < maxVolumeRead ||
+                    (volume == maxVolumeRead && prevChapters.none { it.volume == volume && !it.read })
+            }
+            else -> false
+        }
+
+        if (prevChapter == null && !isRead) return@mapNotNull null
+
+        ChapterUpdate(targetChapter.id) {
+            if (prevChapter != null) {
+                dateFetch = prevChapter.dateFetch
+                bookmark = prevChapter.bookmark
+            }
+            if (isRead) {
+                read = true
             }
         }
     }

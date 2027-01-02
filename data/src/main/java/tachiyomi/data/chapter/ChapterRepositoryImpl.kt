@@ -1,7 +1,6 @@
 package tachiyomi.data.chapter
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
-import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -17,7 +16,6 @@ import tachiyomi.data.subscribeToList
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterRemoteUpdate
 import tachiyomi.domain.chapter.model.ChapterStats
-import tachiyomi.domain.chapter.model.ChapterSummary
 import tachiyomi.domain.chapter.model.ChapterThumbnail
 import tachiyomi.domain.chapter.model.ChapterUpdate
 import tachiyomi.domain.chapter.model.ContentAccess
@@ -128,14 +126,6 @@ class ChapterRepositoryImpl(
             .getChaptersByMangaIds(mangaIds, ::mapChapter)
             .awaitAsList()
             .groupBy { it.mangaId }
-    }
-
-    override suspend fun getChapterSummaryByMangaId(mangaId: Long): ChapterSummary {
-        return database.chapterQueries
-            .getChapterSummaryByMangaId(mangaId) { total, latestChapterNumber ->
-                ChapterSummary(chapterCount = total, latestChapterNumber = latestChapterNumber)
-            }
-            .awaitAsOne()
     }
 
     override suspend fun getScanlatorsByMangaId(mangaId: Long): List<String> {
