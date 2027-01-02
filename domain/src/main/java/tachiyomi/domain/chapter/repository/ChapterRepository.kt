@@ -32,6 +32,8 @@ interface ChapterRepository {
 
     suspend fun getBookmarkedChaptersByMangaId(mangaId: Long): List<Chapter>
 
+    fun getLockedUnreadLibraryChaptersAsFlow(): Flow<List<Chapter>>
+
     suspend fun getChapterById(id: Long): Chapter?
 
     suspend fun getChapterByMangaIdAsFlow(mangaId: Long, applyChapterFilters: Boolean = false): Flow<List<Chapter>>

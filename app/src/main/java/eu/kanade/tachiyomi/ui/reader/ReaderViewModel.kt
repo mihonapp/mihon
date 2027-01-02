@@ -266,7 +266,15 @@ class ReaderViewModel(
                                         )
                                     ) ||
                                 (manga.bookmarkedFilterRaw == Manga.CHAPTER_SHOW_BOOKMARKED && !it.bookmark) ||
-                                (manga.bookmarkedFilterRaw == Manga.CHAPTER_SHOW_NOT_BOOKMARKED && it.bookmark)
+                                (manga.bookmarkedFilterRaw == Manga.CHAPTER_SHOW_NOT_BOOKMARKED && it.bookmark) ||
+                                (
+                                    manga.lockedFilterRaw == Manga.CHAPTER_SHOW_LOCKED &&
+                                        downloadManager.isChapterReadable(it, manga)
+                                    ) ||
+                                (
+                                    manga.lockedFilterRaw == Manga.CHAPTER_SHOW_NOT_LOCKED &&
+                                        !downloadManager.isChapterReadable(it, manga)
+                                    )
                         }
                         else -> false
                     }
@@ -285,7 +293,9 @@ class ReaderViewModel(
             .sortedWith(getChapterSort(manga, sortDescending = false))
             .run {
                 if (readerPreferences.skipDupe.get()) {
-                    removeDuplicates(selectedChapter)
+                    removeDuplicates(selectedChapter) {
+                        downloadManager.isChapterReadable(it, manga)
+                    }
                 } else {
                     this
                 }
@@ -585,11 +595,15 @@ class ReaderViewModel(
 
             val chaptersToDownload = getNextChapters.await(manga.id, nextChapter.id).run {
                 if (readerPreferences.skipDupe.get()) {
-                    removeDuplicates(nextChapter)
+                    removeDuplicates(nextChapter) {
+                        downloadManager.isChapterReadable(it, manga)
+                    }
                 } else {
                     this
                 }
-            }.take(downloadAheadAmount)
+            }
+                .filterNot { it.contentAccess.isLockedAt() }
+                .take(downloadAheadAmount)
 
             downloadManager.downloadChapters(
                 manga,

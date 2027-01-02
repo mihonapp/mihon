@@ -115,7 +115,9 @@ import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.i18n.MR
 import tachiyomi.source.local.isLocal
 import kotlin.math.floor
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 @AssistedInject
 class MangaViewModel(
@@ -701,7 +703,24 @@ class MangaViewModel(
             .map { it.chapter }
     }
 
-    private fun startDownload(
+    private fun startDownloadOrAsk(chapters: List<Chapter>, limit: Int = Int.MAX_VALUE) {
+        val toDownload = chapters.take(limit)
+        val lockedCount = toDownload.count { it.contentAccess.isLockedAt() }
+        if (lockedCount == 0) {
+            startDownload(toDownload, false)
+        } else {
+            val readableChapters = chapters
+                .filterNot { it.contentAccess.isLockedAt() }
+                .take(limit)
+            dialog.value = Dialog.LockedChapters(
+                chapters = toDownload,
+                readableChapters = readableChapters,
+                lockedCount = lockedCount,
+            )
+        }
+    }
+
+    fun startDownload(
         chapters: List<Chapter>,
         startNow: Boolean,
     ) {
@@ -739,7 +758,11 @@ class MangaViewModel(
     ) {
         when (action) {
             ChapterDownloadAction.START -> {
-                startDownload(items.map { it.chapter }, false)
+                startDownloadOrAsk(
+                    items
+                        .filter { it.downloadState == Download.State.NOT_DOWNLOADED }
+                        .map { it.chapter },
+                )
                 if (items.any { it.downloadState == Download.State.ERROR }) {
                     downloadManager.startDownloads()
                 }
@@ -759,16 +782,13 @@ class MangaViewModel(
     }
 
     fun runDownloadAction(action: DownloadAction) {
-        val chaptersToDownload = when (action) {
-            DownloadAction.NEXT_1_CHAPTER -> getUnreadChaptersSorted().take(1)
-            DownloadAction.NEXT_5_CHAPTERS -> getUnreadChaptersSorted().take(5)
-            DownloadAction.NEXT_10_CHAPTERS -> getUnreadChaptersSorted().take(10)
-            DownloadAction.NEXT_25_CHAPTERS -> getUnreadChaptersSorted().take(25)
+        val chapters = when (action) {
             DownloadAction.UNREAD_CHAPTERS -> getUnreadChapters()
             DownloadAction.BOOKMARKED_CHAPTERS -> getBookmarkedChapters()
+            else -> getUnreadChaptersSorted()
         }
-        if (chaptersToDownload.isNotEmpty()) {
-            startDownload(chaptersToDownload, false)
+        if (chapters.isNotEmpty()) {
+            startDownloadOrAsk(chapters, action.limit)
         }
     }
 
@@ -972,6 +992,20 @@ class MangaViewModel(
         }
     }
 
+    fun setLockedFilter(state: TriState) {
+        val manga = successState?.manga ?: return
+
+        val flag = when (state) {
+            TriState.DISABLED -> Manga.SHOW_ALL
+            TriState.ENABLED_IS -> Manga.CHAPTER_SHOW_LOCKED
+            TriState.ENABLED_NOT -> Manga.CHAPTER_SHOW_NOT_LOCKED
+        }
+
+        appScope.launch {
+            setMangaChapterFlags.awaitSetLockedFilter(manga, flag)
+        }
+    }
+
     /**
      * Sets the active display mode.
      * @param mode the mode to set.
@@ -1091,6 +1125,11 @@ class MangaViewModel(
             val initialSelection: List<CheckboxState<Category>>,
         ) : Dialog
         data class DeleteChapters(val chapters: List<Chapter>) : Dialog
+        data class LockedChapters(
+            val chapters: List<Chapter>,
+            val readableChapters: List<Chapter>,
+            val lockedCount: Int,
+        ) : Dialog
         data class DuplicateManga(val manga: Manga, val duplicates: List<MangaWithChapterCount>) : Dialog
         data class Migrate(val target: Manga, val current: Manga) : Dialog
         data class SetFetchInterval(val manga: Manga) : Dialog
@@ -1202,7 +1241,7 @@ class MangaViewModel(
             }
 
             val hasUnreadChapters by lazy {
-                processedChapters.fastAny { !it.chapter.read }
+                processedChapters.fastAny { !it.chapter.read && it.isReadableAt() }
             }
 
             val hasReadChapters by lazy {
@@ -1254,6 +1293,10 @@ class MangaViewModel(
             val canFilterLanguages: Boolean
                 get() = availableLanguages.size > 1 || languageFilterActive
 
+            val canFilterLocked: Boolean
+                get() = manga.lockedFilter != TriState.DISABLED ||
+                    chapters.fastAny { !it.isReadableAt() }
+
             val filterActive: Boolean
                 get() = scanlatorFilterActive || languageFilterActive || manga.chaptersFiltered(downloadedOnly)
         }
@@ -1276,5 +1319,9 @@ sealed class ChapterList {
     ) : ChapterList() {
         val id = chapter.id
         val isDownloaded = downloadState == Download.State.DOWNLOADED
+
+        fun isReadableAt(now: Instant = Clock.System.now()): Boolean {
+            return isDownloaded || !chapter.contentAccess.isLockedAt(now)
+        }
     }
 }

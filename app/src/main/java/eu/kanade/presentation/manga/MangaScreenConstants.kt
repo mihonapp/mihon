@@ -1,10 +1,10 @@
 package eu.kanade.presentation.manga
 
-enum class DownloadAction {
-    NEXT_1_CHAPTER,
-    NEXT_5_CHAPTERS,
-    NEXT_10_CHAPTERS,
-    NEXT_25_CHAPTERS,
+enum class DownloadAction(val limit: Int = Int.MAX_VALUE) {
+    NEXT_1_CHAPTER(1),
+    NEXT_5_CHAPTERS(5),
+    NEXT_10_CHAPTERS(10),
+    NEXT_25_CHAPTERS(25),
     UNREAD_CHAPTERS,
     BOOKMARKED_CHAPTERS,
 }

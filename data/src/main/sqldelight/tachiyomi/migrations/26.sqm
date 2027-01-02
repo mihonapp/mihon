@@ -6,6 +6,8 @@ CREATE TABLE included_language(
     ON DELETE CASCADE
 );
 
+CREATE INDEX chapter_unread_locked_index ON chapter(manga_id) WHERE user_read = 0 AND remote_content_access > 1;
+
 DROP VIEW libraryView;
 
 CREATE VIEW libraryView AS
