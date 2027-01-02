@@ -39,6 +39,7 @@ import eu.kanade.tachiyomi.ui.reader.loader.ChapterLoader
 import eu.kanade.tachiyomi.ui.reader.loader.DownloadPageLoader
 import eu.kanade.tachiyomi.ui.reader.loader.HttpPageLoader
 import eu.kanade.tachiyomi.ui.reader.model.InsertPage
+import eu.kanade.tachiyomi.ui.reader.model.LockedPage
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
@@ -380,7 +381,11 @@ class ReaderViewModel(
                 )
 
                 chapterList = loadChapterList()
-                loadChapter(loader!!, chapterList.first { chapterId == it.chapter.id })
+                val chapter = chapterList.first { chapterId == it.chapter.id }
+                loadChapter(loader!!, chapter)
+                if (savedState.remove<Boolean>("load_locked") == true) {
+                    (chapter.pages?.first() as? LockedPage)?.let(::loadLockedChapter)
+                }
             } catch (e: Throwable) {
                 if (e is CancellationException) {
                     throw e
@@ -543,6 +548,30 @@ class ReaderViewModel(
         eventChannel.trySend(Event.ReloadViewerChapters)
     }
 
+    fun loadLockedChapter(page: LockedPage) {
+        val loader = loader ?: return
+        if (page.status == Page.State.LoadPage) return
+        page.status = Page.State.LoadPage
+
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                loader.loadLockedChapter(page)
+            } catch (e: Throwable) {
+                if (e is CancellationException) {
+                    throw e
+                }
+                logcat(LogPriority.ERROR, e)
+                page.status = Page.State.Error(e)
+                return@launch
+            }
+            if (page.chapter == getCurrentChapter()) {
+                restartReadTimer()
+                mutableState.update { it.copy(totalPages = page.chapter.pages?.size ?: -1) }
+            }
+            eventChannel.trySend(Event.ReloadViewerChapters)
+        }
+    }
+
     /**
      * Called every time a page changes on the reader. Used to mark the flag of chapters being
      * read, update tracking services, enqueue downloaded chapter deletion, and updating the active chapter if this
@@ -567,7 +596,7 @@ class ReaderViewModel(
             loadNewChapter(selectedChapter)
         }
 
-        val inDownloadRange = page.number.toDouble() / pages.size > 0.25
+        val inDownloadRange = page !is LockedPage && page.number.toDouble() / pages.size > 0.25
         if (inDownloadRange) {
             downloadNextChapters()
         }
@@ -658,7 +687,7 @@ class ReaderViewModel(
 
     /**
      * Saves the chapter progress (last read page and whether it's read)
-     * if incognito mode isn't on.
+     * if incognito mode isn't on and the chapter isn't locked.
      *
      * Completing a chapter is saved right away. Other page changes are saved once the reader settles on a page, or
      * when [saveChapterProgress] is called, so flipping through pages doesn't write to the database on every page.
@@ -667,12 +696,12 @@ class ReaderViewModel(
         val pageIndex = page.index
 
         mutableState.update {
-            it.copy(currentPage = pageIndex + 1)
+            it.copy(currentPage = pageIndex + 1, totalPages = readerChapter.pages?.size ?: -1)
         }
         readerChapter.requestedPage = pageIndex
         chapterPageIndex = pageIndex
 
-        if (incognitoMode || page.status is Page.State.Error) return
+        if (incognitoMode || page is LockedPage || page.status is Page.State.Error) return
 
         val read = readerChapter.chapter.read || readerChapter.pages?.lastIndex == pageIndex
         // A page change in another chapter would replace that chapter's pending save
@@ -753,12 +782,12 @@ class ReaderViewModel(
     }
 
     /**
-     * Saves the chapter last read history if incognito mode isn't on.
+     * Saves the chapter last read history if incognito mode isn't on and the chapter isn't locked.
      */
     private suspend fun updateHistory() {
         saveChapterProgress()
         getCurrentChapter()?.let { readerChapter ->
-            if (incognitoMode) return@let
+            if (incognitoMode || readerChapter.state.isLocked) return@let
 
             val chapterId = readerChapter.chapter.id
             val endTime = Clock.System.now()
@@ -794,8 +823,8 @@ class ReaderViewModel(
 
     fun getSource() = state.value.source as? HttpSource
 
-    fun getChapterUrl(): String? {
-        val sChapter = getCurrentChapter()?.chapter?.toSChapter() ?: return null
+    fun getChapterUrl(readerChapter: ReaderChapter? = getCurrentChapter()): String? {
+        val sChapter = readerChapter?.chapter?.toSChapter() ?: return null
         val source = getSource() ?: return null
 
         return try {
@@ -1113,14 +1142,12 @@ class ReaderViewModel(
         val bookmarked: Boolean = false,
         val isLoadingAdjacentChapter: Boolean = false,
         val currentPage: Int = -1,
+        val totalPages: Int = -1,
         val dialog: Dialog? = null,
         val menuVisible: Boolean = false,
     ) {
         val currentChapter: ReaderChapter?
             get() = viewerChapters?.currChapter
-
-        val totalPages: Int
-            get() = currentChapter?.pages?.size ?: -1
     }
 
     sealed interface Dialog {
