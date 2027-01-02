@@ -1,0 +1,5 @@
+-- The next expected update is a day, so it doesn't change with the time zone. It was stored as its midnight.
+UPDATE manga
+SET state_chapter_next_update =
+    CAST(strftime('%s', state_chapter_next_update / 1000, 'unixepoch', 'localtime') AS INTEGER) / 86400
+WHERE state_chapter_next_update IS NOT NULL;

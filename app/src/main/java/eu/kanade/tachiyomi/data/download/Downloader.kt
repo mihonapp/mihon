@@ -6,7 +6,9 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.domain.chapter.model.toSChapter
+import eu.kanade.domain.manga.model.forChapter
 import eu.kanade.domain.manga.model.getComicInfo
+import eu.kanade.domain.manga.model.toSManga
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.library.LibraryUpdateNotifier
 import eu.kanade.tachiyomi.data.notification.NotificationHandler
@@ -495,12 +497,7 @@ class Downloader(
                 return
             }
 
-            createComicInfoFile(
-                tmpDir,
-                download.manga,
-                download.chapter,
-                download.source,
-            )
+            createComicInfoFiles(mangaDir, tmpDir, download.manga, download.chapter, download.source)
 
             // Only rename the directory if it's downloaded
             if (downloadPreferences.saveChaptersAsCBZ.get()) {
@@ -710,30 +707,36 @@ class Downloader(
     }
 
     /**
-     * Creates a ComicInfo.xml file inside the given directory.
+     * Creates a ComicInfo.xml file for the chapter and one for its entry, each in its own directory.
      */
-    private suspend fun createComicInfoFile(
-        dir: UniFile,
+    private suspend fun createComicInfoFiles(
+        mangaDir: UniFile,
+        chapterDir: UniFile,
         manga: Manga,
         chapter: Chapter,
         source: HttpSource,
     ) {
         val categories = getCategories.await(manga.id).map { it.name.trim() }.takeUnless { it.isEmpty() }
-        val urls = getTracks.await(manga.id)
-            .mapNotNull { track ->
-                track.remoteUrl.takeUnless { url -> url.isBlank() }?.trim()
-            }
-            .plus(source.getChapterUrl(chapter.toSChapter()).trim())
-            .distinct()
+        val trackUrls = getTracks.await(manga.id).map { it.remoteUrl.trim() }.filter { it.isNotEmpty() }
+        val mangaUrl = runCatching { source.getMangaUrl(manga.toSManga()) }.getOrNull()
+        val urls = trackUrls + listOfNotNull(mangaUrl) + manga.externalLinks.map { it.url }
 
-        val comicInfo = getComicInfo(
-            manga,
-            chapter,
-            urls,
-            categories,
-            source.name,
+        val mangaInfo = manga.getComicInfo(urls, categories, source.name)
+        val chapterInfo = mangaInfo.forChapter(
+            chapter = chapter,
+            urls = listOf(source.getChapterUrl(chapter.toSChapter()).trim()) + urls,
+            pageCount = chapterDir.listFiles().orEmpty().count { it.name != COMIC_INFO_FILE },
         )
 
+        writeComicInfo(chapterDir, chapterInfo)
+        try {
+            writeComicInfo(mangaDir, mangaInfo)
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, e) { "Failed to save the details of ${manga.title}" }
+        }
+    }
+
+    private fun writeComicInfo(dir: UniFile, comicInfo: ComicInfo) {
         // Remove the old file
         dir.findFile(COMIC_INFO_FILE)?.delete()
         dir.createFile(COMIC_INFO_FILE)!!.openOutputStream().use {

@@ -47,12 +47,22 @@ internal fun LibraryCompactGrid(
                 coverBadgeStart = {
                     DownloadsBadge(count = libraryItem.badges.downloadCount)
                     UnreadBadge(count = libraryItem.badges.unreadCount)
+                    if (libraryItem.badges.showContentRating) {
+                        LanguageBadge(
+                            isLocal = libraryItem.badges.isLocal,
+                            language = libraryItem.badges.language,
+                        )
+                    }
                 },
                 coverBadgeEnd = {
-                    LanguageBadge(
-                        isLocal = libraryItem.badges.isLocal,
-                        sourceLanguage = libraryItem.badges.sourceLanguage,
-                    )
+                    if (libraryItem.badges.showContentRating) {
+                        ContentRatingBadge(contentRating = manga.contentRating)
+                    } else {
+                        LanguageBadge(
+                            isLocal = libraryItem.badges.isLocal,
+                            language = libraryItem.badges.language,
+                        )
+                    }
                 },
                 onLongClick = { onLongClick(libraryItem.libraryManga) },
                 onClick = { onClick(libraryItem.libraryManga) },

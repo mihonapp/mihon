@@ -18,7 +18,9 @@ internal class TrackInfoDialogHomePreviewProvider :
         remoteId = 4L,
         libraryId = null,
         title = "Manage Name On Tracker Site",
-        lastChapterRead = 2.0,
+        lastReadVolume = 0.0,
+        lastReadChapter = 2.0,
+        totalVolumes = 3L,
         totalChapters = 12L,
         status = 1L,
         score = 2.0,
@@ -40,6 +42,8 @@ internal class TrackInfoDialogHomePreviewProvider :
         tracker = DummyTracker(
             id = 2L,
             name = "Example Tracker 2",
+            supportsVolumes = true,
+            supportsReadingDates = true,
         ),
     )
     private val trackItemWithPrivateTrack = TrackItem(
@@ -58,6 +62,7 @@ internal class TrackInfoDialogHomePreviewProvider :
             ),
             dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM),
             onStatusClick = {},
+            onVolumeClick = {},
             onChapterClick = {},
             onScoreClick = {},
             onStartDateEdit = {},
@@ -75,6 +80,7 @@ internal class TrackInfoDialogHomePreviewProvider :
             trackItems = listOf(),
             dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM),
             onStatusClick = {},
+            onVolumeClick = {},
             onChapterClick = {},
             onScoreClick = {},
             onStartDateEdit = {},
@@ -92,6 +98,7 @@ internal class TrackInfoDialogHomePreviewProvider :
             trackItems = listOf(trackItemWithPrivateTrack),
             dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM),
             onStatusClick = {},
+            onVolumeClick = {},
             onChapterClick = {},
             onScoreClick = {},
             onStartDateEdit = {},

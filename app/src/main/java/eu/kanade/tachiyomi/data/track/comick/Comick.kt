@@ -13,7 +13,6 @@ import eu.kanade.tachiyomi.data.track.comick.dto.ComickOAuth
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import kotlinx.serialization.json.Json
 import tachiyomi.i18n.MR
-import kotlin.time.Clock
 import tachiyomi.domain.track.model.Track as DomainTrack
 
 @Inject
@@ -26,6 +25,8 @@ class Comick(
 
     private val interceptor by lazy { ComickInterceptor(this, json) }
     private val api by lazy { ComickApi(id, client, interceptor, json) }
+
+    override val supportsFractionalChapters: Boolean = true
 
     override fun getLogo() = R.drawable.brand_comick
 
@@ -52,17 +53,7 @@ class Comick(
 
     override fun displayScore(track: DomainTrack): String = track.score.toInt().toString()
 
-    override suspend fun update(
-        track: Track,
-        didReadChapter: Boolean,
-    ): Track {
-        if (track.status != COMPLETED && track.status != READING && didReadChapter) {
-            track.status = READING
-            if (track.last_chapter_read == 1.0) {
-                track.started_reading_date = Clock.System.now().toEpochMilliseconds()
-            }
-        }
-
+    override suspend fun update(track: Track): Track {
         return api.updateLibManga(track)
     }
 

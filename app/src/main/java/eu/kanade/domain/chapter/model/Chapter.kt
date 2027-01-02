@@ -1,6 +1,7 @@
 package eu.kanade.domain.chapter.model
 
 import eu.kanade.tachiyomi.source.model.SChapter
+import mihon.core.common.MangaOrdinal
 import mihon.core.common.extensions.toEpochMillisOrZero
 import mihon.core.common.extensions.toInstantOrNull
 import tachiyomi.domain.chapter.model.Chapter
@@ -14,8 +15,8 @@ fun Chapter.toSChapter(): SChapter {
         it.url = url
         it.name = name
         it.date_upload = dateUpload.toEpochMillisOrZero()
-        it.volume = volume
-        it.number = number
+        it.volume = volume?.toString()
+        it.number = number?.toString()
         it.scanlators = scanlators
         it.language = language
         it.contentAccess = contentAccess.toSChapter()
@@ -32,8 +33,8 @@ fun Chapter.copyFromSChapter(sChapter: SChapter): Chapter {
         name = sChapter.name,
         url = sChapter.url,
         dateUpload = sChapter.date_upload.toInstantOrNull(),
-        volume = sChapter.volume,
-        number = sChapter.number,
+        volume = sChapter.volume?.let(MangaOrdinal::parse),
+        number = sChapter.number?.let(MangaOrdinal::parse),
         scanlators = sChapter.scanlators.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
         language = sChapter.language,
         contentAccess = sChapter.contentAccess.toDomain(),

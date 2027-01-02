@@ -18,6 +18,7 @@ import logcat.LogPriority
 import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.chapter.model.ReadingProgress
 import tachiyomi.domain.track.interactor.GetTracks
 import java.util.concurrent.TimeUnit
 
@@ -41,18 +42,20 @@ class DelayedTrackingUpdateWorker(private val context: Context, workerParams: Wo
 
         withContext(Dispatchers.IO) {
             delayedTrackingStore.getItems()
-                .mapNotNull {
-                    val track = getTracks.awaitOne(it.trackId)
+                .mapNotNull { item ->
+                    val track = getTracks.awaitOne(item.trackId)
                     if (track == null) {
-                        delayedTrackingStore.remove(it.trackId)
+                        delayedTrackingStore.remove(item.trackId)
+                        return@mapNotNull null
                     }
-                    track?.copy(lastChapterRead = it.lastChapterRead.toDouble())
+                    track to ReadingProgress(item.lastVolumeRead, item.lastChapterRead)
                 }
-                .forEach { track ->
+                .forEach { (track, progress) ->
                     logcat(LogPriority.DEBUG) {
-                        "Updating delayed track item: ${track.mangaId}, last chapter read: ${track.lastChapterRead}"
+                        "Updating delayed track item: ${track.mangaId}, last volume read: ${progress.volume}, " +
+                            "last chapter read: ${progress.number}"
                     }
-                    trackChapter.await(context, track.mangaId, track.lastChapterRead, setupJobOnFailure = false)
+                    trackChapter.await(context, track.mangaId, progress, setupJobOnFailure = false)
                 }
         }
 

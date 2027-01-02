@@ -239,7 +239,7 @@ class FetchIntervalTest {
     @Test
     fun `keeps a next update in the window while nothing new came out`() = runTest {
         val chapters = chaptersOn(weekly(from = "2019-12-04", to = "2019-12-25"))
-        val manga = Manga.create().copy(nextUpdate = LocalDate.parse("2020-01-01").atStartOfDayIn(testTimeZone))
+        val manga = Manga.create().copy(nextUpdate = LocalDate.parse("2020-01-01"))
 
         nextUpdate(today = "2020-01-02", chapters, manga) shouldBe LocalDate.parse("2020-01-01")
     }
@@ -247,7 +247,7 @@ class FetchIntervalTest {
     @Test
     fun `counts from a release on the expected day`() = runTest {
         val chapters = chaptersOn(weekly(from = "2019-12-04", to = "2020-01-01"))
-        val manga = Manga.create().copy(nextUpdate = LocalDate.parse("2020-01-01").atStartOfDayIn(testTimeZone))
+        val manga = Manga.create().copy(nextUpdate = LocalDate.parse("2020-01-01"))
 
         nextUpdate(today = "2020-01-01", chapters, manga) shouldBe LocalDate.parse("2020-01-08")
     }
@@ -345,14 +345,14 @@ class FetchIntervalTest {
             manga = manga,
             dateTime = date.atTime(10, 0),
             timeZone = testTimeZone,
-            window = fetchInterval.getWindow(date, testTimeZone),
+            window = fetchInterval.getWindow(date),
             foundRelease = foundRelease,
         )
-        return update.nextUpdate!!.toLocalDateTime(testTimeZone).date
+        return update.nextUpdate!!
     }
 
     private fun expecting(day: String): Manga {
-        return Manga.create().copy(nextUpdate = LocalDate.parse(day).atStartOfDayIn(testTimeZone))
+        return Manga.create().copy(nextUpdate = LocalDate.parse(day))
     }
 
     private fun interval(chapters: List<Chapter>): Int {
