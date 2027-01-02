@@ -55,9 +55,9 @@ import eu.kanade.domain.track.interactor.RefreshTracks
 import eu.kanade.domain.track.model.toDbTrack
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.AdaptiveSheet
-import eu.kanade.presentation.track.TrackChapterSelector
 import eu.kanade.presentation.track.TrackDateSelector
 import eu.kanade.presentation.track.TrackInfoDialogHome
+import eu.kanade.presentation.track.TrackProgressSelector
 import eu.kanade.presentation.track.TrackScoreSelector
 import eu.kanade.presentation.track.TrackStatusSelector
 import eu.kanade.presentation.track.TrackerSearch
@@ -139,7 +139,7 @@ fun TrackInfoDialogHomeScreen(
         create(mangaId = mangaId, sourceId = sourceId)
     }
 
-    val dateFormat = remember {
+    val dateFormat = remember(locale) {
         UiPreferences.dateFormat(
             context.appGraph.uiPreferences.dateFormat.get(),
             locale.platformLocale,
@@ -158,11 +158,21 @@ fun TrackInfoDialogHomeScreen(
                 ),
             )
         },
-        onChapterClick = {
+        onVolumeClick = {
             navigator.push(
-                TrackChapterSelectorRoute(
+                TrackProgressSelectorRoute(
                     track = it.track!!,
                     serviceId = it.tracker.id,
+                    volumes = true,
+                ),
+            )
+        },
+        onChapterClick = {
+            navigator.push(
+                TrackProgressSelectorRoute(
+                    track = it.track!!,
+                    serviceId = it.tracker.id,
+                    volumes = false,
                 ),
             )
         },
@@ -404,27 +414,29 @@ class TrackStatusSelectorViewModel(
 }
 
 @Serializable
-data class TrackChapterSelectorRoute(
+data class TrackProgressSelectorRoute(
     val track: Track,
     val serviceId: Long,
+    val volumes: Boolean,
 ) : NavKey
 
 @Composable
-fun TrackChapterSelectorScreen(track: Track, serviceId: Long) {
+fun TrackProgressSelectorScreen(track: Track, serviceId: Long, volumes: Boolean) {
     val navigator = LocalNavigator.current
     val context = LocalContext.current.applicationContext
     val viewModel =
-        assistedMetroViewModel<TrackChapterSelectorViewModel, TrackChapterSelectorViewModel.Factory> {
-            create(track = track, trackerId = serviceId)
+        assistedMetroViewModel<TrackProgressSelectorViewModel, TrackProgressSelectorViewModel.Factory> {
+            create(track = track, trackerId = serviceId, volumes = volumes)
         }
     val state by viewModel.state.collectAsState()
 
-    TrackChapterSelector(
+    TrackProgressSelector(
+        title = stringResource(if (volumes) MR.strings.volumes else MR.strings.chapters),
         selection = state.selection,
         onSelectionChange = viewModel::setSelection,
         range = remember { viewModel.getRange() },
         onConfirm = {
-            viewModel.setChapter(context)
+            viewModel.setProgress(context)
             navigator.pop()
         },
         onDismissRequest = navigator::pop,
@@ -432,42 +444,46 @@ fun TrackChapterSelectorScreen(track: Track, serviceId: Long) {
 }
 
 @AssistedInject
-class TrackChapterSelectorViewModel(
+class TrackProgressSelectorViewModel(
     @Assisted private val track: Track,
     @Assisted private val trackerId: Long,
+    @Assisted private val volumes: Boolean,
     @AppCoroutineScope private val appScope: CoroutineScope,
     trackerManager: TrackerManager,
 ) : ViewModel() {
 
-    val state: StateFlow<TrackChapterSelectorViewModel.State>
-        field = MutableStateFlow<TrackChapterSelectorViewModel.State>(State(track.lastReadChapter.toInt()))
+    val state: StateFlow<TrackProgressSelectorViewModel.State>
+        field = MutableStateFlow<TrackProgressSelectorViewModel.State>(
+            State((if (volumes) track.lastReadVolume else track.lastReadChapter).toInt()),
+        )
 
     @AssistedFactory
     @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(AppScope::class)
     interface Factory : ManualViewModelAssistedFactory {
-        fun create(track: Track, trackerId: Long): TrackChapterSelectorViewModel
+        fun create(track: Track, trackerId: Long, volumes: Boolean): TrackProgressSelectorViewModel
     }
 
     val tracker = trackerManager.get(trackerId)!!
 
     fun getRange(): Iterable<Int> {
-        val endRange = if (track.totalChapters > 0) {
-            track.totalChapters
-        } else {
-            10000
-        }
-        return 0..endRange.toInt()
+        val total = if (volumes) track.totalVolumes else track.totalChapters
+        return 0..(total.takeIf { it > 0 } ?: 10000L).toInt()
     }
 
     fun setSelection(selection: Int) {
         state.update { it.copy(selection = selection) }
     }
 
-    fun setChapter(context: Context) {
+    fun setProgress(context: Context) {
         appScope.launch {
             tracker.updateWithRefresh(track, context) {
-                tracker.setRemoteLastChapterRead(it, state.value.selection)
+                val selection = state.value.selection
+                if (volumes) {
+                    tracker.setRemoteProgress(it, volumeNumber = selection)
+                } else {
+                    tracker.setRemoteProgress(it, chapterNumber = selection)
+                }
             }
         }
     }
@@ -1131,8 +1147,8 @@ fun TrackInfoDialog(
                     entry<TrackerSearchRoute> { route ->
                         TrackerSearchScreen(route.mangaId, route.initialQuery, route.currentUrl, route.serviceId)
                     }
-                    entry<TrackChapterSelectorRoute> { route ->
-                        TrackChapterSelectorScreen(route.track, route.serviceId)
+                    entry<TrackProgressSelectorRoute> { route ->
+                        TrackProgressSelectorScreen(route.track, route.serviceId, route.volumes)
                     }
                     entry<TrackDateRemoverRoute> { route ->
                         TrackDateRemoverScreen(route.track, route.serviceId, route.start)

@@ -95,6 +95,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.category.interactor.SetMangaCategories
 import tachiyomi.domain.category.model.Category
+import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.interactor.SetMangaDefaultChapterFlags
 import tachiyomi.domain.chapter.interactor.UpdateChapter
 import tachiyomi.domain.chapter.model.Chapter
@@ -111,6 +112,7 @@ import tachiyomi.domain.manga.interactor.GetDuplicateLibraryManga
 import tachiyomi.domain.manga.interactor.GetMangaWithChapters
 import tachiyomi.domain.manga.interactor.SetMangaChapterFlags
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.MangaStatus
 import tachiyomi.domain.manga.model.MangaWithChapterCount
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracks
@@ -138,6 +140,7 @@ class MangaViewModel(
     private val downloadManager: DownloadManager,
     private val downloadCache: DownloadCache,
     private val getMangaAndChapters: GetMangaWithChapters,
+    private val getChaptersByMangaId: GetChaptersByMangaId,
     private val getDuplicateLibraryManga: GetDuplicateLibraryManga,
     private val getAvailableScanlators: GetAvailableScanlators,
     private val getExcludedScanlators: GetExcludedScanlators,
@@ -847,19 +850,17 @@ class MangaViewModel(
             }
             if (!hasNewChapter && !hasNewVolume) return@launch
 
-            val chapter = (progress.number ?: 0.0).toInt()
+            val newVolume = progress.volume?.toInt()?.takeIf { hasNewVolume }
+            val newChapter = progress.number?.toInt()?.takeIf { hasNewChapter }
             if (autoTrackState == AutoTrackState.ALWAYS) {
                 trackChapter.await(context, mangaId, progress)
-                if (hasNewChapter) {
-                    context.toast(context.stringResource(MR.strings.trackers_updated_summary, chapter))
-                }
+                getTrackerMessage(newVolume, newChapter, isUpdated = true)?.let(context::toast)
                 return@launch
             }
 
-            if (!hasNewChapter) return@launch
-
+            val message = getTrackerMessage(newVolume, newChapter, isUpdated = false) ?: return@launch
             val result = snackbarHostState.showSnackbar(
-                message = context.stringResource(MR.strings.confirm_tracker_update, chapter),
+                message = message,
                 actionLabel = context.stringResource(MR.strings.action_ok),
                 duration = SnackbarDuration.Short,
                 withDismissAction = true,
@@ -869,6 +870,31 @@ class MangaViewModel(
                 trackChapter.await(context, mangaId, progress)
             }
         }
+    }
+
+    private fun getTrackerMessage(volume: Int?, chapter: Int?, isUpdated: Boolean): String? = when {
+        volume != null -> {
+            val progress = if (chapter != null) {
+                context.stringResource(MR.strings.volume_chapter_short, volume.toString(), chapter.toString())
+            } else {
+                context.stringResource(MR.strings.volume_short, volume.toString())
+            }
+            val message = if (isUpdated) {
+                MR.strings.trackers_updated_progress
+            } else {
+                MR.strings.confirm_tracker_update_progress
+            }
+            context.stringResource(message, progress)
+        }
+        chapter != null -> {
+            val message = if (isUpdated) {
+                MR.strings.trackers_updated_summary
+            } else {
+                MR.strings.confirm_tracker_update
+            }
+            context.stringResource(message, chapter)
+        }
+        else -> null
     }
 
     private suspend fun refreshTrackers() {
