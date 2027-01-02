@@ -232,6 +232,7 @@ fun MangaScreen(
 
         is MangaViewModel.Dialog.DuplicateManga -> {
             DuplicateMangaDialog(
+                manga = successState.manga,
                 duplicates = dialog.duplicates,
                 onDismissRequest = onDismissRequest,
                 onConfirm = { viewModel.toggleFavorite(onRemoved = {}, checkDuplicate = false) },

@@ -304,7 +304,7 @@ internal val ContentRating.labelRes: StringResource
         ContentRating.Adults -> MR.strings.content_rating_adults
     }
 
-private val ContentRating.colors: Pair<Color, Color>
+internal val ContentRating.colors: Pair<Color, Color>
     get() = when (this) {
         ContentRating.Everyone -> Color(0xFF2E7D32) to Color.White
         ContentRating.Teen -> Color(0xFFF2C230) to Color(0xFF1B1B1F)
@@ -312,7 +312,7 @@ private val ContentRating.colors: Pair<Color, Color>
         ContentRating.Adults -> Color(0xFFB3261E) to Color.White
     }
 
-private val ContentRating.symbolRes: StringResource
+internal val ContentRating.symbolRes: StringResource
     get() = when (this) {
         ContentRating.Everyone -> MR.strings.content_rating_everyone_symbol
         ContentRating.Teen -> MR.strings.content_rating_teen_symbol
