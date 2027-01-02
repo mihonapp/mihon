@@ -2,29 +2,13 @@ package eu.kanade.tachiyomi.ui.reader.viewer.bubble
 
 import kotlin.math.abs
 
-/** An area of pixels: [left] and [top] are inside it, [right] and [bottom] are not. */
-data class PixelArea(val left: Int, val top: Int, val right: Int, val bottom: Int) {
-    val width get() = right - left
-    val height get() = bottom - top
-
-    fun contains(x: Int, y: Int) = x in left..<right && y in top..<bottom
-
-    /** Moves every edge outwards by [x] and [y], or inwards when they are negative. */
-    fun grow(x: Int, y: Int) = PixelArea(left - x, top - y, right + x, bottom + y)
-}
-
-/**
- * @property pixels what to draw over the image to hide the text, transparent everywhere else.
- * @property bubbleColor the colour around the text.
- */
-class ErasedText(val pixels: IntArray, val bubbleColor: Int)
-
 /**
  * Covers the lettering in [text] with the colour around it, and leaves the bubble's outline and the art alone.
  *
  * @param pixels the colours of an image [width] pixels wide that the bubble fills.
+ * @return what to draw over the image to hide the text, transparent everywhere else.
  */
-fun eraseText(pixels: IntArray, width: Int, text: PixelArea): ErasedText {
+fun coverText(pixels: IntArray, width: Int, text: PixelArea): IntArray {
     val height = pixels.size / width
     // The detected box can cut off the outermost strokes
     val margin = maxOf(MIN_MARGIN, (minOf(text.width, text.height) * MARGIN_FRACTION).toInt())
@@ -64,8 +48,7 @@ fun eraseText(pixels: IntArray, width: Int, text: PixelArea): ErasedText {
     // The soft edges of the letters are too faint to count as ink
     val covered = spread(erased, width, height, SOFT_EDGE)
     val protected = spread(kept, width, height, 1)
-    val cover = IntArray(pixels.size) { if (covered[it] && !protected[it]) bubbleColor else 0 }
-    return ErasedText(cover, bubbleColor)
+    return IntArray(pixels.size) { if (covered[it] && !protected[it]) bubbleColor else 0 }
 }
 
 private fun mostCommonColor(pixels: IntArray, width: Int, area: PixelArea): Int {

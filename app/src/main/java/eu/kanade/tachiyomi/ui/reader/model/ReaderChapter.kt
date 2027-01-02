@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.reader.model
 
 import eu.kanade.tachiyomi.ui.reader.loader.PageLoader
+import eu.kanade.tachiyomi.ui.reader.viewer.bubble.EnglishChapter
 import kotlinx.coroutines.flow.MutableStateFlow
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
@@ -27,6 +28,9 @@ data class ReaderChapter(private val loadedChapter: Chapter) {
 
     var pageLoader: PageLoader? = null
 
+    /** The same chapter in English, if there is one. */
+    var englishChapter: EnglishChapter? = null
+
     var requestedPage: Int = 0
 
     var isLockIgnored = false
@@ -49,6 +53,8 @@ data class ReaderChapter(private val loadedChapter: Chapter) {
             }
             pageLoader?.recycle()
             pageLoader = null
+            englishChapter?.recycle()
+            englishChapter = null
             state = State.Wait
         }
     }

@@ -9,9 +9,11 @@ import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.reader.model.LockedPage
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
+import eu.kanade.tachiyomi.ui.reader.viewer.bubble.EnglishChapter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import logcat.LogPriority
 import mihon.core.archive.archiveReader
 import mihon.core.archive.epubReader
 import mihon.data.cache.ChapterCache
@@ -83,6 +85,7 @@ class ChapterLoader(
         if (pages.isEmpty()) {
             throw Exception(context.stringResource(MR.strings.page_list_empty_error))
         }
+        chapter.englishChapter = findEnglishChapter(chapter)
         return pages
     }
 
@@ -123,13 +126,7 @@ class ChapterLoader(
                 downloadManager,
                 downloadProvider,
             )
-            source is LocalSource -> source.getFormat(chapter.chapter.toSChapter()).let { format ->
-                when (format) {
-                    is Format.Directory -> DirectoryPageLoader(format.file)
-                    is Format.Archive -> ArchivePageLoader(format.file.archiveReader(context))
-                    is Format.Epub -> EpubPageLoader(format.file.epubReader(context))
-                }
-            }
+            source is LocalSource -> getLocalPageLoader(source.getFormat(chapter.chapter.toSChapter()))
             source is HttpSource -> HttpPageLoader(chapter, source, chapterCache, appScope, canLoadAhead) {
                 isBeingRead(chapter)
             }
@@ -137,4 +134,32 @@ class ChapterLoader(
             else -> error(context.stringResource(MR.strings.loader_not_implemented_error))
         }
     }
+
+    private fun getLocalPageLoader(format: Format): PageLoader {
+        return when (format) {
+            is Format.Directory -> DirectoryPageLoader(format.file)
+            is Format.Archive -> ArchivePageLoader(format.file.archiveReader(context))
+            is Format.Epub -> EpubPageLoader(format.file.epubReader(context))
+        }
+    }
+
+    /**
+     * For a chapter of the local source, the file with the same name in the folder of the manga that ends in
+     * [ENGLISH_FOLDER_SUFFIX].
+     */
+    private fun findEnglishChapter(chapter: ReaderChapter): EnglishChapter? {
+        if (source !is LocalSource) return null
+        val englishChapter = chapter.chapter.toSChapter().apply {
+            val (folder, file) = url.split('/', limit = 2)
+            url = "$folder$ENGLISH_FOLDER_SUFFIX/$file"
+        }
+        return try {
+            EnglishChapter(getLocalPageLoader(source.getFormat(englishChapter)))
+        } catch (e: Exception) {
+            logcat(LogPriority.DEBUG, e) { "No English version of ${chapter.chapter.name}" }
+            null
+        }
+    }
 }
+
+private const val ENGLISH_FOLDER_SUFFIX = " (EN)"

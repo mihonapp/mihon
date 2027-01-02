@@ -5,7 +5,6 @@ import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Rect
 import androidx.core.graphics.scale
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
@@ -40,14 +39,11 @@ class SpeechBubbleDetector(
         }
     }
 
-    /**
-     * @param page the page image, at any scale.
-     * @return the bubbles with text, in pixels of the page image at [imageWidth] by [imageHeight].
-     */
-    suspend fun detect(page: Bitmap, imageWidth: Int, imageHeight: Int): List<SpeechBubble> = mutex.withLock {
+    /** Finds the bubbles with text. */
+    suspend fun detect(page: PageBitmap): List<SpeechBubble> = mutex.withLock {
         val (bubbles, duration) = measureTimedValue {
-            OnnxTensor.createTensor(environment, page.toModelInput(), INPUT_SHAPE).use { images ->
-                val imageSize = LongBuffer.wrap(longArrayOf(imageWidth.toLong(), imageHeight.toLong()))
+            OnnxTensor.createTensor(environment, page.bitmap.toModelInput(), INPUT_SHAPE).use { images ->
+                val imageSize = LongBuffer.wrap(longArrayOf(page.width.toLong(), page.height.toLong()))
                 OnnxTensor.createTensor(environment, imageSize, IMAGE_SIZE_SHAPE).use { size ->
                     session.run(mapOf("images" to images, "orig_target_sizes" to size)).use(::readBubbles)
                 }
@@ -55,8 +51,10 @@ class SpeechBubbleDetector(
         }
         logcat(LogPriority.DEBUG) { "Found ${bubbles.size} speech bubbles in $duration" }
 
-        val image = Rect(0, 0, imageWidth, imageHeight)
-        bubbles.filter { it.bounds.intersect(image) && it.textBounds.intersect(image) }
+        val image = PixelArea(0, 0, page.width, page.height)
+        bubbles
+            .map { SpeechBubble(it.bounds.intersect(image), it.textBounds.intersect(image)) }
+            .filterNot { it.bounds.isEmpty || it.textBounds.isEmpty }
     }
 
     /** The image stretched to the model's size, one colour plane after the other, from 0 to 1. */
@@ -83,21 +81,19 @@ class SpeechBubbleDetector(
             .filter { labels[it] == label && scores[it] >= MIN_SCORE }
             .map { index ->
                 val (left, top, right, bottom) = boxes[index]
-                Rect(left.roundToInt(), top.roundToInt(), right.roundToInt(), bottom.roundToInt())
+                PixelArea(left.roundToInt(), top.roundToInt(), right.roundToInt(), bottom.roundToInt())
             }
 
         val bubbleBounds = areas(BUBBLE_LABEL)
         return areas(BUBBLE_TEXT_LABEL)
             .groupBy { text ->
                 bubbleBounds
-                    .filter { it.contains(text.centerX(), text.centerY()) }
-                    .minByOrNull { it.width() * it.height() }
+                    .filter { it.contains(text.centerX, text.centerY) }
+                    .minByOrNull { it.size }
             }
             .mapNotNull { (bounds, texts) ->
                 if (bounds == null) return@mapNotNull null
-                val textBounds = Rect(texts.first())
-                texts.forEach(textBounds::union)
-                SpeechBubble(bounds, textBounds)
+                SpeechBubble(bounds, texts.reduce(PixelArea::union))
             }
     }
 }

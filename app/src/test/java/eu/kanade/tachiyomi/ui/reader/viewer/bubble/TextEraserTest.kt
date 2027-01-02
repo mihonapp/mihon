@@ -63,11 +63,10 @@ class TextEraserTest {
         val shown = image.erase()
 
         shown.count { it != BLACK } shouldBe image.outlineSize
-        eraseText(image.pixels, SIZE, text).bubbleColor shouldBe BLACK
     }
 
     private fun TestImage.erase(text: PixelArea = this@TextEraserTest.text): List<Int> {
-        val cover = eraseText(pixels, SIZE, text).pixels
+        val cover = coverText(pixels, SIZE, text)
         return pixels.mapIndexed { index, color -> if (cover[index] == 0) color else cover[index] }
     }
 

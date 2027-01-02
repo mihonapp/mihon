@@ -160,7 +160,8 @@ class PagerPageHolder(
                 Triple(source, isAnimated, background)
             }
             // The image view reads the source on its own thread, so the bubbles need their own
-            val bubbleSource = if (isAnimated) null else Buffer().apply { writeAll(source.peek()) }
+            val hasBubbles = !isAnimated && page.chapter.englishChapter != null
+            val bubbleSource = if (hasBubbles) Buffer().apply { writeAll(source.peek()) } else null
             val cropBorders = viewer.paged.page.cropBorders
             withContext(Dispatchers.Main) {
                 setBubbles(null)
@@ -190,9 +191,16 @@ class PagerPageHolder(
     }
 
     private suspend fun loadBubbles(source: Buffer, cropBorders: Boolean) {
+        val englishChapter = page.chapter.englishChapter ?: return
         val bubbles = try {
             withContext(Dispatchers.Default) {
-                loadPageBubbles(source.inputStream(), cropBorders, viewer.graph.speechBubbleDetector)
+                loadPageBubbles(
+                    image = source.inputStream(),
+                    pageIndex = page.index,
+                    englishChapter = englishChapter,
+                    cropBorders = cropBorders,
+                    detector = viewer.graph.speechBubbleDetector,
+                )
             }
         } catch (e: CancellationException) {
             throw e
