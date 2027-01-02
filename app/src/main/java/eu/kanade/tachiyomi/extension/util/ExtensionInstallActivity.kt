@@ -88,7 +88,6 @@ class ExtensionInstallActivity : Activity() {
     override fun onDestroy() {
         super.onDestroy()
         if (!isFinishing) return
-        // Closed along with the installer, before it was answered
         updateInstallStep(InstallStep.Idle)
         intent.data?.let { contentResolver.delete(it, null, null) }
     }
