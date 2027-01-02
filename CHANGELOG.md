@@ -39,7 +39,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Read the volume, language, reading direction and several translators from ComicInfo.xml in local source, and write them when downloading chapters ([@AntsyLich](https://github.com/AntsyLich))
 - Let extensions decode images with the app's image decoder ([@hazptr](https://github.com/hazptr)) ([#4152](https://github.com/mihonapp/mihon/pull/4152))
 - Add a setting for the highest content rating extensions should show (Settings → Browse → Highest content rating for extensions) ([@AntsyLich](https://github.com/AntsyLich))
-- Show a thumbnail next to each chapter when the source provides one, which can be turned on per entry in the chapter settings' Display tab ([@AntsyLich](https://github.com/AntsyLich), [@Secozzi](https://github.com/Secozzi)) ([#4260](https://github.com/mihonapp/mihon/pull/4260))
+- Show chapter thumbnails when available, or fall back to the entry cover (Settings → Appearance → Chapter thumbnails) ([@AntsyLich](https://github.com/AntsyLich), [@Secozzi](https://github.com/Secozzi)) ([#4260](https://github.com/mihonapp/mihon/pull/4260))
 - Allow picking the time of start and finish dates on supported trackers ([@AntsyLich](https://github.com/AntsyLich))
 - Save more details from the source in ComicInfo.xml when downloading, and read them in local source ([@AntsyLich](https://github.com/AntsyLich))
 - Add entry level ComicInfo.xml for downloads, which local source can read ([@AntsyLich](https://github.com/AntsyLich))

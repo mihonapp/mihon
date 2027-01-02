@@ -32,7 +32,6 @@ import mihon.icons.materialsymbols.rounded.Group
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.CheckboxItem
 import tachiyomi.presentation.core.components.LabeledCheckbox
 import tachiyomi.presentation.core.components.RadioItem
 import tachiyomi.presentation.core.components.SortItem
@@ -52,7 +51,6 @@ fun ChapterSettingsDialog(
     onScanlatorFilterClicked: (() -> Unit),
     onSortModeChanged: (Long) -> Unit,
     onDisplayModeChanged: (Long) -> Unit,
-    onChapterThumbnailChanged: (Boolean) -> Unit,
     onSetAsDefault: (applyToExistingManga: Boolean) -> Unit,
     onResetToDefault: () -> Unit,
 ) {
@@ -118,8 +116,6 @@ fun ChapterSettingsDialog(
                     DisplayPage(
                         displayMode = manga?.displayMode ?: 0,
                         onItemSelected = onDisplayModeChanged,
-                        showChapterThumbnail = manga?.showChapterThumbnail == true,
-                        onChapterThumbnailChanged = onChapterThumbnailChanged,
                     )
                 }
             }
@@ -212,8 +208,6 @@ private fun ColumnScope.SortPage(
 private fun ColumnScope.DisplayPage(
     displayMode: Long,
     onItemSelected: (Long) -> Unit,
-    showChapterThumbnail: Boolean,
-    onChapterThumbnailChanged: (Boolean) -> Unit,
 ) {
     listOf(
         MR.strings.show_title to Manga.CHAPTER_DISPLAY_NAME,
@@ -225,12 +219,6 @@ private fun ColumnScope.DisplayPage(
             onClick = { onItemSelected(mode) },
         )
     }
-
-    CheckboxItem(
-        label = stringResource(MR.strings.show_chapter_thumbnail),
-        checked = showChapterThumbnail,
-        onClick = { onChapterThumbnailChanged(!showChapterThumbnail) },
-    )
 }
 
 @Composable

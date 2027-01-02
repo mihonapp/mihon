@@ -464,6 +464,7 @@ private fun MangaScreenSmallImpl(
                         downloadProgressProvider = downloadProgressProvider,
                         onChapterSelected = onChapterSelected,
                         onChapterSwipe = onChapterSwipe,
+                        showThumbnails = state.showChapterThumbnails,
                         thumbnailRatio = state.chapterThumbnailRatio,
                     )
                 }
@@ -718,6 +719,7 @@ fun MangaScreenLargeImpl(
                                 downloadProgressProvider = downloadProgressProvider,
                                 onChapterSelected = onChapterSelected,
                                 onChapterSwipe = onChapterSwipe,
+                                showThumbnails = state.showChapterThumbnails,
                                 thumbnailRatio = state.chapterThumbnailRatio,
                             )
                         }
@@ -781,6 +783,7 @@ private fun LazyListScope.sharedChapterItems(
     downloadProgressProvider: (chapterId: Long) -> Int,
     onChapterSelected: (ChapterList.Item, Boolean, Boolean) -> Unit,
     onChapterSwipe: (ChapterList.Item, LibraryPreferences.ChapterSwipeAction) -> Unit,
+    showThumbnails: Boolean,
     thumbnailRatio: Float,
 ) {
     items(
@@ -819,7 +822,7 @@ private fun LazyListScope.sharedChapterItems(
                             )
                         },
                     scanlator = item.chapter.scanlator.takeIf { !it.isNullOrBlank() },
-                    thumbnail = if (manga.showChapterThumbnail) {
+                    thumbnail = if (showThumbnails) {
                         item.chapter.thumbnail
                             ?.let { SourceImage(manga.source, it.url) }
                             ?: manga.asMangaCover()

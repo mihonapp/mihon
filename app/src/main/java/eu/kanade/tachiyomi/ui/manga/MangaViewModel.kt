@@ -38,6 +38,8 @@ import eu.kanade.domain.track.model.AutoTrackState
 import eu.kanade.domain.track.model.hasNewChapter
 import eu.kanade.domain.track.model.hasNewVolume
 import eu.kanade.domain.track.service.TrackPreferences
+import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.domain.ui.model.ChapterThumbnailMode
 import eu.kanade.presentation.manga.DownloadAction
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
 import eu.kanade.presentation.util.formattedMessage
@@ -121,6 +123,7 @@ class MangaViewModel(
     private val basePreferences: BasePreferences,
     private val sourcePreferences: SourcePreferences,
     private val libraryPreferences: LibraryPreferences,
+    uiPreferences: UiPreferences,
     trackPreferences: TrackPreferences,
     readerPreferences: ReaderPreferences,
     private val trackerManager: TrackerManager,
@@ -207,6 +210,7 @@ class MangaViewModel(
     }
 
     private val hideMissingChapters = libraryPreferences.hideMissingChapters.get()
+    private val chapterThumbnailMode = uiPreferences.chapterThumbnails.get()
 
     private var hasPromptedToAddBefore = false
 
@@ -287,6 +291,7 @@ class MangaViewModel(
             },
             availableScanlators = availableScanlators,
             excludedScanlators = excludedScanlators,
+            chapterThumbnailMode = chapterThumbnailMode,
             trackingCount = trackingCount,
             hasLoggedInTrackers = hasLoggedInTrackers,
             isRefreshingData = isRefreshingData,
@@ -969,16 +974,6 @@ class MangaViewModel(
         }
     }
 
-    fun setChapterThumbnail(enabled: Boolean) {
-        val manga = successState?.manga ?: return
-        appScope.launch {
-            setMangaChapterFlags.awaitSetChapterThumbnail(
-                manga = manga,
-                flag = if (enabled) Manga.CHAPTER_THUMBNAIL_MASK else 0L,
-            )
-        }
-    }
-
     /**
      * Sets the sorting method and requests an UI update.
      * @param sort the sorting mode.
@@ -1146,6 +1141,7 @@ class MangaViewModel(
             val chapters: List<ChapterList.Item>,
             val availableScanlators: Set<String>,
             val excludedScanlators: Set<String>,
+            val chapterThumbnailMode: ChapterThumbnailMode,
             val trackingCount: Int = 0,
             val hasLoggedInTrackers: Boolean = false,
             val isRefreshingData: Boolean = false,
@@ -1155,6 +1151,16 @@ class MangaViewModel(
         ) : State {
             val processedChapters by lazy {
                 chapters.applyFilters(manga, downloadedOnly).toList()
+            }
+
+            val showChapterThumbnails by lazy {
+                when (chapterThumbnailMode) {
+                    ChapterThumbnailMode.ALWAYS -> true
+                    ChapterThumbnailMode.WHEN_AVAILABLE -> {
+                        chapters.fastAny { it.chapter.thumbnail != null }
+                    }
+                    ChapterThumbnailMode.NEVER -> false
+                }
             }
 
             val chapterThumbnailRatio by lazy {
