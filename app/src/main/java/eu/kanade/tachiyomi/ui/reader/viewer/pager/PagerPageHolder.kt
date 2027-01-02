@@ -191,7 +191,9 @@ class PagerPageHolder(
 
     private suspend fun loadBubbles(source: Buffer, cropBorders: Boolean) {
         val bubbles = try {
-            withContext(Dispatchers.Default) { loadPageBubbles(source.inputStream(), cropBorders) }
+            withContext(Dispatchers.Default) {
+                loadPageBubbles(source.inputStream(), cropBorders, viewer.graph.speechBubbleDetector)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

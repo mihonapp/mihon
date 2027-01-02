@@ -63,12 +63,15 @@ class BubbleOverlay(
         val textHeight = height - 2 * padding
         var textSize = height * MAX_TEXT_FRACTION
         var layout = layoutText(textSize, textWidth)
-        while (layout.height > textHeight && textSize > 1f) {
+        while ((layout.height > textHeight || layout.breaksWords()) && textSize > 1f) {
             textSize *= TEXT_SHRINK_STEP
             layout = layoutText(textSize, textWidth)
         }
         return layout
     }
+
+    private fun StaticLayout.breaksWords(): Boolean =
+        (1..<lineCount).any { line -> !text[getLineStart(line) - 1].isWhitespace() }
 
     private fun layoutText(size: Float, textWidth: Int): StaticLayout {
         val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -83,25 +86,36 @@ class BubbleOverlay(
 }
 
 /**
- * Finds the bubbles of the page image in [image] and decodes what their overlays need.
+ * Finds the bubbles of the page image in [image] and prepares their overlays.
  *
  * @param cropBorders whether the view shows the image with its borders cropped.
  */
-fun loadPageBubbles(image: InputStream, cropBorders: Boolean): PageBubbles {
+suspend fun loadPageBubbles(
+    image: InputStream,
+    cropBorders: Boolean,
+    detector: SpeechBubbleDetector,
+): PageBubbles {
     return ImageDecoder.open(image).use { decoder ->
-        val overlays = fakeSpeechBubbles(decoder.width, decoder.height)
-            .filterNot { it.bounds.isEmpty }
-            .map { BubbleOverlay(it, decodeBlurred(decoder, it.bounds)) }
-        val cropOrigin = if (cropBorders) findCropOrigin(decoder) else Point()
+        val sampleSize = (minOf(decoder.width, decoder.height) / DECODED_PIXELS).coerceAtLeast(1)
+        val page = decoder.decodeToBitmap(null, sampleSize)
+        val overlays = detector.detect(page, decoder.width, decoder.height)
+            .map { bounds -> BubbleOverlay(SpeechBubble(bounds, PLACEHOLDER), blur(page, bounds, sampleSize)) }
+        val cropOrigin = if (cropBorders && overlays.isNotEmpty()) findCropOrigin(decoder) else Point()
         PageBubbles(cropOrigin, overlays)
     }
 }
 
-/** The part of the image in [bounds], so small that stretching it back to its size blurs it. */
-private fun decodeBlurred(decoder: ImageDecoder, bounds: Rect): Bitmap {
-    val longestSide = maxOf(bounds.width(), bounds.height())
-    val sampleSize = (longestSide / DECODED_PIXELS).coerceAtLeast(1)
-    var bitmap = decoder.decodeToBitmap(bounds, sampleSize)
+/**
+ * The part of the image in [bounds], so small that stretching it back to its size blurs it.
+ *
+ * @param page the image, shrunk by [sampleSize].
+ */
+private fun blur(page: Bitmap, bounds: Rect, sampleSize: Int): Bitmap {
+    val left = (bounds.left / sampleSize).coerceAtMost(page.width - 1)
+    val top = (bounds.top / sampleSize).coerceAtMost(page.height - 1)
+    val width = (bounds.width() / sampleSize).coerceIn(1, page.width - left)
+    val height = (bounds.height() / sampleSize).coerceIn(1, page.height - top)
+    var bitmap = Bitmap.createBitmap(page, left, top, width, height)
     // Filtering averages neighbouring pixels only when halving: a bigger step skips some
     while (maxOf(bitmap.width, bitmap.height) > BLURRED_PIXELS) {
         bitmap = bitmap.scale((bitmap.width / 2).coerceAtLeast(1), (bitmap.height / 2).coerceAtLeast(1))
@@ -109,10 +123,13 @@ private fun decodeBlurred(decoder: ImageDecoder, bounds: Rect): Bitmap {
     return bitmap
 }
 
-private const val DECODED_PIXELS = 256
+// Shown until bubbles are translated
+private const val PLACEHOLDER = "English goes here"
+
+private const val DECODED_PIXELS = 1280
 private const val BLURRED_PIXELS = 16
 
-private const val CORNER_FRACTION = 0.3f
+private const val CORNER_FRACTION = 0.45f
 private const val PADDING_FRACTION = 0.1f
 private const val MAX_TEXT_FRACTION = 0.3f
 private const val TEXT_SHRINK_STEP = 0.9f

@@ -25,7 +25,11 @@ class BubbleImageView(context: Context) : SubsamplingScaleImageView(context) {
         val point = viewToSourceCoord(x, y) ?: return false
         val imageX = (point.x + bubbles.cropOrigin.x).toInt()
         val imageY = (point.y + bubbles.cropOrigin.y).toInt()
-        val overlay = bubbles.overlays.firstOrNull { it.bubble.bounds.contains(imageX, imageY) } ?: return false
+        // Bounds of neighbouring bubbles can overlap, and a small one would be out of reach under a big one
+        val overlay = bubbles.overlays
+            .filter { it.bubble.bounds.contains(imageX, imageY) }
+            .minByOrNull { it.bubble.bounds.width() * it.bubble.bounds.height() }
+            ?: return false
         overlay.isShown = !overlay.isShown
         invalidate()
         return true
