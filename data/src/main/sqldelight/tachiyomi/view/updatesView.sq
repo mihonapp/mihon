@@ -33,6 +33,7 @@ SELECT
 FROM manga JOIN chapter
 ON manga.id = chapter.manga_id
 WHERE user_favorite_at IS NOT NULL
+AND chapter.state_removed = 0
 AND state_date_fetch > user_favorite_at
 ORDER BY state_date_fetch DESC;
 

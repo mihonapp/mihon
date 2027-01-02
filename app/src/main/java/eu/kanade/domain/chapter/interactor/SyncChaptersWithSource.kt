@@ -19,6 +19,7 @@ import tachiyomi.data.chapter.ChapterSanitizer
 import tachiyomi.domain.chapter.interactor.ShouldUpdateDbChapter
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterRemoteUpdate
+import tachiyomi.domain.chapter.model.ChapterRemoval
 import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.chapter.model.NoChaptersException
 import tachiyomi.domain.chapter.repository.ChapterRepository
@@ -85,7 +86,6 @@ class SyncChaptersWithSource(
         val newChapters = mutableListOf<Chapter>()
         val updatedChapters = mutableListOf<ChapterRemoteUpdate>()
         val openedChapters = mutableListOf<Chapter>()
-        val sourceUrls = mutableSetOf<String>()
 
         // Used to not set upload date of older chapters
         // to a higher value than newer chapters
@@ -107,9 +107,26 @@ class SyncChaptersWithSource(
         // Recognize chapter numbers, from the whole list since names alone don't always tell.
         val recognizedChapters = ChapterRecognition.parseChapterNumbers(manga.title, preparedChapters)
 
-        for (chapter in recognizedChapters) {
-            if (!sourceUrls.add(chapter.url)) continue
+        val incoming = recognizedChapters.distinctBy { it.url }
+        val sourceUrls = incoming.mapTo(mutableSetOf()) { it.url }
+        val removedChapters = dbChapters.filter { !it.removed && it.url !in sourceUrls }
 
+        val removedUpdates = mutableListOf<ChapterRemoval>()
+        val orderedChapters = if (removedChapters.isEmpty() && dbChapters.none { it.removed }) {
+            incoming
+        } else {
+            mergeRemovedIntoSourceOrder(dbChapters, incoming, sourceUrls)
+        }
+        for ((index, entry) in orderedChapters.withIndex()) {
+            val order = index.toLong()
+            if (entry.url !in sourceUrls) {
+                if (!entry.removed || entry.sourceOrder != order) {
+                    removedUpdates.add(ChapterRemoval(id = entry.id, sourceOrder = order))
+                }
+                continue
+            }
+
+            val chapter = if (entry.sourceOrder == order) entry else entry.copy(sourceOrder = order)
             val dbChapter = dbChaptersByUrl[chapter.url]
 
             if (dbChapter == null) {
@@ -171,15 +188,13 @@ class SyncChaptersWithSource(
             }
         }
 
-        val removedChapters = dbChapters.filterNot { it.url in sourceUrls }
-
         // The source no longer lists these, so their queued downloads could only fail
         removedChapters.mapNotNull { downloadManager.getQueuedDownloadOrNull(it.id) }
             .takeIf { it.isNotEmpty() }
             ?.let { downloadManager.cancelQueuedDownloads(it) }
 
         // Return if there's nothing to add, delete, or update to avoid unnecessary db transactions.
-        if (newChapters.isEmpty() && removedChapters.isEmpty() && updatedChapters.isEmpty()) {
+        if (newChapters.isEmpty() && removedUpdates.isEmpty() && updatedChapters.isEmpty()) {
             val isNextUpdateBeforeWindow = fetchWindow != null &&
                 manga.nextUpdate.let { it == null || it < fetchWindow.start }
             if (manualFetch || manga.fetchInterval == 0 || isNextUpdateBeforeWindow) {
@@ -235,7 +250,7 @@ class SyncChaptersWithSource(
         }
 
         val added = chapterRepository.updateFromRemote(
-            removedIds = removedChapters.map { it.id },
+            removed = removedUpdates,
             added = toAdd,
             updated = updatedChapters,
         )
@@ -264,5 +279,46 @@ class SyncChaptersWithSource(
         return added.filterNot {
             it.url in changedOrDuplicateReadUrls || it.isExcluded()
         } + openedReleases
+    }
+
+    /**
+     * Places chapters missing from [incoming] back near the unchanged chapters that followed them,
+     * keeping their relative order even if the source reorders its list.
+     */
+    private fun mergeRemovedIntoSourceOrder(
+        dbChapters: List<Chapter>,
+        incoming: List<Chapter>,
+        sourceUrls: Set<String>,
+    ): List<Chapter> {
+        val removedBeforeSurvivor = mutableMapOf<String, List<Chapter>>()
+        var trailingRemoved = mutableListOf<Chapter>()
+        var lastSurvivorUrl: String? = null
+
+        for (chapter in dbChapters.sortedBy { it.sourceOrder }) {
+            if (chapter.url !in sourceUrls) {
+                trailingRemoved.add(chapter)
+                continue
+            }
+            if (trailingRemoved.isNotEmpty()) {
+                removedBeforeSurvivor[chapter.url] = trailingRemoved
+                trailingRemoved = mutableListOf()
+            }
+            lastSurvivorUrl = chapter.url
+        }
+
+        if (removedBeforeSurvivor.isEmpty() && trailingRemoved.isEmpty()) return incoming
+
+        return buildList(incoming.size + dbChapters.size) {
+            for (chapter in incoming) {
+                removedBeforeSurvivor[chapter.url]?.let(::addAll)
+                add(chapter)
+                if (chapter.url == lastSurvivorUrl) {
+                    addAll(trailingRemoved)
+                }
+            }
+            if (lastSurvivorUrl == null) {
+                addAll(trailingRemoved)
+            }
+        }
     }
 }

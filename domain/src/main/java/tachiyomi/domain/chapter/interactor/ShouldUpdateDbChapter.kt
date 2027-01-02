@@ -7,7 +7,8 @@ import tachiyomi.domain.chapter.model.Chapter
 class ShouldUpdateDbChapter {
 
     fun await(dbChapter: Chapter, sourceChapter: Chapter): Boolean {
-        return dbChapter.scanlators != sourceChapter.scanlators ||
+        return dbChapter.removed ||
+            dbChapter.scanlators != sourceChapter.scanlators ||
             dbChapter.name != sourceChapter.name ||
             dbChapter.dateUpload != sourceChapter.dateUpload ||
             dbChapter.volume != sourceChapter.volume ||

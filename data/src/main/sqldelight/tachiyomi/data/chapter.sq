@@ -30,6 +30,7 @@ CREATE TABLE chapter(
     user_bookmark INTEGER AS Boolean NOT NULL,
     user_last_page_read INTEGER AS Int NOT NULL,
     state_date_fetch INTEGER AS Instant NOT NULL,
+    state_removed INTEGER AS Boolean NOT NULL DEFAULT 0,
     UNIQUE(manga_id, remote_url),
     FOREIGN KEY(manga_id) REFERENCES manga (id)
     ON DELETE CASCADE
@@ -43,7 +44,7 @@ getChapterById:
 SELECT
     id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
     remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
-    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch
+    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch, state_removed
 FROM chapter
 WHERE id = :id;
 
@@ -51,7 +52,7 @@ getChaptersByMangaId:
 SELECT
     C.id, C.manga_id, C.remote_url, C.remote_name, C.remote_scanlators, C.remote_volume, C.remote_number,
     C.remote_date_upload, C.remote_order, C.remote_memo, C.remote_language, C.remote_content_access, C.remote_unlock_at,
-    C.remote_note, C.remote_thumbnail, C.remote_stats, C.remote_has_music, C.user_read, C.user_bookmark, C.user_last_page_read, C.state_date_fetch
+    C.remote_note, C.remote_thumbnail, C.remote_stats, C.remote_has_music, C.user_read, C.user_bookmark, C.user_last_page_read, C.state_date_fetch, C.state_removed
 FROM chapter C
 WHERE C.manga_id = :mangaId
 AND (
@@ -77,9 +78,10 @@ getLockedUnreadLibraryChapters:
 SELECT
     C.id, C.manga_id, C.remote_url, C.remote_name, C.remote_scanlators, C.remote_volume, C.remote_number,
     C.remote_date_upload, C.remote_order, C.remote_memo, C.remote_language, C.remote_content_access, C.remote_unlock_at,
-    C.remote_note, C.remote_thumbnail, C.remote_stats, C.remote_has_music, C.user_read, C.user_bookmark, C.user_last_page_read, C.state_date_fetch
+    C.remote_note, C.remote_thumbnail, C.remote_stats, C.remote_has_music, C.user_read, C.user_bookmark, C.user_last_page_read, C.state_date_fetch, C.state_removed
 FROM chapter C
 WHERE C.user_read = 0
+AND C.state_removed = 0
 AND C.remote_content_access > 1
 AND C.manga_id IN (SELECT id FROM manga WHERE user_favorite_at IS NOT NULL)
 AND (
@@ -103,7 +105,7 @@ getChaptersByMangaIds:
 SELECT
     id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
     remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
-    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch
+    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch, state_removed
 FROM chapter
 WHERE manga_id IN :mangaIds
 ORDER BY manga_id, remote_url;
@@ -123,7 +125,7 @@ getBookmarkedChaptersByMangaId:
 SELECT
     id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
     remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
-    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch
+    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch, state_removed
 FROM chapter
 WHERE manga_id = :mangaId
 AND user_bookmark;
@@ -132,25 +134,34 @@ getChapterByUrlAndMangaId:
 SELECT
     id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
     remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
-    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch
+    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch, state_removed
 FROM chapter
 WHERE manga_id = :mangaId
 AND remote_url = :remoteUrl;
 
-removeChaptersWithIds:
+clearRemoved:
 DELETE FROM chapter
-WHERE id IN :chapterIds;
+WHERE manga_id = :mangaId
+AND id IN :chapterIds
+AND state_removed = 1
+AND user_bookmark = 0;
+
+markChapterRemoved:
+UPDATE chapter
+SET state_removed = 1,
+    remote_order = :remoteOrder
+WHERE id = :id;
 
 insertReturningId:
 INSERT INTO chapter(
     manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
     remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
-    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch
+    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch, state_removed
 )
 VALUES (
     :mangaId, :remoteUrl, :remoteName, :remoteScanlators, :remoteVolume, :remoteNumber,
     :remoteDateUpload, :remoteOrder, :remoteMemo, :remoteLanguage, :remoteContentAccess, :remoteUnlockAt,
-    :remoteNote, :remoteThumbnail, :remoteStats, :remoteHasMusic, :userRead, :userBookmark, :userLastPageRead, :stateDateFetch
+    :remoteNote, :remoteThumbnail, :remoteStats, :remoteHasMusic, :userRead, :userBookmark, :userLastPageRead, :stateDateFetch, :stateRemoved
 )
 -- Two syncs of the same entry can race; the chapter the other one already stored is skipped rather
 -- than failing the whole batch
@@ -175,7 +186,8 @@ WHERE id = :id;
 
 updateRemote:
 UPDATE chapter
-SET remote_name = :remoteName,
+SET state_removed = 0,
+    remote_name = :remoteName,
     remote_scanlators = :remoteScanlators,
     remote_volume = :remoteVolume,
     remote_number = :remoteNumber,

@@ -228,6 +228,7 @@ class RestoreRepositoryImpl(
                 userLastPageRead = chapter.lastPageRead,
                 remoteOrder = chapter.sourceOrder,
                 stateDateFetch = chapter.dateFetch,
+                stateRemoved = chapter.removed,
                 remoteDateUpload = chapter.dateUpload,
                 remoteMemo = chapter.memo,
             )
@@ -245,7 +246,7 @@ class RestoreRepositoryImpl(
     }
 
     private fun Chapter.forComparison() =
-        this.copy(id = 0L, mangaId = 0L, dateFetch = Instant.DISTANT_PAST, dateUpload = null)
+        this.copy(id = 0L, mangaId = 0L, dateFetch = Instant.DISTANT_PAST, dateUpload = null, removed = false)
 
     private suspend fun restoreHistory(manga: Manga, restoredHistory: List<RestoredHistory>) {
         if (restoredHistory.isEmpty()) return

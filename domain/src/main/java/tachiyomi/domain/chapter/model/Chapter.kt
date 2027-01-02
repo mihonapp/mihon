@@ -26,6 +26,7 @@ data class Chapter(
     val stats: ChapterStats,
     val hasMusic: Boolean,
     val memo: JsonObject,
+    val removed: Boolean,
 ) {
     fun isDuplicateOf(other: Chapter): Boolean {
         if (number == null || number != other.number) return false
@@ -60,6 +61,7 @@ data class Chapter(
             stats = ChapterStats(),
             hasMusic = false,
             memo = JsonObject.EMPTY,
+            removed = false,
         )
     }
 }

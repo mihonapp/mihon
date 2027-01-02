@@ -22,10 +22,12 @@ fun List<Chapter>.applyFilters(
     val unreadFilter = manga.unreadFilter
     val downloadedFilter = manga.downloadedFilter(downloadedOnly)
     val bookmarkedFilter = manga.bookmarkedFilter
+    val removedFilter = manga.removedFilter
     val lockedFilter = manga.lockedFilter
 
     return filter { chapter -> applyFilter(unreadFilter) { !chapter.read } }
         .filter { chapter -> applyFilter(bookmarkedFilter) { chapter.bookmark } }
+        .filter { chapter -> applyFilter(removedFilter) { chapter.removed } }
         .filter { chapter ->
             applyFilter(downloadedFilter) {
                 val downloaded = downloadManager.isChapterDownloaded(
@@ -35,7 +37,7 @@ fun List<Chapter>.applyFilters(
                     manga.title,
                     manga.source,
                 )
-                downloaded || isLocalManga
+                downloaded || (isLocalManga && !chapter.removed)
             }
         }
         .filter { chapter ->
@@ -53,12 +55,14 @@ fun List<ChapterList.Item>.applyFilters(manga: Manga, downloadedOnly: Boolean): 
     val unreadFilter = manga.unreadFilter
     val downloadedFilter = manga.downloadedFilter(downloadedOnly)
     val bookmarkedFilter = manga.bookmarkedFilter
+    val removedFilter = manga.removedFilter
     val lockedFilter = manga.lockedFilter
     val chapterSort = getChapterSort(manga)
     return asSequence()
         .filter { (chapter) -> applyFilter(unreadFilter) { !chapter.read } }
         .filter { (chapter) -> applyFilter(bookmarkedFilter) { chapter.bookmark } }
-        .filter { applyFilter(downloadedFilter) { it.isDownloaded || isLocalManga } }
+        .filter { (chapter) -> applyFilter(removedFilter) { chapter.removed } }
+        .filter { applyFilter(downloadedFilter) { it.isDownloaded || (isLocalManga && !it.chapter.removed) } }
         .filter { applyFilter(lockedFilter) { !it.isReadableAt() } }
         .sortedWith { (chapter1), (chapter2) -> chapterSort(chapter1, chapter2) }
 }

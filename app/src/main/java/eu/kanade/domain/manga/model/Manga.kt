@@ -35,6 +35,7 @@ fun Manga.chaptersFiltered(downloadedOnly: Boolean): Boolean {
     return unreadFilter != TriState.DISABLED ||
         downloadedFilter(downloadedOnly) != TriState.DISABLED ||
         bookmarkedFilter != TriState.DISABLED ||
+        removedFilter != TriState.DISABLED ||
         lockedFilter != TriState.DISABLED
 }
 

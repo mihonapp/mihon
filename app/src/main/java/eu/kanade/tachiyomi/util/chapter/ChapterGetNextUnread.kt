@@ -15,7 +15,9 @@ fun List<Chapter>.getNextUnread(
     downloadManager: DownloadManager,
 ): Chapter? {
     val isNext = { chapter: Chapter ->
-        !chapter.read && downloadManager.isChapterReadable(chapter, manga)
+        !chapter.read &&
+            chapter.isAvailable(manga, downloadManager) &&
+            downloadManager.isChapterReadable(chapter, manga)
     }
     return applyFilters(manga, downloadedOnly, downloadManager).let { chapters ->
         if (manga.sortDescending()) {
@@ -30,7 +32,9 @@ fun List<Chapter>.getNextUnread(
  * Gets next unread chapter that can be read, with filters and sorting applied
  */
 fun List<ChapterList.Item>.getNextUnread(manga: Manga, downloadedOnly: Boolean): Chapter? {
-    val isNext = { item: ChapterList.Item -> !item.chapter.read && item.isReadableAt() }
+    val isNext = { item: ChapterList.Item ->
+        !item.chapter.read && item.isAvailable && item.isReadableAt()
+    }
     return applyFilters(manga, downloadedOnly).let { chapters ->
         if (manga.sortDescending()) {
             chapters.findLast(isNext)

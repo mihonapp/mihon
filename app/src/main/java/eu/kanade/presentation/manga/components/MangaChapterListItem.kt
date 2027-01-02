@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -67,6 +68,7 @@ import kotlin.time.Instant
 @Composable
 fun MangaChapterListItem(
     title: String,
+    removed: Boolean,
     date: String?,
     readProgress: String?,
     scanlator: String?,
@@ -92,11 +94,18 @@ fun MangaChapterListItem(
     modifier: Modifier = Modifier,
 ) {
     val downloadState = downloadStateProvider()
+    val isAvailable = !removed || downloadState == Download.State.DOWNLOADED
+    val showDownloadAction = if (removed) {
+        downloadState == Download.State.DOWNLOADED
+    } else {
+        readable || downloadState != Download.State.NOT_DOWNLOADED
+    }
     val start = getSwipeAction(
         action = chapterSwipeStartAction,
         read = read,
         readable = readable,
         bookmark = bookmark,
+        removed = removed,
         downloadState = downloadState,
         background = MaterialTheme.colorScheme.primaryContainer,
         onSwipe = { onChapterSwipe(chapterSwipeStartAction) },
@@ -106,6 +115,7 @@ fun MangaChapterListItem(
         read = read,
         readable = readable,
         bookmark = bookmark,
+        removed = removed,
         downloadState = downloadState,
         background = MaterialTheme.colorScheme.primaryContainer,
         onSwipe = { onChapterSwipe(chapterSwipeEndAction) },
@@ -167,7 +177,7 @@ fun MangaChapterListItem(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     var textHeight by remember { mutableIntStateOf(0) }
-                    if (!read) UnreadDot(readable = readable)
+                    if (!read && isAvailable) UnreadDot(readable = readable)
                     if (bookmark) {
                         Icon(
                             imageVector = MaterialSymbols.RoundedFilled.Bookmark,
@@ -180,6 +190,7 @@ fun MangaChapterListItem(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.bodyMedium,
+                        textDecoration = TextDecoration.LineThrough.takeIf { removed },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         onTextLayout = { textHeight = it.size.height },
@@ -231,7 +242,7 @@ fun MangaChapterListItem(
                 }
             }
 
-            if (readable || downloadState != Download.State.NOT_DOWNLOADED) {
+            if (showDownloadAction) {
                 ChapterDownloadIndicator(
                     enabled = downloadIndicatorEnabled,
                     modifier = Modifier.padding(start = 4.dp),
@@ -278,6 +289,7 @@ private fun getSwipeAction(
     read: Boolean,
     readable: Boolean,
     bookmark: Boolean,
+    removed: Boolean,
     downloadState: Download.State,
     background: Color,
     onSwipe: () -> Unit,
@@ -304,7 +316,13 @@ private fun getSwipeAction(
             background = background,
             onSwipe = onSwipe,
         )
-            .takeIf { readable || downloadState != Download.State.NOT_DOWNLOADED }
+            .takeIf {
+                if (removed) {
+                    downloadState == Download.State.DOWNLOADED
+                } else {
+                    readable || downloadState != Download.State.NOT_DOWNLOADED
+                }
+            }
         LibraryPreferences.ChapterSwipeAction.Disabled -> null
     }
 }
