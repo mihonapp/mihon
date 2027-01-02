@@ -314,7 +314,6 @@ class ReaderViewModel(
     private var incognitoMode: Boolean = false
     private val downloadAheadAmount = downloadPreferences.autoDownloadWhileReading.get()
 
-    /** The chapters [downloadNextChapters] last ran for: it's called on every page, once per opened chapter is enough. */
     @Volatile
     private var downloadedAheadFor: ViewerChapters? = null
 
