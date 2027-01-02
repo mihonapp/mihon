@@ -865,6 +865,7 @@ fun TrackerSearchScreen(
         state = textFieldState,
         onDispatchQuery = { viewModel.trackingSearch(textFieldState.text.toString()) },
         queryResult = state.queryResult,
+        altTitles = state.altTitles,
         selected = state.selected,
         onSelectedChange = viewModel::updateSelection,
         onConfirmSelection = f@{ private: Boolean ->
@@ -911,11 +912,15 @@ class TrackerSearchViewModel(
     val supportsPrivateTracking = tracker.supportsPrivateTracking
 
     init {
-        // Run search on first launch
-        if (initialQuery.isNotBlank()) {
-            viewModelScope.launch {
-                val trackers = getManga.await(mangaId)?.trackers.orEmpty()
-                val remoteId = trackers.entries.find { it.key.trackerId == trackerId }?.value
+        viewModelScope.launch {
+            val manga = getManga.await(mangaId)
+            state.update { it.copy(altTitles = manga?.altTitles.orEmpty()) }
+
+            // Run search on first launch
+            if (initialQuery.isNotBlank()) {
+                val remoteId = manga?.trackers?.entries
+                    ?.find { it.key.trackerId == trackerId }
+                    ?.value
                 val isTracked = currentUrl != null
                 trackingSearch(initialQuery, remoteId.takeUnless { isTracked })
             }
@@ -928,21 +933,24 @@ class TrackerSearchViewModel(
             // To show loading state
             state.update { it.copy(queryResult = null, selected = null) }
 
-            val result = withContext(Dispatchers.IO) {
+            val (result, isFromId) = withContext(Dispatchers.IO) {
                 try {
-                    val results = remoteId?.let { findById(it) }.orEmpty()
+                    val byId = remoteId?.let { findById(it) }.orEmpty()
+                    val results = byId
                         .ifEmpty { tracker.search(query) }
                         .distinctBy { it.remote_id }
-                    Result.success(results)
+                    Result.success(results) to byId.isNotEmpty()
                 } catch (e: Throwable) {
                     if (e is CancellationException) throw e
-                    Result.failure(e)
+                    Result.failure<List<TrackSearch>>(e) to false
                 }
             }
             state.update { oldState ->
+                val matches = result.getOrNull()
                 oldState.copy(
                     queryResult = result,
-                    selected = result.getOrNull()?.find { it.tracking_url == currentUrl },
+                    selected = matches?.singleOrNull()?.takeIf { isFromId }
+                        ?: matches?.find { it.tracking_url == currentUrl },
                 )
             }
         }
@@ -969,6 +977,7 @@ class TrackerSearchViewModel(
     @Immutable
     data class State(
         val queryResult: Result<List<TrackSearch>>? = null,
+        val altTitles: List<String> = emptyList(),
         val selected: TrackSearch? = null,
     )
 }
