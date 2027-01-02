@@ -61,6 +61,7 @@ import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -73,7 +74,9 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -85,6 +88,10 @@ import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.chapter.interactor.FilterChaptersForDownload
 import mihon.domain.source.interactor.UpdateMangaFromRemote
+import mihon.domain.translate.interactor.DownloadEnglishChapters
+import mihon.domain.translate.interactor.GetTapToTranslate
+import mihon.domain.translate.interactor.SetTapToTranslate
+import mihon.domain.translate.model.TapToTranslateScope
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.TriState
@@ -162,6 +169,9 @@ class MangaViewModel(
     private val sourceManager: SourceManager,
     private val refreshTracks: RefreshTracks,
     private val coverCache: CoverCache,
+    private val getTapToTranslate: GetTapToTranslate,
+    private val setTapToTranslate: SetTapToTranslate,
+    private val downloadEnglishChapters: DownloadEnglishChapters,
 ) : ViewModel() {
 
     private val subscriberGate = SubscriberGate()
@@ -277,31 +287,74 @@ class MangaViewModel(
         .distinctUntilChanged()
         .onStart { emit(0 to false) }
 
+    private val translation = getTapToTranslate.subscribe(mangaId)
+        .flatMapLatest { tapToTranslate ->
+            val isEnabled = tapToTranslate.scope != TapToTranslateScope.Off
+            val englishMangaId = tapToTranslate.englishMangaId ?: return@flatMapLatest flowOf(Translation(isEnabled))
+            getEnglishVersion(englishMangaId).map { Translation(isEnabled, it) }
+        }
+
+    private suspend fun getEnglishVersion(englishMangaId: Long): Flow<EnglishVersion> = combine(
+        getMangaAndChapters.subscribe(englishMangaId),
+        downloadCache.changes.pausedWhileUnsubscribed(),
+        getDownloadStates(englishMangaId).pausedWhileUnsubscribed(),
+    ) { (englishManga, chapters), _, downloads ->
+        EnglishVersion(
+            title = "${englishManga.title} (${sourceManager.getOrStub(englishManga.source).name})",
+            chapters = chapters,
+            readyIds = if (englishManga.isLocal()) {
+                chapters.mapTo(HashSet()) { it.id }
+            } else {
+                downloadManager.getDownloadedChapterIds(chapters, englishManga)
+            },
+            downloads = downloads,
+        )
+    }
+
+    private fun getDownloadStates(mangaId: Long): Flow<Map<Long, Download.State>> = downloadManager.queueState
+        .flatMapLatest { queue ->
+            val downloads = queue.filter { it.manga.id == mangaId }
+            if (downloads.isEmpty()) return@flatMapLatest flowOf(emptyMap())
+            combine(downloads.map { it.statusFlow }) { states ->
+                downloads.indices.associate { downloads[it].chapter.id to states[it] }
+            }
+        }
+
     val state: StateFlow<State> = combine(
         mangaAndChapters,
         hiddenChapterOptions,
-        trackers,
+        combine(trackers, translation, ::Pair),
         combine(selectedChapterIds, queuedDownloadStates.pausedWhileUnsubscribed(), ::Pair),
         combine(dialog, isRefreshingData, basePreferences.downloadedOnly.changes(), ::Triple),
     ) {
             mangaAndChapters,
             (availableScanlators, excludedScanlators, availableLanguages, includedLanguages),
-            (trackingCount, hasLoggedInTrackers),
+            (tracking, translation),
             (selectedIds, downloads),
             (dialog, isRefreshingData, downloadedOnly),
         ->
+        val (trackingCount, hasLoggedInTrackers) = tracking
+        val queuedIds = downloadManager.getQueuedDownloadsByChapterId().keys
         State.Success(
             manga = mangaAndChapters.manga,
             source = mangaAndChapters.source,
             sourceName = mangaAndChapters.sourceName,
             isFromSource = isFromSource,
             chapters = mangaAndChapters.chapters.map { item ->
-                val downloadState = downloads[item.id]
-                val selected = item.id in selectedIds
-                if (downloadState == null && !selected) return@map item
+                val downloadState = downloads[item.id] ?: item.downloadState
                 item.copy(
-                    downloadState = downloadState ?: item.downloadState,
-                    selected = selected,
+                    downloadState = downloadState,
+                    translationState = if (translation.isEnabled) {
+                        getTranslationState(
+                            chapter = item.chapter,
+                            downloadState = downloadState,
+                            isQueued = item.id in queuedIds,
+                            englishVersion = translation.englishVersion,
+                        )
+                    } else {
+                        null
+                    },
+                    selected = item.id in selectedIds,
                 )
             },
             availableScanlators = availableScanlators,
@@ -311,6 +364,8 @@ class MangaViewModel(
             chapterThumbnailMode = chapterThumbnailMode,
             trackingCount = trackingCount,
             hasLoggedInTrackers = hasLoggedInTrackers,
+            isTapToTranslateEnabled = translation.isEnabled,
+            englishVersion = translation.englishVersion?.title,
             isRefreshingData = isRefreshingData,
             dialog = dialog,
             hideMissingChapters = hideMissingChapters,
@@ -321,6 +376,7 @@ class MangaViewModel(
         .onEach {
             val _ = it.processedChapters
             val _ = it.chapterListItems
+            val _ = it.translationState
             val _ = it.isAnySelected
             val _ = it.selectedChapters
             val _ = it.hasUnreadChapters
@@ -1165,6 +1221,7 @@ class MangaViewModel(
         data object SettingsSheet : Dialog
         data object FullCover : Dialog
         data object DetailsSheet : Dialog
+        data object TapToTranslate : Dialog
         data class ChapterInfo(val item: ChapterList.Item) : Dialog
     }
 
@@ -1186,6 +1243,18 @@ class MangaViewModel(
 
     fun showDetailsSheet() {
         dialog.value = Dialog.DetailsSheet
+    }
+
+    fun showTapToTranslateDialog() {
+        dialog.value = Dialog.TapToTranslate
+    }
+
+    fun setTapToTranslate(isEnabled: Boolean) {
+        val manga = successState?.manga ?: return
+        appScope.launch {
+            setTapToTranslate.await(manga.id, isEnabled)
+            if (isEnabled) downloadEnglishChapters.await(manga)
+        }
     }
 
     fun showChapterInfo(item: ChapterList.Item) {
@@ -1216,6 +1285,11 @@ class MangaViewModel(
         val includedLanguages: Set<String>,
     )
 
+    private class Translation(
+        val isEnabled: Boolean,
+        val englishVersion: EnglishVersion? = null,
+    )
+
     private data class MangaAndChapters(
         val manga: Manga,
         val source: Source,
@@ -1241,6 +1315,8 @@ class MangaViewModel(
             val chapterThumbnailMode: ChapterThumbnailMode,
             val trackingCount: Int = 0,
             val hasLoggedInTrackers: Boolean = false,
+            val isTapToTranslateEnabled: Boolean = false,
+            val englishVersion: String? = null,
             val isRefreshingData: Boolean = false,
             val dialog: Dialog? = null,
             val hideMissingChapters: Boolean = false,
@@ -1263,6 +1339,18 @@ class MangaViewModel(
             val chapterThumbnailRatio by lazy {
                 val ratios = chapters.mapNotNull { it.chapter.thumbnail?.aspectRatio }.sorted()
                 ratios.getOrNull(ratios.size / 2)?.coerceIn(0.5, 2.0)?.toFloat() ?: 1f
+            }
+
+            /** The state of all chapters together, which is ready once an English version is there to read online. */
+            val translationState by lazy {
+                val chapterStates = chapters.mapNotNullTo(HashSet()) { it.translationState }
+                when {
+                    !isTapToTranslateEnabled -> null
+                    TranslationState.Loading in chapterStates -> TranslationState.Loading
+                    englishVersion == null -> TranslationState.Missing
+                    chapterStates == setOf(TranslationState.Missing) -> TranslationState.Missing
+                    else -> TranslationState.Ready
+                }
             }
 
             val isAnySelected by lazy {
@@ -1352,6 +1440,7 @@ sealed class ChapterList {
     data class Item(
         val chapter: Chapter,
         val downloadState: Download.State,
+        val translationState: TranslationState? = null,
         val selected: Boolean = false,
     ) : ChapterList() {
         val id = chapter.id

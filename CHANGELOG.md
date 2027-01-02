@@ -56,6 +56,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Add volume support across the app ([@AntsyLich](https://github.com/AntsyLich))
 - Show language and content rating badges on covers ([@AntsyLich](https://github.com/AntsyLich))
 - Add an "Auto" reading mode that follows the source ([@AntsyLich](https://github.com/AntsyLich))
+- Show the English text of a speech bubble when you tap it in the paged reader, taken from the English version of the manga (Manga page → Bubble translate, or Settings → Reader → Bubble translate) ([@brodante](https://github.com/brodante))
+  - Show with a colored dot if the translation of a downloaded chapter is missing, loading or ready ([@brodante](https://github.com/brodante))
 
 ### Changed
 - Use a new decoder for images Android can't decode itself, like AVIF, JPEG XL and HEIF, and support JPEG 2000 images ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3786](https://github.com/mihonapp/mihon/pull/3786))

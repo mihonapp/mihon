@@ -1,0 +1,15 @@
+{
+  "uniqueId": "ogkalu:comic-text-and-bubble-detector",
+  "artifactVersion": "v4-s",
+  "name": "Comic text and bubble detector",
+  "description": "Model that finds speech bubbles on comic pages",
+  "website": "https://huggingface.co/ogkalu/comic-text-and-bubble-detector",
+  "developers": [
+    {
+      "name": "ogkalu"
+    }
+  ],
+  "licenses": [
+    "Apache-2.0"
+  ]
+}

@@ -118,13 +118,16 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
         pager.tapListener = { event ->
             val viewPosition = IntArray(2)
             pager.getLocationOnScreen(viewPosition)
-            val viewPositionRelativeToWindow = IntArray(2)
-            pager.getLocationInWindow(viewPositionRelativeToWindow)
-            val pos = Offset(
-                (event.rawX - viewPosition[0] + viewPositionRelativeToWindow[0]) / pager.width,
-                (event.rawY - viewPosition[1] + viewPositionRelativeToWindow[1]) / pager.height,
-            )
-            activity.onViewerTap(pos)
+            val tapInPager = Offset(event.rawX - viewPosition[0], event.rawY - viewPosition[1])
+            if (!toggleBubbleAt(tapInPager)) {
+                val viewPositionRelativeToWindow = IntArray(2)
+                pager.getLocationInWindow(viewPositionRelativeToWindow)
+                val pos = Offset(
+                    (event.rawX - viewPosition[0] + viewPositionRelativeToWindow[0]) / pager.width,
+                    (event.rawY - viewPosition[1] + viewPositionRelativeToWindow[1]) / pager.height,
+                )
+                activity.onViewerTap(pos)
+            }
         }
         pager.longTapListener = f@{
             if (activity.viewModel.state.value.menuVisible || general.longTapEnabled) {
@@ -192,6 +195,14 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
             factor = factor,
             x = focus.x + pager.scrollX - holder.left,
             y = focus.y + pager.scrollY - holder.top,
+        )
+    }
+
+    private fun toggleBubbleAt(tapInPager: Offset): Boolean {
+        val holder = (tracker.currentPage as? ReaderPage)?.let(::getPageHolder) ?: return false
+        return holder.toggleBubbleAt(
+            x = tapInPager.x + pager.scrollX - holder.left,
+            y = tapInPager.y + pager.scrollY - holder.top,
         )
     }
 

@@ -61,6 +61,8 @@ mockk = "1.14.13"
 moko-resources = "0.26.4"
 okhttp = "5.5.1"
 okio = "3.19.0"
+# Later versions start a telemetry uploader with the app. Check for ai.onnxruntime.TelemetryInitializer when updating
+onnxruntime = "1.27.0"
 photoView = "2.3.0"
 quickJs = "547f5b1597"
 reorderable = "3.1.0"
@@ -178,6 +180,7 @@ okhttp-dnsOverHttps = { module = "com.squareup.okhttp3:okhttp-dnsoverhttps", ver
 okhttp-logging = { module = "com.squareup.okhttp3:logging-interceptor", version.ref = "okhttp" }
 okhttp-zstd = { module = "com.squareup.okhttp3:okhttp-zstd", version.ref = "okhttp" }
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
+onnxruntime = { module = "com.microsoft.onnxruntime:onnxruntime-android", version.ref = "onnxruntime" }
 photoView = { module = "com.github.chrisbanes:PhotoView", version.ref = "photoView" }
 quickJs = { module = "com.github.zhanghai.quickjs-java:quickjs-android", version.ref = "quickJs" }
 reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }

@@ -54,6 +54,9 @@ import logcat.LogPriority
 import mihon.core.archive.ZipWriter
 import mihon.core.metro.AppCoroutineScope
 import mihon.data.cache.ChapterCache
+import mihon.domain.translate.interactor.FindEnglishChapters
+import mihon.domain.translate.interactor.GetTapToTranslate
+import mihon.domain.translate.model.TapToTranslateScope
 import nl.adaptivity.xmlutil.serialization.XML
 import okhttp3.Response
 import tachiyomi.core.common.i18n.stringResource
@@ -70,6 +73,7 @@ import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.i18n.MR
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -92,6 +96,9 @@ class Downloader(
     private val getTracks: GetTracks,
     private val store: DownloadStore,
     private val notifier: DownloadNotifier,
+    private val getTapToTranslate: GetTapToTranslate,
+    // Lazy since updating a manga also renames its downloads, which needs the downloader
+    private val findEnglishChapters: Lazy<FindEnglishChapters>,
 ) {
     /**
      * Queue where active downloads are kept.
@@ -106,6 +113,9 @@ class Downloader(
     // Kept when canceled, so the next job can wait for it to finish
     @Volatile
     private var downloaderJob: Job? = null
+
+    // The downloader can't stop while the English version of its last chapter is being looked for
+    private val englishSearchCount = AtomicInteger()
 
     /**
      * Whether the downloader is running.
@@ -325,6 +335,7 @@ class Downloader(
 
             // Remove successful download from queue
             if (download.status == Download.State.DOWNLOADED) {
+                queueEnglishChapter(download)
                 removeFromQueue(download)
             }
             stopIfFinished(owner)
@@ -749,7 +760,20 @@ class Downloader(
      * Returns true if all the queued downloads are in DOWNLOADED or ERROR state.
      */
     private fun areAllDownloadsFinished(): Boolean {
-        return queueState.value.none { it.status.value <= Download.State.DOWNLOADING.value }
+        return englishSearchCount.get() == 0 &&
+            queueState.value.none { it.status.value <= Download.State.DOWNLOADING.value }
+    }
+
+    /** Queues the English version of a downloaded chapter, which the reader takes translations from. */
+    private suspend fun queueEnglishChapter(download: Download) {
+        if (getTapToTranslate.await(download.manga).scope == TapToTranslateScope.Off) return
+        englishSearchCount.incrementAndGet()
+        try {
+            val english = findEnglishChapters.value.await(download.manga, listOf(download.chapter)) ?: return
+            val _ = queueChapters(english.manga, english.chapters, autoStart = false)
+        } finally {
+            englishSearchCount.decrementAndGet()
+        }
     }
 
     private fun addAllToQueue(downloads: List<Download>) {

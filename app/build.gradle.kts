@@ -196,6 +196,13 @@ kotlin {
     }
 }
 
+aboutLibraries {
+    collect {
+        // Lists what isn't a Gradle dependency, like bundled models
+        configPath = file("aboutlibraries")
+    }
+}
+
 baselineProfile {
     baselineProfileOutputDir = "baselineProfiles"
     mergeIntoMain = true
@@ -294,6 +301,9 @@ dependencies {
     implementation(libs.image.decoder)
 
     implementation(libs.webgpuviewer)
+
+    // Speech bubble detection
+    implementation(libs.onnxruntime)
 
     // UI libraries
     implementation(libs.material)

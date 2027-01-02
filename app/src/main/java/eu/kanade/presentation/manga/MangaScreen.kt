@@ -110,6 +110,7 @@ fun MangaScreen(
     onWebViewClicked: (() -> Unit)?,
     onWebViewLongClicked: (() -> Unit)?,
     onTrackingClicked: () -> Unit,
+    onTapToTranslateClicked: () -> Unit,
 
     // For tags menu
     onTagSearch: (String) -> Unit,
@@ -168,6 +169,7 @@ fun MangaScreen(
             onWebViewClicked = onWebViewClicked,
             onWebViewLongClicked = onWebViewLongClicked,
             onTrackingClicked = onTrackingClicked,
+            onTapToTranslateClicked = onTapToTranslateClicked,
             onTagSearch = onTagSearch,
             onCopyTagToClipboard = onCopyTagToClipboard,
             onFilterClicked = onFilterButtonClicked,
@@ -207,6 +209,7 @@ fun MangaScreen(
             onWebViewClicked = onWebViewClicked,
             onWebViewLongClicked = onWebViewLongClicked,
             onTrackingClicked = onTrackingClicked,
+            onTapToTranslateClicked = onTapToTranslateClicked,
             onTagSearch = onTagSearch,
             onCopyTagToClipboard = onCopyTagToClipboard,
             onFilterButtonClicked = onFilterButtonClicked,
@@ -249,6 +252,7 @@ private fun MangaScreenSmallImpl(
     onWebViewClicked: (() -> Unit)?,
     onWebViewLongClicked: (() -> Unit)?,
     onTrackingClicked: () -> Unit,
+    onTapToTranslateClicked: () -> Unit,
 
     // For tags menu
     onTagSearch: (String) -> Unit,
@@ -426,10 +430,13 @@ private fun MangaScreenSmallImpl(
                             trackingCount = state.trackingCount,
                             nextUpdate = nextUpdate,
                             isUserIntervalMode = state.manga.fetchInterval < 0,
+                            isTapToTranslateEnabled = state.isTapToTranslateEnabled,
+                            translationState = state.translationState,
                             onAddToLibraryClicked = onAddToLibraryClicked,
                             onWebViewClicked = onWebViewClicked,
                             onWebViewLongClicked = onWebViewLongClicked,
                             onTrackingClicked = onTrackingClicked,
+                            onTapToTranslateClicked = onTapToTranslateClicked,
                             onEditIntervalClicked = onEditIntervalClicked,
                             onEditCategory = onEditCategoryClicked,
                         )
@@ -507,6 +514,7 @@ fun MangaScreenLargeImpl(
     onWebViewClicked: (() -> Unit)?,
     onWebViewLongClicked: (() -> Unit)?,
     onTrackingClicked: () -> Unit,
+    onTapToTranslateClicked: () -> Unit,
 
     // For tags menu
     onTagSearch: (String) -> Unit,
@@ -689,10 +697,13 @@ fun MangaScreenLargeImpl(
                             trackingCount = state.trackingCount,
                             nextUpdate = nextUpdate,
                             isUserIntervalMode = state.manga.fetchInterval < 0,
+                            isTapToTranslateEnabled = state.isTapToTranslateEnabled,
+                            translationState = state.translationState,
                             onAddToLibraryClicked = onAddToLibraryClicked,
                             onWebViewClicked = onWebViewClicked,
                             onWebViewLongClicked = onWebViewLongClicked,
                             onTrackingClicked = onTrackingClicked,
+                            onTapToTranslateClicked = onTapToTranslateClicked,
                             onEditIntervalClicked = onEditIntervalClicked,
                             onEditCategory = onEditCategoryClicked,
                         )
@@ -858,6 +869,7 @@ private fun LazyListScope.sharedChapterItems(
                     thumbnailRatio = thumbnailRatio,
                     read = item.chapter.read,
                     readable = item.isReadableAt(now),
+                    translationState = item.translationState,
                     bookmark = item.chapter.bookmark,
                     selected = item.selected,
                     downloadIndicatorEnabled = !isAnyChapterSelected && !manga.isLocal(),

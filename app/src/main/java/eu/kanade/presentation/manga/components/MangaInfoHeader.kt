@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -90,6 +91,7 @@ import eu.kanade.presentation.util.labelRes
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.coil.SourceImage
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.ui.manga.TranslationState
 import eu.kanade.tachiyomi.util.lang.toLocalDate
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.coroutines.Dispatchers
@@ -105,6 +107,7 @@ import mihon.icons.materialsymbols.rounded.HourglassEmpty
 import mihon.icons.materialsymbols.rounded.Person
 import mihon.icons.materialsymbols.rounded.Public
 import mihon.icons.materialsymbols.rounded.Sync
+import mihon.icons.materialsymbols.rounded.Translate
 import mihon.icons.materialsymbols.roundedfilled.Brush
 import mihon.icons.materialsymbols.roundedfilled.Favorite
 import mihon.icons.materialsymbols.roundedfilled.Warning
@@ -295,10 +298,13 @@ fun MangaActionRow(
     trackingCount: Int,
     nextUpdate: LocalDate?,
     isUserIntervalMode: Boolean,
+    isTapToTranslateEnabled: Boolean,
+    translationState: TranslationState?,
     onAddToLibraryClicked: () -> Unit,
     onWebViewClicked: (() -> Unit)?,
     onWebViewLongClicked: (() -> Unit)?,
     onTrackingClicked: () -> Unit,
+    onTapToTranslateClicked: () -> Unit,
     onEditIntervalClicked: (() -> Unit)?,
     onEditCategory: (() -> Unit)?,
     modifier: Modifier = Modifier,
@@ -350,6 +356,13 @@ fun MangaActionRow(
             icon = if (trackingCount == 0) MaterialSymbols.Rounded.Sync else MaterialSymbols.Rounded.Check,
             color = if (trackingCount == 0) defaultActionButtonColor else MaterialTheme.colorScheme.primary,
             onClick = onTrackingClicked,
+        )
+        MangaActionButton(
+            title = stringResource(MR.strings.tap_to_translate),
+            icon = MaterialSymbols.Rounded.Translate,
+            color = if (isTapToTranslateEnabled) MaterialTheme.colorScheme.primary else defaultActionButtonColor,
+            onClick = onTapToTranslateClicked,
+            translationState = translationState,
         )
         if (onWebViewClicked != null) {
             MangaActionButton(
@@ -865,6 +878,7 @@ private fun RowScope.MangaActionButton(
     color: Color,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    translationState: TranslationState? = null,
 ) {
     TextButton(
         onClick = onClick,
@@ -872,12 +886,22 @@ private fun RowScope.MangaActionButton(
         onLongClick = onLongClick,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(20.dp),
-            )
+            Box {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(20.dp),
+                )
+                if (translationState != null) {
+                    TranslationDot(
+                        state = translationState,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 12.dp),
+                    )
+                }
+            }
             Spacer(Modifier.height(4.dp))
             Text(
                 text = title,

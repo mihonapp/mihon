@@ -1,0 +1,13 @@
+import kotlin.Boolean;
+
+CREATE TABLE tap_to_translate(
+    manga_id INTEGER NOT NULL PRIMARY KEY,
+    is_enabled INTEGER AS Boolean,
+    english_manga_id INTEGER,
+    FOREIGN KEY(manga_id) REFERENCES manga (id)
+    ON DELETE CASCADE,
+    FOREIGN KEY(english_manga_id) REFERENCES manga (id)
+    ON DELETE SET NULL
+);
+
+CREATE INDEX tap_to_translate_english_manga_id_index ON tap_to_translate(english_manga_id);

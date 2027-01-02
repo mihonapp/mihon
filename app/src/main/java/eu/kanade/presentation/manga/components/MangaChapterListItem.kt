@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import eu.kanade.tachiyomi.data.coil.SourceImage
 import eu.kanade.tachiyomi.data.download.model.Download
+import eu.kanade.tachiyomi.ui.manga.TranslationState
 import me.saket.swipe.SwipeableActionsBox
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.BookmarkAdd
@@ -78,6 +79,7 @@ fun MangaChapterListItem(
     thumbnailRatio: Float,
     read: Boolean,
     readable: Boolean,
+    translationState: TranslationState?,
     bookmark: Boolean,
     selected: Boolean,
     downloadIndicatorEnabled: Boolean,
@@ -168,6 +170,9 @@ fun MangaChapterListItem(
                 ) {
                     var textHeight by remember { mutableIntStateOf(0) }
                     if (!read) UnreadDot(readable = readable)
+                    if (translationState != null) {
+                        TranslationDot(state = translationState, modifier = Modifier.padding(end = 4.dp))
+                    }
                     if (bookmark) {
                         Icon(
                             imageVector = MaterialSymbols.RoundedFilled.Bookmark,

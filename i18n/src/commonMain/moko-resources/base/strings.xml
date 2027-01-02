@@ -131,6 +131,7 @@
     <string name="action_display_show_tabs">Show category tabs</string>
     <string name="action_display_show_number_of_items">Show number of items</string>
     <string name="action_display_show_continue_reading_button">Continue reading button</string>
+    <string name="action_enable">Enable</string>
     <string name="action_disable">Disable</string>
     <string name="action_pin">Pin</string>
     <string name="action_unpin">Unpin</string>
@@ -1154,4 +1155,21 @@
     <string name="donationCampaign.paragraph3">Regardless, Mihon will continue to be maintained by me and the volunteers, and it will stay open source.</string>
     <string name="donationCampaign.contactPlatform">Discord</string>
     <string name="donationCampaign.dismiss">Dismiss</string>
+
+    <!-- Showing the English version of a speech bubble when it's tapped -->
+    <string name="tap_to_translate">Bubble translate</string>
+    <!-- Name of the library category that holds the English versions -->
+    <string name="tap_to_translate_category">tap-to-translate(Do Not Delete)</string>
+    <string name="tap_to_translate_description">Downloads the English version of this manga to replace the dialogue in a speech bubble when you tap it. It uses little storage and is deleted when the original chapter is deleted.</string>
+    <string name="tap_to_translate_english_version">English version: %s</string>
+    <string name="tap_to_translate_choose_version">Choose English version</string>
+    <string name="tap_to_translate_change_version">Change English version</string>
+    <string name="tap_to_translate_state_missing">No translation</string>
+    <string name="tap_to_translate_state_loading">Translation loading</string>
+    <string name="tap_to_translate_state_ready">Translation ready</string>
+    <string name="pref_tap_to_translate_default">Enable by default for</string>
+    <string name="tap_to_translate_default_categories">Selected categories</string>
+    <string name="tap_to_translate_default_downloaded">Downloaded chapters only</string>
+    <string name="pref_tap_to_translate_show_in_library">Show category in library</string>
+    <string name="tap_to_translate_info">Needs an installed extension that has the manga in English. Works in the paged reading modes.</string>
 </resources>
