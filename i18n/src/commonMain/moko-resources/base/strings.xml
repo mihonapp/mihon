@@ -821,7 +821,10 @@
     <string name="chapter_paused">Paused</string>
     <string name="show_title">Source title</string>
     <string name="show_chapter_number">Chapter number</string>
-    <string name="show_chapter_thumbnail">Chapter thumbnail</string>
+    <string name="show_chapter_thumbnail">Chapter thumbnails</string>
+    <string name="chapter_thumbnail_always">Always</string>
+    <string name="chapter_thumbnail_when_available">When available</string>
+    <string name="chapter_thumbnail_never">Never</string>
     <string name="sort_by_source">By source</string>
     <string name="sort_by_number">By chapter number</string>
     <string name="sort_by_upload_date">By upload date</string>
