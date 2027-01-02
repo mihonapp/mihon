@@ -14,6 +14,7 @@
     <string name="name">Name</string>
     <string name="categories">Categories</string>
     <string name="manga">Library entries</string>
+    <string name="volumes">Volumes</string>
     <string name="chapters">Chapters</string>
     <string name="track">Tracking</string>
     <string name="delete_downloaded">Delete downloaded</string>
@@ -864,6 +865,8 @@
     <string name="show_languages_summary">Every language shows when none is selected</string>
     <string name="confirm_tracker_update">Update trackers to chapter %d?</string>
     <string name="trackers_updated_summary">Trackers updated to chapter %d</string>
+    <string name="confirm_tracker_update_progress">Update trackers to %1$s?</string>
+    <string name="trackers_updated_progress">Trackers updated to %1$s</string>
 
     <!-- Tracking Screen -->
     <string name="manga_tracking_tab">Tracking</string>
@@ -887,6 +890,8 @@
     <string name="title">Title</string>
     <string name="status">Status</string>
     <string name="track_status">Status</string>
+    <string name="track_volume">Vol.</string>
+    <string name="track_chapter">Ch.</string>
     <string name="track_started_reading_date">Start date</string>
     <string name="track_finished_reading_date">Finish date</string>
     <string name="tracked_privately">Tracked privately</string>

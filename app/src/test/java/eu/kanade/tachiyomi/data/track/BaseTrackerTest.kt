@@ -66,7 +66,7 @@ class BaseTrackerTest {
     @ParameterizedTest
     @ValueSource(ints = [1, 5])
     fun `setting the first read chapter by hand starts the entry`(chapter: Int) = runTest {
-        tracker.setRemoteLastChapterRead(trackedEntry(PLAN_TO_READ), chapter)
+        tracker.setRemoteProgress(trackedEntry(PLAN_TO_READ), chapterNumber = chapter)
 
         val track = tracker.sentTracks.single()
         track.status shouldBe READING
@@ -76,7 +76,7 @@ class BaseTrackerTest {
 
     @Test
     fun `setting the first read chapter by hand keeps the start date`() = runTest {
-        tracker.setRemoteLastChapterRead(trackedEntry(PLAN_TO_READ, startDate = earlierDay), 1)
+        tracker.setRemoteProgress(trackedEntry(PLAN_TO_READ, startDate = earlierDay), chapterNumber = 1)
 
         tracker.sentTracks.single().startDate shouldBe earlierDay
     }
@@ -85,14 +85,14 @@ class BaseTrackerTest {
     fun `setting a later read chapter by hand sets no start date`() = runTest {
         val track = trackedEntry(READING).apply { last_chapter_read = 1.0 }
 
-        tracker.setRemoteLastChapterRead(track, 2)
+        tracker.setRemoteProgress(track, chapterNumber = 2)
 
         tracker.sentTracks.single().startDate shouldBe null
     }
 
     @Test
     fun `setting the first read chapter of a reread by hand sets no start date`() = runTest {
-        tracker.setRemoteLastChapterRead(trackedEntry(REREADING), 1)
+        tracker.setRemoteProgress(trackedEntry(REREADING), chapterNumber = 1)
 
         val track = tracker.sentTracks.single()
         track.status shouldBe REREADING
@@ -106,12 +106,46 @@ class BaseTrackerTest {
             total_chapters = 9
         }
 
-        tracker.setRemoteLastChapterRead(track, 9)
+        tracker.setRemoteProgress(track, chapterNumber = 9)
 
         val sentTrack = tracker.sentTracks.single()
         sentTrack.status shouldBe COMPLETED
         sentTrack.lastReadVolume shouldBe 2.0
         sentTrack.startDate shouldBe today
         sentTrack.finishDate shouldBe today
+    }
+
+    @Test
+    fun `setting the last volume by hand starts and completes the entry`() = runTest {
+        val track = trackedEntry(PLAN_TO_READ).apply {
+            total_volumes = 2
+            total_chapters = 9
+        }
+
+        tracker.setRemoteProgress(track, volumeNumber = 2)
+
+        val sentTrack = tracker.sentTracks.single()
+        sentTrack.status shouldBe COMPLETED
+        sentTrack.lastReadVolume shouldBe 2.0
+        sentTrack.lastReadChapter shouldBe 9.0
+        sentTrack.startDate shouldBe today
+        sentTrack.finishDate shouldBe today
+    }
+
+    @Test
+    fun `setting the last volume while reading chapters does not complete the entry`() = runTest {
+        val track = trackedEntry(READING).apply {
+            total_volumes = 5
+            total_chapters = 20
+            last_chapter_read = 17.0
+        }
+
+        tracker.setRemoteProgress(track, volumeNumber = 5)
+
+        val sentTrack = tracker.sentTracks.single()
+        sentTrack.status shouldBe READING
+        sentTrack.lastReadVolume shouldBe 5.0
+        sentTrack.lastReadChapter shouldBe 17.0
+        sentTrack.finishDate shouldBe null
     }
 }

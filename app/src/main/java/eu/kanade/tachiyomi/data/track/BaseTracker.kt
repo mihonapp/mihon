@@ -141,12 +141,7 @@ abstract class BaseTracker(
     override suspend fun setRemoteStatus(track: Track, status: Long) {
         track.status = status
         if (track.status == getCompletionStatus()) {
-            if (track.total_volumes != 0L) {
-                track.last_volume_read = maxOf(track.last_volume_read, track.total_volumes.toDouble())
-            }
-            if (track.total_chapters != 0L) {
-                track.last_chapter_read = track.total_chapters.toDouble()
-            }
+            track.fillCompletedProgress()
             if (track.finished_reading_date == null) {
                 track.finished_reading_date = toTrackDate(Clock.System.now())
             }
@@ -154,23 +149,32 @@ abstract class BaseTracker(
         updateRemote(track)
     }
 
-    override suspend fun setRemoteLastChapterRead(track: Track, chapterNumber: Int) {
-        if (
-            track.last_chapter_read == 0.0 &&
-            track.last_chapter_read < chapterNumber &&
-            track.status != getRereadingStatus()
-        ) {
+    override suspend fun setRemoteProgress(
+        track: Track,
+        volumeNumber: Int?,
+        chapterNumber: Int?,
+    ) {
+        val hasProgress = track.last_volume_read > 0.0 || track.last_chapter_read > 0.0
+        val isAdvancing = (volumeNumber != null && volumeNumber > track.last_volume_read) ||
+            (chapterNumber != null && chapterNumber > track.last_chapter_read)
+        if (!hasProgress && isAdvancing && track.status != getRereadingStatus()) {
             track.status = getReadingStatus()
             if (supportsReadingDates && track.started_reading_date == null) {
                 track.started_reading_date = toTrackDate(Clock.System.now())
             }
         }
-        track.last_chapter_read = chapterNumber.toDouble()
-        if (track.total_chapters != 0L && track.last_chapter_read.toLong() == track.total_chapters) {
+        if (volumeNumber != null) track.last_volume_read = volumeNumber.toDouble()
+        if (chapterNumber != null) track.last_chapter_read = chapterNumber.toDouble()
+        val completedChapter = chapterNumber != null &&
+            track.total_chapters > 0 &&
+            track.last_chapter_read.toLong() == track.total_chapters
+        val completedVolume = volumeNumber != null &&
+            track.total_volumes > 0 &&
+            track.last_chapter_read == 0.0 &&
+            track.last_volume_read.toLong() == track.total_volumes
+        if (completedChapter || completedVolume) {
             track.status = getCompletionStatus()
-            if (track.total_volumes != 0L) {
-                track.last_volume_read = maxOf(track.last_volume_read, track.total_volumes.toDouble())
-            }
+            track.fillCompletedProgress()
             track.finished_reading_date = toTrackDate(Clock.System.now())
         }
         updateRemote(track)
@@ -194,6 +198,15 @@ abstract class BaseTracker(
     override suspend fun setRemotePrivate(track: Track, private: Boolean) {
         track.private = private
         updateRemote(track)
+    }
+
+    private fun Track.fillCompletedProgress() {
+        if (total_volumes > 0) {
+            last_volume_read = maxOf(last_volume_read, total_volumes.toDouble())
+        }
+        if (total_chapters > 0) {
+            last_chapter_read = maxOf(last_chapter_read, total_chapters.toDouble())
+        }
     }
 
     private suspend fun updateRemote(track: Track): Unit = withContext(Dispatchers.IO) {

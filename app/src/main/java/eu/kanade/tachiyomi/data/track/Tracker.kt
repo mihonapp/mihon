@@ -98,7 +98,11 @@ interface Tracker {
 
     suspend fun setRemoteStatus(track: Track, status: Long)
 
-    suspend fun setRemoteLastChapterRead(track: Track, chapterNumber: Int)
+    suspend fun setRemoteProgress(
+        track: Track,
+        volumeNumber: Int? = null,
+        chapterNumber: Int? = null,
+    )
 
     suspend fun setRemoteScore(track: Track, scoreString: String)
 
