@@ -78,7 +78,6 @@ class ExtensionManager(
     // Every store's listing, since more than one store can list the same extension
     private val availableExtensionListFlow = MutableStateFlow(emptyList<Extension.Available>())
 
-    // Keys of the stores whose listing failed in the last fetch, so a missing extension may still be listed
     @Volatile
     private var failedSigningKeys = emptySet<String>()
 
@@ -378,8 +377,7 @@ class ExtensionManager(
 
     /**
      * Derives what the store listings say about every installed extension, loaded or not. Without any
-     * listing there's nothing to derive from, so they're left as they are rather than marked obsolete,
-     * and so is an extension whose store's listing failed.
+     * listing there's nothing to derive from, so they're left as they are rather than marked obsolete.
      */
     private fun refreshStatuses() {
         val available = availableExtensionListFlow.value
