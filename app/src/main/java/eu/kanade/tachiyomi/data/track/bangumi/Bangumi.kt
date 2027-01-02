@@ -7,6 +7,7 @@ import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.BaseTracker
+import eu.kanade.tachiyomi.data.track.RefreshableProfileTracker
 import eu.kanade.tachiyomi.data.track.TrackerDependencies
 import eu.kanade.tachiyomi.data.track.bangumi.dto.BGMOAuth
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
@@ -19,7 +20,8 @@ import tachiyomi.domain.track.model.Track as DomainTrack
 class Bangumi(
     dependencies: TrackerDependencies,
     private val json: Json,
-) : BaseTracker(5L, "Bangumi", dependencies) {
+) : BaseTracker(5L, "Bangumi", dependencies),
+    RefreshableProfileTracker {
 
     private val interceptor by lazy { BangumiInterceptor(this, json) }
 

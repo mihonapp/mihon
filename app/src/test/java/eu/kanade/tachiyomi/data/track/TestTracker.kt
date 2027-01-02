@@ -67,8 +67,6 @@ class TestTracker : BaseTracker(
 
     override suspend fun login(username: String, password: String) = throw UnsupportedOperationException()
 
-    override suspend fun updateUserConfig() = throw UnsupportedOperationException()
-
     companion object {
         const val READING = 1L
         const val COMPLETED = 2L

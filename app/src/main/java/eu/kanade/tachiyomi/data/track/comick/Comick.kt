@@ -8,6 +8,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.BaseTracker
 import eu.kanade.tachiyomi.data.track.DeletableTracker
+import eu.kanade.tachiyomi.data.track.RefreshableProfileTracker
 import eu.kanade.tachiyomi.data.track.TrackerDependencies
 import eu.kanade.tachiyomi.data.track.comick.dto.ComickOAuth
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
@@ -21,7 +22,8 @@ class Comick(
     dependencies: TrackerDependencies,
     private val json: Json,
 ) : BaseTracker(12L, "Comick", dependencies),
-    DeletableTracker {
+    DeletableTracker,
+    RefreshableProfileTracker {
 
     private val interceptor by lazy { ComickInterceptor(this, json) }
     private val api by lazy { ComickApi(id, client, interceptor, json) }

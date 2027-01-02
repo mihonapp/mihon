@@ -8,6 +8,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.BaseTracker
 import eu.kanade.tachiyomi.data.track.DeletableTracker
+import eu.kanade.tachiyomi.data.track.RefreshableProfileTracker
 import eu.kanade.tachiyomi.data.track.TrackerDependencies
 import eu.kanade.tachiyomi.data.track.kitsu.dto.KitsuOAuth
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
@@ -24,7 +25,8 @@ class Kitsu(
     private val dependencies: TrackerDependencies,
     private val json: Json,
 ) : BaseTracker(3L, "Kitsu", dependencies),
-    DeletableTracker {
+    DeletableTracker,
+    RefreshableProfileTracker {
 
     private data class RatingSystem(
         val name: String,

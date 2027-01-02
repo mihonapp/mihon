@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.BaseTracker
 import eu.kanade.tachiyomi.data.track.DeletableTracker
+import eu.kanade.tachiyomi.data.track.RefreshableProfileTracker
 import eu.kanade.tachiyomi.data.track.TrackerDependencies
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALOAuth
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
@@ -22,7 +23,8 @@ class Anilist(
     private val dependencies: TrackerDependencies,
     private val json: Json,
 ) : BaseTracker(2L, "AniList", dependencies),
-    DeletableTracker {
+    DeletableTracker,
+    RefreshableProfileTracker {
 
     companion object {
         const val READING = 1L
