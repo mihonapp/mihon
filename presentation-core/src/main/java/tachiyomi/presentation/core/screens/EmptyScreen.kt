@@ -52,6 +52,7 @@ fun EmptyScreen(
     message: String,
     modifier: Modifier = Modifier,
     actions: List<EmptyScreenAction>? = null,
+    content: @Composable () -> Unit = {},
 ) {
     val face = remember { getRandomErrorFace() }
     Column(
@@ -95,6 +96,8 @@ fun EmptyScreen(
                 }
             }
         }
+
+        content()
     }
 }
 
