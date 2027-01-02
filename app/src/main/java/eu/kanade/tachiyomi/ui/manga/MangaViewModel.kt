@@ -1137,6 +1137,7 @@ class MangaViewModel(
         data object SettingsSheet : Dialog
         data object FullCover : Dialog
         data object DetailsSheet : Dialog
+        data class ChapterInfo(val item: ChapterList.Item) : Dialog
     }
 
     fun dismissDialog() {
@@ -1157,6 +1158,10 @@ class MangaViewModel(
 
     fun showDetailsSheet() {
         dialog.value = Dialog.DetailsSheet
+    }
+
+    fun showChapterInfo(item: ChapterList.Item) {
+        dialog.value = Dialog.ChapterInfo(item)
     }
 
     fun showMigrateDialog(duplicate: Manga) {

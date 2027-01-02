@@ -20,7 +20,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.manga.components.ChapterAccessLabel
+import eu.kanade.presentation.manga.components.ChapterLanguageLabel
 import eu.kanade.presentation.manga.components.MangaCover
+import eu.kanade.presentation.manga.components.shortVolumeTitle
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.util.lang.toTimestampString
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -32,12 +35,15 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 private val HistoryItemHeight = 96.dp
 
 @Composable
 fun HistoryItem(
     history: HistoryWithRelations,
+    now: Instant,
     timeFormatter: DateTimeFormatter,
     onClickCover: () -> Unit,
     onClickResume: () -> Unit,
@@ -73,20 +79,30 @@ fun HistoryItem(
             val readAt = remember(timeFormatter, history.readAt) {
                 history.readAt?.toTimestampString(timeFormatter) ?: ""
             }
-            val chapterNumber = history.chapterNumber
-            Text(
-                text = if (chapterNumber != null) {
-                    stringResource(
-                        MR.strings.recent_manga_time,
-                        chapterNumber,
-                        readAt,
-                    )
-                } else {
-                    readAt
-                },
+            Row(
                 modifier = Modifier.padding(top = 4.dp),
-                style = textStyle,
-            )
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ChapterAccessLabel(
+                    contentAccess = history.contentAccess,
+                    now = now,
+                    isShort = true,
+                    modifier = Modifier.padding(end = 4.dp),
+                )
+                history.chapterLanguage?.let {
+                    ChapterLanguageLabel(language = it, modifier = Modifier.padding(end = 4.dp))
+                }
+                val number = history.chapterNumber
+                val volumeTitle = shortVolumeTitle(history.chapterVolume, number)
+                Text(
+                    text = when {
+                        volumeTitle != null -> stringResource(MR.strings.recent_manga_volume_time, volumeTitle, readAt)
+                        number != null -> stringResource(MR.strings.recent_manga_time, number, readAt)
+                        else -> readAt
+                    },
+                    style = textStyle,
+                )
+            }
         }
 
         if (!history.coverData.isMangaFavorite) {
@@ -119,6 +135,7 @@ private fun HistoryItemPreviews(
         Surface {
             HistoryItem(
                 history = historyWithRelations,
+                now = Clock.System.now(),
                 timeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT),
                 onClickCover = {},
                 onClickResume = {},

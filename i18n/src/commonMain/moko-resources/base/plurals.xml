@@ -115,6 +115,11 @@
         <item quantity="other">%1$d new chapters</item>
     </plurals>
 
+    <plurals name="notification_volumes_and_more">
+        <item quantity="one">%1$s and %2$d more</item>
+        <item quantity="other">%1$s and %2$d more</item>
+    </plurals>
+
     <plurals name="notification_chapters_multiple_and_more">
         <item quantity="one">Chapters %1$s and 1 more</item>
         <item quantity="other">Chapters %1$s and %2$d more</item>

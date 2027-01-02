@@ -242,7 +242,7 @@ private fun Count(
 }
 
 @Composable
-private fun IconText(
+internal fun IconText(
     icon: ImageVector,
     text: String,
     modifier: Modifier = Modifier,
