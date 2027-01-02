@@ -180,7 +180,7 @@ private fun AltTitles(altTitles: List<String>) {
 }
 
 @Composable
-private fun ExtraInfoRows(extraInfo: List<ExtraInfo>) {
+internal fun ExtraInfoRows(extraInfo: List<ExtraInfo>) {
     SelectionContainer(modifier = Modifier.padding(horizontal = SettingsItemsPaddings.Horizontal)) {
         Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
             extraInfo.forEach {

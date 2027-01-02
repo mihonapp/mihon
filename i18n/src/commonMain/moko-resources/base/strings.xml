@@ -827,8 +827,12 @@
     <string name="chapter_thumbnail_when_available">When available</string>
     <string name="chapter_thumbnail_never">Never</string>
     <string name="chapter_locked">Locked</string>
-    <!-- "Free in 3d" -->
+    <string name="chapter_unlocked">Unlocked</string>
     <string name="chapter_free_in">Free in %1$s</string>
+    <string name="chapter_info">Info</string>
+    <string name="chapter_info_note">Note</string>
+    <string name="chapter_info_scanlators">Scanlators</string>
+    <string name="chapter_info_uploaded">Uploaded</string>
     <string name="sort_by_source">By source</string>
     <string name="sort_by_number">By chapter number</string>
     <string name="sort_by_upload_date">By upload date</string>
@@ -938,7 +942,7 @@
     <string name="updates_last_update_info_just_now">Just now</string>
     <string name="relative_time_span_never">Never</string>
     <string name="action_view_upcoming">View Upcoming Updates</string>
-    <string name="action_filter_excluded_scanlators">Filter excluded scanlators</string>
+    <string name="action_filter_excluded_scanlators">Filter scanlators and languages</string>
     <string name="pref_filter_update_categories_details">Updates in excluded categories will not be shown even if they are also in any included categories.</string>
 
     <!-- Upcoming -->
@@ -949,6 +953,10 @@
 
     <!-- History -->
     <string name="recent_manga_time">Ch. %1$s - %2$s</string>
+    <string name="recent_manga_volume_time">%1$s - %2$s</string>
+    <string name="volume_short">Vol. %1$s</string>
+    <string name="chapter_short">Ch. %1$s</string>
+    <string name="volume_chapter_short">Vol. %1$s Ch. %2$s</string>
     <string name="pref_clear_history">Clear history</string>
     <string name="clear_history_completed">History deleted</string>
     <string name="clear_history_confirmation">Are you sure? All history will be lost.</string>
