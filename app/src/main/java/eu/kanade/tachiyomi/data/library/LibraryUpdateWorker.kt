@@ -20,6 +20,7 @@ import androidx.work.WorkQuery
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dev.zacsweers.metro.Inject
+import eu.kanade.domain.chapter.interactor.ExcludeLockedChapters
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.source.model.UpdateStrategy
@@ -94,6 +95,8 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
 
     @Inject private lateinit var getLibraryManga: GetLibraryManga
 
+    @Inject private lateinit var excludeLockedChapters: ExcludeLockedChapters
+
     @Inject private lateinit var getManga: GetManga
 
     @Inject private lateinit var fetchInterval: FetchInterval
@@ -166,7 +169,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
      * @param categoryId the ID of the category to update, or -1 if no category specified.
      */
     private suspend fun addMangaToQueue(categoryId: Long) {
-        val libraryManga = getLibraryManga.await()
+        val libraryManga = excludeLockedChapters.await(getLibraryManga.await())
 
         val listToUpdate = if (categoryId != -1L) {
             libraryManga.filter { categoryId in it.categories }

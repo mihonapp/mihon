@@ -86,6 +86,21 @@
         <item quantity="other">%1$s votes</item>
     </plurals>
 
+    <plurals name="chapters_locked">
+        <item quantity="one">This chapter is locked</item>
+        <item quantity="other">These chapters are locked</item>
+    </plurals>
+
+    <plurals name="chapters_partly_locked">
+        <item quantity="one">%1$d of %2$d chapters is locked</item>
+        <item quantity="other">%1$d of %2$d chapters are locked</item>
+    </plurals>
+
+    <plurals name="confirm_download_locked_chapters">
+        <item quantity="one">Do you want to attempt to download it anyway? This only works if the source lets you read it.</item>
+        <item quantity="other">Do you want to attempt to download them anyway? This only works if the source lets you read them.</item>
+    </plurals>
+
     <plurals name="missing_chapters_warning">
         <item quantity="one">Skipping %d chapter, either the source is missing it or it has been filtered out</item>
         <item quantity="other">Skipping %d chapters, either the source is missing them or they have been filtered out</item>

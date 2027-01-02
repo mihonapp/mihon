@@ -59,7 +59,7 @@ class ChapterRepositoryImpl(
                     remoteNumber = chapter.number,
                     remoteLanguage = chapter.language,
                     remoteContentAccess = chapter.contentAccess.code.toLong(),
-                    remoteUnlockAt = (chapter.contentAccess as? ContentAccess.Scheduled)?.unlockAt,
+                    remoteUnlockAt = chapter.contentAccess.unlockAt,
                     remoteNote = chapter.note,
                     remoteThumbnail = chapter.thumbnail,
                     remoteStats = chapter.stats,
@@ -83,7 +83,7 @@ class ChapterRepositoryImpl(
                     remoteNumber = chapterUpdate.number,
                     remoteLanguage = chapterUpdate.language,
                     remoteContentAccess = chapterUpdate.contentAccess.code.toLong(),
-                    remoteUnlockAt = (chapterUpdate.contentAccess as? ContentAccess.Scheduled)?.unlockAt,
+                    remoteUnlockAt = chapterUpdate.contentAccess.unlockAt,
                     remoteNote = chapterUpdate.note,
                     remoteThumbnail = chapterUpdate.thumbnail,
                     remoteStats = chapterUpdate.stats,
@@ -92,6 +92,7 @@ class ChapterRepositoryImpl(
                     remoteDateUpload = chapterUpdate.dateUpload,
                     id = chapterUpdate.id,
                     remoteMemo = chapterUpdate.memo,
+                    stateDateFetch = chapterUpdate.dateFetch,
                 )
             }
             stored
@@ -162,6 +163,12 @@ class ChapterRepositoryImpl(
         return database.chapterQueries
             .getBookmarkedChaptersByMangaId(mangaId, ::mapChapter)
             .awaitAsList()
+    }
+
+    override fun getLockedUnreadLibraryChaptersAsFlow(): Flow<List<Chapter>> {
+        return database.chapterQueries
+            .getLockedUnreadLibraryChapters(::mapChapter)
+            .subscribeToList()
     }
 
     override suspend fun getChapterById(id: Long): Chapter? {

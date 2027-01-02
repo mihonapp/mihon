@@ -28,6 +28,7 @@ import eu.kanade.presentation.manga.EditCoverAction
 import eu.kanade.presentation.manga.MangaScreen
 import eu.kanade.presentation.manga.components.DeleteChaptersDialog
 import eu.kanade.presentation.manga.components.LanguageFilterDialog
+import eu.kanade.presentation.manga.components.LockedChaptersDialog
 import eu.kanade.presentation.manga.components.MangaCoverDialog
 import eu.kanade.presentation.manga.components.MangaDetailsSheet
 import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
@@ -216,6 +217,15 @@ fun MangaScreen(
                 },
             )
         }
+        is MangaViewModel.Dialog.LockedChapters -> {
+            LockedChaptersDialog(
+                lockedCount = dialog.lockedCount,
+                totalCount = dialog.chapters.size,
+                onDismissRequest = onDismissRequest,
+                onInclude = { viewModel.startDownload(dialog.chapters, startNow = false) },
+                onLeaveOut = { viewModel.startDownload(dialog.readableChapters, startNow = false) },
+            )
+        }
 
         is MangaViewModel.Dialog.DuplicateManga -> {
             DuplicateMangaDialog(
@@ -243,6 +253,8 @@ fun MangaScreen(
             onDownloadFilterChanged = viewModel::setDownloadedFilter,
             onUnreadFilterChanged = viewModel::setUnreadFilter,
             onBookmarkedFilterChanged = viewModel::setBookmarkedFilter,
+            onLockedFilterChanged = viewModel::setLockedFilter
+                .takeIf { successState.canFilterLocked },
             onSortModeChanged = viewModel::setSorting,
             onDisplayModeChanged = viewModel::setDisplayMode,
             onSetAsDefault = viewModel::setCurrentSettingsAsDefault,

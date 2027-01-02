@@ -49,6 +49,7 @@ fun ChapterSettingsDialog(
     onDownloadFilterChanged: (TriState) -> Unit,
     onUnreadFilterChanged: (TriState) -> Unit,
     onBookmarkedFilterChanged: (TriState) -> Unit,
+    onLockedFilterChanged: ((TriState) -> Unit)?,
     scanlatorFilterActive: Boolean,
     onScanlatorFilterClicked: (() -> Unit),
     languageFilterActive: Boolean,
@@ -105,6 +106,8 @@ fun ChapterSettingsDialog(
                         onUnreadFilterChanged = onUnreadFilterChanged,
                         bookmarkedFilter = manga?.bookmarkedFilter ?: TriState.DISABLED,
                         onBookmarkedFilterChanged = onBookmarkedFilterChanged,
+                        lockedFilter = manga?.lockedFilter ?: TriState.DISABLED,
+                        onLockedFilterChanged = onLockedFilterChanged,
                         scanlatorFilterActive = scanlatorFilterActive,
                         onScanlatorFilterClicked = onScanlatorFilterClicked,
                         languageFilterActive = languageFilterActive,
@@ -137,6 +140,8 @@ private fun ColumnScope.FilterPage(
     onUnreadFilterChanged: (TriState) -> Unit,
     bookmarkedFilter: TriState,
     onBookmarkedFilterChanged: (TriState) -> Unit,
+    lockedFilter: TriState,
+    onLockedFilterChanged: ((TriState) -> Unit)?,
     scanlatorFilterActive: Boolean,
     onScanlatorFilterClicked: (() -> Unit),
     languageFilterActive: Boolean,
@@ -157,6 +162,13 @@ private fun ColumnScope.FilterPage(
         state = bookmarkedFilter,
         onClick = onBookmarkedFilterChanged,
     )
+    if (onLockedFilterChanged != null) {
+        TriStateItem(
+            label = stringResource(MR.strings.chapter_locked),
+            state = lockedFilter,
+            onClick = onLockedFilterChanged,
+        )
+    }
     DialogFilterItem(
         label = stringResource(MR.strings.scanlator),
         icon = MaterialSymbols.Rounded.Group,
