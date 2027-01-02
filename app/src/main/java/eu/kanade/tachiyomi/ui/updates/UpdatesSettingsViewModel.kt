@@ -35,6 +35,18 @@ class UpdatesSettingsViewModel(
         }
     }
 
+    fun resetFilter() {
+        with(updatesPreferences) {
+            filterDownloaded.delete()
+            filterUnread.delete()
+            filterStarted.delete()
+            filterBookmarked.delete()
+            filterExcludedScanlators.delete()
+            filterIncludedCategories.delete()
+            filterExcludedCategories.delete()
+        }
+    }
+
     fun toggleFilter(preference: (UpdatesPreferences) -> Preference<TriState>) {
         preference(updatesPreferences).getAndSet {
             it.next()
