@@ -4,6 +4,7 @@ import android.content.Context
 import eu.kanade.domain.chapter.model.toSChapter
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.DownloadProvider
+import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.reader.model.LockedPage
@@ -12,6 +13,7 @@ import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.viewer.bubble.EnglishChapter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import mihon.core.archive.archiveReader
 import mihon.core.archive.epubReader
@@ -158,6 +160,10 @@ class ChapterLoader(
         if (!isTranslated) return null
         return EnglishChapter {
             findEnglishChapters.await(manga, listOf(chapter.chapter))?.let { english ->
+                // Loading it here too would use twice the data and slow down the download
+                downloadManager.getQueuedDownloadOrNull(english.chapters.first().id)
+                    ?.statusFlow
+                    ?.first { it != Download.State.DOWNLOADING }
                 getPageLoader(
                     chapter = ReaderChapter(english.chapters.first()),
                     manga = english.manga,

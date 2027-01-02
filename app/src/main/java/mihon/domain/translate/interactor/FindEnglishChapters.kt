@@ -7,17 +7,15 @@ import dev.zacsweers.metro.SingleIn
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.online.HttpSource
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeoutOrNull
-import logcat.LogPriority
+import kotlinx.coroutines.withTimeout
 import mihon.domain.source.interactor.UpdateMangaFromRemote
 import mihon.domain.translate.model.findSameChapter
 import mihon.domain.translate.model.isEnglishLanguage
 import mihon.domain.translate.repository.TapToTranslateRepository
 import mihon.feature.migration.list.search.SmartSourceSearchEngine
-import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.interactor.GetManga
@@ -59,11 +57,12 @@ class FindEnglishChapters(
         val englishManga = getEnglishManga(manga) ?: return null
         var found = findStoredChapters(englishManga, originals)
         if (found.size < originals.size && lastUpdates.startAttempt(englishManga.id)) {
-            val _ = updateMangaFromRemote(
+            val update = updateMangaFromRemote(
                 manga = englishManga,
                 updateDetails = !englishManga.initialized,
                 updateChapters = true,
             )
+            if (update.isFailure) lastUpdates.remove(englishManga.id)
             found = findStoredChapters(englishManga, originals)
         }
         if (found.isEmpty()) return null
@@ -80,7 +79,15 @@ class FindEnglishChapters(
         repository.getChoice(manga.id).englishMangaId?.let { return getManga.await(it) }
         if (!lastSearches.startAttempt(manga.id)) return null
         return getEnglishSources()
-            .firstNotNullOfOrNull { searchIn(it, manga) }
+            .firstNotNullOfOrNull { source ->
+                try {
+                    searchIn(source, manga)
+                } catch (_: TimeoutCancellationException) {
+                    // A slow connection doesn't mean there is none
+                    lastSearches.remove(manga.id)
+                    null
+                }
+            }
             ?.let { networkToLocalManga(it) }
             ?.also { repository.setEnglishManga(manga.id, it.id) }
     }
@@ -94,18 +101,11 @@ class FindEnglishChapters(
     }
 
     private suspend fun searchIn(source: Source, manga: Manga): Manga? {
-        return try {
-            withTimeoutOrNull(SEARCH_TIMEOUT) {
-                SmartSourceSearchEngine(extraSearchParams = null)
-                    .search(source, manga, deepSearchMode = false)
-                    // The engine accepts a single result whatever its title is
-                    ?.takeIf { hasSameTitle(manga, it) }
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            logcat(LogPriority.ERROR, e) { "Failed to search ${source.name} for an English version" }
-            null
+        return withTimeout(SEARCH_TIMEOUT) {
+            SmartSourceSearchEngine(extraSearchParams = null)
+                .search(source, manga, deepSearchMode = false)
+                // The engine accepts a single result whatever its title is
+                ?.takeIf { hasSameTitle(manga, it) }
         }
     }
 

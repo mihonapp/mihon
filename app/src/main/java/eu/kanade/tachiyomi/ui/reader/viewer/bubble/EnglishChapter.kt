@@ -4,6 +4,7 @@ import ca.mpreg.imagedecoder.ImageDecoder
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.loader.PageLoader
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -30,7 +31,27 @@ class EnglishChapter(private val findLoader: suspend () -> PageLoader?) {
 
     /** Finds the page with the same art as the one at [index], which looks like [thumbnail]. */
     suspend fun findPage(index: Int, thumbnail: PageThumbnail): EnglishPage? = mutex.withLock {
+        try {
+            findLoadedPage(index, thumbnail)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Looked for again the next time, as it can be downloaded by then
+            loader?.recycle()
+            loader = null
+            pages = null
+            thumbnails.clear()
+            throw e
+        }
+    }
+
+    private suspend fun findLoadedPage(index: Int, thumbnail: PageThumbnail): EnglishPage? {
         val pages = pages ?: loadPages().also { pages = it }
+        // One after another is slow online, and most of them are needed anyway
+        shiftsToTry().take(PAGES_AT_ONCE)
+            .mapNotNull { pages.getOrNull(index + it) }
+            .filter { it.status == Page.State.Queue }
+            .forEach { loader!!.loadPage(it) }
         for (shift in shiftsToTry()) {
             val page = pages.getOrNull(index + shift) ?: continue
             val pageThumbnail = thumbnails.getOrPut(page) { decode(page).thumbnail() }
@@ -40,7 +61,7 @@ class EnglishChapter(private val findLoader: suspend () -> PageLoader?) {
                 return EnglishPage(decode(page), alignment)
             }
         }
-        null
+        return null
     }
 
     fun recycle() {
@@ -74,6 +95,7 @@ class EnglishChapter(private val findLoader: suspend () -> PageLoader?) {
 class EnglishPage(val image: PageBitmap, val alignment: PageAlignment)
 
 private const val MAX_SHIFT = 6
+private const val PAGES_AT_ONCE = 7
 
 // The same page in two scans scores above 0.65, and different pages stay below 0.5
 private const val MIN_SCORE = 0.58f

@@ -14,6 +14,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
@@ -22,6 +23,7 @@ import logcat.LogPriority
 import okio.Buffer
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.logcat
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * View of the ViewPager that contains a page of a chapter.
@@ -192,24 +194,27 @@ class PagerPageHolder(
 
     private suspend fun loadBubbles(source: Buffer, cropBorders: Boolean) {
         val englishChapter = page.chapter.englishChapter ?: return
-        val bubbles = try {
-            withContext(Dispatchers.Default) {
-                loadPageBubbles(
-                    image = source.inputStream(),
-                    pageIndex = page.index,
-                    englishChapter = englishChapter,
-                    cropBorders = cropBorders,
-                    detector = viewer.graph.speechBubbleDetector,
-                )
+        repeat(MAX_BUBBLE_ATTEMPTS) {
+            try {
+                val bubbles = withContext(Dispatchers.Default) {
+                    loadPageBubbles(
+                        image = source.peek().inputStream(),
+                        pageIndex = page.index,
+                        englishChapter = englishChapter,
+                        cropBorders = cropBorders,
+                        detector = viewer.graph.speechBubbleDetector,
+                    )
+                }
+                setBubbles(bubbles)
+                return
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The page itself can still be read while the connection comes back
+                logcat(LogPriority.ERROR, e)
+                delay(BUBBLE_RETRY_DELAY)
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // The page itself can still be read
-            logcat(LogPriority.ERROR, e)
-            return
         }
-        setBubbles(bubbles)
     }
 
     /**
@@ -262,3 +267,6 @@ class PagerPageHolder(
         errorLayout = null
     }
 }
+
+private const val MAX_BUBBLE_ATTEMPTS = 5
+private val BUBBLE_RETRY_DELAY = 5.seconds
