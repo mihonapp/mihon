@@ -31,6 +31,7 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
             when (uri.host) {
                 "anilist-auth" -> handleAniList(data["access_token"])
                 "comick-auth" -> handleComick(data["code"], data["state"])
+                "panelfall-auth" -> handlePanelfall(data["code"], data["state"])
                 "bangumi-auth" -> handleBangumi(data["code"])
                 "mangabaka-auth" -> handleMangaBaka(data["code"], data["state"])
                 "myanimelist-auth" -> handleMyAnimeList(data["code"])
@@ -77,6 +78,22 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
             }
         } else {
             trackerManager.comick.logout()
+        }
+    }
+
+    private suspend fun handlePanelfall(code: String?, state: String?) {
+        if (state == null) {
+            logcat(LogPriority.WARN) { "Did not receive state parameter from Panelfall OAuth" }
+            return
+        }
+        if (code != null) {
+            if (!trackerManager.panelfall.verifyOAuthState(state)) {
+                logcat(LogPriority.WARN) { "Received wrong OAuth state back from Panelfall" }
+                return
+            }
+            trackerManager.panelfall.login(code)
+        } else {
+            trackerManager.panelfall.logout()
         }
     }
 
