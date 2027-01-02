@@ -39,6 +39,7 @@ import mihon.feature.migration.list.models.MigratingManga.SearchResult
 import mihon.feature.migration.list.search.SmartSourceSearchEngine
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChapterSummaryByMangaId
+import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.manga.model.Manga
@@ -107,7 +108,7 @@ class MigrationListViewModel(
 
     private suspend fun getChapterInfo(id: Long) = getChapterSummaryByMangaId.await(id).let { summary ->
         ChapterInfo(
-            latestChapter = summary.latestChapterNumber,
+            latestChapter = summary.latestChapter,
             chapterCount = summary.chapterCount.toInt(),
         )
     }
@@ -152,7 +153,9 @@ class MigrationListViewModel(
                             }
                         }
                             .mapNotNull { it.await() }
-                            .maxByOrNull { it.second.latestChapter ?: 0.0 }
+                            .maxWithOrNull(
+                                compareBy(latestChapterComparator) { it.second.latestChapter },
+                            )
                     } else {
                         sources.forEach { source ->
                             val result = searchSource(manga.manga, source, deepSearchMode)
@@ -182,7 +185,7 @@ class MigrationListViewModel(
             }
             if (result != null &&
                 hideWithoutUpdates &&
-                (result.second.latestChapter ?: 0.0) <= (manga.latestChapter ?: 0.0)
+                latestChapterComparator.compare(result.second.latestChapter, manga.latestChapter) <= 0
             ) {
                 removeManga(manga)
             }
@@ -359,8 +362,8 @@ class MigrationListViewModel(
         state.update { it.copy(dialog = null) }
     }
 
-    data class ChapterInfo(
-        val latestChapter: Double?,
+    private data class ChapterInfo(
+        val latestChapter: Chapter?,
         val chapterCount: Int,
     )
 
@@ -377,5 +380,11 @@ class MigrationListViewModel(
         val dialog: Dialog? = null,
     ) {
         val mangaIds: List<Long> = items.map { it.manga.id }
+    }
+
+    private companion object {
+        val latestChapterComparator: Comparator<Chapter?> = nullsFirst(
+            compareBy<Chapter>({ it.number != null }, { it.number }, { it.volume }),
+        )
     }
 }
