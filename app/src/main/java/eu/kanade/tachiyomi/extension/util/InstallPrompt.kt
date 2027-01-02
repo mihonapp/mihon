@@ -7,9 +7,7 @@ import androidx.lifecycle.withStarted
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Runs [open] once the app is on screen, since Android silently drops screens opened from the background.
- */
+// Android silently drops screens opened from the background
 suspend fun openInstallPrompt(open: () -> Unit) {
     val processInfo = RunningAppProcessInfo().also(ActivityManager::getMyMemoryState)
     // The lifecycle takes a moment to notice that the app was left

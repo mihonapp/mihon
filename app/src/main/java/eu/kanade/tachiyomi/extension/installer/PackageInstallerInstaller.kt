@@ -146,7 +146,6 @@ class PackageInstallerInstaller(private val service: ExtensionInstallService) : 
 
     private fun abandonActiveSession() {
         activeSession?.let { (_, sessionId) ->
-            // Fails when the session is already finished or abandoned
             val _ = runCatching { packageInstaller.abandonSession(sessionId) }
         }
     }
