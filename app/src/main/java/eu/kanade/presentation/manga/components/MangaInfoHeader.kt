@@ -98,6 +98,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.automirroredrounded.KeyboardArrowRight
 import mihon.icons.materialsymbols.rounded.Check
 import mihon.icons.materialsymbols.rounded.Favorite
 import mihon.icons.materialsymbols.rounded.HourglassEmpty
@@ -218,6 +219,7 @@ fun MangaInfoBox(
     sourceName: String,
     isStubSource: Boolean,
     onCoverClick: () -> Unit,
+    onDetailsClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     onTitlePlaced: (distanceToAppBar: Float) -> Unit = {},
@@ -267,6 +269,7 @@ fun MangaInfoBox(
                     sourceName = sourceName,
                     isStubSource = isStubSource,
                     onCoverClick = onCoverClick,
+                    onDetailsClick = onDetailsClick,
                     doSearch = doSearch,
                     onTitlePlaced = onTitlePlaced,
                 )
@@ -278,6 +281,7 @@ fun MangaInfoBox(
                     sourceName = sourceName,
                     isStubSource = isStubSource,
                     onCoverClick = onCoverClick,
+                    onDetailsClick = onDetailsClick,
                     doSearch = doSearch,
                 )
             }
@@ -463,6 +467,7 @@ private fun MangaAndSourceTitlesLarge(
     sourceName: String,
     isStubSource: Boolean,
     onCoverClick: () -> Unit,
+    onDetailsClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
 ) {
     Column(
@@ -483,6 +488,8 @@ private fun MangaAndSourceTitlesLarge(
         Spacer(modifier = Modifier.height(16.dp))
         MangaContentInfo(
             title = manga.title,
+            altTitles = manga.altTitles,
+            onAltTitlesClick = onDetailsClick,
             author = manga.author,
             artist = manga.artist,
             status = manga.status,
@@ -503,6 +510,7 @@ private fun MangaAndSourceTitlesSmall(
     sourceName: String,
     isStubSource: Boolean,
     onCoverClick: () -> Unit,
+    onDetailsClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
     onTitlePlaced: (distanceToAppBar: Float) -> Unit,
 ) {
@@ -532,6 +540,8 @@ private fun MangaAndSourceTitlesSmall(
         ) {
             MangaContentInfo(
                 title = manga.title,
+                altTitles = manga.altTitles,
+                onAltTitlesClick = onDetailsClick,
                 author = manga.author,
                 artist = manga.artist,
                 status = manga.status,
@@ -547,6 +557,8 @@ private fun MangaAndSourceTitlesSmall(
 @Composable
 private fun ColumnScope.MangaContentInfo(
     title: String,
+    altTitles: List<String>,
+    onAltTitlesClick: () -> Unit,
     author: String?,
     artist: String?,
     status: MangaStatus,
@@ -575,6 +587,28 @@ private fun ColumnScope.MangaContentInfo(
     )
 
     Spacer(modifier = Modifier.height(2.dp))
+
+    if (altTitles.isNotEmpty()) {
+        Row(
+            modifier = Modifier
+                .secondaryItemAlpha()
+                .clickableNoIndication(onClick = onAltTitlesClick),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = altTitles.joinToString(" · "),
+                style = MaterialTheme.typography.titleSmall,
+                overflow = TextOverflow.Ellipsis,
+                maxLines = 1,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Icon(
+                imageVector = MaterialSymbols.AutoMirroredRounded.KeyboardArrowRight,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+    }
 
     Row(
         modifier = Modifier.secondaryItemAlpha(),

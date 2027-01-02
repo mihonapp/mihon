@@ -52,6 +52,8 @@ class Hikka(
 
     override fun getLogo(): Int = R.drawable.brand_hikka
 
+    override fun mangaUrl(remoteId: String): String = "https://hikka.io/manga/$remoteId"
+
     override fun getStatusList(): List<Long> {
         return listOf(
             READING,

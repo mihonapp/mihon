@@ -28,6 +28,7 @@ import eu.kanade.presentation.manga.EditCoverAction
 import eu.kanade.presentation.manga.MangaScreen
 import eu.kanade.presentation.manga.components.DeleteChaptersDialog
 import eu.kanade.presentation.manga.components.MangaCoverDialog
+import eu.kanade.presentation.manga.components.MangaDetailsSheet
 import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
 import eu.kanade.presentation.manga.components.SetIntervalDialog
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
@@ -159,6 +160,7 @@ fun MangaScreen(
         onContinueReading = { continueReading(context, viewModel.getNextUnreadChapter()) },
         onSearch = { query, global -> performSearch(navigator, resultEventBus, query, global) },
         onCoverClicked = viewModel::showCoverDialog,
+        onDetailsClicked = viewModel::showDetailsSheet,
         onShareClicked = { shareManga(context, viewModel.manga, viewModel.source) }.takeIf { isHttpSource },
         onDownloadActionClicked = viewModel::runDownloadAction.takeIf { !successState.source.isLocalOrStub() },
         onEditCategoryClicked = viewModel::showChangeCategoryDialog.takeIf { successState.manga.favorite },
@@ -246,6 +248,10 @@ fun MangaScreen(
             onResetToDefault = viewModel::resetToDefaultSettings,
             scanlatorFilterActive = successState.scanlatorFilterActive,
             onScanlatorFilterClicked = { showScanlatorsDialog = true },
+        )
+        MangaViewModel.Dialog.DetailsSheet -> MangaDetailsSheet(
+            manga = successState.manga,
+            onDismissRequest = onDismissRequest,
         )
         MangaViewModel.Dialog.FullCover -> {
             val vm =

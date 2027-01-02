@@ -60,6 +60,7 @@ import eu.kanade.presentation.manga.components.MangaActionRow
 import eu.kanade.presentation.manga.components.MangaBanner
 import eu.kanade.presentation.manga.components.MangaBottomActionMenu
 import eu.kanade.presentation.manga.components.MangaChapterListItem
+import eu.kanade.presentation.manga.components.MangaDetailsCard
 import eu.kanade.presentation.manga.components.MangaInfoBox
 import eu.kanade.presentation.manga.components.MangaToolbar
 import eu.kanade.presentation.manga.components.MissingChapterCountListItem
@@ -113,6 +114,7 @@ fun MangaScreen(
 
     // For cover dialog
     onCoverClicked: () -> Unit,
+    onDetailsClicked: () -> Unit,
 
     // For top action menu
     onShareClicked: (() -> Unit)?,
@@ -165,6 +167,7 @@ fun MangaScreen(
             onContinueReading = onContinueReading,
             onSearch = onSearch,
             onCoverClicked = onCoverClicked,
+            onDetailsClicked = onDetailsClicked,
             onShareClicked = onShareClicked,
             onDownloadActionClicked = onDownloadActionClicked,
             onEditCategoryClicked = onEditCategoryClicked,
@@ -202,6 +205,7 @@ fun MangaScreen(
             onContinueReading = onContinueReading,
             onSearch = onSearch,
             onCoverClicked = onCoverClicked,
+            onDetailsClicked = onDetailsClicked,
             onShareClicked = onShareClicked,
             onDownloadActionClicked = onDownloadActionClicked,
             onEditCategoryClicked = onEditCategoryClicked,
@@ -247,6 +251,7 @@ private fun MangaScreenSmallImpl(
 
     // For cover dialog
     onCoverClicked: () -> Unit,
+    onDetailsClicked: () -> Unit,
 
     // For top action menu
     onShareClicked: (() -> Unit)?,
@@ -389,6 +394,7 @@ private fun MangaScreenSmallImpl(
                             sourceName = state.sourceName,
                             isStubSource = remember { state.source is StubSource },
                             onCoverClick = onCoverClicked,
+                            onDetailsClick = onDetailsClicked,
                             doSearch = onSearch,
                             onTitlePlaced = { titleToAppBarDistance = it },
                             onBannerLoad = { statusBarColor = it },
@@ -411,6 +417,13 @@ private fun MangaScreenSmallImpl(
                             onEditIntervalClicked = onEditIntervalClicked,
                             onEditCategory = onEditCategoryClicked,
                         )
+                    }
+
+                    item(
+                        key = MangaScreenItem.DETAILS_CARD,
+                        contentType = MangaScreenItem.DETAILS_CARD,
+                    ) {
+                        MangaDetailsCard(manga = state.manga, onClick = onDetailsClicked)
                     }
 
                     item(
@@ -486,6 +499,7 @@ fun MangaScreenLargeImpl(
 
     // For cover dialog
     onCoverClicked: () -> Unit,
+    onDetailsClicked: () -> Unit,
 
     // For top action menu
     onShareClicked: (() -> Unit)?,
@@ -641,6 +655,7 @@ fun MangaScreenLargeImpl(
                             sourceName = state.sourceName,
                             isStubSource = remember { state.source is StubSource },
                             onCoverClick = onCoverClicked,
+                            onDetailsClick = onDetailsClicked,
                             doSearch = onSearch,
                         )
                         MangaActionRow(
@@ -655,6 +670,7 @@ fun MangaScreenLargeImpl(
                             onEditIntervalClicked = onEditIntervalClicked,
                             onEditCategory = onEditCategoryClicked,
                         )
+                        MangaDetailsCard(manga = state.manga, onClick = onDetailsClicked)
                         ExpandableMangaDescription(
                             defaultExpandState = true,
                             description = state.manga.description,

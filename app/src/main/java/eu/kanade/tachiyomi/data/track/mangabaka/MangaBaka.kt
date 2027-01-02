@@ -39,6 +39,8 @@ class MangaBaka(
 
     override fun getLogo(): Int = R.drawable.brand_mangabaka
 
+    override fun mangaUrl(remoteId: String): String = "https://mangabaka.org/$remoteId"
+
     override fun getStatusList(): List<Long> {
         return listOf(READING, COMPLETED, PAUSED, DROPPED, PLAN_TO_READ, REREADING, CONSIDERING)
     }

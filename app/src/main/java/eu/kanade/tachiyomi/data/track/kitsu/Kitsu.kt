@@ -83,6 +83,8 @@ class Kitsu(
 
     override fun getLogo() = R.drawable.brand_kitsu
 
+    override fun mangaUrl(remoteId: String): String = "https://kitsu.app/manga/$remoteId"
+
     override fun getStatusList(): List<Long> {
         return listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ)
     }

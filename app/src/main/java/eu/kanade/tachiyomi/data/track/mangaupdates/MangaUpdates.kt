@@ -53,6 +53,9 @@ class MangaUpdates(
 
     override fun getLogo(): Int = R.drawable.brand_mangaupdates
 
+    override fun mangaUrl(remoteId: String): String =
+        "https://www.mangaupdates.com/series/${remoteId.toLongOrNull()?.toString(36) ?: remoteId}"
+
     override fun getStatusList(): List<Long> {
         return listOf(READING_LIST, COMPLETE_LIST, ON_HOLD_LIST, UNFINISHED_LIST, WISH_LIST)
     }

@@ -65,6 +65,8 @@ class Anilist(
 
     override fun getLogo() = R.drawable.brand_anilist
 
+    override fun mangaUrl(remoteId: String): String = "https://anilist.co/manga/$remoteId"
+
     override fun getStatusList(): List<Long> {
         return listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ, REREADING)
     }

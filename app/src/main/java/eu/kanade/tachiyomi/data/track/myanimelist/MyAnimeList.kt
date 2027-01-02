@@ -47,6 +47,8 @@ class MyAnimeList(
 
     override fun getLogo() = R.drawable.brand_myanimelist
 
+    override fun mangaUrl(remoteId: String): String = "https://myanimelist.net/manga/$remoteId"
+
     override fun getStatusList(): List<Long> {
         return listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ, REREADING)
     }

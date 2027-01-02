@@ -1092,6 +1092,7 @@ class MangaViewModel(
         data object RemoveFromLibrary : Dialog
         data object SettingsSheet : Dialog
         data object FullCover : Dialog
+        data object DetailsSheet : Dialog
     }
 
     fun dismissDialog() {
@@ -1108,6 +1109,10 @@ class MangaViewModel(
 
     fun showCoverDialog() {
         dialog.value = Dialog.FullCover
+    }
+
+    fun showDetailsSheet() {
+        dialog.value = Dialog.DetailsSheet
     }
 
     fun showMigrateDialog(duplicate: Manga) {
