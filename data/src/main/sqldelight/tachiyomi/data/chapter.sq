@@ -54,7 +54,7 @@ SELECT
 FROM chapter C
 WHERE C.manga_id = :mangaId
 AND (
-    :applyScanlatorFilter = 0
+    :applyChapterFilters = 0
     OR NOT EXISTS (SELECT 1 FROM excluded_scanlator WHERE manga_id = :mangaId)
     -- A chapter without scanlators is excluded through the empty name
     OR EXISTS (
@@ -64,6 +64,12 @@ AND (
         WHERE EC.id = C.id
         AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
     )
+)
+AND (
+    :applyChapterFilters = 0
+    OR C.remote_language IS NULL
+    OR NOT EXISTS (SELECT 1 FROM included_language WHERE manga_id = :mangaId)
+    OR C.remote_language IN (SELECT language FROM included_language WHERE manga_id = :mangaId)
 );
 
 getChaptersByMangaIds:
@@ -85,6 +91,12 @@ getScanlatorsByMangaId:
 SELECT DISTINCT remote_scanlators
 FROM chapter
 WHERE manga_id = :mangaId;
+
+getLanguagesByMangaId:
+SELECT DISTINCT remote_language
+FROM chapter
+WHERE manga_id = :mangaId
+AND remote_language IS NOT NULL;
 
 getBookmarkedChaptersByMangaId:
 SELECT

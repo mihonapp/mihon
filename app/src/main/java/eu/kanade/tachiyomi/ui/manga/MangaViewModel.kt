@@ -23,11 +23,14 @@ import eu.kanade.core.preference.asState
 import eu.kanade.core.util.addOrRemove
 import eu.kanade.core.util.insertSeparators
 import eu.kanade.domain.base.BasePreferences
+import eu.kanade.domain.chapter.interactor.GetAvailableLanguages
 import eu.kanade.domain.chapter.interactor.GetAvailableScanlators
 import eu.kanade.domain.chapter.interactor.SetReadStatus
 import eu.kanade.domain.chapter.model.applyFilters
 import eu.kanade.domain.manga.interactor.GetExcludedScanlators
+import eu.kanade.domain.manga.interactor.GetIncludedLanguages
 import eu.kanade.domain.manga.interactor.SetExcludedScanlators
+import eu.kanade.domain.manga.interactor.SetIncludedLanguages
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.manga.model.chaptersFiltered
 import eu.kanade.domain.source.service.SourcePreferences
@@ -135,6 +138,9 @@ class MangaViewModel(
     private val getAvailableScanlators: GetAvailableScanlators,
     private val getExcludedScanlators: GetExcludedScanlators,
     private val setExcludedScanlators: SetExcludedScanlators,
+    private val getAvailableLanguages: GetAvailableLanguages,
+    private val getIncludedLanguages: GetIncludedLanguages,
+    private val setIncludedLanguages: SetIncludedLanguages,
     private val setMangaChapterFlags: SetMangaChapterFlags,
     private val setMangaDefaultChapterFlags: SetMangaDefaultChapterFlags,
     private val setReadStatus: SetReadStatus,
@@ -225,7 +231,7 @@ class MangaViewModel(
         flow {
             // So an entry outside the library isn't shown with its old chapter settings first
             defaultChapterFlagsJob.join()
-            emitAll(getMangaAndChapters.subscribe(mangaId, applyScanlatorFilter = true))
+            emitAll(getMangaAndChapters.subscribe(mangaId, applyChapterFilters = true))
         }
             .distinctUntilChanged(),
         downloadCache.changes.pausedWhileUnsubscribed(),
@@ -240,10 +246,12 @@ class MangaViewModel(
         )
     }
 
-    private val scanlators = combine(
+    private val hiddenChapterOptions = combine(
         getAvailableScanlators.subscribe(mangaId).distinctUntilChanged(),
         getExcludedScanlators.subscribe(mangaId).distinctUntilChanged(),
-        ::Pair,
+        getAvailableLanguages.subscribe(mangaId).distinctUntilChanged(),
+        getIncludedLanguages.subscribe(mangaId).distinctUntilChanged(),
+        ::HiddenChapterOptions,
     )
 
     private val trackers = flow { emit(sourceManager.getOrStub(getMangaAndChapters.awaitManga(mangaId).source)) }
@@ -264,13 +272,13 @@ class MangaViewModel(
 
     val state: StateFlow<State> = combine(
         mangaAndChapters,
-        scanlators,
+        hiddenChapterOptions,
         trackers,
         combine(selectedChapterIds, queuedDownloadStates.pausedWhileUnsubscribed(), ::Pair),
         combine(dialog, isRefreshingData, basePreferences.downloadedOnly.changes(), ::Triple),
     ) {
             mangaAndChapters,
-            (availableScanlators, excludedScanlators),
+            (availableScanlators, excludedScanlators, availableLanguages, includedLanguages),
             (trackingCount, hasLoggedInTrackers),
             (selectedIds, downloads),
             (dialog, isRefreshingData, downloadedOnly),
@@ -291,6 +299,8 @@ class MangaViewModel(
             },
             availableScanlators = availableScanlators,
             excludedScanlators = excludedScanlators,
+            availableLanguages = availableLanguages,
+            includedLanguages = includedLanguages,
             chapterThumbnailMode = chapterThumbnailMode,
             trackingCount = trackingCount,
             hasLoggedInTrackers = hasLoggedInTrackers,
@@ -1121,6 +1131,19 @@ class MangaViewModel(
         }
     }
 
+    fun setIncludedLanguages(includedLanguages: Set<String>) {
+        viewModelScope.launch {
+            setIncludedLanguages.await(mangaId, includedLanguages)
+        }
+    }
+
+    private data class HiddenChapterOptions(
+        val availableScanlators: Set<String>,
+        val excludedScanlators: Set<String>,
+        val availableLanguages: Set<String>,
+        val includedLanguages: Set<String>,
+    )
+
     private data class MangaAndChapters(
         val manga: Manga,
         val source: Source,
@@ -1141,6 +1164,8 @@ class MangaViewModel(
             val chapters: List<ChapterList.Item>,
             val availableScanlators: Set<String>,
             val excludedScanlators: Set<String>,
+            val availableLanguages: Set<String>,
+            val includedLanguages: Set<String>,
             val chapterThumbnailMode: ChapterThumbnailMode,
             val trackingCount: Int = 0,
             val hasLoggedInTrackers: Boolean = false,
@@ -1223,8 +1248,14 @@ class MangaViewModel(
             val scanlatorFilterActive: Boolean
                 get() = excludedScanlators.intersect(availableScanlators).isNotEmpty()
 
+            val languageFilterActive: Boolean
+                get() = includedLanguages.isNotEmpty()
+
+            val canFilterLanguages: Boolean
+                get() = availableLanguages.size > 1 || languageFilterActive
+
             val filterActive: Boolean
-                get() = scanlatorFilterActive || manga.chaptersFiltered(downloadedOnly)
+                get() = scanlatorFilterActive || languageFilterActive || manga.chaptersFiltered(downloadedOnly)
         }
     }
 }

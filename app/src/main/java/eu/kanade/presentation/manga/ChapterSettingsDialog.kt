@@ -23,12 +23,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.manga.model.downloadedFilter
 import eu.kanade.presentation.components.TabbedDialog
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Group
+import mihon.icons.materialsymbols.rounded.Translate
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
@@ -49,6 +51,8 @@ fun ChapterSettingsDialog(
     onBookmarkedFilterChanged: (TriState) -> Unit,
     scanlatorFilterActive: Boolean,
     onScanlatorFilterClicked: (() -> Unit),
+    languageFilterActive: Boolean,
+    onLanguageFilterClicked: (() -> Unit)?,
     onSortModeChanged: (Long) -> Unit,
     onDisplayModeChanged: (Long) -> Unit,
     onSetAsDefault: (applyToExistingManga: Boolean) -> Unit,
@@ -103,6 +107,8 @@ fun ChapterSettingsDialog(
                         onBookmarkedFilterChanged = onBookmarkedFilterChanged,
                         scanlatorFilterActive = scanlatorFilterActive,
                         onScanlatorFilterClicked = onScanlatorFilterClicked,
+                        languageFilterActive = languageFilterActive,
+                        onLanguageFilterClicked = onLanguageFilterClicked,
                     )
                 }
                 1 -> {
@@ -133,6 +139,8 @@ private fun ColumnScope.FilterPage(
     onBookmarkedFilterChanged: (TriState) -> Unit,
     scanlatorFilterActive: Boolean,
     onScanlatorFilterClicked: (() -> Unit),
+    languageFilterActive: Boolean,
+    onLanguageFilterClicked: (() -> Unit)?,
 ) {
     TriStateItem(
         label = stringResource(MR.strings.label_downloaded),
@@ -149,14 +157,26 @@ private fun ColumnScope.FilterPage(
         state = bookmarkedFilter,
         onClick = onBookmarkedFilterChanged,
     )
-    ScanlatorFilterItem(
+    DialogFilterItem(
+        label = stringResource(MR.strings.scanlator),
+        icon = MaterialSymbols.Rounded.Group,
         active = scanlatorFilterActive,
         onClick = onScanlatorFilterClicked,
     )
+    if (onLanguageFilterClicked != null) {
+        DialogFilterItem(
+            label = stringResource(MR.strings.ext_info_language),
+            icon = MaterialSymbols.Rounded.Translate,
+            active = languageFilterActive,
+            onClick = onLanguageFilterClicked,
+        )
+    }
 }
 
 @Composable
-fun ScanlatorFilterItem(
+private fun DialogFilterItem(
+    label: String,
+    icon: ImageVector,
     active: Boolean,
     onClick: () -> Unit,
 ) {
@@ -169,7 +189,7 @@ fun ScanlatorFilterItem(
         horizontalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         Icon(
-            imageVector = MaterialSymbols.Rounded.Group,
+            imageVector = icon,
             contentDescription = null,
             tint = if (active) {
                 MaterialTheme.colorScheme.active
@@ -178,7 +198,7 @@ fun ScanlatorFilterItem(
             },
         )
         Text(
-            text = stringResource(MR.strings.scanlator),
+            text = label,
             style = MaterialTheme.typography.bodyMedium,
         )
     }
