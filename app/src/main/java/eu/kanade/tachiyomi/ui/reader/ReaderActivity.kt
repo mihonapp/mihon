@@ -841,8 +841,10 @@ class ReaderActivity : BaseActivity() {
 
     private fun showReadingModeToast(mode: Int) {
         try {
+            val name = stringResource(ReadingMode.fromPreference(mode).stringRes)
+            val isAuto = ReadingMode.of(viewModel.manga, readerPreferences.defaultReadingMode.get()) == ReadingMode.AUTO
             readingModeToast?.cancel()
-            readingModeToast = toast(ReadingMode.fromPreference(mode).stringRes)
+            readingModeToast = toast(if (isAuto) stringResource(MR.strings.auto_reading_mode, name) else name)
         } catch (_: ArrayIndexOutOfBoundsException) {
             logcat(LogPriority.ERROR) { "Unknown reading mode: $mode" }
         }
