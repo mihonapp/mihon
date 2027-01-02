@@ -69,18 +69,7 @@ class MangaBaka(
 
     override fun displayScore(track: DomainTrack): String = track.score.toInt().toString()
 
-    override suspend fun update(
-        track: Track,
-        didReadChapter: Boolean,
-    ): Track {
-        if (track.status != COMPLETED && didReadChapter) {
-            if (track.total_chapters > 0 && track.last_chapter_read.toLong() == track.total_chapters) {
-                track.status = COMPLETED
-            } else if (track.status != REREADING) {
-                track.status = READING
-            }
-        }
-
+    override suspend fun update(track: Track): Track {
         return api.updateLibManga(track)
     }
 

@@ -75,7 +75,6 @@ data class DummyTracker(
 
     override suspend fun update(
         track: eu.kanade.tachiyomi.data.database.models.Track,
-        didReadChapter: Boolean,
     ): eu.kanade.tachiyomi.data.database.models.Track = track
 
     override suspend fun bind(

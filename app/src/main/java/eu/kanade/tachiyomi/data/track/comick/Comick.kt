@@ -53,14 +53,7 @@ class Comick(
 
     override fun displayScore(track: DomainTrack): String = track.score.toInt().toString()
 
-    override suspend fun update(
-        track: Track,
-        didReadChapter: Boolean,
-    ): Track {
-        if (track.status != COMPLETED && track.status != READING && didReadChapter) {
-            track.status = READING
-        }
-
+    override suspend fun update(track: Track): Track {
         return api.updateLibManga(track)
     }
 

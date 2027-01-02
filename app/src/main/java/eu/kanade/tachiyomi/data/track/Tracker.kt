@@ -58,7 +58,7 @@ interface Tracker {
 
     fun displayScore(track: DomainTrack): String
 
-    suspend fun update(track: Track, didReadChapter: Boolean = false): Track
+    suspend fun update(track: Track): Track
 
     suspend fun bind(track: Track, hasReadChapters: Boolean = false): Track
 

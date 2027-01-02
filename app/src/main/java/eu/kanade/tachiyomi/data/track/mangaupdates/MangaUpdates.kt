@@ -78,10 +78,7 @@ class MangaUpdates(
 
     override fun displayScore(track: DomainTrack): String = track.score.toString()
 
-    override suspend fun update(track: Track, didReadChapter: Boolean): Track {
-        if (track.status != COMPLETE_LIST && didReadChapter) {
-            track.status = READING_LIST
-        }
+    override suspend fun update(track: Track): Track {
         api.updateSeriesListItem(track)
         return track
     }

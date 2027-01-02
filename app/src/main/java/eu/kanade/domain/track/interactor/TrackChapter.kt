@@ -2,6 +2,7 @@ package eu.kanade.domain.track.interactor
 
 import android.content.Context
 import dev.zacsweers.metro.Inject
+import eu.kanade.domain.track.model.applyProgress
 import eu.kanade.domain.track.model.hasNewChapter
 import eu.kanade.domain.track.model.hasNewVolume
 import eu.kanade.domain.track.model.toDbTrack
@@ -18,9 +19,9 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.ReadingProgress
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.interactor.UpsertTrack
+import tachiyomi.domain.track.model.Track
 import tachiyomi.domain.track.model.TrackDate
 import kotlin.time.Clock
-import eu.kanade.tachiyomi.data.database.models.Track as DbTrack
 
 @Inject
 class TrackChapter(
@@ -54,28 +55,23 @@ class TrackChapter(
                 async {
                     // A chapter that had to wait was read earlier
                     val readDate = waitingItem
-                        ?.takeIf { it.lastChapterRead == lastReadChapter }
+                        ?.takeIf { it.lastVolumeRead == lastReadVolume && it.lastChapterRead == lastReadChapter }
                         ?.lastReadDate
                         ?: service.toTrackDate(Clock.System.now())
                     runCatching {
                         try {
-                            val refreshedTrack = service.refresh(track.toDbTrack())
-                            setReadingDates(
-                                track = refreshedTrack,
-                                tracker = service,
-                                chapterNumber = lastReadChapter,
-                                startDate = waitingItem?.firstReadDate ?: readDate,
-                                readDate = readDate,
-                            )
-                            val refreshed = refreshedTrack.toDomainTrack(idRequired = true)!!
-                            val updatedTrack = refreshed
-                                .copy(
-                                    lastReadVolume = maxOf(refreshedTrack.last_volume_read, lastReadVolume),
-                                    lastReadChapter = maxOf(refreshedTrack.last_chapter_read, lastReadChapter),
+                            val refreshed = service.refresh(track.toDbTrack()).toDomainTrack(idRequired = true)!!
+                            val update = refreshed.applyProgress(newProgress, service)
+                            val updatedTrack = update.track
+                                .withReadingDates(
+                                    previous = refreshed,
+                                    tracker = service,
+                                    isFinishing = update.isCompleting,
+                                    startDate = waitingItem?.firstReadDate ?: readDate,
+                                    readDate = readDate,
                                 )
                                 .toDbTrack()
-                            // Trackers apply changes such as the status to this track; some return a search result
-                            val _ = service.update(updatedTrack, newProgress.hasNewChapter(refreshed, service))
+                            val _ = service.update(updatedTrack)
                             upsertTrack.await(updatedTrack.toDomainTrack(idRequired = true)!!)
                             delayedTrackingStore.remove(track.id)
                         } catch (e: Exception) {
@@ -94,24 +90,21 @@ class TrackChapter(
         }
     }
 
-    private fun setReadingDates(
-        track: DbTrack,
+    private fun Track.withReadingDates(
+        previous: Track,
         tracker: Tracker,
-        chapterNumber: Double,
+        isFinishing: Boolean,
         startDate: TrackDate,
         readDate: TrackDate,
-    ) {
-        if (!tracker.supportsReadingDates || track.status == tracker.getCompletionStatus()) return
+    ): Track {
+        if (!tracker.supportsReadingDates || previous.status == tracker.getCompletionStatus()) return this
 
-        val isFinishing = track.total_chapters > 0 && track.total_chapters == chapterNumber.toLong()
         // An entry that already has progress gets no start date, since it isn't known or was removed
-        val hasProgress = track.last_volume_read > 0 || track.last_chapter_read > 0
-        val isStarting = !hasProgress && track.status != tracker.getRereadingStatus()
-        if (isStarting && track.started_reading_date == null) {
-            track.started_reading_date = startDate
-        }
-        if (isFinishing) {
-            track.finished_reading_date = readDate
-        }
+        val hasProgress = previous.lastReadVolume > 0 || previous.lastReadChapter > 0
+        val isStarting = !hasProgress && previous.status != tracker.getRereadingStatus()
+        return copy(
+            startDate = if (isStarting && this.startDate == null) startDate else this.startDate,
+            finishDate = if (isFinishing) readDate else this.finishDate,
+        )
     }
 }
