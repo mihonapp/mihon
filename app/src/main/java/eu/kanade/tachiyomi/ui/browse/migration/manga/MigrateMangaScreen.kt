@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.animateFloatingActionButton
@@ -18,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+import eu.kanade.presentation.browse.components.OtherLanguageBadge
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.manga.components.BaseMangaListItem
 import eu.kanade.tachiyomi.util.system.toast
@@ -29,8 +31,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ArrowForward
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.BadgeGroup
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -133,6 +137,7 @@ private fun MigrateMangaContent(
         items(state.titles) { manga ->
             MigrateMangaItem(
                 manga = manga,
+                sourceLanguage = state.source!!.language,
                 isSelected = manga.id in state.selection,
                 onClickItem = onClickItem,
                 onClickCover = onClickCover,
@@ -144,6 +149,7 @@ private fun MigrateMangaContent(
 @Composable
 private fun MigrateMangaItem(
     manga: Manga,
+    sourceLanguage: String,
     isSelected: Boolean,
     onClickItem: (Manga) -> Unit,
     onClickCover: (Manga) -> Unit,
@@ -154,5 +160,10 @@ private fun MigrateMangaItem(
         manga = manga,
         onClickItem = { onClickItem(manga) },
         onClickCover = { onClickCover(manga) },
+        actions = {
+            BadgeGroup(modifier = Modifier.padding(start = MaterialTheme.padding.small)) {
+                OtherLanguageBadge(language = manga.language, expected = sourceLanguage)
+            }
+        },
     )
 }

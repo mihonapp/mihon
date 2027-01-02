@@ -143,11 +143,35 @@ class TrackChapterTest {
     @Test
     fun `a new volume is sent without a new chapter`() = runTest {
         tracker.supportsVolumes = true
+        val item = entry(PLAN_TO_READ, progress = 8.0).apply { total_volumes = 2 }
 
-        read(entry(READING, progress = 8.0), chapter = 8.0, volume = 2.0)
+        read(item, chapter = 8.0, volume = 2.0)
 
-        tracker.sentTracks.single().lastReadVolume shouldBe 2.0
-        tracker.sentDidReadChapter.single() shouldBe false
+        val track = tracker.sentTracks.single()
+        track.status shouldBe PLAN_TO_READ
+        track.lastReadVolume shouldBe 2.0
+        track.finishDate shouldBe null
+    }
+
+    @Test
+    fun `reading a volume-only entry tracks progress and finishes on the last volume`() = runTest {
+        tracker.supportsVolumes = true
+        val item = entry(PLAN_TO_READ).apply { total_volumes = 5 }
+
+        read(item, chapter = 0.0, volume = 1.0)
+        read(item, chapter = 0.0, volume = 5.0)
+
+        val first = tracker.sentTracks[0]
+        first.status shouldBe READING
+        first.lastReadVolume shouldBe 1.0
+        first.startDate shouldBe today
+        first.finishDate shouldBe null
+
+        val last = tracker.sentTracks[1]
+        last.status shouldBe COMPLETED
+        last.lastReadVolume shouldBe 5.0
+        last.lastReadChapter shouldBe 9.0
+        last.finishDate shouldBe today
     }
 
     @Test

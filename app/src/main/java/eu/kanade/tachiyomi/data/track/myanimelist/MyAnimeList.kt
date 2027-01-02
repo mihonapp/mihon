@@ -47,6 +47,8 @@ class MyAnimeList(
 
     override fun getLogo() = R.drawable.brand_myanimelist
 
+    override fun mangaUrl(remoteId: String): String = "https://myanimelist.net/manga/$remoteId"
+
     override fun getStatusList(): List<Long> {
         return listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ, REREADING)
     }
@@ -77,17 +79,7 @@ class MyAnimeList(
         return api.updateItem(track)
     }
 
-    override suspend fun update(track: Track, didReadChapter: Boolean): Track {
-        if (track.status != COMPLETED) {
-            if (didReadChapter) {
-                if (track.last_chapter_read.toLong() == track.total_chapters && track.total_chapters > 0) {
-                    track.status = COMPLETED
-                } else if (track.status != REREADING) {
-                    track.status = READING
-                }
-            }
-        }
-
+    override suspend fun update(track: Track): Track {
         return api.updateItem(track)
     }
 

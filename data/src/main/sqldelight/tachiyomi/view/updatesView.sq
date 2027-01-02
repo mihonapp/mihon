@@ -17,6 +17,10 @@ SELECT
     manga.state_cover_last_modified AS coverLastModified,
     chapter.remote_date_upload AS dateUpload,
     chapter.state_date_fetch AS dateFetch,
+    chapter.remote_language AS chapterLanguage,
+    manga.remote_language AS mangaLanguage,
+    chapter.remote_content_access AS contentAccess,
+    chapter.remote_unlock_at AS unlockAt,
     -- Set when every scanlator the chapter names is excluded
     (
         SELECT min(ES.scanlator)
@@ -36,7 +40,7 @@ getRecentUpdatesWithFilters:
 SELECT
     mangaId, mangaTitle, chapterId, chapterName, scanlators, chapterUrl, read, bookmark,
     lastPageRead, sourceId, favorite, thumbnailUrl, coverLastModified, dateUpload, dateFetch,
-    excludedScanlator
+    chapterLanguage, mangaLanguage, contentAccess, unlockAt, excludedScanlator
 FROM updatesView
 WHERE dateUpload > :after
 AND (:read IS NULL OR read = :read)
@@ -48,6 +52,12 @@ AND (
 )
 AND (:bookmarked IS NULL OR bookmark = :bookmarked)
 AND (excludedScanlator IS NULL OR :hideExcludedScanlators = 0)
+AND (
+    :hideExcludedScanlators = 0
+    OR chapterLanguage IS NULL
+    OR NOT EXISTS (SELECT 1 FROM included_language IL WHERE IL.manga_id = mangaId)
+    OR chapterLanguage IN (SELECT language FROM included_language IL WHERE IL.manga_id = mangaId)
+)
 AND (
     -- includedEmpty being true expresses "don't care" state and bypasses the membership filter
     :includedEmpty
@@ -82,7 +92,7 @@ getReadUpdates:
 SELECT
     mangaId, mangaTitle, chapterId, chapterName, scanlators, chapterUrl, read, bookmark,
     lastPageRead, sourceId, favorite, thumbnailUrl, coverLastModified, dateUpload, dateFetch,
-    excludedScanlator
+    chapterLanguage, mangaLanguage, contentAccess, unlockAt, excludedScanlator
 FROM updatesView
 WHERE read = 1
 AND dateUpload > :after
@@ -93,9 +103,18 @@ getUnreadUpdates:
 SELECT
     mangaId, mangaTitle, chapterId, chapterName, scanlators, chapterUrl, read, bookmark,
     lastPageRead, sourceId, favorite, thumbnailUrl, coverLastModified, dateUpload, dateFetch,
-    excludedScanlator
+    chapterLanguage, mangaLanguage, contentAccess, unlockAt, excludedScanlator
 FROM updatesView
 WHERE read = 0
 AND dateUpload > :after
+AND (
+    contentAccess <= 1
+    OR (contentAccess = 3 AND unlockAt <= CAST(strftime('%s', 'now') AS INTEGER) * 1000)
+)
+AND (
+    chapterLanguage IS NULL
+    OR NOT EXISTS (SELECT 1 FROM included_language IL WHERE IL.manga_id = mangaId)
+    OR chapterLanguage IN (SELECT language FROM included_language IL WHERE IL.manga_id = mangaId)
+)
 ORDER BY dateFetch DESC
 LIMIT :limit;

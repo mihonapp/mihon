@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
@@ -26,6 +27,8 @@ enum class MangaCover(val ratio: Float) {
         modifier: Modifier = Modifier,
         contentDescription: String = "",
         shape: Shape = MaterialTheme.shapes.extraSmall,
+        alpha: Float = 1f,
+        colorFilter: ColorFilter? = null,
         onClick: (() -> Unit)? = null,
     ) {
         AsyncImage(
@@ -47,6 +50,8 @@ enum class MangaCover(val ratio: Float) {
                     },
                 ),
             contentScale = ContentScale.Crop,
+            alpha = alpha,
+            colorFilter = colorFilter,
         )
     }
 }

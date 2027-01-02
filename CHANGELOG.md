@@ -39,7 +39,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Read the volume, language, reading direction and several translators from ComicInfo.xml in local source, and write them when downloading chapters ([@AntsyLich](https://github.com/AntsyLich))
 - Let extensions decode images with the app's image decoder ([@hazptr](https://github.com/hazptr)) ([#4152](https://github.com/mihonapp/mihon/pull/4152))
 - Add a setting for the highest content rating extensions should show (Settings → Browse → Highest content rating for extensions) ([@AntsyLich](https://github.com/AntsyLich))
-- Show a thumbnail next to each chapter when the source provides one, which can be turned on per entry in the chapter settings' Display tab ([@AntsyLich](https://github.com/AntsyLich), [@Secozzi](https://github.com/Secozzi)) ([#4260](https://github.com/mihonapp/mihon/pull/4260))
+- Show chapter thumbnails when available, or fall back to the entry cover (Settings → Appearance → Chapter thumbnails) ([@AntsyLich](https://github.com/AntsyLich), [@Secozzi](https://github.com/Secozzi)) ([#4260](https://github.com/mihonapp/mihon/pull/4260))
 - Allow picking the time of start and finish dates on supported trackers ([@AntsyLich](https://github.com/AntsyLich))
 - Save more details from the source in ComicInfo.xml when downloading, and read them in local source ([@AntsyLich](https://github.com/AntsyLich))
 - Add entry level ComicInfo.xml for downloads, which local source can read ([@AntsyLich](https://github.com/AntsyLich))
@@ -49,6 +49,13 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Use the other titles of an entry in library and history search ([@AntsyLich](https://github.com/AntsyLich))
 - Show and search an entry's own language in the library instead of the source's ([@AntsyLich](https://github.com/AntsyLich))
 - Update the read volumes on supported trackers ([@AntsyLich](https://github.com/AntsyLich))
+- Show entry banners, other titles and more details when available ([@AntsyLich](https://github.com/AntsyLich))
+- Allow filtering chapters by language ([@AntsyLich](https://github.com/AntsyLich))
+- Add support for locked and scheduled chapters ([@AntsyLich](https://github.com/AntsyLich))
+- Add a chapter details sheet ([@AntsyLich](https://github.com/AntsyLich))
+- Add volume support across the app ([@AntsyLich](https://github.com/AntsyLich))
+- Show language and content rating badges on covers ([@AntsyLich](https://github.com/AntsyLich))
+- Add an "Auto" reading mode that follows the source ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Changed
 - Use a new decoder for images Android can't decode itself, like AVIF, JPEG XL and HEIF, and support JPEG 2000 images ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3786](https://github.com/mihonapp/mihon/pull/3786))
@@ -59,6 +66,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Use Material3 ModalBottomSheet instead of a vendored one for phones in AdaptiveSheet ([@AntsyLich](https://github.com/AntsyLich))
   - Fix delay when opening the tracker sheet ([@AntsyLich](https://github.com/AntsyLich))
 - Sort chapters by volume before chapter number, and order chapter numbers like versions so 1.10 comes after 1.9 ([@AntsyLich](https://github.com/AntsyLich))
+- Redesign the tracking dialog with tracker cards ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Improved
 - Keep reading progress, bookmarks and downloads when a source only changes chapter links
@@ -68,6 +76,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Scroll smoothly with the volume and arrow keys in long strip, and keep scrolling while one is held ([@AntsyLich](https://github.com/AntsyLich))
 - Use less CPU while a page loads in the reader ([@jaebaek](https://github.com/jaebaek)) ([#4450](https://github.com/mihonapp/mihon/pull/4450))
 - Find entries in migration even if their title is in capitals ([@AntsyLich](https://github.com/AntsyLich))
+- Suggest other titles in tracker search and select a match when available ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Removed
 - Remove "Custom hardware bitmap threshold" and "Custom display profile" advanced settings ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3786](https://github.com/mihonapp/mihon/pull/3786))
@@ -132,6 +141,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix the next expected update showing as a day earlier after the time zone changes, or when restoring a backup in another one ([@AntsyLich](https://github.com/AntsyLich))
 - Fix updates to Hikka removing the read volumes and the note set there ([@AntsyLich](https://github.com/AntsyLich))
 - Fix chapters without a number and chapters in different volumes being treated as duplicates of each other ([@AntsyLich](https://github.com/AntsyLich))
+- Fix status bar icons being hard to read over bright backgrounds and banners ([@AntsyLich](https://github.com/AntsyLich))
 
 ## [v0.21.3] - 2026-10-26
 ### Added

@@ -10,6 +10,16 @@ class GetChapterSummaryByMangaId(
 ) {
 
     suspend fun await(mangaId: Long): ChapterSummary {
-        return chapterRepository.getChapterSummaryByMangaId(mangaId)
+        val chapters = chapterRepository.getChapterByMangaId(mangaId)
+        val latestChapter = chapters
+            .filter { it.number != null }
+            .maxByOrNull { it.number!! }
+            ?: chapters
+                .filter { it.volume != null }
+                .maxByOrNull { it.volume!! }
+        return ChapterSummary(
+            chapterCount = chapters.size.toLong(),
+            latestChapter = latestChapter,
+        )
     }
 }

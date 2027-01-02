@@ -209,6 +209,11 @@ class DownloadManager(
         return cache.isChapterDownloaded(chapterName, chapterScanlator, chapterUrl, mangaTitle, sourceId)
     }
 
+    fun isChapterReadable(chapter: Chapter, manga: Manga): Boolean {
+        return !chapter.contentAccess.isLockedAt() ||
+            isChapterDownloaded(chapter.name, chapter.scanlator, chapter.url, manga.title, manga.source)
+    }
+
     /**
      * Returns true if the chapter is present on disk, bypassing the directory cache.
      *

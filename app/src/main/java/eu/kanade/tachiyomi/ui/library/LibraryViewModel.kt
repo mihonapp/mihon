@@ -15,6 +15,7 @@ import eu.kanade.core.preference.PreferenceMutableState
 import eu.kanade.core.preference.asState
 import eu.kanade.core.util.fastFilterNot
 import eu.kanade.domain.base.BasePreferences
+import eu.kanade.domain.chapter.interactor.ExcludeLockedChapters
 import eu.kanade.domain.chapter.interactor.SetReadStatus
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.presentation.library.components.LibraryToolbarTitle
@@ -84,6 +85,7 @@ import kotlin.time.Duration.Companion.seconds
 class LibraryViewModel(
     @AppCoroutineScope private val appScope: CoroutineScope,
     private val getLibraryManga: GetLibraryManga,
+    private val excludeLockedChapters: ExcludeLockedChapters,
     private val getCategories: GetCategories,
     private val getTracksPerManga: GetTracksPerManga,
     private val getNextChapters: GetNextChapters,
@@ -388,6 +390,7 @@ class LibraryViewModel(
             libraryPreferences.unreadBadge.changes(),
             libraryPreferences.localBadge.changes(),
             libraryPreferences.languageBadge.changes(),
+            libraryPreferences.contentRatingBadge.changes(),
             libraryPreferences.autoUpdateMangaRestrictions.changes(),
 
             preferences.downloadedOnly.changes(),
@@ -403,14 +406,15 @@ class LibraryViewModel(
                 unreadBadge = it[1] as Boolean,
                 localBadge = it[2] as Boolean,
                 languageBadge = it[3] as Boolean,
-                skipOutsideReleasePeriod = LibraryPreferences.MANGA_OUTSIDE_RELEASE_PERIOD in (it[4] as Set<*>),
-                globalFilterDownloaded = it[5] as Boolean,
-                filterDownloaded = it[6] as TriState,
-                filterUnread = it[7] as TriState,
-                filterStarted = it[8] as TriState,
-                filterBookmarked = it[9] as TriState,
-                filterCompleted = it[10] as TriState,
-                filterIntervalCustom = it[11] as TriState,
+                contentRatingBadge = it[4] as Boolean,
+                skipOutsideReleasePeriod = LibraryPreferences.MANGA_OUTSIDE_RELEASE_PERIOD in (it[5] as Set<*>),
+                globalFilterDownloaded = it[6] as Boolean,
+                filterDownloaded = it[7] as TriState,
+                filterUnread = it[8] as TriState,
+                filterStarted = it[9] as TriState,
+                filterBookmarked = it[10] as TriState,
+                filterCompleted = it[11] as TriState,
+                filterIntervalCustom = it[12] as TriState,
             )
         }
     }
@@ -419,8 +423,10 @@ class LibraryViewModel(
         return combine(
             getLibraryManga.subscribe(),
             getLibraryItemPreferencesFlow(),
+            excludeLockedChapters.subscribe(),
             downloadCache.changes.pausedWhileUnsubscribed(),
-        ) { libraryManga, preferences, _ ->
+        ) { allLibraryManga, preferences, lockedChapters, _ ->
+            val libraryManga = excludeLockedChapters.exclude(allLibraryManga, lockedChapters)
             val sources = libraryManga
                 .mapTo(mutableSetOf()) { it.manga.source }
                 .associateWith { sourceManager.getOrStub(it) }
@@ -457,6 +463,7 @@ class LibraryViewModel(
                         } else {
                             ""
                         },
+                        showContentRating = preferences.contentRatingBadge,
                     ),
                 )
             }
@@ -491,52 +498,51 @@ class LibraryViewModel(
     }
 
     suspend fun getNextUnreadChapter(manga: Manga): Chapter? {
-        val chapters = getChaptersByMangaId.await(manga.id, applyScanlatorFilter = true)
+        val chapters = getChaptersByMangaId.await(manga.id, applyChapterFilters = true)
         return withContext(Dispatchers.Default) {
             chapters.getNextUnread(manga, preferences.downloadedOnly.get(), downloadManager)
         }
     }
 
     /**
-     * Queues the amount specified of unread chapters from the list of selected manga
+     * Queues the unread or bookmarked chapters of the selected manga, but asks first if some of them are locked.
      */
     fun performDownloadAction(action: DownloadAction) {
-        when (action) {
-            DownloadAction.NEXT_1_CHAPTER -> downloadNextChapters(1)
-            DownloadAction.NEXT_5_CHAPTERS -> downloadNextChapters(5)
-            DownloadAction.NEXT_10_CHAPTERS -> downloadNextChapters(10)
-            DownloadAction.NEXT_25_CHAPTERS -> downloadNextChapters(25)
-            DownloadAction.UNREAD_CHAPTERS -> downloadNextChapters(null)
-            DownloadAction.BOOKMARKED_CHAPTERS -> downloadBookmarkedChapters()
+        val mangas = selectedManga
+        appScope.launch {
+            val candidates = mangas.associateWith { manga ->
+                val chapters = if (action == DownloadAction.BOOKMARKED_CHAPTERS) {
+                    getBookmarkedChaptersByMangaId.await(manga.id)
+                } else {
+                    getNextChapters.await(manga.id)
+                }
+                chapters.filterDownloadable(manga)
+            }
+            val toDownload = candidates.mapValues { (_, chapters) -> chapters.take(action.limit) }
+            val lockedCount = toDownload.values.sumOf { chapters ->
+                chapters.count { it.contentAccess.isLockedAt() }
+            }
+            if (lockedCount == 0) {
+                downloadChapters(toDownload)
+            } else {
+                val readable = candidates.mapValues { (_, chapters) ->
+                    chapters.filterNot { it.contentAccess.isLockedAt() }.take(action.limit)
+                }
+                dialog.update { Dialog.LockedChapters(toDownload, readable, lockedCount) }
+            }
+        }
+    }
+
+    fun downloadChapters(chapters: Map<Manga, List<Chapter>>) {
+        appScope.launch {
+            chapters.forEach { (manga, mangaChapters) ->
+                downloadManager.downloadChapters(manga, mangaChapters)
+            }
         }
         clearSelection()
     }
 
-    private fun downloadNextChapters(amount: Int?) {
-        val mangas = selectedManga
-        appScope.launch {
-            mangas.forEach { manga ->
-                val chapters = getNextChapters.await(manga.id)
-                    .filterNotQueuedOrDownloaded(manga)
-                    .let { if (amount != null) it.take(amount) else it }
-
-                downloadManager.downloadChapters(manga, chapters)
-            }
-        }
-    }
-
-    private fun downloadBookmarkedChapters() {
-        val mangas = selectedManga
-        appScope.launch {
-            mangas.forEach { manga ->
-                val chapters = getBookmarkedChaptersByMangaId.await(manga.id)
-                    .filterNotQueuedOrDownloaded(manga)
-                downloadManager.downloadChapters(manga, chapters)
-            }
-        }
-    }
-
-    private fun List<Chapter>.filterNotQueuedOrDownloaded(manga: Manga): List<Chapter> {
+    private fun List<Chapter>.filterDownloadable(manga: Manga): List<Chapter> {
         val queuedDownloads = downloadManager.getQueuedDownloadsByChapterId()
         val downloadedChapterIds = downloadManager.getDownloadedChapterIds(this, manga)
         return fastFilterNot { it.id in queuedDownloads || it.id in downloadedChapterIds }
@@ -760,6 +766,12 @@ class LibraryViewModel(
         ) : Dialog
 
         data class DeleteManga(val manga: List<Manga>) : Dialog
+
+        data class LockedChapters(
+            val chapters: Map<Manga, List<Chapter>>,
+            val readableChapters: Map<Manga, List<Chapter>>,
+            val lockedCount: Int,
+        ) : Dialog
     }
 
     @Immutable
@@ -768,6 +780,7 @@ class LibraryViewModel(
         val unreadBadge: Boolean,
         val localBadge: Boolean,
         val languageBadge: Boolean,
+        val contentRatingBadge: Boolean,
         val skipOutsideReleasePeriod: Boolean,
 
         val globalFilterDownloaded: Boolean,

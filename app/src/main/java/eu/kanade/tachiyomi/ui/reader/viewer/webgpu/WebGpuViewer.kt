@@ -35,6 +35,7 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.loader.HttpPageLoader
 import eu.kanade.tachiyomi.ui.reader.model.DownloadStream
+import eu.kanade.tachiyomi.ui.reader.model.LockedPage
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
@@ -170,12 +171,15 @@ open class WebGpuViewer(
     private val pairAspectTolerance = 0.1f
 
     private sealed class PageKey {
-        data class Reader(val chapterId: Long?, val index: Int) : PageKey()
+        data class Reader(val chapterId: Long?, val index: Int, val isLocked: Boolean) : PageKey() {
+            constructor(page: ReaderPage) : this(page.chapter.chapter.id, page.index, page is LockedPage)
+        }
+
         data class Transition(val prevId: Long?, val nextId: Long?) : PageKey()
     }
 
     private fun pageKey(page: ViewerPage): PageKey = when (page) {
-        is ViewerReaderPage -> PageKey.Reader(page.page.chapter.chapter.id, page.page.index)
+        is ViewerReaderPage -> PageKey.Reader(page.page)
         is ViewerTransitionPage -> PageKey.Transition(page.prevChapter?.chapter?.id, page.nextChapter?.chapter?.id)
         else -> PageKey.Transition(null, null)
     }
@@ -471,7 +475,7 @@ open class WebGpuViewer(
      * @param referencePage The page to use as reference for eviction (defaults to currentPage)
      */
     fun getPage(page: ReaderPage, referencePage: ViewerPage? = null): ViewerPage {
-        val key = PageKey.Reader(page.chapter.chapter.id, page.index)
+        val key = PageKey.Reader(page)
         return synchronized(lock) {
             findInCache(key) ?: ViewerReaderPage(page).also { newPage ->
                 pageCache[key] = newPage
@@ -589,9 +593,14 @@ open class WebGpuViewer(
 
         /** True when nothing may share this page's spread - it is one already. */
         internal val standsAlone: Boolean
-            get() = taggedSpreadPosition == SpreadPosition.SINGLE || (aspectRatio ?: 0f) > wideAspect
+            get() = page is LockedPage || taggedSpreadPosition == SpreadPosition.SINGLE ||
+                (aspectRatio ?: 0f) > wideAspect
 
-        override var imagePage: ImagePage = ProgressPage(this@WebGpuViewer)
+        override var imagePage: ImagePage = if (page is LockedPage) {
+            LockedChapterPage(this@WebGpuViewer, page)
+        } else {
+            ProgressPage(this@WebGpuViewer)
+        }
 
         /** So a download streams once; weak, as it holds the whole download. Under [lock]. */
         internal var streamedFrom: WeakReference<DownloadStream>? = null
@@ -604,7 +613,7 @@ open class WebGpuViewer(
         internal var preview: ImagePage? = null
 
         override val isDecoded
-            get() = imagePage.let {
+            get() = page is LockedPage || imagePage.let {
                 it !== preview && it !is ImagePage.Compose && (it as? ImagePage.ImageSingle)?.isDecoded == true
             }
 
@@ -1856,12 +1865,18 @@ open class WebGpuViewer(
 
         this.viewerChapters = chapters
 
-        // Only when nothing shows yet - re-setting chapters must not move the page.
-        val page = currentPage ?: getPage(pages[min(chapters.currChapter.requestedPage, pages.lastIndex)])
-        val anchor = getSpreadAnchor(page)
-        currentPage = anchor
-        progressPage(anchor)?.let { activity.onPageSelected(it.page) }
-        preloadPages(anchor)
+        val lockedPage = (currentPage as? ViewerReaderPage)?.page as? LockedPage
+        val unlockedPage = lockedPage?.current?.takeIf { it != lockedPage }
+        if (unlockedPage != null) {
+            moveToPage(unlockedPage)
+        } else {
+            // Only when nothing shows yet - re-setting chapters must not move the page.
+            val page = currentPage ?: getPage(pages[min(chapters.currChapter.requestedPage, pages.lastIndex)])
+            val anchor = getSpreadAnchor(page)
+            currentPage = anchor
+            progressPage(anchor)?.let { activity.onPageSelected(it.page) }
+            preloadPages(anchor)
+        }
 
         viewerState.apply {
             onPageChange = onPageChange@{ delta ->

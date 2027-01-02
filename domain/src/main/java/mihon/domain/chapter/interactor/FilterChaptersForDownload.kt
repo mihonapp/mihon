@@ -39,12 +39,18 @@ class FilterChaptersForDownload(
 
         if (!downloadPreferences.downloadNewUnreadChaptersOnly.get()) return newChapters
 
-        val readChaptersByNumber = getChaptersByMangaId.await(manga.id)
-            .filter { it.read }
-            .groupBy { it.number }
+        val readChapters = getChaptersByMangaId.await(manga.id).filter { it.read }
+        val readChaptersByNumber = readChapters.filter { it.number != null }.groupBy { it.number }
+        val readVolumes = readChapters
+            .filter { it.number == null }
+            .mapNotNullTo(mutableSetOf()) { it.volume }
 
         return newChapters.filterNot { chapter ->
-            readChaptersByNumber[chapter.number].orEmpty().any { it.isDuplicateOf(chapter) }
+            if (chapter.number != null) {
+                readChaptersByNumber[chapter.number].orEmpty().any { it.isDuplicateOf(chapter) }
+            } else {
+                chapter.volume != null && chapter.volume in readVolumes
+            }
         }
     }
 

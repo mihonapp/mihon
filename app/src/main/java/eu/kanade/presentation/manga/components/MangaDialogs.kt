@@ -1,7 +1,9 @@
 package eu.kanade.presentation.manga.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -59,6 +61,65 @@ fun DeleteChaptersDialog(
         },
         text = {
             Text(text = stringResource(MR.strings.confirm_delete_chapters))
+        },
+    )
+}
+
+@Composable
+fun LockedChaptersDialog(
+    lockedCount: Int,
+    totalCount: Int,
+    onDismissRequest: () -> Unit,
+    onInclude: () -> Unit,
+    onLeaveOut: () -> Unit,
+) {
+    val areAllLocked = lockedCount == totalCount
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
+                TextButton(onClick = onDismissRequest) {
+                    Text(text = stringResource(MR.strings.action_cancel))
+                }
+                if (!areAllLocked) {
+                    TextButton(
+                        onClick = {
+                            onDismissRequest()
+                            onLeaveOut()
+                        },
+                    ) {
+                        Text(text = stringResource(MR.strings.action_leave_out))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onDismissRequest()
+                    onInclude()
+                },
+            ) {
+                val text = if (areAllLocked) MR.strings.action_download_anyway else MR.strings.action_include
+                Text(text = stringResource(text))
+            }
+        },
+        title = {
+            Text(
+                text = if (areAllLocked) {
+                    pluralStringResource(MR.plurals.chapters_locked, lockedCount)
+                } else {
+                    pluralStringResource(
+                        MR.plurals.chapters_partly_locked,
+                        lockedCount,
+                        lockedCount,
+                        totalCount,
+                    )
+                },
+            )
+        },
+        text = {
+            Text(text = pluralStringResource(MR.plurals.confirm_download_locked_chapters, lockedCount))
         },
     )
 }
