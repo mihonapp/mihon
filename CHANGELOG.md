@@ -131,6 +131,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix the next expected update showing as a day earlier after the time zone changes, or when restoring a backup in another one ([@AntsyLich](https://github.com/AntsyLich))
 - Fix updates to Hikka removing the read volumes and the note set there ([@AntsyLich](https://github.com/AntsyLich))
 - Fix chapters without a number and chapters in different volumes being treated as duplicates of each other ([@AntsyLich](https://github.com/AntsyLich))
+- Fix status bar icons being hard to read over bright backgrounds and banners ([@AntsyLich](https://github.com/AntsyLich))
 
 ## [v0.21.3] - 2026-10-26
 ### Added
