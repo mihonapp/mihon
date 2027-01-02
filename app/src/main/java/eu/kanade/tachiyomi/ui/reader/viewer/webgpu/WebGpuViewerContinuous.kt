@@ -65,7 +65,27 @@ class WebGpuViewerContinuous(activity: ReaderActivity, val useGap: Boolean = fal
         }
     }
 
+    private var reachedAhead = preloadAhead
+    private var reachedBehind = preloadBehind
+
+    // Pages coming in shorter than they were while loading, or zooming out, show more without a turn of the page
+    private fun preloadReached() {
+        val ahead = preloadAhead
+        val behind = preloadBehind
+        val isFurther = ahead > reachedAhead || behind > reachedBehind
+        reachedAhead = ahead
+        reachedBehind = behind
+        if (isFurther) scope.launch { currentPage?.let { preloadPages(it) } }
+    }
+
     init {
+        // Each frame ends with fetching the pages next to those it reached
+        val fetchPage = state.fetchPage
+        state.fetchPage = { index ->
+            preloadReached()
+            fetchPage?.invoke(index)
+        }
+
         state.backgroundColor = readerBackgroundColor()
 
         state.onViewport = { readThrough ->
