@@ -104,8 +104,7 @@ internal fun ColumnScope.GeneralPage(viewModel: ReaderSettingsViewModel) {
         pref = viewModel.preferences.fullscreen,
     )
 
-    val isFullscreen by viewModel.preferences.fullscreen.collectAsState()
-    if (LocalActivity.current?.hasDisplayCutout() == true && isFullscreen) {
+    if (LocalActivity.current?.hasDisplayCutout() == true) {
         CheckboxItem(
             label = stringResource(MR.strings.pref_cutout_short),
             pref = viewModel.preferences.drawUnderCutout,
