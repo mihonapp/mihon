@@ -46,6 +46,7 @@ import ca.mpreg.webgpuviewer.renderer.Sampler
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.manga.model.readerOrientation
 import eu.kanade.domain.manga.model.readingMode
+import eu.kanade.presentation.reader.settings.PageSizeItems
 import eu.kanade.presentation.reader.settings.TapZonesItems
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -161,6 +162,11 @@ internal fun WebGpuViewerSettings(viewModel: ReaderSettingsViewModel) {
                 label = { Text(stringResource(it.stringRes)) },
             )
         }
+    }
+
+    val mangaId = manga?.id
+    if (isSingle && mangaId != null) {
+        PageSizeItems(viewModel.preferences.pageSizePercent(mangaId))
     }
 
     val navigationModePager by viewModel.preferences.navigationModePager.collectAsState()

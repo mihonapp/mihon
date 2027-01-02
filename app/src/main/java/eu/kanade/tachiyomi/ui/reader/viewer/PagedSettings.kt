@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
  */
 data class PagedSettings(
     val page: Page,
+    val pageSizePercent: Int,
     val navigateToPan: Boolean,
     val navigation: NavigationSettings,
 ) {

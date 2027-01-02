@@ -17,7 +17,7 @@ import tachiyomi.i18n.MR
 @Inject
 @SingleIn(AppScope::class)
 class ReaderPreferences(
-    preferenceStore: PreferenceStore,
+    private val preferenceStore: PreferenceStore,
 ) {
 
     // region General
@@ -95,6 +95,12 @@ class ReaderPreferences(
     val navigateToPan: Preference<Boolean> = preferenceStore.getBoolean("navigate_pan", true)
 
     val landscapeZoom: Preference<Boolean> = preferenceStore.getBoolean("landscape_zoom", true)
+
+    /**
+     * Per-series page size for paged viewers, as a percentage of whole-page fit.
+     * 0 is off: the series uses [imageScaleType].
+     */
+    fun pageSizePercent(mangaId: Long): Preference<Int> = preferenceStore.getInt("pref_page_size_$mangaId", 0)
 
     val cropBordersWebtoon: Preference<Boolean> = preferenceStore.getBoolean("crop_borders_webtoon", false)
 
@@ -403,6 +409,10 @@ class ReaderPreferences(
     companion object {
         const val WEBTOON_PADDING_MIN = 0
         const val WEBTOON_PADDING_MAX = 25
+
+        const val PAGE_SIZE_MIN = 25
+        const val PAGE_SIZE_MAX = 100
+        const val PAGE_SIZE_DEFAULT = 75
 
         const val MILLI_CONVERSION = 100
 
