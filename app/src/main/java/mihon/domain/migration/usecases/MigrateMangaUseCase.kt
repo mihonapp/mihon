@@ -1,6 +1,8 @@
 package mihon.domain.migration.usecases
 
 import dev.zacsweers.metro.Inject
+import eu.kanade.domain.manga.interactor.GetIncludedLanguages
+import eu.kanade.domain.manga.interactor.SetIncludedLanguages
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.manga.model.hasCustomCover
 import eu.kanade.domain.source.service.SourcePreferences
@@ -18,6 +20,7 @@ import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.category.interactor.SetMangaCategories
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.interactor.UpdateChapter
+import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterUpdate
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
@@ -42,6 +45,8 @@ class MigrateMangaUseCase(
     private val upsertTrack: UpsertTrack,
     private val coverCache: CoverCache,
     private val updateMangaFromRemote: UpdateMangaFromRemote,
+    private val getIncludedLanguages: GetIncludedLanguages,
+    private val setIncludedLanguages: SetIncludedLanguages,
 ) {
     private val enhancedServices by lazy { trackerManager.trackers.filterIsInstance<EnhancedTracker>() }
 
@@ -57,28 +62,7 @@ class MigrateMangaUseCase(
             if (MigrationFlag.CHAPTER in flags) {
                 val prevMangaChapters = getChaptersByMangaId.await(current.id)
                 val mangaChapters = getChaptersByMangaId.await(target.id)
-
-                val maxChapterRead = prevMangaChapters
-                    .filter { it.read }
-                    .maxOfOrNull { it.chapterNumber }
-
-                val chapterUpdates = mangaChapters
-                    .filter { it.isRecognizedNumber }
-                    .map { mangaChapter ->
-                        val prevChapter = prevMangaChapters
-                            .find { it.isRecognizedNumber && it.chapterNumber == mangaChapter.chapterNumber }
-
-                        ChapterUpdate(mangaChapter.id) {
-                            if (prevChapter != null) {
-                                dateFetch = prevChapter.dateFetch
-                                bookmark = prevChapter.bookmark
-                            }
-
-                            if (maxChapterRead != null && mangaChapter.chapterNumber <= maxChapterRead) {
-                                read = true
-                            }
-                        }
-                    }
+                val chapterUpdates = migrateChapters(prevMangaChapters, mangaChapters)
                 updateChapter.awaitAll(chapterUpdates)
             }
 
@@ -129,9 +113,68 @@ class MigrateMangaUseCase(
             }
 
             updateManga.awaitAll(listOfNotNull(currentMangaUpdate, targetMangaUpdate))
+
+            val includedLanguages = getIncludedLanguages.await(current.id)
+            if (includedLanguages.isNotEmpty()) {
+                val targetLanguages = getChaptersByMangaId.await(target.id)
+                    .mapNotNullTo(mutableSetOf()) { it.language }
+                val matchingLanguages = includedLanguages.intersect(targetLanguages)
+                if (matchingLanguages.isNotEmpty()) {
+                    setIncludedLanguages.await(target.id, matchingLanguages)
+                }
+            }
         } catch (e: Throwable) {
             if (e is CancellationException) {
                 throw e
+            }
+        }
+    }
+}
+
+internal fun migrateChapters(
+    prevChapters: List<Chapter>,
+    targetChapters: List<Chapter>,
+): List<ChapterUpdate> {
+    val readChapters = prevChapters.filter { it.read }
+    val maxVolumeRead = readChapters
+        .mapNotNull { it.volume }
+        .maxOrNull()
+    val maxChapterRead = readChapters
+        .mapNotNull { it.number }
+        .maxOrNull()
+    val numberedVolumes = targetChapters
+        .filter { it.number != null }
+        .mapNotNullTo(mutableSetOf()) { it.volume }
+
+    return targetChapters.mapNotNull { targetChapter ->
+        val volume = targetChapter.volume
+        val number = targetChapter.number
+        if (number == null && (volume == null || volume in numberedVolumes)) return@mapNotNull null
+
+        val prevChapter = if (number != null) {
+            prevChapters.find { it.isDuplicateOf(targetChapter) }
+        } else {
+            prevChapters.find { it.number == null && it.volume == volume }
+        }
+
+        val isRead = when {
+            number != null && maxChapterRead != null -> number <= maxChapterRead
+            volume != null && maxVolumeRead != null -> {
+                volume < maxVolumeRead ||
+                    (volume == maxVolumeRead && prevChapters.none { it.volume == volume && !it.read })
+            }
+            else -> false
+        }
+
+        if (prevChapter == null && !isRead) return@mapNotNull null
+
+        ChapterUpdate(targetChapter.id) {
+            if (prevChapter != null) {
+                dateFetch = prevChapter.dateFetch
+                bookmark = prevChapter.bookmark
+            }
+            if (isRead) {
+                read = true
             }
         }
     }

@@ -15,7 +15,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.library.components.CommonMangaItemDefaults
+import eu.kanade.presentation.library.components.ContentRatingBadge
 import eu.kanade.presentation.library.components.MangaComfortableGridItem
+import tachiyomi.domain.manga.model.ContentRating
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaCover
 import tachiyomi.domain.manga.model.asMangaCover
@@ -26,6 +28,8 @@ import tachiyomi.presentation.core.i18n.stringResource
 @Composable
 fun GlobalSearchCardRow(
     titles: List<Manga>,
+    sourceLanguage: String,
+    showContentRating: Boolean,
     getManga: @Composable (Manga) -> State<Manga>,
     onClick: (Manga) -> Unit,
     onLongClick: (Manga) -> Unit,
@@ -45,6 +49,9 @@ fun GlobalSearchCardRow(
                 title = title.title,
                 cover = title.asMangaCover(),
                 isFavorite = title.favorite,
+                language = title.language,
+                sourceLanguage = sourceLanguage,
+                contentRating = title.contentRating.takeIf { showContentRating },
                 onClick = { onClick(title) },
                 onLongClick = { onLongClick(title) },
             )
@@ -57,6 +64,9 @@ private fun MangaItem(
     title: String,
     cover: MangaCover,
     isFavorite: Boolean,
+    language: String?,
+    sourceLanguage: String,
+    contentRating: ContentRating?,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
@@ -67,6 +77,10 @@ private fun MangaItem(
             coverData = cover,
             coverBadgeStart = {
                 InLibraryBadge(enabled = isFavorite)
+            },
+            coverBadgeEnd = {
+                OtherLanguageBadge(language = language, expected = sourceLanguage)
+                ContentRatingBadge(contentRating = contentRating)
             },
             coverAlpha = if (isFavorite) CommonMangaItemDefaults.BrowseFavoriteCoverAlpha else 1f,
             onClick = onClick,

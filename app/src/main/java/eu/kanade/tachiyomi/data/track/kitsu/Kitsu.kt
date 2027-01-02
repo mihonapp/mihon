@@ -21,7 +21,7 @@ import tachiyomi.domain.track.model.Track as DomainTrack
 @Inject
 @SingleIn(AppScope::class)
 class Kitsu(
-    dependencies: TrackerDependencies,
+    private val dependencies: TrackerDependencies,
     private val json: Json,
 ) : BaseTracker(3L, "Kitsu", dependencies),
     DeletableTracker {
@@ -71,6 +71,8 @@ class Kitsu(
 
     override val supportsReadingDates: Boolean = true
 
+    override val keepsTimeOfReadingDates: Boolean = true
+
     override val supportsPrivateTracking: Boolean = true
 
     private val interceptor by lazy { KitsuInterceptor(this, json) }
@@ -80,6 +82,8 @@ class Kitsu(
     private val scorePreference by lazy { trackPreferences.kitsuScoreType }
 
     override fun getLogo() = R.drawable.brand_kitsu
+
+    override fun mangaUrl(remoteId: String): String = "https://kitsu.app/manga/$remoteId"
 
     override fun getStatusList(): List<Long> {
         return listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ)
@@ -129,21 +133,7 @@ class Kitsu(
         return api.addLibManga(track)
     }
 
-    override suspend fun update(track: Track, didReadChapter: Boolean): Track {
-        if (track.status != COMPLETED) {
-            if (didReadChapter) {
-                if (track.last_chapter_read.toLong() == track.total_chapters && track.total_chapters > 0) {
-                    track.status = COMPLETED
-                    track.finished_reading_date = System.currentTimeMillis()
-                } else {
-                    track.status = READING
-                    if (track.last_chapter_read == 1.0) {
-                        track.started_reading_date = System.currentTimeMillis()
-                    }
-                }
-            }
-        }
-
+    override suspend fun update(track: Track): Track {
         return api.updateLibManga(track)
     }
 

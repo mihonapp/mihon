@@ -1,7 +1,7 @@
 package tachiyomi.data.track
 
 import tachiyomi.domain.track.model.Track
-import kotlin.time.Instant
+import tachiyomi.domain.track.model.TrackDate
 
 object TrackMapper {
     fun mapTrack(
@@ -12,12 +12,14 @@ object TrackMapper {
         remoteUrl: String,
         libraryId: Long?,
         title: String,
-        lastChapterRead: Double,
+        lastReadVolume: Double,
+        lastReadChapter: Double,
+        totalVolumes: Long,
         totalChapters: Long,
         status: Long,
         score: Double,
-        startDate: Instant?,
-        finishDate: Instant?,
+        startDate: TrackDate?,
+        finishDate: TrackDate?,
         private: Boolean,
     ): Track = Track(
         id = id,
@@ -26,7 +28,9 @@ object TrackMapper {
         remoteId = remoteId,
         libraryId = libraryId,
         title = title,
-        lastChapterRead = lastChapterRead,
+        lastReadVolume = lastReadVolume,
+        lastReadChapter = lastReadChapter,
+        totalVolumes = totalVolumes,
         totalChapters = totalChapters,
         status = status,
         score = score,

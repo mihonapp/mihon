@@ -11,9 +11,8 @@ import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.network.dataOrElse
 import eu.kanade.tachiyomi.network.interceptor.rateLimit
 import kotlinx.coroutines.Dispatchers
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.number
-import kotlinx.datetime.toLocalDateTime
 import mihon.graphql.anilist.AniListAddMangaMutation
 import mihon.graphql.anilist.AniListDeleteMangaMutation
 import mihon.graphql.anilist.AniListGetCurrentUserQuery
@@ -24,8 +23,8 @@ import mihon.graphql.anilist.AniListUpdateMangaMutation
 import mihon.graphql.anilist.type.FuzzyDateInput
 import okhttp3.OkHttpClient
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.track.model.TrackDate
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Instant
 import tachiyomi.domain.track.model.Track as DomainTrack
 
 class AnilistApi(
@@ -54,6 +53,7 @@ class AnilistApi(
             .mutation(
                 AniListAddMangaMutation(
                     manga_id = track.remote_id.toInt(),
+                    progressVolumes = track.last_volume_read.toInt(),
                     progress = track.last_chapter_read.toInt(),
                     status = track.toApiStatus(),
                     private = track.private,
@@ -80,6 +80,7 @@ class AnilistApi(
             .mutation(
                 AniListUpdateMangaMutation(
                     library_id = libraryId.toInt(),
+                    progressVolumes = track.last_volume_read.toInt(),
                     progress = track.last_chapter_read.toInt(),
                     status = track.toApiStatus(),
                     private = track.private,
@@ -187,15 +188,14 @@ class AnilistApi(
             }
     }
 
-    private fun createFuzzyDate(dateValue: Long): FuzzyDateInput {
+    private fun createFuzzyDate(trackDate: TrackDate?): FuzzyDateInput {
         // all absent/null
-        if (dateValue == 0L) return FuzzyDateInput()
+        val date = trackDate?.toLocalDate(TimeZoneContext.System.currentTimeZone()) ?: return FuzzyDateInput()
 
-        val dateTime = Instant.fromEpochMilliseconds(dateValue).toLocalDateTime(TimeZone.currentSystemDefault())
         return FuzzyDateInput(
-            year = Optional.present(dateTime.year),
-            month = Optional.present(dateTime.month.number),
-            day = Optional.present(dateTime.day),
+            year = Optional.present(date.year),
+            month = Optional.present(date.month.number),
+            day = Optional.present(date.day),
         )
     }
 

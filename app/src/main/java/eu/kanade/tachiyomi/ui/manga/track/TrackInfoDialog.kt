@@ -18,12 +18,14 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,17 +55,19 @@ import eu.kanade.domain.track.interactor.RefreshTracks
 import eu.kanade.domain.track.model.toDbTrack
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.AdaptiveSheet
-import eu.kanade.presentation.track.TrackChapterSelector
 import eu.kanade.presentation.track.TrackDateSelector
 import eu.kanade.presentation.track.TrackInfoDialogHome
+import eu.kanade.presentation.track.TrackProgressSelector
 import eu.kanade.presentation.track.TrackScoreSelector
 import eu.kanade.presentation.track.TrackStatusSelector
 import eu.kanade.presentation.track.TrackerSearch
+import eu.kanade.presentation.util.rememberIs24HourSystem
 import eu.kanade.tachiyomi.data.track.DeletableTracker
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
+import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
-import eu.kanade.tachiyomi.util.lang.convertEpochMillisZone
+import eu.kanade.tachiyomi.util.lang.toLocalDate
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toast
@@ -80,7 +84,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toJavaLocalTime
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import logcat.LogPriority
@@ -99,13 +110,14 @@ import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.DeleteTrack
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.model.Track
+import tachiyomi.domain.track.model.TrackDate
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.LabeledCheckbox
 import tachiyomi.presentation.core.components.material.AlertDialogContent
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.time.Clock
-import kotlin.time.Instant
+import eu.kanade.tachiyomi.data.database.models.Track as DbTrack
 
 @Serializable
 data class TrackInfoDialogHomeRoute(
@@ -127,7 +139,7 @@ fun TrackInfoDialogHomeScreen(
         create(mangaId = mangaId, sourceId = sourceId)
     }
 
-    val dateFormat = remember {
+    val dateFormat = remember(locale) {
         UiPreferences.dateFormat(
             context.appGraph.uiPreferences.dateFormat.get(),
             locale.platformLocale,
@@ -146,11 +158,21 @@ fun TrackInfoDialogHomeScreen(
                 ),
             )
         },
-        onChapterClick = {
+        onVolumeClick = {
             navigator.push(
-                TrackChapterSelectorRoute(
+                TrackProgressSelectorRoute(
                     track = it.track!!,
                     serviceId = it.tracker.id,
+                    volumes = true,
+                ),
+            )
+        },
+        onChapterClick = {
+            navigator.push(
+                TrackProgressSelectorRoute(
+                    track = it.track!!,
+                    serviceId = it.tracker.id,
+                    volumes = false,
                 ),
             )
         },
@@ -299,7 +321,10 @@ class TrackInfoDialogHomeViewModel(
 
     fun togglePrivate(item: TrackItem) {
         appScope.launch {
-            item.tracker.setRemotePrivate(item.track!!.toDbTrack(), !item.track.private)
+            val track = item.track!!
+            item.tracker.updateWithRefresh(track, context) {
+                item.tracker.setRemotePrivate(it, !track.private)
+            }
         }
     }
 
@@ -328,6 +353,7 @@ data class TrackStatusSelectorRoute(
 @Composable
 fun TrackStatusSelectorScreen(track: Track, serviceId: Long) {
     val navigator = LocalNavigator.current
+    val context = LocalContext.current.applicationContext
     val viewModel =
         assistedMetroViewModel<TrackStatusSelectorViewModel, TrackStatusSelectorViewModel.Factory> {
             create(track = track, trackerId = serviceId)
@@ -338,7 +364,7 @@ fun TrackStatusSelectorScreen(track: Track, serviceId: Long) {
         onSelectionChange = viewModel::setSelection,
         selections = remember { viewModel.getSelections() },
         onConfirm = {
-            viewModel.setStatus()
+            viewModel.setStatus(context)
             navigator.pop()
         },
         onDismissRequest = navigator::pop,
@@ -373,9 +399,11 @@ class TrackStatusSelectorViewModel(
         state.update { it.copy(selection = selection) }
     }
 
-    fun setStatus() {
+    fun setStatus(context: Context) {
         appScope.launch {
-            tracker.setRemoteStatus(track.toDbTrack(), state.value.selection)
+            tracker.updateWithRefresh(track, context) {
+                tracker.setRemoteStatus(it, state.value.selection)
+            }
         }
     }
 
@@ -386,26 +414,29 @@ class TrackStatusSelectorViewModel(
 }
 
 @Serializable
-data class TrackChapterSelectorRoute(
+data class TrackProgressSelectorRoute(
     val track: Track,
     val serviceId: Long,
+    val volumes: Boolean,
 ) : NavKey
 
 @Composable
-fun TrackChapterSelectorScreen(track: Track, serviceId: Long) {
+fun TrackProgressSelectorScreen(track: Track, serviceId: Long, volumes: Boolean) {
     val navigator = LocalNavigator.current
+    val context = LocalContext.current.applicationContext
     val viewModel =
-        assistedMetroViewModel<TrackChapterSelectorViewModel, TrackChapterSelectorViewModel.Factory> {
-            create(track = track, trackerId = serviceId)
+        assistedMetroViewModel<TrackProgressSelectorViewModel, TrackProgressSelectorViewModel.Factory> {
+            create(track = track, trackerId = serviceId, volumes = volumes)
         }
     val state by viewModel.state.collectAsState()
 
-    TrackChapterSelector(
+    TrackProgressSelector(
+        title = stringResource(if (volumes) MR.strings.volumes else MR.strings.chapters),
         selection = state.selection,
         onSelectionChange = viewModel::setSelection,
         range = remember { viewModel.getRange() },
         onConfirm = {
-            viewModel.setChapter()
+            viewModel.setProgress(context)
             navigator.pop()
         },
         onDismissRequest = navigator::pop,
@@ -413,41 +444,47 @@ fun TrackChapterSelectorScreen(track: Track, serviceId: Long) {
 }
 
 @AssistedInject
-class TrackChapterSelectorViewModel(
+class TrackProgressSelectorViewModel(
     @Assisted private val track: Track,
     @Assisted private val trackerId: Long,
+    @Assisted private val volumes: Boolean,
     @AppCoroutineScope private val appScope: CoroutineScope,
     trackerManager: TrackerManager,
 ) : ViewModel() {
 
-    val state: StateFlow<TrackChapterSelectorViewModel.State>
-        field = MutableStateFlow<TrackChapterSelectorViewModel.State>(State(track.lastChapterRead.toInt()))
+    val state: StateFlow<TrackProgressSelectorViewModel.State>
+        field = MutableStateFlow<TrackProgressSelectorViewModel.State>(
+            State((if (volumes) track.lastReadVolume else track.lastReadChapter).toInt()),
+        )
 
     @AssistedFactory
     @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(AppScope::class)
     interface Factory : ManualViewModelAssistedFactory {
-        fun create(track: Track, trackerId: Long): TrackChapterSelectorViewModel
+        fun create(track: Track, trackerId: Long, volumes: Boolean): TrackProgressSelectorViewModel
     }
 
     val tracker = trackerManager.get(trackerId)!!
 
     fun getRange(): Iterable<Int> {
-        val endRange = if (track.totalChapters > 0) {
-            track.totalChapters
-        } else {
-            10000
-        }
-        return 0..endRange.toInt()
+        val total = if (volumes) track.totalVolumes else track.totalChapters
+        return 0..(total.takeIf { it > 0 } ?: 10000L).toInt()
     }
 
     fun setSelection(selection: Int) {
         state.update { it.copy(selection = selection) }
     }
 
-    fun setChapter() {
+    fun setProgress(context: Context) {
         appScope.launch {
-            tracker.setRemoteLastChapterRead(track.toDbTrack(), state.value.selection)
+            tracker.updateWithRefresh(track, context) {
+                val selection = state.value.selection
+                if (volumes) {
+                    tracker.setRemoteProgress(it, volumeNumber = selection)
+                } else {
+                    tracker.setRemoteProgress(it, chapterNumber = selection)
+                }
+            }
         }
     }
 
@@ -466,6 +503,7 @@ data class TrackScoreSelectorRoute(
 @Composable
 fun TrackScoreSelectorScreen(track: Track, serviceId: Long) {
     val navigator = LocalNavigator.current
+    val context = LocalContext.current.applicationContext
     val viewModel =
         assistedMetroViewModel<TrackScoreSelectorViewModel, TrackScoreSelectorViewModel.Factory> {
             create(track = track, trackerId = serviceId)
@@ -477,7 +515,7 @@ fun TrackScoreSelectorScreen(track: Track, serviceId: Long) {
         onSelectionChange = viewModel::setSelection,
         selections = remember { viewModel.getSelections() },
         onConfirm = {
-            viewModel.setScore()
+            viewModel.setScore(context)
             navigator.pop()
         },
         onDismissRequest = navigator::pop,
@@ -516,9 +554,11 @@ class TrackScoreSelectorViewModel(
         state.update { it.copy(selection = selection) }
     }
 
-    fun setScore() {
+    fun setScore(context: Context) {
         appScope.launch {
-            tracker.setRemoteScore(track.toDbTrack(), state.value.selection)
+            tracker.updateWithRefresh(track, context) {
+                tracker.setRemoteScore(it, state.value.selection)
+            }
         }
     }
 
@@ -546,51 +586,44 @@ fun TrackDateSelectorScreen(
         create(track = track, trackerId = serviceId, start = start)
     }
 
-    val selectableDates = remember(track, serviceId, start) {
-        object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long): Boolean {
-                val targetDate = Instant.fromEpochMilliseconds(utcTimeMillis).toLocalDateTime(TimeZone.UTC)
+    val context = LocalContext.current
+    val locale = LocalLocale.current.platformLocale
+    val is24HourSystem = rememberIs24HourSystem()
+    val uiPreferences = context.appGraph.uiPreferences
+    val timeFormat = remember { uiPreferences.timeFormat.get() }
+    val dateFormatter = remember(locale) {
+        UiPreferences.dateFormat(uiPreferences.dateFormat.get(), locale)
+    }
+    val timeFormatter = remember(locale, is24HourSystem) {
+        UiPreferences.timeFormat(timeFormat, locale, is24HourSystem)
+    }
 
-                // Disallow future dates
-                if (targetDate > Clock.System.now().toLocalDateTime(TimeZone.UTC)) return false
+    val selectableDates = remember(track, serviceId, start) { viewModel.getSelectableDates() }
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = viewModel.initialDate.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
+        selectableDates = selectableDates,
+    )
+    val timePickerState = if (viewModel.needsTime) {
+        rememberTimePickerState(
+            initialHour = viewModel.initialTime.hour,
+            initialMinute = viewModel.initialTime.minute,
+            is24Hour = UiPreferences.uses24Hours(timeFormat, locale, is24HourSystem),
+        )
+    } else {
+        null
+    }
 
-                val finishDate = track.finishDate?.toLocalDateTime(TimeZone.UTC)
-                val startDate = track.startDate?.toLocalDateTime(TimeZone.UTC)
-                return when {
-                    // Disallow setting start date after finish date
-                    start && finishDate != null -> {
-                        targetDate <= finishDate
-                    }
-                    // Disallow setting finish date before start date
-                    !start && startDate != null -> {
-                        startDate <= targetDate
-                    }
-                    else -> {
-                        true
-                    }
-                }
-            }
-
-            override fun isSelectableYear(year: Int): Boolean {
-                // Disallow future years
-                if (year > Clock.System.now().toLocalDateTime(TimeZone.UTC).year) return false
-
-                val finishDate = track.finishDate?.toLocalDateTime(TimeZone.UTC)
-                val startDate = track.startDate?.toLocalDateTime(TimeZone.UTC)
-                return when {
-                    // Disallow setting start year after finish year
-                    start && finishDate != null -> {
-                        year <= finishDate.year
-                    }
-                    // Disallow setting finish year before start year
-                    !start && startDate != null -> {
-                        startDate.year <= year
-                    }
-                    else -> {
-                        true
-                    }
-                }
-            }
+    // The picker has no selection when it can't show the year
+    val date = datePickerState.selectedDateMillis?.toLocalDate(TimeZone.UTC) ?: viewModel.initialDate
+    val time = timePickerState?.let { LocalTime(it.hour, it.minute) }
+    val trackDate = viewModel.select(date, time)
+    if (timePickerState != null) {
+        // Another day can leave out the time that was allowed before
+        LaunchedEffect(date) {
+            val pickedTime = LocalTime(timePickerState.hour, timePickerState.minute)
+            val closest = viewModel.closestTime(date, pickedTime)
+            timePickerState.hour = closest.hour
+            timePickerState.minute = closest.minute
         }
     }
 
@@ -605,10 +638,13 @@ fun TrackDateSelectorScreen(
         } else {
             stringResource(MR.strings.track_finished_reading_date)
         },
-        initialSelectedDateMillis = viewModel.initialSelection,
-        selectableDates = selectableDates,
+        datePickerState = datePickerState,
+        timePickerState = timePickerState,
+        formattedDate = dateFormatter.format(date.toJavaLocalDate()),
+        formattedTime = time?.let { timeFormatter.format(it.toJavaLocalTime()) }.orEmpty(),
+        canConfirm = trackDate != null,
         onConfirm = {
-            viewModel.setDate(it)
+            viewModel.setDate(context.applicationContext, trackDate!!)
             navigator.pop()
         },
         onRemove = { viewModel.confirmRemoveDate(navigator) }.takeIf { canRemove },
@@ -634,22 +670,53 @@ class TrackDateSelectorViewModel(
 
     private val tracker = trackerManager.get(trackerId)!!
 
-    // In UTC
-    val initialSelection: Long
-        get() {
-            val date = (if (start) track.startDate else track.finishDate) ?: Clock.System.now()
-            return date.toEpochMilliseconds().convertEpochMillisZone(TimeZone.currentSystemDefault(), TimeZone.UTC)
-        }
+    val needsTime: Boolean = tracker.keepsTimeOfReadingDates
 
-    // In UTC
-    fun setDate(millis: Long) {
-        // Convert to local time
-        val localMillis = millis.convertEpochMillisZone(TimeZone.UTC, TimeZone.currentSystemDefault())
+    private val initial: LocalDateTime = run {
+        val timeZone = TimeZoneContext.System.currentTimeZone()
+        val current = (if (start) track.startDate else track.finishDate)?.toInstant(timeZone) ?: Clock.System.now()
+        current.toLocalDateTime(timeZone)
+    }
+    val initialDate: LocalDate = getSelectableDates().closestTo(initial.date)
+    val initialTime: LocalTime = initial.time
+
+    fun getSelectableDates(): TrackSelectableDates {
+        val timeZone = TimeZoneContext.System.currentTimeZone()
+        return TrackSelectableDates(
+            start = start,
+            startDate = track.startDate?.toLocalDate(timeZone),
+            finishDate = track.finishDate?.toLocalDate(timeZone),
+            today = Clock.System.now().toLocalDate(timeZone),
+        )
+    }
+
+    private fun getSelectableTimes(date: LocalDate): TrackSelectableTimes {
+        val timeZone = TimeZoneContext.System.currentTimeZone()
+        return TrackSelectableTimes(
+            date = date,
+            start = start,
+            startDate = track.startDate?.toInstant(timeZone),
+            finishDate = track.finishDate?.toInstant(timeZone),
+            now = Clock.System.now(),
+            timeZone = timeZone,
+        )
+    }
+
+    fun closestTime(date: LocalDate, time: LocalTime): LocalTime = getSelectableTimes(date).closestTo(time)
+
+    fun select(date: LocalDate, time: LocalTime?): TrackDate? {
+        if (time == null) return TrackDate.Day(date)
+        return getSelectableTimes(date).select(time)?.let(TrackDate::Moment)
+    }
+
+    fun setDate(context: Context, date: TrackDate) {
         appScope.launch {
-            if (start) {
-                tracker.setRemoteStartDate(track.toDbTrack(), localMillis)
-            } else {
-                tracker.setRemoteFinishDate(track.toDbTrack(), localMillis)
+            tracker.updateWithRefresh(track, context) {
+                if (start) {
+                    tracker.setRemoteStartDate(it, date)
+                } else {
+                    tracker.setRemoteFinishDate(it, date)
+                }
             }
         }
     }
@@ -673,6 +740,7 @@ fun TrackDateRemoverScreen(
     start: Boolean,
 ) {
     val navigator = LocalNavigator.current
+    val context = LocalContext.current.applicationContext
     val viewModel = assistedMetroViewModel<TrackDateRemoverViewModel, TrackDateRemoverViewModel.Factory> {
         create(track = track, trackerId = serviceId, start = start)
     }
@@ -710,7 +778,7 @@ fun TrackDateRemoverScreen(
                 }
                 FilledTonalButton(
                     onClick = {
-                        viewModel.removeDate()
+                        viewModel.removeDate(context)
                         navigator.popTo { it is TrackInfoDialogHomeRoute }
                     },
                     colors = ButtonDefaults.filledTonalButtonColors(
@@ -745,15 +813,40 @@ class TrackDateRemoverViewModel(
 
     fun getServiceName() = tracker.name
 
-    fun removeDate() {
+    fun removeDate(context: Context) {
         appScope.launch {
-            if (start) {
-                tracker.setRemoteStartDate(track.toDbTrack(), 0)
-            } else {
-                tracker.setRemoteFinishDate(track.toDbTrack(), 0)
+            tracker.updateWithRefresh(track, context) {
+                if (start) {
+                    tracker.setRemoteStartDate(it, null)
+                } else {
+                    tracker.setRemoteFinishDate(it, null)
+                }
             }
         }
     }
+}
+
+private suspend fun Tracker.updateWithRefresh(
+    track: Track,
+    context: Context,
+    update: suspend (DbTrack) -> Unit,
+) {
+    val dbTrack = track.toDbTrack()
+    val current = if (supportsVolumes) {
+        try {
+            withContext(Dispatchers.IO) { refresh(dbTrack) }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            logcat(LogPriority.ERROR, e) { "Failed to refresh track data id=$id" }
+            withContext(Dispatchers.Main) {
+                context.toast(context.stringResource(MR.strings.track_error, name, e.message ?: ""))
+            }
+            return
+        }
+    } else {
+        dbTrack
+    }
+    update(current)
 }
 
 @Serializable
@@ -788,6 +881,7 @@ fun TrackerSearchScreen(
         state = textFieldState,
         onDispatchQuery = { viewModel.trackingSearch(textFieldState.text.toString()) },
         queryResult = state.queryResult,
+        altTitles = state.altTitles,
         selected = state.selected,
         onSelectedChange = viewModel::updateSelection,
         onConfirmSelection = f@{ private: Boolean ->
@@ -809,6 +903,7 @@ class TrackerSearchViewModel(
     @Assisted private val trackerId: Long,
     @AppCoroutineScope private val appScope: CoroutineScope,
     trackerManager: TrackerManager,
+    getManga: GetManga,
 ) : ViewModel() {
 
     val state: StateFlow<TrackerSearchViewModel.State>
@@ -833,33 +928,57 @@ class TrackerSearchViewModel(
     val supportsPrivateTracking = tracker.supportsPrivateTracking
 
     init {
-        // Run search on first launch
-        if (initialQuery.isNotBlank()) {
-            trackingSearch(initialQuery)
+        viewModelScope.launch {
+            val manga = getManga.await(mangaId)
+            state.update { it.copy(altTitles = manga?.altTitles.orEmpty()) }
+
+            // Run search on first launch
+            if (initialQuery.isNotBlank()) {
+                val remoteId = manga?.trackers?.entries
+                    ?.find { it.key.trackerId == trackerId }
+                    ?.value
+                val isTracked = currentUrl != null
+                trackingSearch(initialQuery, remoteId.takeUnless { isTracked })
+            }
         }
     }
 
-    fun trackingSearch(query: String) {
+    fun trackingSearch(query: String, remoteId: String? = null) {
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             // To show loading state
             state.update { it.copy(queryResult = null, selected = null) }
 
-            val result = withContext(Dispatchers.IO) {
+            val (result, isFromId) = withContext(Dispatchers.IO) {
                 try {
-                    val results = tracker.search(query).distinctBy { it.remote_id }
-                    Result.success(results)
+                    val byId = remoteId?.let { findById(it) }.orEmpty()
+                    val results = byId
+                        .ifEmpty { tracker.search(query) }
+                        .distinctBy { it.remote_id }
+                    Result.success(results) to byId.isNotEmpty()
                 } catch (e: Throwable) {
                     if (e is CancellationException) throw e
-                    Result.failure(e)
+                    Result.failure<List<TrackSearch>>(e) to false
                 }
             }
             state.update { oldState ->
+                val matches = result.getOrNull()
                 oldState.copy(
                     queryResult = result,
-                    selected = result.getOrNull()?.find { it.tracking_url == currentUrl },
+                    selected = matches?.singleOrNull()?.takeIf { isFromId }
+                        ?: matches?.find { it.tracking_url == currentUrl },
                 )
             }
+        }
+    }
+
+    private suspend fun findById(remoteId: String): List<TrackSearch> {
+        return try {
+            tracker.search("id:$remoteId")
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            logcat(LogPriority.ERROR, e)
+            emptyList()
         }
     }
 
@@ -874,6 +993,7 @@ class TrackerSearchViewModel(
     @Immutable
     data class State(
         val queryResult: Result<List<TrackSearch>>? = null,
+        val altTitles: List<String> = emptyList(),
         val selected: TrackSearch? = null,
     )
 }
@@ -1027,8 +1147,8 @@ fun TrackInfoDialog(
                     entry<TrackerSearchRoute> { route ->
                         TrackerSearchScreen(route.mangaId, route.initialQuery, route.currentUrl, route.serviceId)
                     }
-                    entry<TrackChapterSelectorRoute> { route ->
-                        TrackChapterSelectorScreen(route.track, route.serviceId)
+                    entry<TrackProgressSelectorRoute> { route ->
+                        TrackProgressSelectorScreen(route.track, route.serviceId, route.volumes)
                     }
                     entry<TrackDateRemoverRoute> { route ->
                         TrackDateRemoverScreen(route.track, route.serviceId, route.start)

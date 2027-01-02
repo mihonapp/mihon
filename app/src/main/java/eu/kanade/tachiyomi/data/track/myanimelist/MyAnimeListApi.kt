@@ -20,14 +20,16 @@ import eu.kanade.tachiyomi.network.parseAs
 import eu.kanade.tachiyomi.util.PkceUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.YearMonth
 import kotlinx.serialization.json.Json
 import okhttp3.FormBody
 import okhttp3.Headers
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
-import java.text.SimpleDateFormat
-import java.util.Locale
+import tachiyomi.domain.track.model.TrackDate
 import tachiyomi.domain.track.model.Track as DomainTrack
 
 class MyAnimeListApi(
@@ -110,13 +112,10 @@ class MyAnimeListApi(
                 .add("status", track.toMyAnimeListStatus() ?: "reading")
                 .add("is_rereading", (track.status == MyAnimeList.REREADING).toString())
                 .add("score", track.score.toString())
+                .add("num_volumes_read", track.last_volume_read.toInt().toString())
                 .add("num_chapters_read", track.last_chapter_read.toInt().toString())
-            convertToIsoDate(track.started_reading_date)?.let {
-                formBodyBuilder.add("start_date", it)
-            }
-            convertToIsoDate(track.finished_reading_date)?.let {
-                formBodyBuilder.add("finish_date", it)
-            }
+                .add("start_date", convertToIsoDate(track.started_reading_date))
+                .add("finish_date", convertToIsoDate(track.finished_reading_date))
 
             val request = Request.Builder()
                 .url(mangaUrl(track.remote_id).toString())
@@ -158,15 +157,21 @@ class MyAnimeListApi(
         return withContext(Dispatchers.IO) {
             val uri = "$BASE_API_URL/manga".toUri().buildUpon()
                 .appendPath(track.remote_id.toString())
-                .appendQueryParameter("fields", "num_chapters,my_list_status{start_date,finish_date}")
+                .appendQueryParameter("fields", "num_volumes,num_chapters,my_list_status{start_date,finish_date}")
                 .build()
             with(json) {
                 authClient.newCall(GET(uri.toString()))
                     .awaitSuccess()
                     .parseAs<MALListItem>()
                     .let { item ->
+                        track.total_volumes = item.numVolumes
                         track.total_chapters = item.numChapters
-                        item.myListStatus?.let { parseMangaItem(it, track) }
+                        item.myListStatus?.let {
+                            // This request asks for the dates, so one that's missing isn't set on the list
+                            track.started_reading_date = null
+                            track.finished_reading_date = null
+                            parseMangaItem(it, track)
+                        }
                     }
             }
         }
@@ -214,6 +219,7 @@ class MyAnimeListApi(
         return track.apply {
             val isRereading = listStatus.isRereading
             status = if (isRereading) MyAnimeList.REREADING else getStatus(listStatus.status)
+            last_volume_read = listStatus.numVolumesRead
             last_chapter_read = listStatus.numChaptersRead
             score = listStatus.score.toDouble()
             listStatus.startDate?.let { started_reading_date = parseDate(it) }
@@ -226,6 +232,7 @@ class MyAnimeListApi(
             remote_id = searchItem.id
             title = searchItem.title
             summary = searchItem.synopsis
+            total_volumes = searchItem.numVolumes
             total_chapters = searchItem.numChapters
             score = searchItem.mean
             cover_url = (searchItem.covers?.large ?: searchItem.covers?.medium).orEmpty()
@@ -243,26 +250,18 @@ class MyAnimeListApi(
         }
     }
 
-    private fun parseDate(isoDate: String): Long {
-        val pattern = when (isoDate.length) {
-            10 -> "yyyy-MM-dd"
-            7 -> "yyyy-MM"
-            4 -> "yyyy"
+    private fun parseDate(isoDate: String): TrackDate {
+        val date = when (isoDate.length) {
+            10 -> LocalDate.parse(isoDate)
+            7 -> YearMonth.parse(isoDate).firstDay
+            4 -> LocalDate(isoDate.toInt(), month = 1, day = 1)
             else -> throw IllegalArgumentException("Unsupported date format: \"$isoDate\"")
         }
-        return SimpleDateFormat(pattern, Locale.US).parse(isoDate)?.time ?: 0L
+        return TrackDate.Day(date)
     }
 
-    private fun convertToIsoDate(epochTime: Long): String? {
-        if (epochTime == 0L) {
-            return ""
-        }
-        return try {
-            val outputDf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-            outputDf.format(epochTime)
-        } catch (_: Exception) {
-            null
-        }
+    private fun convertToIsoDate(date: TrackDate?): String {
+        return date?.toLocalDate(TimeZoneContext.System.currentTimeZone())?.toString().orEmpty()
     }
 
     companion object {
@@ -272,7 +271,8 @@ class MyAnimeListApi(
         private const val BASE_API_URL = "https://api.myanimelist.net/v2"
 
         private const val SEARCH_FIELDS =
-            "id,title,synopsis,num_chapters,mean,main_picture,status,media_type,start_date,authors{first_name,last_name}"
+            "id,title,synopsis,num_volumes,num_chapters,mean,main_picture,status,media_type,start_date," +
+                "authors{first_name,last_name}"
 
         private const val LIST_PAGINATION_AMOUNT = 250
 

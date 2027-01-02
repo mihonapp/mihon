@@ -13,6 +13,7 @@ import eu.kanade.core.util.insertSeparators
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.track.interactor.AddTracks
 import eu.kanade.presentation.history.HistoryUiModel
+import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.util.lang.toLocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -60,6 +61,7 @@ import kotlin.time.Duration.Companion.seconds
 class HistoryViewModel(
     @AppCoroutineScope private val appScope: CoroutineScope,
     private val addTracks: AddTracks,
+    private val downloadManager: DownloadManager,
     private val getCategories: GetCategories,
     private val getDuplicateLibraryManga: GetDuplicateLibraryManga,
     private val getHistory: GetHistory,
@@ -119,18 +121,19 @@ class HistoryViewModel(
     }
 
     suspend fun getNextChapter(): Chapter? {
-        return getNextChapters.await(onlyUnread = false).firstOrNull()
+        return getNextChapters.await(onlyUnread = false).firstReadable()
     }
 
     fun getNextChapterForManga(mangaId: Long, chapterId: Long) {
         viewModelScope.launch {
-            sendNextChapterEvent(getNextChapters.await(mangaId, chapterId, onlyUnread = false))
+            val nextChapters = getNextChapters.await(mangaId, chapterId, onlyUnread = false)
+            _events.send(Event.OpenChapter(nextChapters.firstReadable()))
         }
     }
 
-    private suspend fun sendNextChapterEvent(chapters: List<Chapter>) {
-        val chapter = chapters.firstOrNull()
-        _events.send(Event.OpenChapter(chapter))
+    private suspend fun List<Chapter>.firstReadable(): Chapter? {
+        val manga = firstOrNull()?.let { getManga.await(it.mangaId) } ?: return null
+        return find { downloadManager.isChapterReadable(it, manga) }
     }
 
     fun removeFromHistory(history: HistoryWithRelations) {

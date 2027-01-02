@@ -68,6 +68,7 @@ fun HistoryTab() {
         }
         is HistoryViewModel.Dialog.DuplicateManga -> {
             DuplicateMangaDialog(
+                manga = dialog.manga,
                 duplicates = dialog.duplicates,
                 onDismissRequest = onDismissRequest,
                 onConfirm = { viewModel.addFavorite(dialog.manga) },

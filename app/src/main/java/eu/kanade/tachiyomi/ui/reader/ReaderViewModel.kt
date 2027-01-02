@@ -39,6 +39,7 @@ import eu.kanade.tachiyomi.ui.reader.loader.ChapterLoader
 import eu.kanade.tachiyomi.ui.reader.loader.DownloadPageLoader
 import eu.kanade.tachiyomi.ui.reader.loader.HttpPageLoader
 import eu.kanade.tachiyomi.ui.reader.model.InsertPage
+import eu.kanade.tachiyomi.ui.reader.model.LockedPage
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
@@ -82,6 +83,7 @@ import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.interactor.UpdateChapter
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterUpdate
+import tachiyomi.domain.chapter.model.toReadingProgress
 import tachiyomi.domain.chapter.service.getChapterSort
 import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.history.interactor.GetNextChapters
@@ -95,7 +97,8 @@ import tachiyomi.source.local.image.LocalCoverManager
 import tachiyomi.source.local.isLocal
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /**
  * Presenter used by the activity to perform background operations.
@@ -196,7 +199,7 @@ class ReaderViewModel(
     /**
      * The time the chapter was started reading
      */
-    private var chapterReadStartTime: Instant? = null
+    private var chapterReadStartTime: TimeMark? = null
 
     // Serializes the progress writes, which outlive the reader, so they are applied in order
     private val progressWrites = Mutex()
@@ -212,7 +215,7 @@ class ReaderViewModel(
 
     private suspend fun getUnfilteredChapterList(): List<Chapter> {
         return unfilteredChapterList
-            ?: getChaptersByMangaId.await(manga!!.id, applyScanlatorFilter = false)
+            ?: getChaptersByMangaId.await(manga!!.id, applyChapterFilters = false)
                 .also { unfilteredChapterList = it }
     }
 
@@ -223,7 +226,7 @@ class ReaderViewModel(
 
     private suspend fun loadChapterList(): List<ReaderChapter> {
         val manga = manga!!
-        val chapters = getChaptersByMangaId.await(manga.id, applyScanlatorFilter = true)
+        val chapters = getChaptersByMangaId.await(manga.id, applyChapterFilters = true)
             .let { filtered ->
                 if (filtered.any { it.id == chapterId }) {
                     filtered
@@ -264,7 +267,15 @@ class ReaderViewModel(
                                         )
                                     ) ||
                                 (manga.bookmarkedFilterRaw == Manga.CHAPTER_SHOW_BOOKMARKED && !it.bookmark) ||
-                                (manga.bookmarkedFilterRaw == Manga.CHAPTER_SHOW_NOT_BOOKMARKED && it.bookmark)
+                                (manga.bookmarkedFilterRaw == Manga.CHAPTER_SHOW_NOT_BOOKMARKED && it.bookmark) ||
+                                (
+                                    manga.lockedFilterRaw == Manga.CHAPTER_SHOW_LOCKED &&
+                                        downloadManager.isChapterReadable(it, manga)
+                                    ) ||
+                                (
+                                    manga.lockedFilterRaw == Manga.CHAPTER_SHOW_NOT_LOCKED &&
+                                        !downloadManager.isChapterReadable(it, manga)
+                                    )
                         }
                         else -> false
                     }
@@ -283,7 +294,9 @@ class ReaderViewModel(
             .sortedWith(getChapterSort(manga, sortDescending = false))
             .run {
                 if (readerPreferences.skipDupe.get()) {
-                    removeDuplicates(selectedChapter)
+                    removeDuplicates(selectedChapter) {
+                        downloadManager.isChapterReadable(it, manga)
+                    }
                 } else {
                     this
                 }
@@ -368,7 +381,11 @@ class ReaderViewModel(
                 )
 
                 chapterList = loadChapterList()
-                loadChapter(loader!!, chapterList.first { chapterId == it.chapter.id })
+                val chapter = chapterList.first { chapterId == it.chapter.id }
+                loadChapter(loader!!, chapter)
+                if (savedState.remove<Boolean>("load_locked") == true) {
+                    (chapter.pages?.first() as? LockedPage)?.let(::loadLockedChapter)
+                }
             } catch (e: Throwable) {
                 if (e is CancellationException) {
                     throw e
@@ -531,6 +548,30 @@ class ReaderViewModel(
         eventChannel.trySend(Event.ReloadViewerChapters)
     }
 
+    fun loadLockedChapter(page: LockedPage) {
+        val loader = loader ?: return
+        if (page.status == Page.State.LoadPage) return
+        page.status = Page.State.LoadPage
+
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                loader.loadLockedChapter(page)
+            } catch (e: Throwable) {
+                if (e is CancellationException) {
+                    throw e
+                }
+                logcat(LogPriority.ERROR, e)
+                page.status = Page.State.Error(e)
+                return@launch
+            }
+            if (page.chapter == getCurrentChapter()) {
+                restartReadTimer()
+                mutableState.update { it.copy(totalPages = page.chapter.pages?.size ?: -1) }
+            }
+            eventChannel.trySend(Event.ReloadViewerChapters)
+        }
+    }
+
     /**
      * Called every time a page changes on the reader. Used to mark the flag of chapters being
      * read, update tracking services, enqueue downloaded chapter deletion, and updating the active chapter if this
@@ -555,7 +596,7 @@ class ReaderViewModel(
             loadNewChapter(selectedChapter)
         }
 
-        val inDownloadRange = page.number.toDouble() / pages.size > 0.25
+        val inDownloadRange = page !is LockedPage && page.number.toDouble() / pages.size > 0.25
         if (inDownloadRange) {
             downloadNextChapters()
         }
@@ -583,11 +624,15 @@ class ReaderViewModel(
 
             val chaptersToDownload = getNextChapters.await(manga.id, nextChapter.id).run {
                 if (readerPreferences.skipDupe.get()) {
-                    removeDuplicates(nextChapter)
+                    removeDuplicates(nextChapter) {
+                        downloadManager.isChapterReadable(it, manga)
+                    }
                 } else {
                     this
                 }
-            }.take(downloadAheadAmount)
+            }
+                .filterNot { it.contentAccess.isLockedAt() }
+                .take(downloadAheadAmount)
 
             downloadManager.downloadChapters(
                 manga,
@@ -630,8 +675,7 @@ class ReaderViewModel(
             getUnfilteredChapterList()
                 .filter {
                     it.id != chapterToDelete.chapter.id &&
-                        it.isRecognizedNumber &&
-                        it.chapterNumber == chapterToDelete.chapter.chapterNumber
+                        it.isDuplicateOf(chapterToDelete.chapter)
                 }
                 // The list is loaded once, before these were marked read along with chapterToDelete
                 .map { it.copy(read = true) }
@@ -643,7 +687,7 @@ class ReaderViewModel(
 
     /**
      * Saves the chapter progress (last read page and whether it's read)
-     * if incognito mode isn't on.
+     * if incognito mode isn't on and the chapter isn't locked.
      *
      * Completing a chapter is saved right away. Other page changes are saved once the reader settles on a page, or
      * when [saveChapterProgress] is called, so flipping through pages doesn't write to the database on every page.
@@ -652,12 +696,12 @@ class ReaderViewModel(
         val pageIndex = page.index
 
         mutableState.update {
-            it.copy(currentPage = pageIndex + 1)
+            it.copy(currentPage = pageIndex + 1, totalPages = readerChapter.pages?.size ?: -1)
         }
         readerChapter.requestedPage = pageIndex
         chapterPageIndex = pageIndex
 
-        if (incognitoMode || page.status is Page.State.Error) return
+        if (incognitoMode || page is LockedPage || page.status is Page.State.Error) return
 
         val read = readerChapter.chapter.read || readerChapter.pages?.lastIndex == pageIndex
         // A page change in another chapter would replace that chapter's pending save
@@ -716,11 +760,7 @@ class ReaderViewModel(
 
         val duplicateUnreadChapters = getUnfilteredChapterList()
             .mapNotNull { chapter ->
-                if (
-                    !chapter.read &&
-                    chapter.isRecognizedNumber &&
-                    chapter.chapterNumber == readerChapter.chapter.chapterNumber
-                ) {
+                if (!chapter.read && chapter.isDuplicateOf(readerChapter.chapter)) {
                     ChapterUpdate(chapter.id) { read = true }
                 } else {
                     null
@@ -730,7 +770,7 @@ class ReaderViewModel(
     }
 
     fun restartReadTimer() {
-        chapterReadStartTime = Clock.System.now()
+        chapterReadStartTime = TimeSource.Monotonic.markNow()
     }
 
     /**
@@ -742,16 +782,16 @@ class ReaderViewModel(
     }
 
     /**
-     * Saves the chapter last read history if incognito mode isn't on.
+     * Saves the chapter last read history if incognito mode isn't on and the chapter isn't locked.
      */
     private suspend fun updateHistory() {
         saveChapterProgress()
         getCurrentChapter()?.let { readerChapter ->
-            if (incognitoMode) return@let
+            if (incognitoMode || readerChapter.state.isLocked) return@let
 
             val chapterId = readerChapter.chapter.id
             val endTime = Clock.System.now()
-            val sessionReadDuration = chapterReadStartTime?.let { (endTime - it).inWholeMilliseconds } ?: 0
+            val sessionReadDuration = chapterReadStartTime?.elapsedNow()?.inWholeMilliseconds ?: 0
             chapterReadStartTime = null
 
             upsertHistory.await(HistoryUpdate(chapterId, endTime, sessionReadDuration))
@@ -783,8 +823,8 @@ class ReaderViewModel(
 
     fun getSource() = state.value.source as? HttpSource
 
-    fun getChapterUrl(): String? {
-        val sChapter = getCurrentChapter()?.chapter?.toSChapter() ?: return null
+    fun getChapterUrl(readerChapter: ReaderChapter? = getCurrentChapter()): String? {
+        val sChapter = readerChapter?.chapter?.toSChapter() ?: return null
         val source = getSource() ?: return null
 
         return try {
@@ -824,9 +864,8 @@ class ReaderViewModel(
      */
     fun getMangaReadingMode(resolveDefault: Boolean = true): Int {
         val default = readerPreferences.defaultReadingMode.get()
-        val readingMode = ReadingMode.fromPreference(manga?.readingMode?.toInt())
         return when {
-            resolveDefault && readingMode == ReadingMode.DEFAULT -> default
+            resolveDefault -> ReadingMode.resolve(manga, default).flagValue
             else -> manga?.readingMode?.toInt() ?: default
         }
     }
@@ -1064,10 +1103,11 @@ class ReaderViewModel(
         if (!trackPreferences.autoUpdateTrack.get()) return
 
         val manga = manga ?: return
+        val progress = readerChapter.chapter.toReadingProgress()
 
         // Reading the last page and leaving right away is common, so it outlives the reader
         appScope.launch {
-            trackChapter.await(context, manga.id, readerChapter.chapter.chapterNumber)
+            trackChapter.await(context, manga.id, progress)
         }
     }
 
@@ -1101,14 +1141,12 @@ class ReaderViewModel(
         val bookmarked: Boolean = false,
         val isLoadingAdjacentChapter: Boolean = false,
         val currentPage: Int = -1,
+        val totalPages: Int = -1,
         val dialog: Dialog? = null,
         val menuVisible: Boolean = false,
     ) {
         val currentChapter: ReaderChapter?
             get() = viewerChapters?.currChapter
-
-        val totalPages: Int
-            get() = currentChapter?.pages?.size ?: -1
     }
 
     sealed interface Dialog {

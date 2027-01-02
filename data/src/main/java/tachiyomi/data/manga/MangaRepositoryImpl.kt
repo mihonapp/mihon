@@ -9,8 +9,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import logcat.LogPriority
 import tachiyomi.core.common.util.lang.toLong
@@ -100,11 +99,10 @@ class MangaRepositoryImpl(
         excludedCategories: List<Long>,
         includedCategories: List<Long>,
     ): Flow<List<Manga>> {
-        val timeZone = TimeZone.currentSystemDefault()
-        val startOfDay = Clock.System.now().toLocalDateTime(timeZone).date.atStartOfDayIn(timeZone)
+        val today = Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
         return database.mangaQueries
             .getUpcomingManga(
-                startOfDay = startOfDay,
+                today = today,
                 statuses = statuses,
                 includedEmpty = includedCategories.isEmpty(),
                 includedCategories = includedCategories,
@@ -172,6 +170,36 @@ class MangaRepositoryImpl(
             // An empty delete still tells every chapter query to run again
             if (toRemove.isNotEmpty()) {
                 database.excluded_scanlatorQueries.remove(mangaId, toRemove)
+            }
+        }
+    }
+
+    override suspend fun getIncludedLanguages(mangaId: Long): Set<String> {
+        return database.included_languageQueries
+            .getIncludedLanguagesByMangaId(mangaId)
+            .awaitAsList()
+            .toSet()
+    }
+
+    override suspend fun getIncludedLanguagesByMangaIds(mangaIds: List<Long>): Map<Long, List<String>> {
+        return database.included_languageQueries
+            .getIncludedLanguagesByMangaIds(mangaIds)
+            .awaitAsList()
+            .groupBy({ it.manga_id }, { it.language })
+    }
+
+    override fun getIncludedLanguagesAsFlow(mangaId: Long): Flow<Set<String>> {
+        return database.included_languageQueries
+            .getIncludedLanguagesByMangaId(mangaId)
+            .subscribeToList()
+            .map { it.toSet() }
+    }
+
+    override suspend fun setIncludedLanguages(mangaId: Long, includedLanguages: Set<String>) {
+        database.transaction {
+            database.included_languageQueries.deleteByMangaId(mangaId)
+            includedLanguages.forEach { language ->
+                database.included_languageQueries.insert(mangaId, language)
             }
         }
     }

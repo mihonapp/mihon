@@ -12,6 +12,7 @@ query AniListGetLibManga(
       status
       scoreRaw: score(format: POINT_100)
       progress
+      progressVolumes
       private
       startedAt {
         year

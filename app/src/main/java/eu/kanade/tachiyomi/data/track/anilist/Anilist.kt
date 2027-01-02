@@ -19,7 +19,7 @@ import tachiyomi.domain.track.model.Track as DomainTrack
 @Inject
 @SingleIn(AppScope::class)
 class Anilist(
-    dependencies: TrackerDependencies,
+    private val dependencies: TrackerDependencies,
     private val json: Json,
 ) : BaseTracker(2L, "AniList", dependencies),
     DeletableTracker {
@@ -47,6 +47,8 @@ class Anilist(
 
     override val supportsReadingDates: Boolean = true
 
+    override val supportsVolumes: Boolean = true
+
     override val supportsPrivateTracking: Boolean = true
 
     private val scorePreference by lazy { trackPreferences.anilistScoreType }
@@ -62,6 +64,8 @@ class Anilist(
     }
 
     override fun getLogo() = R.drawable.brand_anilist
+
+    override fun mangaUrl(remoteId: String): String = "https://anilist.co/manga/$remoteId"
 
     override fun getStatusList(): List<Long> {
         return listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ, REREADING)
@@ -150,26 +154,12 @@ class Anilist(
         return api.addLibManga(track)
     }
 
-    override suspend fun update(track: Track, didReadChapter: Boolean): Track {
+    override suspend fun update(track: Track): Track {
         // If user was using API v1 fetch library_id
         if (track.library_id == null || track.library_id!! == 0L) {
             val libManga = api.findLibManga(track, getUsername().toInt())
                 ?: throw Exception("$track not found on user library")
             track.library_id = libManga.library_id
-        }
-
-        if (track.status != COMPLETED) {
-            if (didReadChapter) {
-                if (track.last_chapter_read.toLong() == track.total_chapters && track.total_chapters > 0) {
-                    track.status = COMPLETED
-                    track.finished_reading_date = System.currentTimeMillis()
-                } else if (track.status != REREADING) {
-                    track.status = READING
-                    if (track.last_chapter_read == 1.0) {
-                        track.started_reading_date = System.currentTimeMillis()
-                    }
-                }
-            }
         }
 
         return api.updateLibManga(track)
@@ -218,6 +208,7 @@ class Anilist(
         val remoteTrack = api.findLibManga(track, getUsername().toInt()) ?: throw Exception("Could not find manga")
         track.copyPersonalFrom(remoteTrack)
         track.title = remoteTrack.title
+        track.total_volumes = remoteTrack.total_volumes
         track.total_chapters = remoteTrack.total_chapters
         return track
     }

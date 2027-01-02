@@ -83,11 +83,13 @@ object DatabaseBindings {
                 remote_statsAdapter = MangaStatsColumnAdapter,
                 user_favorite_atAdapter = InstantColumnAdapter,
                 state_chapter_last_updateAdapter = InstantColumnAdapter,
-                state_chapter_next_updateAdapter = InstantColumnAdapter,
+                state_chapter_next_updateAdapter = LocalDateColumnAdapter,
                 state_cover_last_modifiedAdapter = InstantColumnAdapter,
             ),
             chapterAdapter = Chapter.Adapter(
                 remote_scanlatorsAdapter = StringListColumnAdapter,
+                remote_volumeAdapter = MangaOrdinalColumnAdapter,
+                remote_numberAdapter = MangaOrdinalColumnAdapter,
                 remote_unlock_atAdapter = InstantColumnAdapter,
                 remote_thumbnailAdapter = ChapterThumbnailColumnAdapter,
                 remote_statsAdapter = ChapterStatsColumnAdapter,
@@ -97,8 +99,8 @@ object DatabaseBindings {
                 state_date_fetchAdapter = InstantColumnAdapter,
             ),
             manga_trackAdapter = Manga_track.Adapter(
-                start_dateAdapter = InstantColumnAdapter,
-                finish_dateAdapter = InstantColumnAdapter,
+                start_dateAdapter = TrackDateColumnAdapter,
+                finish_dateAdapter = TrackDateColumnAdapter,
             ),
         )
     }

@@ -26,6 +26,7 @@ import eu.kanade.presentation.library.LibrarySettingsDialog
 import eu.kanade.presentation.library.components.LibraryContent
 import eu.kanade.presentation.library.components.LibraryToolbar
 import eu.kanade.presentation.manga.components.LibraryBottomActionMenu
+import eu.kanade.presentation.manga.components.LockedChaptersDialog
 import eu.kanade.presentation.more.onboarding.GETTING_STARTED_URL
 import eu.kanade.tachiyomi.data.library.LibraryUpdateWorker
 import eu.kanade.tachiyomi.ui.home.ShowBottomNavEvent
@@ -224,6 +225,15 @@ fun LibraryTab() {
                     viewModel.removeMangas(dialog.manga, deleteManga, deleteChapter)
                     viewModel.clearSelection()
                 },
+            )
+        }
+        is LibraryViewModel.Dialog.LockedChapters -> {
+            LockedChaptersDialog(
+                lockedCount = dialog.lockedCount,
+                totalCount = dialog.chapters.values.sumOf { it.size },
+                onDismissRequest = onDismissRequest,
+                onInclude = { viewModel.downloadChapters(dialog.chapters) },
+                onLeaveOut = { viewModel.downloadChapters(dialog.readableChapters) },
             )
         }
         null -> {}

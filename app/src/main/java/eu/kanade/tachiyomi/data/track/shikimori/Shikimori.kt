@@ -43,6 +43,8 @@ class Shikimori(
 
     private val api by lazy { ShikimoriApi(id, client, interceptor, json) }
 
+    override val supportsVolumes: Boolean = true
+
     override fun getScoreList(): List<String> = SCORE_LIST
 
     override fun displayScore(track: DomainTrack): String {
@@ -53,17 +55,7 @@ class Shikimori(
         return api.addLibManga(track, getUsername())
     }
 
-    override suspend fun update(track: Track, didReadChapter: Boolean): Track {
-        if (track.status != COMPLETED) {
-            if (didReadChapter) {
-                if (track.last_chapter_read.toLong() == track.total_chapters && track.total_chapters > 0) {
-                    track.status = COMPLETED
-                } else if (track.status != REREADING) {
-                    track.status = READING
-                }
-            }
-        }
-
+    override suspend fun update(track: Track): Track {
         return api.updateLibManga(track)
     }
 
@@ -105,11 +97,14 @@ class Shikimori(
         val remoteTrack = api.findLibManga(track) ?: throw Exception("Could not find manga")
         track.library_id = remoteTrack.library_id
         track.copyPersonalFrom(remoteTrack)
+        track.total_volumes = remoteTrack.total_volumes
         track.total_chapters = remoteTrack.total_chapters
         return track
     }
 
     override fun getLogo() = R.drawable.brand_shikimori
+
+    override fun mangaUrl(remoteId: String): String = "https://shikimori.io/mangas/$remoteId"
 
     override fun getStatusList(): List<Long> {
         return listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ, REREADING)

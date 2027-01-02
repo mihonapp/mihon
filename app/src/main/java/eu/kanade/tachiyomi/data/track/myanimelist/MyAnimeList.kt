@@ -18,7 +18,7 @@ import tachiyomi.domain.track.model.Track as DomainTrack
 @Inject
 @SingleIn(AppScope::class)
 class MyAnimeList(
-    dependencies: TrackerDependencies,
+    private val dependencies: TrackerDependencies,
     private val json: Json,
 ) : BaseTracker(1L, "MyAnimeList", dependencies),
     DeletableTracker {
@@ -43,7 +43,11 @@ class MyAnimeList(
 
     override val supportsReadingDates: Boolean = true
 
+    override val supportsVolumes: Boolean = true
+
     override fun getLogo() = R.drawable.brand_myanimelist
+
+    override fun mangaUrl(remoteId: String): String = "https://myanimelist.net/manga/$remoteId"
 
     override fun getStatusList(): List<Long> {
         return listOf(READING, COMPLETED, ON_HOLD, DROPPED, PLAN_TO_READ, REREADING)
@@ -75,21 +79,7 @@ class MyAnimeList(
         return api.updateItem(track)
     }
 
-    override suspend fun update(track: Track, didReadChapter: Boolean): Track {
-        if (track.status != COMPLETED) {
-            if (didReadChapter) {
-                if (track.last_chapter_read.toLong() == track.total_chapters && track.total_chapters > 0) {
-                    track.status = COMPLETED
-                    track.finished_reading_date = System.currentTimeMillis()
-                } else if (track.status != REREADING) {
-                    track.status = READING
-                    if (track.last_chapter_read == 1.0) {
-                        track.started_reading_date = System.currentTimeMillis()
-                    }
-                }
-            }
-        }
-
+    override suspend fun update(track: Track): Track {
         return api.updateItem(track)
     }
 

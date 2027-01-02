@@ -58,8 +58,11 @@ internal fun LibraryList(
                     UnreadBadge(count = libraryItem.badges.unreadCount)
                     LanguageBadge(
                         isLocal = libraryItem.badges.isLocal,
-                        sourceLanguage = libraryItem.badges.sourceLanguage,
+                        language = libraryItem.badges.language,
                     )
+                    if (libraryItem.badges.showContentRating) {
+                        ContentRatingBadge(contentRating = manga.contentRating)
+                    }
                 },
                 onLongClick = { onLongClick(libraryItem.libraryManga) },
                 onClick = { onClick(libraryItem.libraryManga) },
