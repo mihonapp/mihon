@@ -4,15 +4,14 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.Point
 import android.graphics.Rect
 import android.graphics.RectF
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
-import androidx.core.graphics.scale
-import androidx.core.graphics.withClip
+import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withTranslation
 import ca.mpreg.imagedecoder.ImageDecoder
 import java.io.InputStream
@@ -27,63 +26,73 @@ class PageBubbles(
     val overlays: List<BubbleOverlay>,
 )
 
-/** A [bubble] with its blurred image and laid out translation, drawn in image pixels. */
+/** Hides the text of [bubble] and shows [translation] in its place, drawn in image pixels. */
 class BubbleOverlay(
     val bubble: SpeechBubble,
-    private val blurred: Bitmap,
+    private val translation: String,
+    private val cover: TextCover,
 ) {
     var isShown = false
 
-    private val width = bubble.bounds.width()
-    private val height = bubble.bounds.height()
-
-    private val area = RectF(0f, 0f, width.toFloat(), height.toFloat())
-    private val outline = Path().apply {
-        val radius = minOf(width, height) * CORNER_FRACTION
-        addRoundRect(area, radius, radius, Path.Direction.CW)
+    private val coverPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val coverArea = RectF(cover.area).apply {
+        offset(-bubble.bounds.left.toFloat(), -bubble.bounds.top.toFloat())
     }
-    private val blurPaint = Paint(Paint.FILTER_BITMAP_FLAG)
-    private val padding = minOf(width, height) * PADDING_FRACTION
+
+    // The bounds of a bubble include its corners and tail, where text would run over the outline
+    private val textArea = RectF(
+        between(bubble.textBounds.left, bubble.bounds.left) - bubble.bounds.left,
+        between(bubble.textBounds.top, bubble.bounds.top) - bubble.bounds.top,
+        between(bubble.textBounds.right, bubble.bounds.right) - bubble.bounds.left,
+        between(bubble.textBounds.bottom, bubble.bounds.bottom) - bubble.bounds.top,
+    )
     private val text = layoutText()
 
     /** Draws with the top left corner of the bubble at the origin of [canvas]. */
     fun draw(canvas: Canvas) {
-        canvas.withClip(outline) {
-            drawBitmap(blurred, null, area, blurPaint)
-            drawColor(TEXT_BACKDROP)
-        }
-        canvas.withTranslation(padding, (height - text.height) / 2f) {
+        canvas.drawBitmap(cover.bitmap, null, coverArea, coverPaint)
+        canvas.withTranslation(textArea.left, textArea.centerY() - text.height / 2f) {
             text.draw(this)
         }
     }
 
     /** The translation at the largest size that fits the bubble. */
     private fun layoutText(): StaticLayout {
-        val textWidth = (width - 2 * padding).toInt().coerceAtLeast(1)
-        val textHeight = height - 2 * padding
-        var textSize = height * MAX_TEXT_FRACTION
-        var layout = layoutText(textSize, textWidth)
-        while ((layout.height > textHeight || layout.breaksWords()) && textSize > 1f) {
+        var textSize = textArea.height() * MAX_TEXT_FRACTION
+        var layout = layoutText(textSize)
+        while ((layout.height > textArea.height() || layout.breaksWords()) && textSize > 1f) {
             textSize *= TEXT_SHRINK_STEP
-            layout = layoutText(textSize, textWidth)
+            layout = layoutText(textSize)
         }
         return layout
     }
 
+    private fun between(textEdge: Int, bubbleEdge: Int) = textEdge + (bubbleEdge - textEdge) * TEXT_GROWTH
+
     private fun StaticLayout.breaksWords(): Boolean =
         (1..<lineCount).any { line -> !text[getLineStart(line) - 1].isWhitespace() }
 
-    private fun layoutText(size: Float, textWidth: Int): StaticLayout {
+    private fun layoutText(size: Float): StaticLayout {
+        val isDarkBubble = ColorUtils.calculateLuminance(cover.bubbleColor) < DARK_LUMINANCE
         val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.BLACK
+            color = if (isDarkBubble) Color.WHITE else Color.BLACK
             textSize = size
         }
         return StaticLayout.Builder
-            .obtain(bubble.translation, 0, bubble.translation.length, paint, textWidth)
+            .obtain(translation, 0, translation.length, paint, textArea.width().toInt().coerceAtLeast(1))
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
             .build()
     }
 }
+
+/**
+ * @property bitmap hides the text when drawn over [area] of the page image.
+ */
+class TextCover(
+    val bitmap: Bitmap,
+    val area: Rect,
+    val bubbleColor: Int,
+)
 
 /**
  * Finds the bubbles of the page image in [image] and prepares their overlays.
@@ -99,38 +108,51 @@ suspend fun loadPageBubbles(
         val sampleSize = (minOf(decoder.width, decoder.height) / DECODED_PIXELS).coerceAtLeast(1)
         val page = decoder.decodeToBitmap(null, sampleSize)
         val overlays = detector.detect(page, decoder.width, decoder.height)
-            .map { bounds -> BubbleOverlay(SpeechBubble(bounds, PLACEHOLDER), blur(page, bounds, sampleSize)) }
+            .map { bubble -> BubbleOverlay(bubble, PLACEHOLDER, coverText(page, bubble, sampleSize)) }
         val cropOrigin = if (cropBorders && overlays.isNotEmpty()) findCropOrigin(decoder) else Point()
         PageBubbles(cropOrigin, overlays)
     }
 }
 
 /**
- * The part of the image in [bounds], so small that stretching it back to its size blurs it.
- *
- * @param page the image, shrunk by [sampleSize].
+ * @param page the page image, shrunk by [sampleSize].
  */
-private fun blur(page: Bitmap, bounds: Rect, sampleSize: Int): Bitmap {
-    val left = (bounds.left / sampleSize).coerceAtMost(page.width - 1)
-    val top = (bounds.top / sampleSize).coerceAtMost(page.height - 1)
-    val width = (bounds.width() / sampleSize).coerceIn(1, page.width - left)
-    val height = (bounds.height() / sampleSize).coerceIn(1, page.height - top)
-    var bitmap = Bitmap.createBitmap(page, left, top, width, height)
-    // Filtering averages neighbouring pixels only when halving: a bigger step skips some
-    while (maxOf(bitmap.width, bitmap.height) > BLURRED_PIXELS) {
-        bitmap = bitmap.scale((bitmap.width / 2).coerceAtLeast(1), (bitmap.height / 2).coerceAtLeast(1))
-    }
-    return bitmap
+private fun coverText(page: Bitmap, bubble: SpeechBubble, sampleSize: Int): TextCover {
+    val shown = Rect(bubble.bounds).apply { union(bubble.textBounds) }
+    val left = (shown.left / sampleSize).coerceAtMost(page.width - 1)
+    val top = (shown.top / sampleSize).coerceAtMost(page.height - 1)
+    val width = (shown.width() / sampleSize).coerceIn(1, page.width - left)
+    val height = (shown.height() / sampleSize).coerceIn(1, page.height - top)
+
+    val pixels = IntArray(width * height)
+    page.getPixels(pixels, 0, width, left, top, width, height)
+    val text = PixelArea(
+        left = bubble.textBounds.left / sampleSize - left,
+        top = bubble.textBounds.top / sampleSize - top,
+        right = bubble.textBounds.right / sampleSize - left,
+        bottom = bubble.textBounds.bottom / sampleSize - top,
+    )
+    val erased = eraseText(pixels, width, text)
+
+    val bitmap = createBitmap(width, height)
+    bitmap.setPixels(erased.pixels, 0, width, 0, 0, width, height)
+    val area = Rect(
+        left * sampleSize,
+        top * sampleSize,
+        (left + width) * sampleSize,
+        (top + height) * sampleSize,
+    )
+    return TextCover(bitmap, area, erased.bubbleColor)
 }
 
 // Shown until bubbles are translated
 private const val PLACEHOLDER = "English goes here"
 
 private const val DECODED_PIXELS = 1280
-private const val BLURRED_PIXELS = 16
 
-private const val CORNER_FRACTION = 0.45f
-private const val PADDING_FRACTION = 0.1f
+private const val DARK_LUMINANCE = 0.2
+
+// How far the translation may grow from the original text towards the outline
+private const val TEXT_GROWTH = 0.2f
 private const val MAX_TEXT_FRACTION = 0.3f
 private const val TEXT_SHRINK_STEP = 0.9f
-private const val TEXT_BACKDROP = 0xB3FFFFFF.toInt()

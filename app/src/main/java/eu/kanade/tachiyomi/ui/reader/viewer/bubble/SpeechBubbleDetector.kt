@@ -42,9 +42,9 @@ class SpeechBubbleDetector(
 
     /**
      * @param page the page image, at any scale.
-     * @return the bounds of the bubbles, in pixels of the page image at [imageWidth] by [imageHeight].
+     * @return the bubbles with text, in pixels of the page image at [imageWidth] by [imageHeight].
      */
-    suspend fun detect(page: Bitmap, imageWidth: Int, imageHeight: Int): List<Rect> = mutex.withLock {
+    suspend fun detect(page: Bitmap, imageWidth: Int, imageHeight: Int): List<SpeechBubble> = mutex.withLock {
         val (bubbles, duration) = measureTimedValue {
             OnnxTensor.createTensor(environment, page.toModelInput(), INPUT_SHAPE).use { images ->
                 val imageSize = LongBuffer.wrap(longArrayOf(imageWidth.toLong(), imageHeight.toLong()))
@@ -56,7 +56,7 @@ class SpeechBubbleDetector(
         logcat(LogPriority.DEBUG) { "Found ${bubbles.size} speech bubbles in $duration" }
 
         val image = Rect(0, 0, imageWidth, imageHeight)
-        bubbles.filter { it.intersect(image) }
+        bubbles.filter { it.bounds.intersect(image) && it.textBounds.intersect(image) }
     }
 
     /** The image stretched to the model's size, one colour plane after the other, from 0 to 1. */
@@ -74,15 +74,30 @@ class SpeechBubbleDetector(
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun readBubbles(result: OrtSession.Result): List<Rect> {
+    private fun readBubbles(result: OrtSession.Result): List<SpeechBubble> {
         val labels = (result["labels"].get().value as Array<LongArray>).first()
         val boxes = (result["boxes"].get().value as Array<Array<FloatArray>>).first()
         val scores = (result["scores"].get().value as Array<FloatArray>).first()
-        return labels.indices
-            .filter { labels[it] == BUBBLE_LABEL && scores[it] >= MIN_SCORE }
+
+        fun areas(label: Long) = labels.indices
+            .filter { labels[it] == label && scores[it] >= MIN_SCORE }
             .map { index ->
                 val (left, top, right, bottom) = boxes[index]
                 Rect(left.roundToInt(), top.roundToInt(), right.roundToInt(), bottom.roundToInt())
+            }
+
+        val bubbleBounds = areas(BUBBLE_LABEL)
+        return areas(BUBBLE_TEXT_LABEL)
+            .groupBy { text ->
+                bubbleBounds
+                    .filter { it.contains(text.centerX(), text.centerY()) }
+                    .minByOrNull { it.width() * it.height() }
+            }
+            .mapNotNull { (bounds, texts) ->
+                if (bounds == null) return@mapNotNull null
+                val textBounds = Rect(texts.first())
+                texts.forEach(textBounds::union)
+                SpeechBubble(bounds, textBounds)
             }
     }
 }
@@ -94,6 +109,7 @@ private const val INPUT_SIZE = 640
 private val INPUT_SHAPE = longArrayOf(1, 3, INPUT_SIZE.toLong(), INPUT_SIZE.toLong())
 private val IMAGE_SIZE_SHAPE = longArrayOf(1, 2)
 
-// The model also finds the text inside (1) and outside (2) of bubbles
+// The model also finds text outside of bubbles (2)
 private const val BUBBLE_LABEL = 0L
+private const val BUBBLE_TEXT_LABEL = 1L
 private const val MIN_SCORE = 0.4f
