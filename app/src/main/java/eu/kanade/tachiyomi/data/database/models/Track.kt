@@ -19,7 +19,11 @@ interface Track : Serializable {
 
     var title: String
 
+    var last_volume_read: Double
+
     var last_chapter_read: Double
+
+    var total_volumes: Long
 
     var total_chapters: Long
 
@@ -36,6 +40,7 @@ interface Track : Serializable {
     var private: Boolean
 
     fun copyPersonalFrom(other: Track, copyRemotePrivate: Boolean = true) {
+        last_volume_read = other.last_volume_read
         last_chapter_read = other.last_chapter_read
         score = other.score
         status = other.status

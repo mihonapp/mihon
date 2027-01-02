@@ -9,8 +9,8 @@ fun List<Double>.missingChaptersCount(): Int {
     }
 
     val chapters = this
-        // Ignore unknown chapter numbers
-        .filterNot { it == -1.0 }
+        // Ignore unknown or negative chapter numbers
+        .filterNot { it < 0.0 }
         // Convert to integers, as we cannot check if 16.5 is missing
         .map(Double::toInt)
         // Only keep unique chapters so that -1 or 16 are not counted multiple times
@@ -38,9 +38,9 @@ fun List<Double>.missingChaptersCount(): Int {
 }
 
 fun calculateChapterGap(higherChapter: Chapter?, lowerChapter: Chapter?): Int {
-    if (higherChapter == null || lowerChapter == null) return 0
-    if (!higherChapter.isRecognizedNumber || !lowerChapter.isRecognizedNumber) return 0
-    return calculateChapterGap(higherChapter.chapterNumber, lowerChapter.chapterNumber)
+    val higherNumber = higherChapter?.number ?: return 0
+    val lowerNumber = lowerChapter?.number ?: return 0
+    return calculateChapterGap(higherNumber.value, lowerNumber.value)
 }
 
 fun calculateChapterGap(higherChapterNumber: Double, lowerChapterNumber: Double): Int {

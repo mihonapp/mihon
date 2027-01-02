@@ -8,10 +8,12 @@ query ShikimoriGetLibManga(
     id
     url
     name
+    volumes
     chapters
     userRate {
       id
       chapters
+      volumes
       status
       score
     }

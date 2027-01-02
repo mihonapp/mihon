@@ -4,6 +4,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import eu.kanade.tachiyomi.ui.history.HistoryViewModel
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
+import mihon.core.common.MangaOrdinal
 import tachiyomi.domain.history.model.HistoryWithRelations
 import tachiyomi.domain.manga.model.MangaCover
 import kotlin.random.Random
@@ -98,7 +99,7 @@ class HistoryviewModelStateProvider : PreviewParameterProvider<HistoryViewModel.
                         chapterId = Random.nextLong(),
                         mangaId = Random.nextLong(),
                         title = "Test Title",
-                        chapterNumber = Random.nextDouble(),
+                        chapterNumber = MangaOrdinal.of(Random.nextDouble()),
                         readAt = Clock.System.now(),
                         readDuration = Random.nextLong(),
                         coverData = MangaCover(

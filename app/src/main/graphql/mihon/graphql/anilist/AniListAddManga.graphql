@@ -1,11 +1,13 @@
 mutation AniListAddManga(
   $manga_id: Int!,
+  $progressVolumes: Int!,
   $progress: Int!,
   $status: MediaListStatus!,
   $private: Boolean!,
 ) {
   SaveMediaListEntry (
     mediaId: $manga_id,
+    progressVolumes: $progressVolumes,
     progress: $progress,
     status: $status,
     private: $private,

@@ -26,6 +26,8 @@ class Suwayomi(
 
     val api by lazy { SuwayomiApi(id, sourceManager.value) }
 
+    override val supportsFractionalChapters: Boolean = true
+
     override fun getLogo() = R.drawable.brand_suwayomi
 
     companion object {

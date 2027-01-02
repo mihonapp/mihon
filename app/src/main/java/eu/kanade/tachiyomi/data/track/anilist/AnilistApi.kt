@@ -58,6 +58,7 @@ class AnilistApi(
             .mutation(
                 AniListAddMangaMutation(
                     manga_id = track.remote_id.toInt(),
+                    progressVolumes = track.last_volume_read.toInt(),
                     progress = track.last_chapter_read.toInt(),
                     status = track.toApiStatus(),
                     private = track.private,
@@ -84,6 +85,7 @@ class AnilistApi(
             .mutation(
                 AniListUpdateMangaMutation(
                     library_id = libraryId.toInt(),
+                    progressVolumes = track.last_volume_read.toInt(),
                     progress = track.last_chapter_read.toInt(),
                     status = track.toApiStatus(),
                     private = track.private,

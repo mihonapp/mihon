@@ -49,6 +49,8 @@ class MangaUpdates(
 
     private val api by lazy { MangaUpdatesApi(client, interceptor, json) }
 
+    override val supportsVolumes: Boolean = true
+
     override fun getLogo(): Int = R.drawable.brand_mangaupdates
 
     override fun getStatusList(): List<Long> {

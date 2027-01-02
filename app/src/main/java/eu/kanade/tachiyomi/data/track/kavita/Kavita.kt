@@ -41,6 +41,8 @@ class Kavita(
     private val interceptor by lazy { KavitaInterceptor(this) }
     val api by lazy { KavitaApi(id, client, interceptor, json) }
 
+    override val supportsFractionalChapters: Boolean = true
+
     override fun getLogo(): Int = R.drawable.brand_kavita
 
     override fun getStatusList(): List<Long> = listOf(UNREAD, READING, COMPLETED)

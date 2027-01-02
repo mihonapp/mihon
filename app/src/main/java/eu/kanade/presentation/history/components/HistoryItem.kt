@@ -22,7 +22,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
-import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.util.lang.toTimestampString
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Delete
@@ -74,11 +73,12 @@ fun HistoryItem(
             val readAt = remember(timeFormatter, history.readAt) {
                 history.readAt?.toTimestampString(timeFormatter) ?: ""
             }
+            val chapterNumber = history.chapterNumber
             Text(
-                text = if (history.chapterNumber > -1) {
+                text = if (chapterNumber != null) {
                     stringResource(
                         MR.strings.recent_manga_time,
-                        formatChapterNumber(history.chapterNumber),
+                        chapterNumber,
                         readAt,
                     )
                 } else {
