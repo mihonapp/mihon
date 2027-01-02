@@ -121,7 +121,7 @@ sealed interface Extension {
 
         sealed interface Reason {
             /** Signature isn't trusted yet. Resolvable by the user accepting it. */
-            data class Untrusted(val signatureHash: String) : Reason
+            data class Untrusted(val signatureHash: String, val isObsolete: Boolean) : Reason
 
             /** Its [contentWarning] isn't one the user chose to load. */
             data object Filtered : Reason

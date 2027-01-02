@@ -76,6 +76,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Use less CPU while a page loads in the reader ([@jaebaek](https://github.com/jaebaek)) ([#4450](https://github.com/mihonapp/mihon/pull/4450))
 - Find entries in migration even if their title is in capitals ([@AntsyLich](https://github.com/AntsyLich))
 - Suggest other titles in tracker search and select a match when available ([@AntsyLich](https://github.com/AntsyLich))
+- Disable orphaned extensions until they're trusted again ([@hazptr](https://github.com/hazptr)) ([#4352](https://github.com/mihonapp/mihon/pull/4352))
 
 ### Removed
 - Remove "Custom hardware bitmap threshold" and "Custom display profile" advanced settings ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3786](https://github.com/mihonapp/mihon/pull/3786))
@@ -141,6 +142,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix updates to Hikka removing the read volumes and the note set there ([@AntsyLich](https://github.com/AntsyLich))
 - Fix chapters without a number and chapters in different volumes being treated as duplicates of each other ([@AntsyLich](https://github.com/AntsyLich))
 - Fix status bar icons being hard to read over bright backgrounds and banners ([@AntsyLich](https://github.com/AntsyLich))
+- Fix extensions showing as orphaned when their store fails to load ([@hazptr](https://github.com/hazptr)) ([#4353](https://github.com/mihonapp/mihon/pull/4353))
 
 ## [v0.21.3] - 2026-10-26
 ### Added

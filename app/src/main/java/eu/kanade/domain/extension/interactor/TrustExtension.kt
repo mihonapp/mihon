@@ -4,6 +4,7 @@ import android.content.pm.PackageInfo
 import androidx.core.content.pm.PackageInfoCompat
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.tachiyomi.extension.model.Extension
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -20,12 +21,19 @@ class TrustExtension(
 ) {
 
     fun isTrusted(pkgInfo: PackageInfo, fingerprints: List<String>, stores: List<ExtensionStore>): Boolean {
-        val trustedFingerprints = stores.mapTo(HashSet()) { it.signingKey }
         val key = "${pkgInfo.packageName}:${PackageInfoCompat.getLongVersionCode(pkgInfo)}:${fingerprints.last()}"
-        return trustedFingerprints.any { fingerprints.contains(it) } || key in preferences.trustedExtensions.get()
+        if (key in preferences.trustedExtensions.get()) return true
+        if (isObsolete(pkgInfo.packageName, fingerprints)) return false
+
+        val trustedFingerprints = stores.mapTo(HashSet()) { it.signingKey }
+        return trustedFingerprints.any { fingerprints.contains(it) }
     }
 
-    fun trust(pkgName: String, versionCode: Long, signatureHash: String) {
+    fun isObsolete(pkgName: String, fingerprints: List<String>): Boolean {
+        return obsoleteKey(pkgName, fingerprints) in preferences.obsoleteExtensions.get()
+    }
+
+    fun trust(pkgName: String, versionCode: Long, signatureHash: String) = synchronized(lock) {
         preferences.trustedExtensions.getAndSet { exts ->
             // Remove previously trusted versions
             val removed = exts.filterNot { it.startsWith("$pkgName:") }.toMutableSet()
@@ -34,8 +42,34 @@ class TrustExtension(
         }
     }
 
-    fun revokeAll() {
+    fun revokeAll() = synchronized(lock) {
         preferences.trustedExtensions.delete()
+    }
+
+    fun updateObsolete(
+        obsolete: Collection<Extension.Installed>,
+        listed: Collection<Extension.Installed>,
+    ): Boolean = synchronized(lock) {
+        val current = preferences.obsoleteExtensions.get()
+        val updated = current -
+            listed.mapTo(HashSet()) { obsoleteKey(it.pkgName, it.signatures) } +
+            obsolete.map { obsoleteKey(it.pkgName, it.signatures) }
+        if (updated == current) return false
+
+        val newlyObsolete = (updated - current).mapTo(HashSet()) { it.substringBeforeLast(':') }
+        if (newlyObsolete.isNotEmpty()) {
+            preferences.trustedExtensions.getAndSet { exts ->
+                exts.filterNotTo(HashSet()) { it.substringBefore(':') in newlyObsolete }
+            }
+        }
+        preferences.obsoleteExtensions.set(updated)
+        return true
+    }
+
+    fun forgetObsolete(pkgName: String) = synchronized(lock) {
+        preferences.obsoleteExtensions.getAndSet { exts ->
+            exts.filterNotTo(HashSet()) { it.substringBeforeLast(':') == pkgName }
+        }
     }
 
     /**
@@ -55,5 +89,12 @@ class TrustExtension(
                 .drop(1),
         )
             .map {}
+    }
+
+    private companion object {
+        // Every injection gets its own instance, while the preferences are shared
+        val lock = Any()
+
+        fun obsoleteKey(pkgName: String, fingerprints: List<String>) = "$pkgName:${fingerprints.last()}"
     }
 }
